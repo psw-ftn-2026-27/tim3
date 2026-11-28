@@ -40,7 +40,7 @@ public class QuizPlayTests
     private QuizParticipation CreateActivatedParticipation(Quiz quiz)
     {
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
-        _quizPlay.Activate(quiz, participation, QuizLocation, Now, Now);
+        _quizPlay.Activate(quiz, participation, new Position(QuizLocation, Now), Now);
         return participation;
     }
 
@@ -50,7 +50,7 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        _quizPlay.Activate(quiz, participation, PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres), Now, Now);
+        _quizPlay.Activate(quiz, participation, new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres), Now), Now);
 
         participation.NextQuestionId().Should().Be(quiz.Questions[0].Id);
     }
@@ -62,7 +62,7 @@ public class QuizPlayTests
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
         var activation = () => _quizPlay.Activate(quiz, participation,
-            PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres + 0.1), Now, Now);
+            new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres + 0.1), Now), Now);
 
         activation.Should().Throw<DomainException>();
         participation.CurrentPass.Should().Be(0);
@@ -74,31 +74,7 @@ public class QuizPlayTests
         var quiz = CreateDraftQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        var activation = () => _quizPlay.Activate(quiz, participation, QuizLocation, Now, Now);
-
-        activation.Should().Throw<DomainException>();
-        participation.CurrentPass.Should().Be(0);
-    }
-
-    [Fact]
-    public void Position_exactly_as_old_as_allowed_is_enough_to_start_the_quiz()
-    {
-        var quiz = CreatePublishedQuiz();
-        var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
-
-        _quizPlay.Activate(quiz, participation, QuizLocation, Now - QuizPlay.MaxPositionAge, Now);
-
-        participation.CurrentPass.Should().Be(1);
-    }
-
-    [Fact]
-    public void Position_older_than_allowed_cannot_start_the_quiz()
-    {
-        var quiz = CreatePublishedQuiz();
-        var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
-
-        var activation = () => _quizPlay.Activate(quiz, participation, QuizLocation,
-            Now - QuizPlay.MaxPositionAge - TimeSpan.FromSeconds(1), Now);
+        var activation = () => _quizPlay.Activate(quiz, participation, new Position(QuizLocation, Now), Now);
 
         activation.Should().Throw<DomainException>();
         participation.CurrentPass.Should().Be(0);
@@ -127,7 +103,7 @@ public class QuizPlayTests
         _quizPlay.Answer(quiz, participation, quiz.Questions[1].Id, 1, Now);
         _quizPlay.Answer(quiz, participation, quiz.Questions[2].Id, 1, Now);
         var later = Now.AddHours(1);
-        _quizPlay.Activate(quiz, participation, QuizLocation, later, later);
+        _quizPlay.Activate(quiz, participation, new Position(QuizLocation, later), later);
         _quizPlay.Answer(quiz, participation, quiz.Questions[1].Id, 0, later);
 
         _quizPlay.Answer(quiz, participation, quiz.Questions[2].Id, 0, later);

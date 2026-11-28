@@ -37,7 +37,7 @@ public sealed class SocialChallengePlayingService
         var currentExecution = await _executionRepository.GetActiveAsync(socialChallengeId);
 
         var execution = _socialChallengePlay.Activate(socialChallenge, currentExecution, explorerId,
-            new Location(position.Latitude, position.Longitude), position.SetAt, DateTime.UtcNow);
+            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
         if (execution != currentExecution)
         {
             _executionRepository.Add(execution);
@@ -60,7 +60,7 @@ public sealed class SocialChallengePlayingService
         var rewardedToday = await _executionRepository.GetRewardedExplorerIdsAsync(socialChallengeId, day.From, day.To);
 
         _socialChallengePlay.Report(socialChallenge, execution, explorerId,
-            new Location(position.Latitude, position.Longitude), position.SetAt, now, rewardedToday);
+            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now, rewardedToday);
         await _unitOfWork.SaveChangesAsync();
     }
 

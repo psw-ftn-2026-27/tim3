@@ -39,7 +39,7 @@ public sealed class QuizPlayingService
         var participation = existingParticipation ?? new QuizParticipation(quizId, explorerId);
 
         _quizPlay.Activate(quiz, participation,
-            new Location(position.Latitude, position.Longitude), position.SetAt, DateTime.UtcNow);
+            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
         if (existingParticipation is null)
         {
             _participationRepository.Add(participation);

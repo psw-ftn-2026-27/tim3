@@ -35,7 +35,7 @@ public class SocialChallengePlayTests
 
     private SocialChallengeExecution ActivateAt(SocialChallenge challenge, SocialChallengeExecution? current,
         Guid explorerId, DateTime now) =>
-        _play.Activate(challenge, current, explorerId, ChallengeLocation, now, now);
+        _play.Activate(challenge, current, explorerId, new Position(ChallengeLocation, now), now);
 
     [Fact]
     public void Explorer_at_the_gathering_radius_activates_the_challenge()
@@ -43,7 +43,7 @@ public class SocialChallengePlayTests
         var challenge = CreatePublishedChallenge();
 
         var execution = _play.Activate(challenge, null, WellKnownUsers.Explorer,
-            PositionNorthOfChallenge(GatheringRadius), Now, Now);
+            new Position(PositionNorthOfChallenge(GatheringRadius), Now), Now);
 
         execution.Participants.Should().ContainSingle(participant => participant.ExplorerId == WellKnownUsers.Explorer);
     }
@@ -54,7 +54,7 @@ public class SocialChallengePlayTests
         var challenge = CreatePublishedChallenge();
 
         var activation = () => _play.Activate(challenge, null, WellKnownUsers.Explorer,
-            PositionNorthOfChallenge(GatheringRadius + 0.1), Now, Now);
+            new Position(PositionNorthOfChallenge(GatheringRadius + 0.1), Now), Now);
 
         activation.Should().Throw<DomainException>();
     }
@@ -64,7 +64,7 @@ public class SocialChallengePlayTests
     {
         var challenge = CreateDraftChallenge(2);
 
-        var activation = () => _play.Activate(challenge, null, WellKnownUsers.Explorer, ChallengeLocation, Now, Now);
+        var activation = () => _play.Activate(challenge, null, WellKnownUsers.Explorer, new Position(ChallengeLocation, Now), Now);
 
         activation.Should().Throw<DomainException>();
     }
@@ -75,30 +75,8 @@ public class SocialChallengePlayTests
         var challenge = CreatePublishedChallenge();
         var afterThePeriod = new DateTime(2026, 11, 24, 13, 30, 0, DateTimeKind.Local).ToUniversalTime();
 
-        var activation = () => _play.Activate(challenge, null, WellKnownUsers.Explorer, ChallengeLocation,
-            afterThePeriod, afterThePeriod);
-
-        activation.Should().Throw<DomainException>();
-    }
-
-    [Fact]
-    public void Position_exactly_as_old_as_allowed_is_enough_to_activate_the_challenge()
-    {
-        var challenge = CreatePublishedChallenge();
-
-        var execution = _play.Activate(challenge, null, WellKnownUsers.Explorer, ChallengeLocation,
-            Now - SocialChallengePlay.MaxPositionAge, Now);
-
-        execution.Participants.Should().ContainSingle();
-    }
-
-    [Fact]
-    public void Position_older_than_allowed_cannot_activate_the_challenge()
-    {
-        var challenge = CreatePublishedChallenge();
-
-        var activation = () => _play.Activate(challenge, null, WellKnownUsers.Explorer, ChallengeLocation,
-            Now - SocialChallengePlay.MaxPositionAge - TimeSpan.FromSeconds(1), Now);
+        var activation = () => _play.Activate(challenge, null, WellKnownUsers.Explorer,
+            new Position(ChallengeLocation, afterThePeriod), afterThePeriod);
 
         activation.Should().Throw<DomainException>();
     }
@@ -149,7 +127,7 @@ public class SocialChallengePlayTests
         ActivateAt(challenge, execution, WellKnownUsers.SecondExplorer, Now.AddSeconds(5));
         var reportedAt = Now.AddSeconds(10);
 
-        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, ChallengeLocation, reportedAt, reportedAt, []);
+        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, []);
 
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Solved);
         execution.SolvedAt.Should().Be(reportedAt);
@@ -164,9 +142,25 @@ public class SocialChallengePlayTests
         ActivateAt(challenge, execution, WellKnownUsers.SecondExplorer, Now.AddSeconds(5));
         var reportedAt = Now.AddSeconds(10);
 
-        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, ChallengeLocation, reportedAt, reportedAt, []);
+        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, []);
 
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
         execution.SolvedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void Report_on_a_retired_challenge_does_not_solve_the_execution()
+    {
+        var challenge = CreatePublishedChallenge(peopleRequired: 2);
+        var execution = ActivateAt(challenge, null, WellKnownUsers.Explorer, Now);
+        ActivateAt(challenge, execution, WellKnownUsers.SecondExplorer, Now.AddSeconds(5));
+        challenge.Retire();
+        var reportedAt = Now.AddSeconds(10);
+
+        var report = () => _play.Report(challenge, execution, WellKnownUsers.SecondExplorer,
+            new Position(ChallengeLocation, reportedAt), reportedAt, []);
+
+        report.Should().Throw<DomainException>();
+        execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
     }
 }

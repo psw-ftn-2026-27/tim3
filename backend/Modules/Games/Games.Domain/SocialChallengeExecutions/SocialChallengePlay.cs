@@ -8,30 +8,16 @@ namespace Games.Domain.SocialChallengeExecutions;
 // people required, XP) and its execution, so the rules that span the two live here.
 public sealed class SocialChallengePlay
 {
-    public static readonly TimeSpan MaxPositionAge = TimeSpan.FromSeconds(30);
-
     // P1, P2, P3, P5: returns the execution the explorer is now in, either the current one or a new
     // one when there is none or the current one has expired.
     public SocialChallengeExecution Activate(SocialChallenge challenge, SocialChallengeExecution? currentExecution,
-        Guid explorerId, Location position, DateTime positionSetAt, DateTime now)
+        Guid explorerId, Position position, DateTime now)
     {
         if (currentExecution is not null)
         {
             EnsureSameChallenge(challenge, currentExecution);
         }
-        if (challenge.Status != SocialChallengeStatus.Published || challenge.Location is null)
-        {
-            throw new DomainException("This social challenge is not available.");
-        }
-        EnsureFreshPosition(positionSetAt, now);
-        if (!challenge.ActivePeriod.Contains(now))
-        {
-            throw new DomainException("This social challenge is not active at this time of day.");
-        }
-        if (position.DistanceTo(challenge.Location) > challenge.GatheringRadius)
-        {
-            throw new DomainException("You are outside the gathering circle.");
-        }
+        EnsureCanActivate(challenge, position, now);
 
         var execution = currentExecution;
         if (execution is not null && execution.IsExpired(now))
@@ -46,17 +32,15 @@ public sealed class SocialChallengePlay
     }
 
     // P2, P4, P6: records the report and solves the execution once enough explorers are active.
+    // The active period is checked on activation only, so a gathering that started in time may finish after it.
     public void Report(SocialChallenge challenge, SocialChallengeExecution execution, Guid explorerId,
-        Location position, DateTime positionSetAt, DateTime now, IReadOnlyCollection<Guid> rewardedToday)
+        Position position, DateTime now, IReadOnlyCollection<Guid> rewardedToday)
     {
         EnsureSameChallenge(challenge, execution);
-        if (challenge.Location is null)
-        {
-            throw new DomainException("This social challenge is not available.");
-        }
-        EnsureFreshPosition(positionSetAt, now);
+        var location = PlayableLocationOf(challenge);
+        position.EnsureFresh(now);
 
-        var inRange = position.DistanceTo(challenge.Location) <= challenge.GatheringRadius;
+        var inRange = position.Location.DistanceTo(location) <= challenge.GatheringRadius;
         execution.Report(explorerId, inRange, now);
 
         if (execution.ActiveCount(now) >= challenge.PeopleRequired)
@@ -65,12 +49,30 @@ public sealed class SocialChallengePlay
         }
     }
 
-    private static void EnsureFreshPosition(DateTime positionSetAt, DateTime now)
+    // P1, P2: the explorer activates only during the active period, from inside the gathering circle,
+    // with a fresh position.
+    private static void EnsureCanActivate(SocialChallenge challenge, Position position, DateTime now)
     {
-        if (now - positionSetAt > MaxPositionAge)
+        var location = PlayableLocationOf(challenge);
+        position.EnsureFresh(now);
+        if (!challenge.ActivePeriod.Contains(now))
         {
-            throw new DomainException("Please update your location.");
+            throw new DomainException("This social challenge is not active at this time of day.");
         }
+        if (position.Location.DistanceTo(location) > challenge.GatheringRadius)
+        {
+            throw new DomainException("You are outside the gathering circle.");
+        }
+    }
+
+    // Only a published challenge with a location can be activated or reported on.
+    private static Location PlayableLocationOf(SocialChallenge challenge)
+    {
+        if (challenge.Status != SocialChallengeStatus.Published || challenge.Location is null)
+        {
+            throw new DomainException("This social challenge is not available.");
+        }
+        return challenge.Location;
     }
 
     private static void EnsureSameChallenge(SocialChallenge challenge, SocialChallengeExecution execution)
