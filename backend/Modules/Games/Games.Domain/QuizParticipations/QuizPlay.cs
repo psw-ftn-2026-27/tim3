@@ -9,20 +9,15 @@ namespace Games.Domain.QuizParticipations;
 public sealed class QuizPlay
 {
     public const double MaxActivationDistanceInMetres = 20;
-    public static readonly TimeSpan MaxPositionAge = TimeSpan.FromSeconds(30);
-
-    public void Activate(Quiz quiz, QuizParticipation participation, Location position, DateTime positionSetAt, DateTime now)
+    public void Activate(Quiz quiz, QuizParticipation participation, Position position, DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
         if (quiz.Status != QuizStatus.Published || quiz.Location is null)
         {
             throw new DomainException("This quiz is not available.");
         }
-        if (now - positionSetAt > MaxPositionAge)
-        {
-            throw new DomainException("Please update your location.");
-        }
-        if (position.DistanceTo(quiz.Location) > MaxActivationDistanceInMetres)
+        position.EnsureFresh(now);
+        if (position.Location.DistanceTo(quiz.Location) > MaxActivationDistanceInMetres)
         {
             throw new DomainException("You're too far away.");
         }
