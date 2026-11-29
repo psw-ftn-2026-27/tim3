@@ -1,25 +1,25 @@
 <div class="stack">
-  <h3>Istorija transakcija</h3>
+  <h3>Transaction history</h3>
 
   @if (transactions().length === 0) {
     <p class="empty">
-      Još nema transakcija.
+      No transactions yet.
       @if (recipient() !== null) {
-        Za prvu uplatu izaberi „Uplati EC”.
+        To make the first deposit, choose “Deposit EC”.
       } @else {
-        Ovde će biti prikazane promene stanja novčanika.
+        Changes to the wallet balance will appear here.
       }
     </p>
   } @else {
     <div class="table-wrapper">
-      <table class="table" aria-label="Istorija transakcija">
+      <table class="table" aria-label="Transaction history">
         <thead>
           <tr>
-            <th scope="col">Vrsta</th>
-            <th scope="col" class="amount">Iznos</th>
-            <th scope="col">Datum</th>
+            <th scope="col">Type</th>
+            <th scope="col" class="amount">Amount</th>
+            <th scope="col">Date</th>
             @if (recipient() !== null) {
-              <th scope="col">Radnja</th>
+              <th scope="col">Action</th>
             }
           </tr>
         </thead>
@@ -30,10 +30,10 @@
               <td class="amount" [class.incoming]="transaction.amount > 0">
                 {{ transaction.amount > 0 ? '+' : '' }}{{ transaction.amount }} EC
                 @if (transaction.kind === 'Purchase' && transaction.discountInEc > 0) {
-                  <p class="meta">popust {{ transaction.discountInEc }} EC</p>
+                  <p class="meta">discount {{ transaction.discountInEc }} EC</p>
                 }
                 @if (transaction.kind === 'Purchase' && transaction.giftCardInEc > 0) {
-                  <p class="meta">poklon kartica {{ transaction.giftCardInEc }} EC</p>
+                  <p class="meta">gift card {{ transaction.giftCardInEc }} EC</p>
                 }
               </td>
               <td>
@@ -47,12 +47,12 @@
                     <button
                       class="button"
                       type="button"
-                      [attr.aria-label]="'Storniraj uplatu od ' + transaction.amount + ' EC'"
+                      [attr.aria-label]="'Reverse the deposit of ' + transaction.amount + ' EC'"
                       [attr.aria-expanded]="reversalId() === transaction.id"
                       [disabled]="disabled()"
                       (click)="openReversal($event, transaction.id)"
                     >
-                      Storniraj
+                      Reverse
                     </button>
                   }
                 </td>
@@ -63,7 +63,7 @@
                 <td colspan="4">
                   <div class="stack">
                     <p>
-                      Storniraj uplatu od <strong>{{ transaction.amount }} EC</strong> za korisnika
+                      Reverse the deposit of <strong>{{ transaction.amount }} EC</strong> for
                       <strong>{{ recipient() }}</strong
                       >.
                     </p>
@@ -77,7 +77,7 @@
                         [disabled]="disabled()"
                         (click)="confirmReversal.emit()"
                       >
-                        Potvrdi storno
+                        Confirm reversal
                       </button>
                       <button
                         class="button"
@@ -85,7 +85,7 @@
                         [disabled]="disabled()"
                         (click)="closeReversal()"
                       >
-                        Odustani
+                        Cancel
                       </button>
                     </div>
                   </div>

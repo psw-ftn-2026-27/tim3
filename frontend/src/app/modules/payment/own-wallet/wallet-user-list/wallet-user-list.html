@@ -1,11 +1,11 @@
 <section class="card stack" aria-labelledby="wallet-users-title">
   <div>
-    <p class="meta">Administracija</p>
-    <h2 id="wallet-users-title" tabindex="-1">Korisnici</h2>
+    <p class="meta">Administration</p>
+    <h2 id="wallet-users-title" tabindex="-1">Users</h2>
   </div>
   <form class="stack" (submit)="searchRequested.emit($event)">
     <div class="field">
-      <label for="wallet-user-search">Pretraži po prikaznom imenu</label>
+      <label for="wallet-user-search">Search by display name</label>
       <input
         id="wallet-user-search"
         type="search"
@@ -14,31 +14,31 @@
       />
     </div>
     <div class="page-actions">
-      <button class="button" type="submit" [disabled]="disabled()">Pretraži</button>
+      <button class="button" type="submit" [disabled]="disabled()">Search</button>
     </div>
   </form>
   @if (loading()) {
-    <p class="loading" role="status">Učitavanje korisnika…</p>
+    <p class="loading" role="status">Loading users…</p>
   } @else if (failed()) {
     <div class="empty-state" role="alert">
       @switch (errorStatus()) {
         @case (401) {
-          <h2>Prijavi se da vidiš korisnike</h2>
-          <p>Sesija je istekla. Prijavi se ponovo.</p>
+          <h2>Log in to see users</h2>
+          <p>Your session has expired. Log in again.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         }
         @case (403) {
-          <h2>Samo administrator vidi novčanike korisnika</h2>
-          <p>Novčanike korisnika pregleda i uplate unosi administrator.</p>
+          <h2>Only an administrator can see users' wallets</h2>
+          <p>An administrator views users' wallets and enters deposits.</p>
         }
         @default {
-          <h2>Listu korisnika nije moguće učitati</h2>
-          <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za trenutak.</p>
+          <h2>Could not load the user list</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
           <div class="empty-state-actions">
             <button class="button" type="button" [disabled]="disabled()" (click)="retry.emit()">
-              Pokušaj ponovo
+              Try again
             </button>
           </div>
         }
@@ -47,19 +47,19 @@
   } @else if (users(); as result) {
     @if (result.items.length === 0) {
       <div class="empty-state">
-        <h2>Nema korisnika</h2>
-        <p>Pokušaj sa drugim prikaznim imenom ili praznom pretragom.</p>
+        <h2>No users</h2>
+        <p>Try another display name or an empty search.</p>
       </div>
     } @else {
-      <p class="meta" role="status">Pronađeno korisnika: {{ result.totalCount }}</p>
-      <ul class="user-list" aria-label="Korisnički novčanici">
+      <p class="meta" role="status">Users found: {{ result.totalCount }}</p>
+      <ul class="user-list" aria-label="User wallets">
         @for (user of result.items; track user.userId) {
           <li>
             <button
               class="button user-choice"
               type="button"
               [attr.aria-pressed]="selectedId() === user.userId"
-              [attr.aria-label]="user.displayName + ', stanje ' + user.balance + ' EC'"
+              [attr.aria-label]="user.displayName + ', balance ' + user.balance + ' EC'"
               aria-controls="wallet-detail"
               [disabled]="disabled()"
               (click)="userSelected.emit(user)"
@@ -67,7 +67,7 @@
               <span class="user-name">{{ user.displayName }}</span>
               <span class="user-balance">{{ user.balance }} EC</span>
               @if (selectedId() === user.userId) {
-                <span class="selection-label">Izabran</span>
+                <span class="selection-label">Selected</span>
               }
             </button>
           </li>
@@ -75,7 +75,7 @@
       </ul>
     }
     <app-wallet-pagination
-      label="Stranice korisnika"
+      label="User pages"
       [page]="page()"
       [pageSize]="pageSize()"
       [totalCount]="result.totalCount"

@@ -1,26 +1,26 @@
-<nav class="page-actions" aria-label="Plaćanja">
+<nav class="page-actions" aria-label="Payments">
   <a
     class="button"
     routerLink="/payment"
     [attr.aria-current]="current() === 'wallet' ? 'page' : null"
-    >Moj novčanik</a
+    >My wallet</a
   >
   <a
     class="button"
     routerLink="/payment/cart"
     [attr.aria-current]="current() === 'cart' ? 'page' : null"
-    >Korpa</a
+    >Cart</a
   >
   <a
     class="button"
     routerLink="/payment/gift-cards"
     [attr.aria-current]="current() === 'gift-cards' ? 'page' : null"
-    >Poklon kartice</a
+    >Gift cards</a
   >
   <a
     class="button"
     routerLink="/payment/coupons"
     [attr.aria-current]="current() === 'coupons' ? 'page' : null"
-    >Moji kuponi</a
+    >My coupons</a
   >
 </nav>

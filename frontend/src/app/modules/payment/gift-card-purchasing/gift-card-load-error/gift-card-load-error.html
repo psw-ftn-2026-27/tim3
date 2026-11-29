@@ -1,22 +1,22 @@
 <div class="empty-state" role="alert">
   @switch (status()) {
     @case (401) {
-      <h3>Prijavi se ponovo</h3>
-      <p>Sesija je istekla.</p>
+      <h3>Log in again</h3>
+      <p>Your session has expired.</p>
       <div class="empty-state-actions">
-        <a class="button button--primary" routerLink="/login">Prijavi se</a>
+        <a class="button button--primary" routerLink="/login">Log in</a>
       </div>
     }
     @case (403) {
-      <h3>Poklon kartice su dostupne turistima</h3>
-      <p>Za pristup je potreban turistički nalog.</p>
+      <h3>Gift cards are available to explorers</h3>
+      <p>You need an explorer account to access them.</p>
     }
     @default {
       <h3>{{ title() }}</h3>
-      <p>Pokušaj ponovo za koji trenutak.</p>
+      <p>Try again in a moment.</p>
       <div class="empty-state-actions">
         <button class="button" type="button" [disabled]="busy()" (click)="retry.emit()">
-          Pokušaj ponovo
+          Try again
         </button>
       </div>
     }

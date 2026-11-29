@@ -60,14 +60,14 @@ export class PaymentHome {
   protected readonly depositForm = form(
     signal<{ amount: number | null }>({ amount: null }),
     (path) => {
-      required(path.amount, { message: 'Unesi iznos u EC.' });
-      min(path.amount, 1, { message: 'Iznos mora biti veći od nule.' });
-      max(path.amount, MAX_EC_AMOUNT, { message: 'Iznos ne može biti veći od 2.147.483.647 EC.' });
+      required(path.amount, { message: 'Enter an amount in EC.' });
+      min(path.amount, 1, { message: 'The amount must be greater than zero.' });
+      max(path.amount, MAX_EC_AMOUNT, { message: 'The amount cannot be greater than 2,147,483,647 EC.' });
       validate(path.amount, ({ value }) => {
         const amount = value();
         return amount === null || Number.isInteger(amount)
           ? null
-          : { kind: 'integer', message: 'Unesi ceo broj EC.' };
+          : { kind: 'integer', message: 'Enter a whole number of EC.' };
       });
     },
   );
@@ -200,10 +200,10 @@ export class PaymentHome {
       this.depositDialog?.close();
       document.getElementById('wallet-detail-title')?.focus();
       this.depositDialog = null;
-      this.confirmation.set('Uplata je uspešno izvršena.');
+      this.confirmation.set('The deposit was successful.');
       this.refreshWallets();
     } catch (failure) {
-      this.depositError.set(serverMessage(failure, 'Uplata trenutno nije moguća.'));
+      this.depositError.set(serverMessage(failure, 'Could not make the deposit.'));
     } finally {
       this.pending.set(false);
     }
@@ -222,10 +222,10 @@ export class PaymentHome {
       await this.wallet.reverse(user.userId, depositId);
       document.getElementById('wallet-detail-title')?.focus();
       this.cancelReversal();
-      this.confirmation.set(`Uplata za korisnika ${user.displayName} je stornirana.`);
+      this.confirmation.set(`The deposit for ${user.displayName} was reversed.`);
       this.refreshWallets();
     } catch (failure) {
-      this.reversalError.set(serverMessage(failure, 'Storno trenutno nije moguć.'));
+      this.reversalError.set(serverMessage(failure, 'Could not reverse the deposit.'));
     } finally {
       this.pending.set(false);
     }

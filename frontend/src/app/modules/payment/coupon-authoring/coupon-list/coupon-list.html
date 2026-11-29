@@ -1,11 +1,11 @@
 <div class="table-wrapper">
-  <table class="table" aria-label="Moji kuponi">
+  <table class="table" aria-label="My coupons">
     <thead>
       <tr>
-        <th scope="col">Kod</th>
-        <th scope="col">Popust</th>
-        <th scope="col">Važi do</th>
-        <th scope="col">Proizvod</th>
+        <th scope="col">Code</th>
+        <th scope="col">Discount</th>
+        <th scope="col">Valid until</th>
+        <th scope="col">Product</th>
         <th scope="col">Status</th>
       </tr>
     </thead>
@@ -17,10 +17,10 @@
           <td>
             <time [attr.datetime]="coupon.validUntil">{{ date(coupon.validUntil) }}</time>
           </td>
-          <td>{{ coupon.productName ?? 'Svi moji proizvodi' }}</td>
+          <td>{{ coupon.productName ?? 'All my products' }}</td>
           <td>
             @if (coupon.isExpired) {
-              <span class="badge">Istekao</span>
+              <span class="badge">Expired</span>
             }
           </td>
         </tr>
