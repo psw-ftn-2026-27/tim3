@@ -22,18 +22,18 @@ export class WalletHistory {
   protected kindLabel(kind: WalletTransactionKind): string {
     switch (kind) {
       case 'Deposit':
-        return 'Uplata';
+        return 'Deposit';
       case 'Reversal':
-        return 'Storno uplate';
+        return 'Deposit reversal';
       case 'Purchase':
-        return 'Kupovina ture';
+        return 'Tour purchase';
       case 'GiftCardPurchase':
-        return 'Kupovina poklon kartice';
+        return 'Gift card purchase';
     }
   }
 
   protected date(iso: string): string {
-    return new Date(iso).toLocaleString('sr-Latn-RS');
+    return new Date(iso).toLocaleString('en-GB');
   }
 
   protected openReversal(event: Event, depositId: string): void {

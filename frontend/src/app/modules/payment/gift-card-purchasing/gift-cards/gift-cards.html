@@ -1,15 +1,15 @@
 <div class="stack">
   <div class="page-head">
-    <h1>Poklon kartice</h1>
+    <h1>Gift cards</h1>
   </div>
 
   @if (!isExplorer()) {
     <div class="empty-state">
-      <h2>Poklon kartice su dostupne turistima</h2>
-      <p>Za kupovinu poklon kartice potreban je turistički nalog.</p>
+      <h2>Gift cards are available to explorers</h2>
+      <p>You need an explorer account to buy a gift card.</p>
       @if (!auth.isLoggedIn()) {
         <div class="empty-state-actions">
-          <a class="button button--primary" routerLink="/login">Prijavi se</a>
+          <a class="button button--primary" routerLink="/login">Log in</a>
         </div>
       }
     </div>
@@ -18,10 +18,10 @@
 
     <section class="card stack" aria-labelledby="buy-gift-card-title">
       <div class="page-head">
-        <h2 id="buy-gift-card-title" tabindex="-1">Kupovina poklon kartice</h2>
+        <h2 id="buy-gift-card-title" tabindex="-1">Buy a gift card</h2>
         @if (!wallet.isLoading() && wallet.hasValue()) {
           <p>
-            Raspoloživo stanje: <strong class="amount">{{ balance() }} EC</strong>
+            Available balance: <strong class="amount">{{ balance() }} EC</strong>
           </p>
         }
       </div>
@@ -33,24 +33,24 @@
       </div>
 
       @if (wallet.isLoading()) {
-        <p class="loading" role="status">Učitavanje novčanika…</p>
+        <p class="loading" role="status">Loading wallet…</p>
       } @else if (needsWallet()) {
         <div class="empty-state">
-          <h3>Novčanik još nije otvoren</h3>
-          <p>Otvori svoj novčanik da vidiš raspoloživo stanje.</p>
+          <h3>Your wallet is not open yet</h3>
+          <p>Open your wallet to see your available balance.</p>
           <div class="empty-state-actions">
-            <a class="button" routerLink="/payment">Moj novčanik</a>
+            <a class="button" routerLink="/payment">My wallet</a>
           </div>
         </div>
       } @else if (wallet.error(); as failure) {
         <app-gift-card-load-error
           [failure]="failure"
-          title="Novčanik nije moguće učitati"
+          title="Could not load the wallet"
           [busy]="pending()"
           (retry)="wallet.reload()"
         />
       } @else if (!canBuy()) {
-        <p class="empty">Za kupovinu poklon kartice potrebno je najmanje 10 EC.</p>
+        <p class="empty">You need at least 10 EC to buy a gift card.</p>
       }
 
       @if (!showForm()) {
@@ -61,16 +61,16 @@
             [disabled]="writeBlocked() || !canBuy()"
             (click)="openForm()"
           >
-            Kupi poklon karticu
+            Buy gift card
           </button>
         </div>
       } @else {
         <div class="gift-purchase">
           <section class="stack" aria-labelledby="gift-recipient-title">
-            <h3 id="gift-recipient-title">Primalac</h3>
+            <h3 id="gift-recipient-title">Recipient</h3>
             <form class="stack" (submit)="search($event)">
               <div class="field">
-                <label for="gift-card-recipient-search">Korisničko ime primaoca</label>
+                <label for="gift-card-recipient-search">Recipient username</label>
                 <input
                   id="gift-card-recipient-search"
                   type="search"
@@ -78,15 +78,15 @@
                 />
               </div>
               <div class="page-actions">
-                <button class="button" type="submit" [disabled]="pending()">Pretraži</button>
+                <button class="button" type="submit" [disabled]="pending()">Search</button>
               </div>
             </form>
             @if (recipients.isLoading()) {
-              <p class="loading" role="status">Učitavanje korisnika…</p>
+              <p class="loading" role="status">Loading users…</p>
             } @else if (recipients.error(); as failure) {
               <app-gift-card-load-error
                 [failure]="failure"
-                title="Korisnike nije moguće učitati"
+                title="Could not load users"
                 [busy]="pending()"
                 (retry)="recipients.reload()"
               />
@@ -107,16 +107,16 @@
             (submit)="buy($event)"
             aria-labelledby="gift-details-title"
           >
-            <h3 id="gift-details-title">Detalji poklon kartice</h3>
+            <h3 id="gift-details-title">Gift card details</h3>
             <p role="status">
               @if (selectedRecipient(); as recipient) {
-                Primalac: <strong>{{ recipient.displayName }}</strong>
+                Recipient: <strong>{{ recipient.displayName }}</strong>
               } @else {
-                Izaberi primaoca iz rezultata pretrage.
+                Choose a recipient from the search results.
               }
             </p>
             <div class="field">
-              <label for="gift-card-amount">Iznos u EC</label>
+              <label for="gift-card-amount">Amount in EC</label>
               <input
                 id="gift-card-amount"
                 type="number"
@@ -126,9 +126,9 @@
               />
               <p class="meta" id="gift-card-amount-help">
                 @if (canBuy()) {
-                  Od 10 do {{ maxAmount() }} EC. Unesi ceo broj.
+                  From 10 to {{ maxAmount() }} EC. Enter a whole number.
                 } @else {
-                  Najmanji iznos je 10 EC.
+                  The minimum amount is 10 EC.
                 }
               </p>
               @if (canBuy() && buyForm.amount().dirty() && buyForm.amount().invalid()) {
@@ -138,7 +138,7 @@
               }
             </div>
             <div class="field">
-              <label for="gift-card-message">Poruka (nije obavezna)</label>
+              <label for="gift-card-message">Message (optional)</label>
               <textarea id="gift-card-message" rows="3" [formField]="buyForm.message"></textarea>
               @if (buyForm.message().dirty() && buyForm.message().invalid()) {
                 @for (error of buyForm.message().errors(); track error.kind) {
@@ -159,15 +159,15 @@
                 "
               >
                 @if (pending()) {
-                  Kupovina…
+                  Buying…
                 } @else if (buyForm().valid() && buyForm.amount().value() !== null) {
-                  Kupi poklon karticu za {{ buyForm.amount().value() }} EC
+                  Buy a gift card for {{ buyForm.amount().value() }} EC
                 } @else {
-                  Kupi poklon karticu
+                  Buy gift card
                 }
               </button>
               <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
-                Odustani
+                Cancel
               </button>
             </div>
           </form>
@@ -176,20 +176,20 @@
     </section>
 
     <section class="card stack" aria-labelledby="purchased-gift-cards-title">
-      <h2 id="purchased-gift-cards-title">Kupljene kartice</h2>
+      <h2 id="purchased-gift-cards-title">Purchased cards</h2>
       @if (purchased.isLoading()) {
-        <p class="loading" role="status">Učitavanje kupljenih kartica…</p>
+        <p class="loading" role="status">Loading purchased cards…</p>
       } @else if (purchased.error(); as failure) {
         <app-gift-card-load-error
           [failure]="failure"
-          title="Kupljene kartice nije moguće učitati"
+          title="Could not load purchased cards"
           [busy]="pending()"
           (retry)="purchased.reload()"
         />
       } @else if (purchased.value(); as giftCards) {
         <app-purchased-gift-card-list [giftCards]="giftCards.items" />
         <app-wallet-pagination
-          label="Stranice kupljenih kartica"
+          label="Purchased cards pages"
           [page]="purchasedPage()"
           [pageSize]="purchasedPageSize"
           [totalCount]="giftCards.totalCount"
@@ -200,19 +200,19 @@
     </section>
 
     <section class="card stack" aria-labelledby="received-gift-cards-title">
-      <h2 id="received-gift-cards-title">Dobijene kartice</h2>
+      <h2 id="received-gift-cards-title">Received cards</h2>
       @if (received.isLoading()) {
-        <p class="loading" role="status">Učitavanje dobijenih kartica…</p>
+        <p class="loading" role="status">Loading received cards…</p>
       } @else if (received.error(); as failure) {
         <app-gift-card-load-error
           [failure]="failure"
-          title="Dobijene kartice nije moguće učitati"
+          title="Could not load received cards"
           (retry)="received.reload()"
         />
       } @else if (received.value(); as giftCards) {
         <app-received-gift-card-list [giftCards]="giftCards.items" />
         <app-wallet-pagination
-          label="Stranice dobijenih kartica"
+          label="Received cards pages"
           [page]="receivedPage()"
           [pageSize]="receivedPageSize"
           [totalCount]="giftCards.totalCount"

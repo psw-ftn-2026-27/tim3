@@ -38,22 +38,22 @@ export class MyCoupons {
       productId: ALL_PRODUCTS,
     }),
     (path) => {
-      required(path.discountPercent, { message: 'Unesi procenat popusta.' });
-      min(path.discountPercent, 1, { message: 'Popust mora biti najmanje 1%.' });
-      max(path.discountPercent, 100, { message: 'Popust može biti najviše 100%.' });
+      required(path.discountPercent, { message: 'Enter a discount percentage.' });
+      min(path.discountPercent, 1, { message: 'The discount must be at least 1%.' });
+      max(path.discountPercent, 100, { message: 'The discount can be at most 100%.' });
       validate(path.discountPercent, ({ value }) => {
         const percent = value();
         return percent === null || Number.isInteger(percent)
           ? null
-          : { kind: 'integer', message: 'Unesi ceo broj.' };
+          : { kind: 'integer', message: 'Enter a whole number.' };
       });
-      required(path.validUntil, { message: 'Unesi datum do kog kupon važi.' });
+      required(path.validUntil, { message: 'Enter the date the coupon is valid until.' });
       validate(path.validUntil, ({ value }) => {
         const validUntil = value();
         // The server compares with today's UTC date, so the form does the same.
         return validUntil === '' || validUntil >= todayUtc()
           ? null
-          : { kind: 'past', message: 'Rok ne može biti pre današnjeg dana.' };
+          : { kind: 'past', message: 'The date cannot be earlier than today.' };
       });
     },
   );
@@ -110,10 +110,10 @@ export class MyCoupons {
         productId: productId === ALL_PRODUCTS ? null : productId,
       });
       this.closeForm();
-      this.confirmation.set('Kupon je napravljen i nalazi se na vrhu spiska.');
+      this.confirmation.set('The coupon was created and is at the top of the list.');
       this.coupons.reload();
     } catch (failure) {
-      this.createError.set(serverMessage(failure, 'Kupon trenutno nije moguće napraviti.'));
+      this.createError.set(serverMessage(failure, 'Could not create the coupon.'));
     } finally {
       this.pending.set(false);
     }

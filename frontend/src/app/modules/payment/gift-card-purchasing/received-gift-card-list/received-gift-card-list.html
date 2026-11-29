@@ -1,14 +1,14 @@
 @if (giftCards().length === 0) {
-  <p class="empty">Još nema dobijenih kartica.</p>
+  <p class="empty">No received cards yet.</p>
 } @else {
   <div class="table-wrapper">
-    <table class="table" aria-label="Dobijene poklon kartice">
+    <table class="table" aria-label="Received gift cards">
       <thead>
         <tr>
-          <th scope="col">Pošiljalac</th>
-          <th scope="col">Iznos</th>
-          <th scope="col">Poruka</th>
-          <th scope="col">Važi do</th>
+          <th scope="col">Sender</th>
+          <th scope="col">Amount</th>
+          <th scope="col">Message</th>
+          <th scope="col">Valid until</th>
           <th scope="col">Status</th>
         </tr>
       </thead>

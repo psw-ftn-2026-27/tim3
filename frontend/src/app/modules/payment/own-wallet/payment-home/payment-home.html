@@ -1,7 +1,7 @@
 <div class="stack">
   <div class="page-head">
     <div>
-      <h1>{{ isAdministrator() ? 'Upravljanje novčanicima' : 'Moj novčanik' }}</h1>
+      <h1>{{ isAdministrator() ? 'Wallet management' : 'My wallet' }}</h1>
     </div>
   </div>
   @if (isExplorer()) {
@@ -9,16 +9,16 @@
   }
   @if (!auth.isLoggedIn()) {
     <div class="empty-state">
-      <h2>Prijavi se da vidiš novčanik</h2>
-      <p>Novčanik, stanje i istorija transakcija vidljivi su samo prijavljenim korisnicima.</p>
+      <h2>Log in to see your wallet</h2>
+      <p>The wallet, balance and transaction history are visible only to logged-in users.</p>
       <div class="empty-state-actions">
-        <a class="button button--primary" routerLink="/login">Prijavi se</a>
+        <a class="button button--primary" routerLink="/login">Log in</a>
       </div>
     </div>
   } @else {
     @if (isAdministrator()) {
       <p class="meta">
-        Izaberi korisnika za pregled stanja, uplatu EC ili storno konkretne uplate.
+        Choose a user to view their balance, deposit EC or reverse a specific deposit.
       </p>
       <div class="wallet-workspace">
         <app-wallet-user-list
@@ -43,8 +43,8 @@
         >
           <div class="page-head">
             <div>
-              <p class="meta">Izabrani novčanik</p>
-              <h2 id="wallet-detail-title" tabindex="-1">Detalji novčanika</h2>
+              <p class="meta">Selected wallet</p>
+              <h2 id="wallet-detail-title" tabindex="-1">Wallet details</h2>
             </div>
             <button
               class="button back-to-users"
@@ -52,7 +52,7 @@
               [disabled]="pending()"
               (click)="backToUsers()"
             >
-              Nazad na korisnike
+              Back to users
             </button>
           </div>
           @if (selectedUser(); as user) {
@@ -61,28 +61,28 @@
               <p class="success" role="status">{{ message }}</p>
             }
             @if (selectedWallet.isLoading()) {
-              <p class="loading" role="status">Učitavanje novčanika korisnika…</p>
+              <p class="loading" role="status">Loading the user's wallet…</p>
             } @else if (selectedWallet.error()) {
               @switch (selectedWalletErrorStatus()) {
                 @case (401) {
                   <div class="empty-state" role="alert">
-                    <h2>Prijavi se da vidiš novčanik korisnika</h2>
-                    <p>Sesija je istekla, pa server više ne zna ko si.</p>
+                    <h2>Log in to see the user's wallet</h2>
+                    <p>Your session has expired, so the server no longer knows who you are.</p>
                     <div class="empty-state-actions">
-                      <a class="button button--primary" routerLink="/login">Prijavi se</a>
+                      <a class="button button--primary" routerLink="/login">Log in</a>
                     </div>
                   </div>
                 }
                 @case (403) {
                   <div class="empty-state" role="alert">
-                    <h2>Samo administrator vidi novčanike korisnika</h2>
-                    <p>Novčanike korisnika pregleda i uplate unosi administrator.</p>
+                    <h2>Only an administrator can see users' wallets</h2>
+                    <p>An administrator views users' wallets and enters deposits.</p>
                   </div>
                 }
                 @default {
                   <div class="empty-state" role="alert">
-                    <h2>Novčanik korisnika nije moguće učitati</h2>
-                    <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za trenutak.</p>
+                    <h2>Could not load the user's wallet</h2>
+                    <p>Something went wrong on our side. Try again in a moment.</p>
                     <div class="empty-state-actions">
                       <button
                         class="button"
@@ -90,7 +90,7 @@
                         [disabled]="pending()"
                         (click)="selectedWallet.reload()"
                       >
-                        Pokušaj ponovo
+                        Try again
                       </button>
                     </div>
                   </div>
@@ -99,7 +99,7 @@
             } @else if (selectedWallet.value(); as wallet) {
               <div class="wallet-balance-panel">
                 <div>
-                  <p class="meta">Trenutno stanje</p>
+                  <p class="meta">Current balance</p>
                   <p class="balance" aria-live="polite">
                     <strong>{{ wallet.balance }}</strong> <span>EC</span>
                   </p>
@@ -110,11 +110,11 @@
                   [disabled]="writeBlocked()"
                   (click)="openDeposit($event)"
                 >
-                  Uplati EC
+                  Deposit EC
                 </button>
               </div>
               @if (pending() && reversalId()) {
-                <p class="loading" role="status">Storno je u toku…</p>
+                <p class="loading" role="status">Reversing the deposit…</p>
               }
               <app-wallet-history
                 [transactions]="wallet.transactions.items"
@@ -127,7 +127,7 @@
                 (dismissReversal)="cancelReversal()"
               />
               <app-wallet-pagination
-                label="Stranice transakcija izabranog korisnika"
+                label="Selected user transaction pages"
                 [page]="historyPage()"
                 [pageSize]="pageSize"
                 [totalCount]="wallet.transactions.totalCount"
@@ -148,32 +148,32 @@
             }
           } @else {
             <div class="empty-state">
-              <h2>Izaberi korisnika</h2>
-              <p>Njegovo stanje i istorija transakcija pojaviće se ovde.</p>
+              <h2>Choose a user</h2>
+              <p>Their balance and transaction history will appear here.</p>
             </div>
           }
         </section>
       </div>
     }
     <section class="card stack own-wallet" aria-labelledby="own-wallet-title">
-      <h2 id="own-wallet-title">{{ isAdministrator() ? 'Moj novčanik' : 'Raspoloživo stanje' }}</h2>
+      <h2 id="own-wallet-title">{{ isAdministrator() ? 'My wallet' : 'Available balance' }}</h2>
       @if (ownWallet.isLoading()) {
-        <p class="loading" role="status">Učitavanje novčanika…</p>
+        <p class="loading" role="status">Loading wallet…</p>
       } @else if (ownWallet.error()) {
         @switch (ownWalletErrorStatus()) {
           @case (401) {
             <div class="empty-state" role="alert">
-              <h2>Prijavi se da vidiš novčanik</h2>
-              <p>Sesija je istekla, pa server više ne zna ko si.</p>
+              <h2>Log in to see your wallet</h2>
+              <p>Your session has expired, so the server no longer knows who you are.</p>
               <div class="empty-state-actions">
-                <a class="button button--primary" routerLink="/login">Prijavi se</a>
+                <a class="button button--primary" routerLink="/login">Log in</a>
               </div>
             </div>
           }
           @default {
             <div class="empty-state" role="alert">
-              <h2>Novčanik nije moguće učitati</h2>
-              <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za trenutak.</p>
+              <h2>Could not load the wallet</h2>
+              <p>Something went wrong on our side. Try again in a moment.</p>
               <div class="empty-state-actions">
                 <button
                   class="button"
@@ -181,7 +181,7 @@
                   [disabled]="pending()"
                   (click)="ownWallet.reload()"
                 >
-                  Pokušaj ponovo
+                  Try again
                 </button>
               </div>
             </div>
@@ -191,7 +191,7 @@
         <div class="wallet-balance-panel">
           <div>
             @if (isAdministrator()) {
-              <p class="meta">Raspoloživo stanje</p>
+              <p class="meta">Available balance</p>
             }
             <p class="balance" aria-live="polite">
               <strong>{{ wallet.balance }}</strong> <span>EC</span>
@@ -200,7 +200,7 @@
         </div>
         <app-wallet-history [transactions]="wallet.transactions.items" />
         <app-wallet-pagination
-          label="Stranice mojih transakcija"
+          label="My transaction pages"
           [page]="ownPage()"
           [pageSize]="pageSize"
           [totalCount]="wallet.transactions.totalCount"

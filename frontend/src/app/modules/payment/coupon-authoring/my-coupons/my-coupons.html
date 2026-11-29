@@ -1,10 +1,10 @@
 <div class="stack">
   <div class="page-head">
-    <h1>Moji kuponi</h1>
+    <h1>My coupons</h1>
     @if (isExplorer() && hasCoupons() && !showForm()) {
       <div class="page-actions">
         <button class="button button--primary" type="button" (click)="openForm()">
-          Napravi kupon
+          Create coupon
         </button>
       </div>
     }
@@ -12,11 +12,11 @@
 
   @if (!isExplorer()) {
     <div class="empty-state">
-      <h2>Kuponi su dostupni turistima</h2>
-      <p>Za pravljenje kupona potreban je turistički nalog.</p>
+      <h2>Coupons are available to explorers</h2>
+      <p>You need an explorer account to create coupons.</p>
       @if (!auth.isLoggedIn()) {
         <div class="empty-state-actions">
-          <a class="button button--primary" routerLink="/login">Prijavi se</a>
+          <a class="button button--primary" routerLink="/login">Log in</a>
         </div>
       }
     </div>
@@ -29,10 +29,10 @@
 
     @if (showForm()) {
       <section class="card stack" aria-labelledby="create-coupon-title">
-        <h2 id="create-coupon-title">Novi kupon</h2>
+        <h2 id="create-coupon-title">New coupon</h2>
         <form class="stack" novalidate (submit)="create($event)">
           <div class="field">
-            <label for="coupon-discount">Procenat popusta</label>
+            <label for="coupon-discount">Discount percentage</label>
             <input
               id="coupon-discount"
               type="number"
@@ -46,7 +46,7 @@
             }
           </div>
           <div class="field">
-            <label for="coupon-valid-until">Važi do (zaključno)</label>
+            <label for="coupon-valid-until">Valid until (inclusive)</label>
             <input id="coupon-valid-until" type="date" [formField]="createForm.validUntil" />
             @if (createForm.validUntil().touched()) {
               @for (error of createForm.validUntil().errors(); track error.kind) {
@@ -56,11 +56,11 @@
           </div>
 
           @if (products.isLoading()) {
-            <p class="loading" role="status">Učitavanje proizvoda…</p>
+            <p class="loading" role="status">Loading products…</p>
           } @else if (products.error()) {
             <div class="empty-state" role="alert">
-              <h3>Proizvode nije moguće učitati</h3>
-              <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za trenutak.</p>
+              <h3>Could not load products</h3>
+              <p>Something went wrong on our side. Try again in a moment.</p>
               <div class="empty-state-actions">
                 <button
                   class="button"
@@ -68,17 +68,17 @@
                   [disabled]="pending()"
                   (click)="products.reload()"
                 >
-                  Pokušaj ponovo
+                  Try again
                 </button>
               </div>
             </div>
           } @else if (!hasProducts()) {
-            <p class="empty">Nemaš naplatne proizvode u ponudi za koje možeš da napraviš kupon.</p>
+            <p class="empty">You have no paid products on offer to create a coupon for.</p>
           } @else {
             <div class="field">
-              <label for="coupon-product">Važi za</label>
+              <label for="coupon-product">Applies to</label>
               <select id="coupon-product" [formField]="createForm.productId">
-                <option [value]="allProducts">Svi moji proizvodi</option>
+                <option [value]="allProducts">All my products</option>
                 @for (product of products.value(); track product.id) {
                   <option [value]="product.id">
                     {{ product.name }} ({{ product.priceInEc }} EC)
@@ -98,13 +98,13 @@
               [disabled]="pending() || !hasProducts() || !createForm().valid()"
             >
               @if (pending()) {
-                Pravljenje…
+                Creating…
               } @else {
-                Napravi kupon
+                Create coupon
               }
             </button>
             <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
-              Odustani
+              Cancel
             </button>
           </div>
         </form>
@@ -112,25 +112,25 @@
     }
 
     @if (coupons.isLoading()) {
-      <p class="loading" role="status">Učitavanje kupona…</p>
+      <p class="loading" role="status">Loading coupons…</p>
     } @else if (coupons.error()) {
       @switch (couponsErrorStatus()) {
         @case (401) {
           <div class="empty-state" role="alert">
-            <h2>Prijavi se da vidiš svoje kupone</h2>
-            <p>Sesija je istekla, pa server više ne zna ko si.</p>
+            <h2>Log in to see your coupons</h2>
+            <p>Your session has expired, so the server no longer knows who you are.</p>
             <div class="empty-state-actions">
-              <a class="button button--primary" routerLink="/login">Prijavi se</a>
+              <a class="button button--primary" routerLink="/login">Log in</a>
             </div>
           </div>
         }
         @default {
           <div class="empty-state" role="alert">
-            <h2>Kupone nije moguće učitati</h2>
-            <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za trenutak.</p>
+            <h2>Could not load coupons</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
             <div class="empty-state-actions">
               <button class="button" type="button" (click)="coupons.reload()">
-                Pokušaj ponovo
+                Try again
               </button>
             </div>
           </div>
@@ -138,12 +138,12 @@
       }
     } @else if (!hasCoupons()) {
       <div class="empty-state">
-        <h2>Još nemaš kupone</h2>
-        <p>Napravi kupon i pošalji njegov kod ljudima kojima želiš da ponudiš popust.</p>
+        <h2>You have no coupons yet</h2>
+        <p>Create a coupon and send its code to the people you want to offer a discount.</p>
         @if (!showForm()) {
           <div class="empty-state-actions">
             <button class="button button--primary" type="button" (click)="openForm()">
-              Napravi kupon
+              Create coupon
             </button>
           </div>
         }

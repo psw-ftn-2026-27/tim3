@@ -12,15 +12,15 @@ export class ReceivedGiftCardList {
   protected statusLabel(status: GiftCardStatus): string {
     switch (status) {
       case 'Valid':
-        return 'Važeća';
+        return 'Valid';
       case 'Expired':
-        return 'Istekla';
+        return 'Expired';
       case 'Redeemed':
-        return 'Iskorišćena';
+        return 'Redeemed';
     }
   }
 
   protected date(iso: string): string {
-    return new Date(iso).toLocaleDateString('sr-Latn-RS');
+    return new Date(iso).toLocaleDateString('en-GB');
   }
 }

@@ -24,7 +24,7 @@ const WALLET_URL = '/api/payment/wallet/me';
 const MIN_GIFT_CARD_AMOUNT = 10;
 const MAX_GIFT_CARD_AMOUNT = 1000;
 const MAX_MESSAGE_LENGTH = 200;
-const UNEXPECTED_ERROR = 'Kupovina trenutno nije moguća, pokušaj ponovo.';
+const UNEXPECTED_ERROR = 'Could not buy the gift card. Try again.';
 
 @Component({
   imports: [
@@ -84,19 +84,19 @@ export class GiftCards {
   protected readonly buyForm = form(
     signal<{ amount: number | null; message: string }>({ amount: null, message: '' }),
     (path) => {
-      required(path.amount, { message: 'Unesi iznos u EC.' });
-      min(path.amount, MIN_GIFT_CARD_AMOUNT, { message: 'Iznos mora biti najmanje 10 EC.' });
+      required(path.amount, { message: 'Enter an amount in EC.' });
+      min(path.amount, MIN_GIFT_CARD_AMOUNT, { message: 'The amount must be at least 10 EC.' });
       max(path.amount, () => this.maxAmount(), {
-        message: 'Iznos je veći od najvećeg dozvoljenog iznosa.',
+        message: 'The amount is above the maximum allowed amount.',
       });
       validate(path.amount, ({ value }) => {
         const amount = value();
         return amount === null || Number.isInteger(amount)
           ? null
-          : { kind: 'integer', message: 'Unesi ceo broj EC.' };
+          : { kind: 'integer', message: 'Enter a whole number of EC.' };
       });
       maxLength(path.message, MAX_MESSAGE_LENGTH, {
-        message: 'Poruka može imati najviše 200 karaktera.',
+        message: 'The message can have at most 200 characters.',
       });
     },
   );
@@ -173,7 +173,7 @@ export class GiftCards {
       this.analytics.record('gift_card_purchased', { amount });
       this.closeForm();
       this.confirmation.set(
-        `Kupljena je poklon kartica od ${amount} EC za korisnika ${recipient.displayName}.`,
+        `You bought a ${amount} EC gift card for ${recipient.displayName}.`,
       );
       this.purchasedPage.set(1);
       this.purchased.reload();
@@ -188,13 +188,13 @@ export class GiftCards {
   private buyErrorMessage(failure: unknown): string {
     if (failure instanceof HttpErrorResponse && failure.status === 404) {
       this.selectedRecipient.set(null);
-      return 'Izabrani korisnik nije dostupan. Izaberi drugog primaoca.';
+      return 'The selected user is not available. Choose another recipient.';
     }
     if (failure instanceof HttpErrorResponse && failure.status === 400) {
       // The form already keeps the amount within the shown balance, so a rejection here means
       // the wallet changed in the meantime, for example through a purchase in another tab.
       this.wallet.reload();
-      return 'Stanje novčanika se u međuvremenu promenilo, pa kartica nije kupljena. Proveri novo stanje i pokušaj ponovo.';
+      return 'Your wallet balance changed in the meantime, so the gift card was not bought. Check your new balance and try again.';
     }
     return UNEXPECTED_ERROR;
   }

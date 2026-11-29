@@ -5,23 +5,23 @@
 >
   <div class="card stack">
     <div class="page-head">
-      <h2 id="deposit-dialog-title">Uplata EC</h2>
+      <h2 id="deposit-dialog-title">Deposit EC</h2>
       <button class="button" type="button" [disabled]="pending()" (click)="dismissed.emit()">
-        Zatvori
+        Close
       </button>
     </div>
-    <p id="deposit-dialog-description">Proveri primaoca i iznos pre potvrde uplate.</p>
+    <p id="deposit-dialog-description">Check the recipient and amount before confirming the deposit.</p>
     <div class="recipient stack">
       <p>
-        Primalac: <strong>{{ recipient() }}</strong>
+        Recipient: <strong>{{ recipient() }}</strong>
       </p>
       <p>
-        Trenutno stanje: <strong>{{ balance() }} EC</strong>
+        Current balance: <strong>{{ balance() }} EC</strong>
       </p>
     </div>
     <form class="stack" novalidate (submit)="submitted.emit($event)">
       <div class="field">
-        <label for="deposit-amount">Iznos u EC</label>
+        <label for="deposit-amount">Amount in EC</label>
         <input
           id="deposit-amount"
           type="number"
@@ -31,7 +31,7 @@
           [readOnly]="pending()"
           aria-describedby="deposit-amount-help"
         />
-        <p class="meta" id="deposit-amount-help">Unesi pozitivan ceo broj EC.</p>
+        <p class="meta" id="deposit-amount-help">Enter a positive whole number of EC.</p>
         @if (amountField()().dirty() && amountField()().invalid()) {
           @for (error of amountField()().errors(); track error.kind) {
             <p class="error">{{ error.message }}</p>
@@ -42,20 +42,20 @@
         <p class="error" role="alert">{{ message }}</p>
       }
       @if (pending()) {
-        <p class="loading" role="status">Uplata je u toku…</p>
+        <p class="loading" role="status">Deposit in progress…</p>
       }
       <div class="page-actions">
         <button class="button button--primary" type="submit" [disabled]="blocked() || !valid()">
           @if (pending()) {
-            Uplata…
+            Depositing…
           } @else if (valid()) {
-            Uplati {{ amountField()().value() }} EC
+            Deposit {{ amountField()().value() }} EC
           } @else {
-            Uplati EC
+            Deposit EC
           }
         </button>
         <button class="button" type="button" [disabled]="pending()" (click)="dismissed.emit()">
-          Odustani
+          Cancel
         </button>
       </div>
     </form>
