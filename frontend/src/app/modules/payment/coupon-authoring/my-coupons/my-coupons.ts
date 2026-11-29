@@ -40,20 +40,20 @@ export class MyCoupons {
     (path) => {
       required(path.discountPercent, { message: 'Enter a discount percentage.' });
       min(path.discountPercent, 1, { message: 'The discount must be at least 1%.' });
-      max(path.discountPercent, 100, { message: 'The discount can be at most 100%.' });
+      max(path.discountPercent, 100, { message: 'The discount cannot exceed 100%.' });
       validate(path.discountPercent, ({ value }) => {
         const percent = value();
         return percent === null || Number.isInteger(percent)
           ? null
           : { kind: 'integer', message: 'Enter a whole number.' };
       });
-      required(path.validUntil, { message: 'Enter the date the coupon is valid until.' });
+      required(path.validUntil, { message: 'Enter the coupon’s expiry date.' });
       validate(path.validUntil, ({ value }) => {
         const validUntil = value();
         // The server compares with today's UTC date, so the form does the same.
         return validUntil === '' || validUntil >= todayUtc()
           ? null
-          : { kind: 'past', message: 'The date cannot be earlier than today.' };
+          : { kind: 'past', message: 'Choose today or a later date.' };
       });
     },
   );
@@ -110,10 +110,10 @@ export class MyCoupons {
         productId: productId === ALL_PRODUCTS ? null : productId,
       });
       this.closeForm();
-      this.confirmation.set('The coupon was created and is at the top of the list.');
+      this.confirmation.set('Coupon created. Its code is at the top of the list.');
       this.coupons.reload();
     } catch (failure) {
-      this.createError.set(serverMessage(failure, 'Could not create the coupon.'));
+      this.createError.set(serverMessage(failure, 'Could not create the coupon. Try again.'));
     } finally {
       this.pending.set(false);
     }
