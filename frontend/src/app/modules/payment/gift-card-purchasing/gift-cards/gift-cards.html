@@ -6,7 +6,7 @@
   @if (!isExplorer()) {
     <div class="empty-state">
       <h2>Gift cards are available to explorers</h2>
-      <p>You need an explorer account to buy a gift card.</p>
+      <p>You need an explorer account to buy gift cards.</p>
       @if (!auth.isLoggedIn()) {
         <div class="empty-state-actions">
           <a class="button button--primary" routerLink="/login">Log in</a>
@@ -36,8 +36,8 @@
         <p class="loading" role="status">Loading wallet…</p>
       } @else if (needsWallet()) {
         <div class="empty-state">
-          <h3>Your wallet is not open yet</h3>
-          <p>Open your wallet to see your available balance.</p>
+          <h3>Your wallet has not been opened yet</h3>
+          <p>Go to My wallet to see your available balance.</p>
           <div class="empty-state-actions">
             <a class="button" routerLink="/payment">My wallet</a>
           </div>
@@ -61,7 +61,7 @@
             [disabled]="writeBlocked() || !canBuy()"
             (click)="openForm()"
           >
-            Buy gift card
+            Buy a gift card
           </button>
         </div>
       } @else {
@@ -112,7 +112,7 @@
               @if (selectedRecipient(); as recipient) {
                 Recipient: <strong>{{ recipient.displayName }}</strong>
               } @else {
-                Choose a recipient from the search results.
+                Select a recipient from the search results.
               }
             </p>
             <div class="field">
@@ -126,7 +126,7 @@
               />
               <p class="meta" id="gift-card-amount-help">
                 @if (canBuy()) {
-                  From 10 to {{ maxAmount() }} EC. Enter a whole number.
+                  Enter a whole number from 10 to {{ maxAmount() }} EC.
                 } @else {
                   The minimum amount is 10 EC.
                 }
@@ -159,9 +159,9 @@
                 "
               >
                 @if (pending()) {
-                  Buying…
+                  Purchasing…
                 } @else if (buyForm().valid() && buyForm.amount().value() !== null) {
-                  Buy a gift card for {{ buyForm.amount().value() }} EC
+                  Buy gift card for {{ buyForm.amount().value() }} EC
                 } @else {
                   Buy gift card
                 }
@@ -178,18 +178,18 @@
     <section class="card stack" aria-labelledby="purchased-gift-cards-title">
       <h2 id="purchased-gift-cards-title">Purchased cards</h2>
       @if (purchased.isLoading()) {
-        <p class="loading" role="status">Loading purchased cards…</p>
+        <p class="loading" role="status">Loading purchased gift cards…</p>
       } @else if (purchased.error(); as failure) {
         <app-gift-card-load-error
           [failure]="failure"
-          title="Could not load purchased cards"
+          title="Could not load purchased gift cards"
           [busy]="pending()"
           (retry)="purchased.reload()"
         />
       } @else if (purchased.value(); as giftCards) {
         <app-purchased-gift-card-list [giftCards]="giftCards.items" />
         <app-wallet-pagination
-          label="Purchased cards pages"
+          label="Purchased gift card pages"
           [page]="purchasedPage()"
           [pageSize]="purchasedPageSize"
           [totalCount]="giftCards.totalCount"
@@ -202,17 +202,17 @@
     <section class="card stack" aria-labelledby="received-gift-cards-title">
       <h2 id="received-gift-cards-title">Received cards</h2>
       @if (received.isLoading()) {
-        <p class="loading" role="status">Loading received cards…</p>
+        <p class="loading" role="status">Loading received gift cards…</p>
       } @else if (received.error(); as failure) {
         <app-gift-card-load-error
           [failure]="failure"
-          title="Could not load received cards"
+          title="Could not load received gift cards"
           (retry)="received.reload()"
         />
       } @else if (received.value(); as giftCards) {
         <app-received-gift-card-list [giftCards]="giftCards.items" />
         <app-wallet-pagination
-          label="Received cards pages"
+          label="Received gift card pages"
           [page]="receivedPage()"
           [pageSize]="receivedPageSize"
           [totalCount]="giftCards.totalCount"
