@@ -5,7 +5,20 @@
   gap: var(--space-5);
 }
 
-.cart-items {
+.cart-layout > * {
+  min-width: 0;
+}
+
+.cart-layout.stack > * + * {
+  margin-top: 0;
+}
+
+.cart-status:empty {
+  display: none;
+}
+
+.cart-items,
+.discount-list {
   padding: 0;
   list-style: none;
 }
@@ -18,15 +31,20 @@
 }
 
 .tour-name {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
-.cart-coupons {
-  padding: 0;
-  list-style: none;
+.selection-tour {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  border-bottom: var(--border);
+  padding-bottom: var(--space-3);
 }
 
-.cart-coupon {
+.discount-entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -34,8 +52,15 @@
   overflow-wrap: anywhere;
 }
 
-.cart-coupon p {
+.discount-entry p {
   margin: 0;
+}
+
+.item-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .original-price {
@@ -48,29 +73,50 @@
   white-space: nowrap;
 }
 
+.totals {
+  display: grid;
+  gap: var(--space-2);
+}
+
 .totals > div {
   display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
-.totals dd {
+.totals dd,
+.checkout-warning {
   margin: 0;
 }
 
 .total {
-  border-bottom: var(--border);
-  padding-bottom: var(--space-3);
+  border-block: var(--border);
+  margin-block: var(--space-1);
+  padding-block: var(--space-3);
   font-weight: 700;
 }
 
-.shortfall {
+.total dd {
+  font-size: var(--font-size-xl);
+  line-height: 1.1;
+}
+
+.checkout-warning {
+  padding: var(--space-3);
+  border-radius: var(--radius);
   color: var(--color-warning);
+  background: var(--color-warning-bg);
 }
 
 .checkout-button {
   width: 100%;
+}
+
+.receipt {
+  max-width: 36rem;
+  margin-inline: auto;
 }
 
 @media (max-width: 48rem) {
@@ -81,10 +127,21 @@
 
 @media (max-width: 36rem) {
   .cart-item {
+    row-gap: var(--space-1);
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .cart-item .tour-name {
-    grid-column: 1 / -1;
+  .cart-item .button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .cart-items > .card {
+    padding: var(--space-4);
+  }
+
+  .receipt-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
