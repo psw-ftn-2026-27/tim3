@@ -10,3 +10,9 @@
 .incoming {
   color: var(--color-success);
 }
+
+.reversed-status {
+  width: fit-content;
+  margin-top: var(--space-1);
+  display: flex;
+}

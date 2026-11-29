@@ -16,7 +16,10 @@
   border-radius: var(--radius);
   text-align: left;
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-3);
 }
 .user-name {
   font-weight: 700;
@@ -24,8 +27,10 @@
 }
 .user-balance {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .selection-label {
+  grid-column: 1 / -1;
   font-size: var(--font-size-sm);
 }
 

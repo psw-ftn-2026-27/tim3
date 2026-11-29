@@ -1,8 +1,5 @@
 <section class="card stack" aria-labelledby="wallet-users-title">
-  <div>
-    <p class="meta">Administration</p>
-    <h2 id="wallet-users-title" tabindex="-1">Users</h2>
-  </div>
+  <h2 id="wallet-users-title" tabindex="-1">Users</h2>
   <form class="stack" (submit)="searchRequested.emit($event)">
     <div class="field">
       <label for="wallet-user-search">Search by display name</label>
@@ -30,8 +27,8 @@
           </div>
         }
         @case (403) {
-          <h2>Only an administrator can see users' wallets</h2>
-          <p>An administrator views users' wallets and enters deposits.</p>
+          <h2>Only administrators can see users’ wallets</h2>
+          <p>Administrators can view users’ wallets and deposit EC.</p>
         }
         @default {
           <h2>Could not load the user list</h2>
@@ -47,8 +44,8 @@
   } @else if (users(); as result) {
     @if (result.items.length === 0) {
       <div class="empty-state">
-        <h2>No users</h2>
-        <p>Try another display name or an empty search.</p>
+        <h2>No users found</h2>
+        <p>Try a different display name or clear the search.</p>
       </div>
     } @else {
       <p class="meta" role="status">Users found: {{ result.totalCount }}</p>
@@ -58,14 +55,14 @@
             <button
               class="button user-choice"
               type="button"
+              [id]="'wallet-user-' + user.userId"
               [attr.aria-pressed]="selectedId() === user.userId"
-              [attr.aria-label]="user.displayName + ', balance ' + user.balance + ' EC'"
               aria-controls="wallet-detail"
               [disabled]="disabled()"
               (click)="userSelected.emit(user)"
             >
               <span class="user-name">{{ user.displayName }}</span>
-              <span class="user-balance">{{ user.balance }} EC</span>
+              <span class="user-balance">{{ user.balance.toLocaleString('en-GB') }} EC</span>
               @if (selectedId() === user.userId) {
                 <span class="selection-label">Selected</span>
               }
@@ -75,7 +72,7 @@
       </ul>
     }
     <app-wallet-pagination
-      label="User pages"
+      label="User list pages"
       [page]="page()"
       [pageSize]="pageSize()"
       [totalCount]="result.totalCount"

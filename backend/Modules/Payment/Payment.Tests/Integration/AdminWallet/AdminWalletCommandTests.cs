@@ -163,7 +163,8 @@ public class AdminWalletCommandTests : BaseIntegrationTest
     public async Task An_expired_deposit_remains_in_the_wallet_without_a_reversal()
     {
         var wallet = WalletSeed.ExplorerWalletWithReversal;
-        var deposit = wallet.Transactions.Single(item => item.Kind == WalletTransactionKind.Deposit && item.Amount == 20);
+        var reversedDepositId = wallet.Transactions.Single(item => item.Kind == WalletTransactionKind.Reversal).OriginalDepositId;
+        var deposit = wallet.Transactions.Single(item => item.Kind == WalletTransactionKind.Deposit && item.Id != reversedDepositId);
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         var response = await client.PostAsync($"/api/payment/wallet/{wallet.UserId}/deposits/{deposit.Id}/reverse", null);
