@@ -1,42 +1,42 @@
 <div class="stack">
   <div class="page-head">
-    <h1>Moje kupljene ture</h1>
+    <h1>My purchased tours</h1>
     <div class="page-actions">
-      <a class="button" routerLink="/exploration">Ponuda tura</a>
+      <a class="button" routerLink="/exploration">Browse tours</a>
       @if (isExplorer()) {
-        <a class="button" routerLink="/payment/cart">Korpa</a>
+        <a class="button" routerLink="/payment/cart">Cart</a>
       }
     </div>
   </div>
 
   @if (tours.isLoading()) {
-    <p class="loading">Učitavanje kupljenih tura…</p>
+    <p class="loading">Loading purchased tours…</p>
   } @else if (tours.error()) {
     @switch (toursErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
-          <h2>Prijavi se da vidiš kupljene ture</h2>
-          <p>Za pregled kupljenih tura potrebna je aktivna prijava.</p>
+          <h2>Log in to see your purchased tours</h2>
+          <p>You need to be logged in to see your purchased tours.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         </div>
       }
       @case (403) {
         <div class="empty-state" role="alert">
-          <h2>Kupljene ture su dostupne turistima</h2>
-          <p>Možeš da se vratiš na ponudu tura.</p>
+          <h2>Purchased tours are available to explorers</h2>
+          <p>You can return to the tour list.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/exploration">Ponuda tura</a>
+            <a class="button button--primary" routerLink="/exploration">Browse tours</a>
           </div>
         </div>
       }
       @default {
         <div class="empty-state" role="alert">
-          <h2>Kupljene ture nisu mogle da se učitaju</h2>
-          <p>Pokušaj ponovo za koji trenutak.</p>
+          <h2>Could not load your purchased tours</h2>
+          <p>Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="tours.reload()">Pokušaj ponovo</button>
+            <button class="button" type="button" (click)="tours.reload()">Try again</button>
           </div>
         </div>
       }
@@ -45,10 +45,10 @@
     @let results = tours.value();
     @if (results.totalCount === 0) {
       <div class="empty-state">
-        <h2>Još nemaš kupljenih tura</h2>
-        <p>Ture se ovde pojavljuju nakon kupovine.</p>
+        <h2>You haven’t bought any tours yet</h2>
+        <p>Tours you purchase will appear here.</p>
         <div class="empty-state-actions">
-          <a class="button button--primary" routerLink="/exploration">Ponuda tura</a>
+          <a class="button button--primary" routerLink="/exploration">Browse tours</a>
         </div>
       </div>
     } @else {
@@ -62,8 +62,8 @@
         }
       </div>
       @if (lastPage() > 1 || page() > 1) {
-        <nav class="stack" aria-label="Stranice kupljenih tura">
-          <p class="meta" role="status">Strana {{ page() }} od {{ lastPage() }}</p>
+        <nav class="stack" aria-label="Purchased tour pages">
+          <p class="meta" role="status">Page {{ page() }} of {{ lastPage() }}</p>
           <div class="page-actions">
             <button
               class="button"
@@ -71,7 +71,7 @@
               [disabled]="page() === 1"
               (click)="page.set(page() - 1)"
             >
-              Prethodna
+              Previous
             </button>
             <button
               class="button"
@@ -79,7 +79,7 @@
               [disabled]="page() >= lastPage()"
               (click)="page.set(page() + 1)"
             >
-              Sledeća
+              Next
             </button>
           </div>
         </nav>
