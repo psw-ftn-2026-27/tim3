@@ -1,432 +1,490 @@
 <div class="stack">
-  <div class="page-head">
-    <h1 id="payment-cart-title" tabindex="-1">Korpa</h1>
-    @if (!checkoutConfirmed()) {
-      <div class="page-actions">
-        <a class="button" routerLink="/exploration">Ponuda tura</a>
-        @if (canViewCart()) {
-          <a class="button" routerLink="/exploration/purchased">Moje kupljene ture</a>
-        }
+  @let paid = purchasedTotal();
+  <section
+    class="stack"
+    [class.card]="paid !== null"
+    [class.receipt]="paid !== null"
+    aria-labelledby="payment-cart-title"
+  >
+    <div class="page-head">
+      <h1 id="payment-cart-title" tabindex="-1">
+        {{ paid === null ? 'Shopping cart' : 'Purchase complete' }}
+      </h1>
+      @if (paid === null && canViewCart()) {
+        <div class="page-actions">
+          <a class="button" routerLink="/exploration/purchased">My purchased tours</a>
+        </div>
+      }
+    </div>
+
+    @if (paid !== null) {
+      <p class="success" role="status">Your tours are ready to explore.</p>
+      <dl class="totals">
+        <div class="total">
+          <dt>Paid from your wallet</dt>
+          <dd class="amount">{{ paid }} EC</dd>
+        </div>
+      </dl>
+      <div class="page-actions receipt-actions">
+        <a class="button button--primary" routerLink="/exploration/purchased"
+          >View purchased tours</a
+        >
+        <a class="button" routerLink="/exploration">Continue exploring</a>
       </div>
     }
-  </div>
+  </section>
 
-  @if (canViewCart()) {
-    <app-payment-navigation current="cart" />
+  @if (paid === null) {
+    @if (canViewCart()) {
+      <app-payment-navigation current="cart" />
 
-    @if (checkoutConfirmed()) {
-      <section class="card stack" aria-labelledby="checkout-success-title">
-        <h2 id="checkout-success-title" class="success" role="status">Kupovina je uspešna</h2>
-        <div class="page-actions">
-          <a class="button button--primary" routerLink="/exploration/purchased"
-            >Otvori kupljene ture</a
-          >
-          <a class="button" routerLink="/exploration">Nastavi razgledanje</a>
-        </div>
-      </section>
-    } @else {
-      <div role="status">
+      <div class="cart-status" role="status">
         @if (cartNotice(); as notice) {
           <p class="success">{{ notice }}</p>
         }
       </div>
 
-      @if (selectedProduct.isLoading()) {
-        <p class="loading" role="status">Učitavanje izabrane ture…</p>
-      } @else if (selectedProduct.error()) {
-        <div class="empty-state" role="alert">
-          @switch (productErrorStatus()) {
-            @case (401) {
-              <h2>Prijavi se da dodaš turu</h2>
-              <p>Sesija je istekla. Prijavi se ponovo.</p>
-              <div class="empty-state-actions">
-                <a class="button button--primary" routerLink="/login">Prijavi se</a>
-              </div>
+      @if (awaitingSelectedTour()) {
+        @if (selectedProduct.isLoading()) {
+          <p class="loading" role="status">Loading selected tour…</p>
+        } @else if (selectedProduct.error()) {
+          <div class="empty-state" role="alert">
+            @switch (productErrorStatus()) {
+              @case (401) {
+                <h2>Log in to add a tour</h2>
+                <p>Your session has expired. Log in again.</p>
+                <div class="empty-state-actions">
+                  <a class="button button--primary" routerLink="/login">Log in</a>
+                </div>
+              }
+              @case (403) {
+                <h2>The cart is available to explorers</h2>
+                <p>You need an explorer account to add a tour.</p>
+              }
+              @case (404) {
+                <h2>The selected tour is unavailable</h2>
+                <p>Continue with your cart or browse for another tour.</p>
+                <div class="empty-state-actions">
+                  <a class="button" routerLink="/exploration">Browse tours</a>
+                </div>
+              }
+              @default {
+                <h2>Could not load the selected tour</h2>
+                <p>Try again in a moment.</p>
+                <div class="empty-state-actions">
+                  <button class="button" type="button" (click)="selectedProduct.reload()">
+                    Try again
+                  </button>
+                </div>
+              }
             }
-            @case (403) {
-              <h2>Korpa je dostupna turistima</h2>
-              <p>Za dodavanje ture potreban je turistički nalog.</p>
+          </div>
+        }
+
+        <section class="card stack" aria-labelledby="selected-tour-title">
+          @let product =
+            selectedProduct.hasValue() && !selectedProduct.isLoading()
+              ? selectedProduct.value()
+              : null;
+          <h2 id="selected-tour-title">Selected tour</h2>
+          @if (product) {
+            <div class="selection-tour">
+              <strong class="tour-name">{{ product.name }}</strong>
+              <strong class="amount">{{ product.priceInEc }} EC</strong>
+            </div>
+            @if (addError()?.tourId === product.tourId) {
+              <p class="error" role="alert">{{ addError()?.message }}</p>
             }
-            @case (404) {
-              <h2>Izabrana tura nije dostupna</h2>
-              <p>Vrati se na ponudu da izabereš drugu turu.</p>
-              <div class="empty-state-actions">
-                <a class="button" routerLink="/exploration">Ponuda tura</a>
-              </div>
-            }
-            @default {
-              <h2>Izabrana tura nije mogla da se učita</h2>
-              <p>Pokušaj ponovo za koji trenutak.</p>
-              <div class="empty-state-actions">
-                <button class="button" type="button" (click)="selectedProduct.reload()">
-                  Pokušaj ponovo
-                </button>
-              </div>
-            }
+            <p class="meta">Add this tour or continue with your current cart before buying.</p>
           }
-        </div>
+          <div class="page-actions">
+            @if (product) {
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="pending() || cart.isLoading() || !cart.hasValue()"
+                (click)="add(product.tourId, product.name)"
+              >
+                {{ adding() ? 'Adding…' : 'Add to cart' }}
+              </button>
+            }
+            <a
+              class="button"
+              [routerLink]="pending() ? null : '/payment/cart'"
+              [replaceUrl]="true"
+              [attr.aria-disabled]="pending() ? 'true' : null"
+              >Continue with current cart</a
+            >
+          </div>
+        </section>
       }
 
       @if (cart.isLoading() && !cart.hasValue()) {
-        <p class="loading" role="status">Učitavanje korpe…</p>
+        <p class="loading" role="status">Loading cart…</p>
       } @else if (cart.error()) {
         <div class="empty-state" role="alert">
           @switch (cartErrorStatus()) {
             @case (401) {
-              <h2>Prijavi se da vidiš korpu</h2>
-              <p>Sesija je istekla. Prijavi se ponovo.</p>
+              <h2>Log in to see your cart</h2>
+              <p>Your session has expired. Log in again.</p>
               <div class="empty-state-actions">
-                <a class="button button--primary" routerLink="/login">Prijavi se</a>
+                <a class="button button--primary" routerLink="/login">Log in</a>
               </div>
             }
             @case (403) {
-              <h2>Korpa je dostupna turistima</h2>
-              <p>Za kupovinu je potreban turistički nalog.</p>
+              <h2>The cart is available to explorers</h2>
+              <p>You need an explorer account to make a purchase.</p>
             }
             @default {
-              <h2>Korpa nije mogla da se učita</h2>
-              <p>Pokušaj ponovo za koji trenutak.</p>
+              <h2>Could not load the cart</h2>
+              <p>Try again in a moment.</p>
               <div class="empty-state-actions">
-                <button class="button" type="button" (click)="cart.reload()">Pokušaj ponovo</button>
+                <button class="button" type="button" (click)="cart.reload()">Try again</button>
               </div>
             }
           }
         </div>
       } @else if (cart.hasValue()) {
         @let contents = cart.value();
-        @if (selectedProduct.hasValue() && !selectedProduct.isLoading()) {
-          @let product = selectedProduct.value();
-          @let alreadyInCart = selectedTourInCart();
-          @if (addedTourId() !== product.tourId) {
-            <section class="card stack" aria-labelledby="selected-tour-title">
-              <h2 id="selected-tour-title">Izabrana tura</h2>
-              <div class="page-head">
-                <p class="tour-name">
-                  <strong>{{ product.name }}</strong>
-                </p>
-                <p class="amount">{{ product.priceInEc }} EC</p>
-              </div>
-              @if (alreadyInCart) {
-                <p><span class="badge">Već je u korpi</span></p>
-              } @else {
-                @if (addError()?.tourId === product.tourId) {
-                  <p class="error" role="alert">{{ addError()?.message }}</p>
-                }
-                <div class="page-actions">
-                  <button
-                    class="button button--primary"
-                    type="button"
-                    [disabled]="pending() || cart.isLoading()"
-                    (click)="add(product.tourId, product.name)"
-                  >
-                    {{ adding() ? 'Dodavanje…' : 'Dodaj u korpu' }}
-                  </button>
-                </div>
-              }
-            </section>
-          }
-        }
+        @let hasTours = contents.items.length > 0;
+        @let couponDiscount = contents.totalInEc - contents.discountedTotalInEc;
+        @let giftCard = contents.giftCard;
 
         @if (cart.isLoading()) {
-          <p class="loading" role="status">Osvežavanje korpe…</p>
+          <p class="loading" role="status">Updating cart…</p>
         }
 
-        <div class="cart-layout">
-          @if (contents.items.length > 0) {
-            <section class="stack" aria-labelledby="cart-items-title">
-              <h2 id="cart-items-title">Stavke u korpi ({{ contents.items.length }})</h2>
-              <ul class="stack cart-items">
-                @for (item of contents.items; track item.tourId) {
-                  <li class="card stack">
-                    <div class="cart-item">
-                      <h3 class="tour-name">{{ item.name }}</h3>
-                      <span class="amount">
-                        @if (item.discountedPriceInEc < item.priceInEc) {
-                          <s class="original-price">{{ item.priceInEc }} EC</s>
-                        }
-                        <strong>{{ item.discountedPriceInEc }} EC</strong>
-                      </span>
-                      <button
-                        class="button"
-                        type="button"
-                        [attr.aria-label]="'Ukloni turu ' + item.name"
-                        [disabled]="pending() || cart.isLoading()"
-                        (click)="remove(item.tourId, item.name)"
-                      >
-                        {{ removingTourId() === item.tourId ? 'Uklanjanje…' : 'Ukloni' }}
-                      </button>
-                    </div>
-                    @if (removeError()?.tourId === item.tourId) {
-                      <p class="error" role="alert">{{ removeError()?.message }}</p>
-                    }
-                  </li>
-                }
-              </ul>
-            </section>
-          } @else if (
-            !tourId() ||
-            (!selectedProduct.isLoading() &&
-              !selectedProduct.hasValue() &&
-              !selectedProduct.error())
-          ) {
-            <div class="empty-state">
-              <h2>Korpa je prazna</h2>
-              <p>Dodaj ture iz ponude da započneš kupovinu.</p>
-              <div class="empty-state-actions">
-                <a class="button button--primary" routerLink="/exploration">Ponuda tura</a>
-              </div>
+        @if (!hasTours && !awaitingSelectedTour() && !cart.isLoading()) {
+          <div class="empty-state">
+            <h2>Your cart is empty</h2>
+            <p>Browse tours and add one to your cart.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/exploration">Browse tours</a>
             </div>
-          }
+          </div>
+        }
 
-          <section class="card stack" aria-labelledby="checkout-title">
-            <h2 id="checkout-title">Pregled kupovine</h2>
-
-            <form class="stack" novalidate (submit)="enterCoupon($event)">
-              <div class="field">
-                <label for="coupon-code">Kod kupona</label>
-                <input
-                  id="coupon-code"
-                  type="text"
-                  autocomplete="off"
-                  [formField]="couponForm.code"
-                />
-                @if (couponForm.code().touched()) {
-                  @for (error of couponForm.code().errors(); track error.kind) {
-                    <p class="error">{{ error.message }}</p>
-                  }
-                }
-              </div>
-              @if (couponError(); as error) {
-                <p class="error" role="alert">{{ error }}</p>
-              }
-              <div class="page-actions">
-                <button
-                  class="button"
-                  type="submit"
-                  [disabled]="pending() || cart.isLoading() || !couponForm().valid()"
-                >
-                  {{ applyingCoupon() ? 'Primenjivanje…' : 'Primeni' }}
-                </button>
-              </div>
-            </form>
-
-            @if (contents.coupons.length > 0) {
-              <ul class="stack cart-coupons" aria-label="Uneti kuponi">
-                @for (coupon of contents.coupons; track coupon.couponId) {
-                  <li class="stack">
-                    <div class="cart-coupon">
-                      <div>
-                        <p>
-                          <strong>{{ coupon.code }}</strong>
-                        </p>
-                        @if (coupon.isApplied) {
-                          <p class="meta">
-                            primenjen na {{ coupon.tourName }}, −{{ coupon.discountInEc }} EC
-                          </p>
-                        } @else if (coupon.notAppliedReason; as reason) {
-                          <p class="meta">nije primenjen: {{ notAppliedLabel(reason) }}</p>
-                        }
-                      </div>
-                      <button
-                        class="button"
-                        type="button"
-                        [attr.aria-label]="'Ukloni kupon ' + coupon.code"
-                        [disabled]="pending() || cart.isLoading()"
-                        (click)="removeCoupon(coupon.couponId)"
-                      >
-                        {{ removingCouponId() === coupon.couponId ? 'Uklanjanje…' : 'Ukloni' }}
-                      </button>
-                    </div>
-                    @if (removeCouponError()?.couponId === coupon.couponId) {
-                      <p class="error" role="alert">{{ removeCouponError()?.message }}</p>
-                    }
-                  </li>
-                }
-              </ul>
-            }
-
-            <section class="stack" aria-labelledby="gift-card-title">
-              <h3 id="gift-card-title">Poklon kartica</h3>
-              @if (contents.giftCard; as giftCard) {
-                <div class="stack">
-                  <div class="cart-coupon">
-                    <div>
-                      <p>
-                        <strong>{{ giftCard.amountInEc }} EC</strong>
-                      </p>
-                      @if (giftCard.isApplied) {
-                        <p class="meta">
-                          primenjena, −{{ giftCard.appliedInEc }} EC, neiskorišćeno
-                          {{ giftCard.unusedInEc }} EC
-                        </p>
-                      } @else if (giftCard.notAppliedReason; as reason) {
-                        <p class="meta">nije primenjena: {{ giftCardNotAppliedLabel(reason) }}</p>
-                      }
-                    </div>
-                    <button
-                      class="button"
-                      type="button"
-                      aria-label="Ukloni poklon karticu"
-                      [disabled]="pending() || cart.isLoading()"
-                      (click)="removeGiftCard()"
-                    >
-                      {{ removingGiftCard() ? 'Uklanjanje…' : 'Ukloni' }}
-                    </button>
-                  </div>
-                  @if (removeGiftCardError(); as error) {
-                    <p class="error" role="alert">{{ error }}</p>
-                  }
-                </div>
-              } @else if (giftCards.isLoading()) {
-                <p class="loading" role="status">Učitavanje poklon kartica…</p>
-              } @else if (giftCards.error()) {
-                <div class="empty-state" role="alert">
-                  <h4>Poklon kartice nisu mogle da se učitaju</h4>
-                  <p>Pokušaj ponovo za koji trenutak.</p>
-                  <div class="empty-state-actions">
-                    <button class="button" type="button" (click)="giftCards.reload()">
-                      Pokušaj ponovo
-                    </button>
-                  </div>
-                </div>
-              } @else if (giftCards.hasValue()) {
-                @if (giftCards.value().length === 0) {
-                  <p class="empty">Nemaš važeću poklon karticu.</p>
-                } @else {
-                  <form class="stack" novalidate (submit)="enterGiftCard($event)">
-                    <div class="field">
-                      <label for="gift-card">Izaberi karticu</label>
-                      <select id="gift-card" [formField]="giftCardForm.giftCardId">
-                        <option value="">Izaberi…</option>
-                        @for (card of giftCards.value(); track card.id) {
-                          <option [value]="card.id">
-                            {{ card.amount }} EC, važi do {{ date(card.expiresAt) }}
-                          </option>
-                        }
-                      </select>
-                      @if (giftCardForm.giftCardId().touched()) {
-                        @for (error of giftCardForm.giftCardId().errors(); track error.kind) {
-                          <p class="error">{{ error.message }}</p>
-                        }
-                      }
-                    </div>
-                    @if (giftCardError(); as error) {
-                      <p class="error" role="alert">{{ error }}</p>
-                    }
-                    <div class="page-actions">
-                      <button
-                        class="button"
-                        type="submit"
-                        [disabled]="pending() || cart.isLoading() || !giftCardForm().valid()"
-                      >
-                        {{ applyingGiftCard() ? 'Primenjivanje…' : 'Primeni karticu' }}
-                      </button>
-                    </div>
-                  </form>
-                }
-              }
-            </section>
-
-            @if (contents.items.length > 0) {
-              <dl class="stack totals">
-                <div class="total">
-                  <dt>Ukupno za kupovinu</dt>
-                  <dd class="amount">
-                    @if (contents.discountedTotalInEc < contents.totalInEc) {
-                      <s class="original-price">{{ contents.totalInEc }} EC</s>
-                    }
-                    <strong>{{ contents.discountedTotalInEc }} EC</strong>
-                  </dd>
-                </div>
-                @if (contents.giftCard; as giftCard) {
-                  @if (giftCard.isApplied) {
-                    <div>
-                      <dt>Poklon kartica</dt>
-                      <dd class="amount">−{{ giftCard.appliedInEc }} EC</dd>
-                    </div>
-                    <div class="total">
-                      <dt>Za plaćanje iz novčanika</dt>
-                      <dd class="amount">
-                        <strong>{{ contents.totalFromWalletInEc }} EC</strong>
-                      </dd>
-                    </div>
-                  }
-                }
-                @if (wallet.hasValue() && !wallet.isLoading()) {
-                  <div>
-                    <dt>Raspoloživo stanje</dt>
-                    <dd class="amount">{{ wallet.value().balance }} EC</dd>
-                  </div>
-                  @if (missingEc() > 0) {
-                    <div class="shortfall">
-                      <dt>Nedostaje za kupovinu</dt>
-                      <dd class="amount">
-                        <strong>{{ missingEc() }} EC</strong>
-                      </dd>
-                    </div>
-                  }
-                }
-              </dl>
-
-              @if (wallet.isLoading()) {
-                <p class="loading" role="status">Učitavanje stanja novčanika…</p>
-              } @else if (wallet.error()) {
-                <div class="empty-state" role="alert">
-                  @switch (walletErrorStatus()) {
-                    @case (401) {
-                      <h3>Prijavi se da vidiš novčanik</h3>
-                      <p>Sesija je istekla. Prijavi se ponovo.</p>
-                      <div class="empty-state-actions">
-                        <a class="button button--primary" routerLink="/login">Prijavi se</a>
-                      </div>
-                    }
-                    @case (403) {
-                      <h3>Novčanik je dostupan turistima</h3>
-                      <p>Za pregled stanja potreban je turistički nalog.</p>
-                    }
-                    @default {
-                      <h3>Stanje novčanika nije moglo da se učita</h3>
-                      <p>Pokušaj ponovo za koji trenutak.</p>
-                      <div class="empty-state-actions">
-                        <button class="button" type="button" (click)="wallet.reload()">
-                          Pokušaj ponovo
+        @if (hasTours || (!awaitingSelectedTour() && !cart.isLoading())) {
+          <div class="stack" [class.cart-layout]="hasTours">
+            @if (hasTours) {
+              <section class="stack" aria-labelledby="cart-items-title">
+                <h2 id="cart-items-title">Your tours ({{ contents.items.length }})</h2>
+                <ul class="stack cart-items">
+                  @for (item of contents.items; track item.tourId) {
+                    <li class="card stack">
+                      <div class="cart-item">
+                        <h3 class="tour-name">{{ item.name }}</h3>
+                        <div class="item-price amount">
+                          @if (item.discountedPriceInEc < item.priceInEc) {
+                            <s class="original-price">{{ item.priceInEc }} EC</s>
+                          }
+                          <strong>{{ item.discountedPriceInEc }} EC</strong>
+                        </div>
+                        <button
+                          class="button"
+                          type="button"
+                          [attr.aria-label]="'Remove tour ' + item.name"
+                          [disabled]="pending() || cart.isLoading()"
+                          (click)="remove(item.tourId, item.name)"
+                        >
+                          {{ removingTourId() === item.tourId ? 'Removing…' : 'Remove' }}
                         </button>
                       </div>
-                    }
+                      @if (removeError()?.tourId === item.tourId) {
+                        <p class="error" role="alert">{{ removeError()?.message }}</p>
+                      }
+                    </li>
                   }
-                </div>
+                </ul>
+              </section>
+            }
+
+            <div class="stack">
+              @if (hasTours) {
+                <section class="card stack" aria-labelledby="checkout-title">
+                  <h2 id="checkout-title">Order summary</h2>
+                  <dl class="totals">
+                    <div>
+                      <dt>Subtotal</dt>
+                      <dd class="amount">{{ contents.totalInEc }} EC</dd>
+                    </div>
+                    @if (couponDiscount > 0) {
+                      <div>
+                        <dt>Coupon discount</dt>
+                        <dd class="amount">−{{ couponDiscount }} EC</dd>
+                      </div>
+                    }
+                    @if (giftCard?.isApplied) {
+                      <div>
+                        <dt>Gift card</dt>
+                        <dd class="amount">−{{ giftCard.appliedInEc }} EC</dd>
+                      </div>
+                    }
+                    <div class="total">
+                      <dt>Total to pay</dt>
+                      <dd class="amount" aria-live="polite">
+                        {{ contents.totalFromWalletInEc }} EC
+                      </dd>
+                    </div>
+                    @if (wallet.hasValue() && !wallet.isLoading()) {
+                      @let balance = wallet.value().balance;
+                      <div>
+                        <dt>Wallet balance</dt>
+                        <dd class="amount">{{ balance }} EC</dd>
+                      </div>
+                      @if (!cart.isLoading() && missingEc() === 0) {
+                        <div>
+                          <dt>Balance after purchase</dt>
+                          <dd class="amount">{{ balance - contents.totalFromWalletInEc }} EC</dd>
+                        </div>
+                      }
+                    }
+                  </dl>
+                  @if (giftCard?.isApplied && giftCard.unusedInEc > 0) {
+                    <p class="checkout-warning">
+                      <strong>{{ giftCard.unusedInEc }} EC</strong> of this gift card will be lost
+                      if you complete the purchase.
+                    </p>
+                  }
+                  @if (missingEc() > 0) {
+                    <p class="checkout-warning" role="status">
+                      <strong>You need {{ missingEc() }} more EC.</strong> An administrator can add
+                      funds to your wallet.
+                    </p>
+                  }
+                  @if (wallet.isLoading()) {
+                    <p class="loading" role="status">Updating wallet balance…</p>
+                  } @else if (wallet.error()) {
+                    <div class="empty-state" role="alert">
+                      @switch (walletErrorStatus()) {
+                        @case (401) {
+                          <h3>Log in to see your wallet</h3>
+                          <p>Your session has expired. Log in again.</p>
+                          <div class="empty-state-actions">
+                            <a class="button button--primary" routerLink="/login">Log in</a>
+                          </div>
+                        }
+                        @case (403) {
+                          <h3>The wallet is available to explorers</h3>
+                          <p>You need an explorer account to see your balance.</p>
+                        }
+                        @default {
+                          <h3>Could not load the wallet balance</h3>
+                          <p>Try again in a moment.</p>
+                          <div class="empty-state-actions">
+                            <button class="button" type="button" (click)="wallet.reload()">
+                              Try again
+                            </button>
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                  @if (checkoutError(); as error) {
+                    <p class="error" role="alert">{{ error }}</p>
+                  }
+                  <button
+                    class="button button--primary checkout-button"
+                    type="button"
+                    [disabled]="checkoutBlocked()"
+                    (click)="checkout()"
+                  >
+                    @if (purchasing()) {
+                      Purchasing…
+                    } @else if (contents.totalFromWalletInEc === 0) {
+                      Complete purchase
+                    } @else {
+                      Buy for {{ contents.totalFromWalletInEc }} EC
+                    }
+                  </button>
+                </section>
               }
 
-              @if (checkoutError(); as error) {
-                <p class="error" role="alert">{{ error }}</p>
-              }
-              <div class="page-actions">
-                <button
-                  class="button checkout-button"
-                  [class.button--primary]="!awaitingSelectedTour()"
-                  type="button"
-                  [disabled]="checkoutBlocked()"
-                  (click)="checkout()"
-                >
-                  {{
-                    purchasing() ? 'Kupovina…' : 'Kupi za ' + contents.totalFromWalletInEc + ' EC'
-                  }}
-                </button>
+              <div class="stack">
+                <div class="page-actions">
+                  <button
+                    class="button"
+                    type="button"
+                    aria-controls="cart-coupon-options"
+                    [attr.aria-expanded]="showCouponOptions()"
+                    (click)="showCouponOptions.set(!showCouponOptions())"
+                  >
+                    {{ contents.coupons.length ? 'Manage coupons' : 'Apply coupon' }}
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    aria-controls="cart-gift-card-options"
+                    [attr.aria-expanded]="showGiftCardOptions()"
+                    (click)="showGiftCardOptions.set(!showGiftCardOptions())"
+                  >
+                    {{ giftCard ? 'Manage gift card' : 'Use gift card' }}
+                  </button>
+                </div>
+
+                <div id="cart-coupon-options" [hidden]="!showCouponOptions()">
+                  <section class="card stack" aria-labelledby="coupon-title">
+                    <h3 id="coupon-title">Coupons</h3>
+                    @if (contents.coupons.length > 0) {
+                      <ul class="stack discount-list" aria-label="Coupons in your cart">
+                        @for (coupon of contents.coupons; track coupon.couponId) {
+                          <li class="stack">
+                            <div class="discount-entry">
+                              <div>
+                                <strong>{{ coupon.code }}</strong>
+                                @if (coupon.isApplied) {
+                                  <p class="meta">
+                                    Applied to {{ coupon.tourName }} · −{{ coupon.discountInEc }} EC
+                                  </p>
+                                } @else if (coupon.notAppliedReason; as reason) {
+                                  <p class="meta">{{ notAppliedLabel(reason) }}</p>
+                                }
+                              </div>
+                              <button
+                                class="button"
+                                type="button"
+                                [attr.aria-label]="'Remove coupon ' + coupon.code"
+                                [disabled]="pending() || cart.isLoading()"
+                                (click)="removeCoupon(coupon.couponId)"
+                              >
+                                {{
+                                  removingCouponId() === coupon.couponId ? 'Removing…' : 'Remove'
+                                }}
+                              </button>
+                            </div>
+                            @if (removeCouponError()?.couponId === coupon.couponId) {
+                              <p class="error" role="alert">{{ removeCouponError()?.message }}</p>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <form class="stack" novalidate (submit)="enterCoupon($event)">
+                      <div class="field">
+                        <label for="coupon-code">Coupon code</label>
+                        <input
+                          id="coupon-code"
+                          type="text"
+                          autocomplete="off"
+                          [formField]="couponForm.code"
+                        />
+                        @if (couponForm.code().touched()) {
+                          @for (error of couponForm.code().errors(); track error.kind) {
+                            <p class="error">{{ error.message }}</p>
+                          }
+                        }
+                      </div>
+                      @if (couponError(); as error) {
+                        <p class="error" role="alert">{{ error }}</p>
+                      }
+                      <div class="page-actions">
+                        <button
+                          class="button"
+                          type="submit"
+                          [disabled]="pending() || cart.isLoading() || !couponForm().valid()"
+                        >
+                          {{ applyingCoupon() ? 'Applying…' : 'Apply code' }}
+                        </button>
+                      </div>
+                    </form>
+                  </section>
+                </div>
+
+                <div id="cart-gift-card-options" [hidden]="!showGiftCardOptions()">
+                  <section class="card stack" aria-labelledby="gift-card-title">
+                    <h3 id="gift-card-title">Gift card</h3>
+                    @if (giftCard) {
+                      <div class="discount-entry">
+                        <div>
+                          <strong class="amount">{{ giftCard.amountInEc }} EC</strong>
+                          @if (giftCard.isApplied) {
+                            <p class="meta">Applied · −{{ giftCard.appliedInEc }} EC</p>
+                          } @else if (giftCard.notAppliedReason; as reason) {
+                            <p class="meta">{{ giftCardNotAppliedLabel(reason) }}</p>
+                          }
+                        </div>
+                        <button
+                          class="button"
+                          type="button"
+                          aria-label="Remove gift card"
+                          [disabled]="pending() || cart.isLoading()"
+                          (click)="removeGiftCard()"
+                        >
+                          {{ removingGiftCard() ? 'Removing…' : 'Remove' }}
+                        </button>
+                      </div>
+                      @if (removeGiftCardError(); as error) {
+                        <p class="error" role="alert">{{ error }}</p>
+                      }
+                    } @else if (giftCards.isLoading()) {
+                      <p class="loading" role="status">Loading gift cards…</p>
+                    } @else if (giftCards.error()) {
+                      <div class="empty-state" role="alert">
+                        <h4>Could not load your gift cards</h4>
+                        <p>Try again in a moment.</p>
+                        <div class="empty-state-actions">
+                          <button class="button" type="button" (click)="giftCards.reload()">
+                            Try again
+                          </button>
+                        </div>
+                      </div>
+                    } @else if (giftCards.hasValue()) {
+                      @if (giftCards.value().length === 0) {
+                        <p class="empty">You have no valid gift cards.</p>
+                      } @else {
+                        <form class="stack" novalidate (submit)="enterGiftCard($event)">
+                          <div class="field">
+                            <label for="gift-card">Choose a gift card</label>
+                            <select id="gift-card" [formField]="giftCardForm.giftCardId">
+                              <option value="">Choose…</option>
+                              @for (card of giftCards.value(); track card.id) {
+                                <option [value]="card.id">
+                                  {{ card.amount }} EC · expires {{ date(card.expiresAt) }}
+                                </option>
+                              }
+                            </select>
+                            @if (giftCardForm.giftCardId().touched()) {
+                              @for (error of giftCardForm.giftCardId().errors(); track error.kind) {
+                                <p class="error">{{ error.message }}</p>
+                              }
+                            }
+                          </div>
+                          @if (giftCardError(); as error) {
+                            <p class="error" role="alert">{{ error }}</p>
+                          }
+                          <div class="page-actions">
+                            <button
+                              class="button"
+                              type="submit"
+                              [disabled]="pending() || cart.isLoading() || !giftCardForm().valid()"
+                            >
+                              {{ applyingGiftCard() ? 'Applying…' : 'Apply gift card' }}
+                            </button>
+                          </div>
+                        </form>
+                      }
+                    }
+                  </section>
+                </div>
               </div>
-            }
-          </section>
-        </div>
+            </div>
+          </div>
+          @if (hasTours) {
+            <a class="button" routerLink="/exploration">Continue exploring</a>
+          }
+        }
       }
-    }
-  } @else {
-    <div class="empty-state">
-      <h2>Korpa je dostupna turistima</h2>
-      <p>Za kupovinu tura potreban je turistički nalog.</p>
-      @if (!auth.user()) {
+    } @else {
+      <div class="empty-state">
+        <h2>The cart is available to explorers</h2>
+        <p>You need an explorer account to buy tours.</p>
         <div class="empty-state-actions">
-          <a class="button button--primary" routerLink="/login">Prijavi se</a>
+          @if (!auth.user()) {
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          }
+          <a class="button" routerLink="/exploration">Browse tours</a>
         </div>
-      }
-    </div>
+      </div>
+    }
   }
 </div>
