@@ -1,38 +1,52 @@
-# Mapa sa lokacijama
+# Map with locations
 
-Komponenta `LocationMap` (`app-location-map`) je deljena prikazna komponenta platforme. Prikazuje mapu sa po jednim pinom na svakoj predatoj lokaciji, po želji i putanju između njih (pravim linijama ili po ulicama), i javlja dužinu te putanje. Po želji prikazuje i krug oko zadatog centra. Po želji korisnik na njoj bira niz lokacija, centar kruga ili jedan od prikazanih pinova. Moduli je koriste na svojim stranicama, ali je ne menjaju. Primer upotrebe je platformska stranica `/map` (`core/map/`).
+The `LocationMap` component (`app-location-map`) is the platform's shared display component. It shows a map with one pin on every location it is given, optionally a route between them (straight lines or along the streets), and reports the route's length. Optionally it also shows a circle around a given centre. Optionally the user chooses a sequence of locations on it, the circle's centre, or one of the pins shown. Modules use it on their pages but do not change it. The platform page `/map` (`core/map/`) is an example of its use.
 
-## Ulazi i izlaz
+## Inputs and outputs
 
-- `locations: MapLocation[]` je spisak lokacija, a `MapLocation` je `{ latitude: number; longitude: number }`. Tip se uvozi iz `location-map.ts`. Komponenta ne poznaje entitete modula, pa stranica svoje podatke (izazove, ključne tačke) sama prevodi u lokacije.
-- `route: RouteKind` (podrazumevano `'none'`) bira vrstu prikaza putanje. `RouteKind` je `'none' | 'straight' | 'streets'` i uvozi se iz `location-map.ts`:
-  - `'none'`: samo pinovi, bez putanje i bez dužine;
-  - `'straight'`: putanja spaja susedne lokacije pravim linijama, redom kojim su predate;
-  - `'streets'`: putanja prati pešačke ulice i staze između susednih lokacija, redom kojim su predate.
-- `routeLength` je izlaz sa dužinom iscrtane putanje u kilometrima, kao brojem. Javlja se svaki put kada se putanja iscrta, pa i posle svake promene lokacija. Za prave linije to je dužina vazdušnom linijom, a za putanju po ulicama dužina po ulicama koju vrati server. Sa manje od dve lokacije linija se ne crta, a dužina je 0, i za prave linije i za putanju po ulicama. Bez putanje (`'none'`) dužina se ne javlja.
-- `routeNotAlongStreets` je izlaz bez vrednosti. Javlja se kada je izabrana putanja po ulicama, a ona ne može da se dobije (vidi ispod).
-- `selectable: boolean` (podrazumevano `false`) uključuje izbor niza lokacija (vidi ispod). Bez njega mapa samo prikazuje lokacije.
-- `maxPins: number | null` (podrazumevano `null`, bez granice) je najveći broj pinova u izboru.
-- `locationsChange` je izlaz sa celim novim nizom lokacija (`MapLocation[]`), redom. Javlja se samo u izboru.
-- `positionSettable: boolean` (podrazumevano `false`) nudi postavljanje pozicije korisnika (vidi ispod). Bez njega mapa ne nudi postavljanje pozicije.
-- `settingPosition: boolean` (podrazumevano `false`) je režim klika: dok je uključen, klik na mapu postavlja poziciju umesto da menja niz. Važi samo uz `positionSettable`.
-- `position: MapLocation | null` (podrazumevano `null`) je sačuvana pozicija korisnika, prikazana posebnim pinom. Pin se prikazuje i bez `positionSettable`, pa mapa koja poziciju samo pokazuje (na primer za E22 i G22) predaje samo ovaj ulaz.
-- `positionMissing: boolean` (podrazumevano `false`) je tačan kada server javi da korisnik još nije postavio poziciju. Uz `positionSettable` mapa tada prikazuje poruku da pozicija još nije postavljena.
-- `positionSet` je izlaz sa mestom klika (`MapLocation`) u režimu postavljanja pozicije.
-- `circle: MapCircle | null` (podrazumevano `null`, bez kruga) je krug koji mapa crta (vidi ispod). `MapCircle` je `{ center: MapLocation; radiusInMetres: number }` i uvozi se iz `location-map.ts`.
-- `pickingCircle: boolean` (podrazumevano `false`) je režim klika: dok je uključen, klik na mapu bira centar kruga umesto da menja niz.
-- `circleCenterSet` je izlaz sa mestom klika (`MapLocation`) u izboru kruga.
-- `pickingPin: boolean` (podrazumevano `false`) uključuje izbor pina (vidi ispod): klik na pin ga ističe.
-- `pinPicked` je izlaz sa indeksom (`number`) izabrane lokacije u nizu `locations` koji je stranica predala. Javlja se samo u izboru pina.
+- `locations: MapLocation[]` is the list of locations, and `MapLocation` is `{ latitude: number; longitude: number }`. The type is imported from `location-map.ts`. The component does not know module entities, so the page turns its own data (challenges, key points) into locations.
+- `route: RouteKind` (default `'none'`) chooses how the route is shown. `RouteKind` is `'none' | 'straight' | 'streets'` and is imported from `location-map.ts`:
+  - `'none'`: pins only, no route and no length;
+  - `'straight'`: the route joins neighbouring locations with straight lines, in the order given;
+  - `'streets'`: the route follows walkable streets and paths between neighbouring locations, in the order given.
+- `routeLength` is an output with the drawn route's length in kilometres, as a number. It is reported every time the route is drawn, including after every change of locations. For straight lines it is the straight-line length, and for the street route the length along the streets that the server returns. With fewer than two locations no line is drawn and the length is 0, for both straight lines and the street route. Without a route (`'none'`) no length is reported.
+- `routeNotAlongStreets` is an output without a value. It is reported when the street route is chosen but cannot be obtained (see below).
+- `selectable: boolean` (default `false`) turns on choosing a sequence of locations (see below). Without it the map only shows locations.
+- `maxPins: number | null` (default `null`, no limit) is the largest number of pins in the sequence.
+- `locationsChange` is an output with the whole new sequence of locations (`MapLocation[]`), in order. It is reported only while choosing a sequence.
+- `positionSettable: boolean` (default `false`) offers setting the user's position (see below). Without it the map does not offer setting the position.
+- `settingPosition: boolean` (default `false`) is a click mode: while it is on, a click on the map sets the position instead of changing the sequence. It applies only together with `positionSettable`.
+- `position: MapLocation | null` (default `null`) is the user's saved position, shown with its own pin. The pin is shown even without `positionSettable`, so a map that only shows the position (for example for E22 and G22) passes only this input.
+- `positionMissing: boolean` (default `false`) is true when the server says the user has not set a position yet. With `positionSettable` the map then shows a message that the position has not been set.
+- `positionSet` is an output with the clicked place (`MapLocation`) in the position-setting mode.
+- `circle: MapCircle | null` (default `null`, no circle) is the circle the map draws (see below). `MapCircle` is `{ center: MapLocation; radiusInMetres: number }` and is imported from `location-map.ts`.
+- `pickingCircle: boolean` (default `false`) is a click mode: while it is on, a click on the map chooses the circle's centre instead of changing the sequence.
+- `circleCenterSet` is an output with the clicked place (`MapLocation`) while picking a circle.
+- `pickingPin: boolean` (default `false`) turns on picking a pin (see below): a click on a pin highlights it.
+- `pinPicked` is an output with the index (`number`) of the picked location in the `locations` array the page passed. It is reported only while picking a pin.
 
-Mapa uvek obuhvata sve pinove, i pin pozicije, i ceo krug. Izuzetak je pomeranje pina pozicije koji je već bio na mapi: korisnik ga postavlja klikom na deo mape koji vidi, pa mapa tada zadržava pogled (pomeranje i zum) koji je korisnik namestio. Bez ijedne lokacije prikazuje Novi Sad. Podloga je OpenStreetMap, sa navodom autora u uglu mape. Visina mape je 24rem.
+## Look and view
 
-## Prikaz bez putanje
+The basemap is OpenStreetMap, with the attribution in the map's corner; it needs no account or key. A colour filter on the tiles follows the site's theme: soft greys in the light theme and an inverted dark map in the dark theme, switched as soon as the user changes the theme. The route and circle are drawn in the accent colour, which stands out on both.
+
+When the map gets new things to show, it frames all pins, the position pin and the whole circle. With no location at all it shows Novi Sad. Otherwise the map keeps the view (panning and zoom) the user set:
+
+- when the map is redrawn without new things to show (the route arrived from the server, the route kind, click mode or theme changed);
+- when the sequence changed by the user's click or drag on the map, because the user did it on the part of the map they see;
+- when only the position pin moved that was already on the map, because the user set it by clicking on the part of the map they see.
+
+As soon as there is something to show, a "Show all" button in the top right corner frames everything again.
+
+The map's height grows with the window, from 18rem to 32rem. Hovering over a pin shows its title ("Location 2", or for the position pin "Your position"), which screen readers also read; while choosing a sequence the title also says that the pin can be dragged and removed by a click.
+
+Messages on the map are neutral when they only inform ("Finding a route along the streets…", "Your position has not been set yet.") and in the warning colour when something did not go as the user expected (the route is not along the streets, the maximum number of pins).
+
+## Showing without a route
 
 ```ts
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 
-// u komponenti stranice, uz imports: [LocationMap]
+// in the page component, with imports: [LocationMap]
 protected readonly locations = computed<MapLocation[]>(() =>
   (this.keyPoints.value() ?? []).map((point) => ({ latitude: point.latitude, longitude: point.longitude })),
 );
@@ -42,7 +56,7 @@ protected readonly locations = computed<MapLocation[]>(() =>
 <app-location-map [locations]="locations()" />
 ```
 
-## Prikaz pravim linijama i čitanje dužine
+## Straight lines and reading the length
 
 ```ts
 protected readonly routeLength = signal(0);
@@ -54,12 +68,12 @@ protected readonly routeLength = signal(0);
   [route]="'straight'"
   (routeLength)="routeLength.set($event)"
 />
-<p>Dužina putanje: {{ routeLength().toFixed(2) }} km</p>
+<p>Route length: {{ routeLength().toFixed(2) }} km</p>
 ```
 
-Stranica odlučuje šta radi sa dužinom: prikazuje je, šalje je svom serveru ili je ne koristi.
+The page decides what to do with the length: show it, send it to its server, or ignore it.
 
-## Prikaz putanje po ulicama
+## Route along the streets
 
 ```html
 <app-location-map
@@ -70,31 +84,31 @@ Stranica odlučuje šta radi sa dužinom: prikazuje je, šalje je svom serveru i
 />
 ```
 
-Komponenta sama pita server za pešačku putanju (`GET /api/maps/walking-routes`, modul Maps), samo dok je izabrana putanja po ulicama i ima bar dve lokacije. Dok čeka odgovor, prikazuje samo pinove i ne javlja dužinu. Kada odgovor stigne, crta liniju iz tačaka koje je vratio server i javlja dužinu po ulicama.
+The component itself asks the server for a walking route (`GET /api/maps/walking-routes`, the Maps module), only while the street route is chosen and there are at least two locations. While it waits for the answer, it shows only the pins with the message "Finding a route along the streets…" and reports no length. When the answer arrives, it draws a line through the points the server returned and reports the length along the streets.
 
-Isto važi i kada stranica promeni lokacije ili vrstu prikaza: dok čeka nov odgovor, komponenta ne javlja ništa, pa bi stranica i dalje prikazivala dužinu prethodne putanje ispod mape bez linije. Zato stranica briše svoju dužinu svaki put kada menja lokacije ili vrstu prikaza, na primer `routeLength.set(null)` uz signal tipa `number | null`, i prikazuje je samo kada nije `null`. Tako radi i stranica `/map`.
+The same holds when the page changes the locations or the route kind: while it waits for a new answer the component reports nothing, so the page would keep showing the previous route's length below a map without a line. That is why the page clears its length every time it changes the locations or the route kind, for example `routeLength.set(null)` with a signal of type `number | null`, and shows it only when it is not `null`. The `/map` page works this way.
 
-Kada server ne nađe put, ne odgovori ili odbije zahtev (na primer kada korisnik nije prijavljen), komponenta:
+When the server finds no route, does not answer, or refuses the request (for example when the user is not logged in), the component:
 
-- crta celu putanju pravim linijama, nikada deo puta po ulicama;
-- na samoj mapi prikazuje poruku „Putanja nije po ulicama: prikazane su prave linije.";
-- javlja dužinu vazdušnom linijom kroz `routeLength`;
-- javlja `routeNotAlongStreets`.
+- draws the whole route with straight lines, never part of it along the streets;
+- shows the message "The route does not follow the streets: straight lines are shown." on the map itself;
+- reports the straight-line length through `routeLength`;
+- reports `routeNotAlongStreets`.
 
-Stranica ne mora da obrađuje `routeNotAlongStreets`, jer poruku već prikazuje mapa. Signal je tu kada stranica želi još nešto da uradi, na primer da ne pošalje svom serveru dužinu koja nije po ulicama. Da li krajnji korisnik uopšte vidi putanju po ulicama i kada, odlučuje modul na svojoj stranici.
+The page does not have to handle `routeNotAlongStreets`, because the map already shows the message. The output is there for a page that wants to do something more, for example not send its server a length that is not along the streets. Whether the end user sees the street route at all, and when, is decided by the module on its page.
 
-## Izbor niza lokacija
+## Choosing a sequence of locations
 
-Sa `[selectable]="true"` korisnik bira niz lokacija na mapi:
+With `[selectable]="true"` the user chooses a sequence of locations on the map:
 
-- klik na praznu mapu dodaje pin na kraj niza;
-- svaki pin prikazuje svoj redni broj u nizu, počev od 1;
-- pin se prevlači na novo mesto, a ostali pinovi ostaju gde su;
-- klik na pin ga uklanja; njegovi susedi se spajaju direktno, a pinovi posle njega dobijaju broj manji za jedan.
+- a click on the empty map adds a pin at the end of the sequence;
+- every pin shows its number in the sequence, starting from 1;
+- a pin is dragged to a new place, and the other pins stay where they are;
+- a click on a pin removes it; its neighbours are joined directly, and the pins after it are numbered one lower.
 
-Putanja spaja pinove redom niza, u vrsti koju zada `route`, po istim pravilima kao gore. Tokom prevlačenja putanja se ne menja, `locationsChange` se ne javlja i ne šalje se zahtev za putanju po ulicama; sve to se dešava tek kada korisnik pusti pin.
+The route joins the pins in sequence order, in the kind chosen by `route`, by the same rules as above. While a pin is dragged the route does not change, `locationsChange` is not reported, and no street route is requested; all of that happens only when the user releases the pin.
 
-Komponenta niz ne čuva. Posle svakog dodavanja, uklanjanja i puštanja prevučenog pina javlja ceo nov niz kroz `locationsChange`, a stranica mora da ga upiše u svoj signal i vrati mapi kroz `locations`. Ako stranica to ne uradi, mapa i dalje prikazuje stari niz. Početni niz (na primer lokacije entiteta koji se menja) stranica predaje kroz isti ulaz.
+The component does not keep the sequence. After every add, remove, and release of a dragged pin it reports the whole new sequence through `locationsChange`, and the page must write it into its signal and pass it back to the map through `locations`. If the page does not, the map keeps showing the old sequence. The page passes the starting sequence (for example the locations of the entity being edited) through the same input. When the page passes back exactly the array the map reported, the map keeps the user's view; any other array is new things to show, so the map frames them.
 
 ```ts
 protected readonly locations = signal<MapLocation[]>([]);
@@ -109,24 +123,24 @@ protected readonly locations = signal<MapLocation[]>([]);
 />
 ```
 
-Granica broja pinova se zadaje ulazom `maxPins`:
+The limit on the number of pins is set with the `maxPins` input:
 
-- sa granicom 1, kada pin već postoji, klik na praznu mapu premešta taj pin;
-- sa granicom većom od 1, kada je dostignuta, klik na praznu mapu ne dodaje pin, a na sredini mape se na kratko prikaže poruka „Uneli ste najveći dozvoljen broj pinova.".
+- with a limit of 1, when a pin already exists, a click on the empty map moves that pin;
+- with a limit above 1, once it is reached, a click on the empty map adds no pin, and the message "You have entered the maximum number of pins." briefly appears in the middle of the map.
 
-Čuvanje niza je posao stranice, kao i provera najmanjeg potrebnog broja lokacija (na primer za turu) pri čuvanju. Da li niz sme da se menja odlučuje modul: ako ne sme, stranica ne uključuje `selectable`. Primer izbora sa sve tri granice je stranica `/map`.
+Saving the sequence is the page's job, as is checking the smallest required number of locations (for example for a tour) on save. Whether the sequence may change is decided by the module: if it may not, the page does not turn on `selectable`. The `/map` page is an example of choosing with all three limits.
 
-## Postavljanje pozicije
+## Setting the position
 
-Funkcionalnosti koje zavise od toga da je korisnik na mestu traže njegovu trenutnu poziciju. Dok izvor pozicije nije telefon, korisnik je postavlja klikom na mapu. Da li mapa nudi postavljanje pozicije odlučuje stranica; primer je platformska stranica `/map`.
+Features that depend on the user being on the spot ask for their current position. Until the position comes from a phone, the user sets it by clicking on the map. Whether the map offers setting the position is decided by the page; the platform page `/map` is an example.
 
-Sačuvanu poziciju iz ulaza `position` mapa uvek prikazuje kao zeleni kvadrat bez broja, drugačiji od pinova lokacija; pin pozicije se ne prevlači i ne uklanja klikom. Sa `[positionSettable]="true"` mapa uz to:
+The map always shows the saved position from the `position` input as a green square without a number, unlike the location pins; the position pin is not dragged and not removed by a click. With `[positionSettable]="true"` the map also:
 
-- kada je `positionMissing` tačan, na mapi prikazuje poruku „Pozicija još nije postavljena.";
-- dok je `settingPosition` uključen, klik na mapu javlja mesto klika kroz `positionSet`, a pinovi niza se ne dodaju, ne pomeraju i ne uklanjaju;
-- dok `settingPosition` nije uključen, klik radi kao i bez postavljanja pozicije.
+- when `positionMissing` is true, shows the message "Your position has not been set yet." on the map;
+- while `settingPosition` is on, reports the clicked place through `positionSet`, and the sequence's pins are not added, moved or removed;
+- while `settingPosition` is off, a click works as it does without position setting.
 
-Komponenta poziciju ne čuva. Stranica mesto klika šalje serveru (`PUT /api/maps/user-positions/me`, modul Maps), a kada ga server sačuva, ponovo čita poziciju (`GET /api/maps/user-positions/me`) i vraća je mapi kroz `position`. Server vraća 404 dok korisnik nije postavio poziciju; samo tada stranica predaje `positionMissing` kao tačno. Dok se pozicija učitava ili kada čitanje ne uspe iz drugog razloga (na primer 401 ili 500), stranica predaje `position` kao `null` i `positionMissing` kao netačno, pa mapa ne crta pin i ne prikazuje poruku. Pin se zato pojavljuje ili premešta tek kada server sačuva poziciju, a ponovni ulazak na stranicu prikazuje istu poziciju.
+The component does not keep the position. The page sends the clicked place to the server (`PUT /api/maps/user-positions/me`, the Maps module), and when the server saves it, reads the position again (`GET /api/maps/user-positions/me`) and passes it back to the map through `position`. The server returns 404 until the user has set a position; only then does the page pass `positionMissing` as true. While the position is loading, or when reading it fails for another reason (for example 401 or 500), the page passes `position` as `null` and `positionMissing` as false, so the map draws no pin and shows no message. The pin therefore appears or moves only when the server saves the position, and coming back to the page shows the same position.
 
 ```html
 <app-location-map
@@ -141,17 +155,17 @@ Komponenta poziciju ne čuva. Stranica mesto klika šalje serveru (`PUT /api/map
 />
 ```
 
-Režim klika bira stranica, na `/map` dugmadima „Biranje niza", „Postavljanje pozicije", „Biranje kruga" i „Biranje pina".
+The page chooses the click mode, on `/map` with the buttons "Choose sequence", "Set position", "Choose circle" and "Pick a pin".
 
-## Krug i izbor centra
+## Circle and choosing its centre
 
-Krug pokazuje oblast, na primer oblast pretrage tura (E23) ili oblast traženja skrivene lokacije (G21). Mapa ga crta samo kada stranica preda `circle`, sa centrom i poluprečnikom u metrima. Krug obuhvata tačke čije rastojanje od centra, mereno po površini Zemlje, nije veće od poluprečnika. Crta se bojom akcenta, kao putanja, i ne prima klik, pa klik unutar kruga ide mapi.
+A circle shows an area, for example the tour search area (E23) or the area for finding a hidden location (G21). The map draws it only when the page passes `circle`, with a centre and a radius in metres. The circle covers the points whose distance from the centre, measured along the Earth's surface, is not greater than the radius. It is drawn in the accent colour, like the route, and does not take clicks, so a click inside the circle goes to the map.
 
-Poluprečnik zadaje stranica, a komponenta crta ono što dobije. Kada stranica promeni poluprečnik, krug se ponovo iscrta oko istog centra. Stranica poluprečnik prikazuje u jedinici koja joj odgovara (na primer km), ali ga mapi predaje u metrima. Ispravnost poluprečnika proverava stranica; dok nije ispravan, ona mapi predaje `circle` kao `null`.
+The page sets the radius, and the component draws what it gets. When the page changes the radius, the circle is drawn again around the same centre. The page shows the radius in whatever unit suits it (for example km), but passes it to the map in metres. The page checks the radius is valid; until it is, the page passes `circle` as `null`.
 
-Sa `[pickingCircle]="true"` klik na praznu mapu javlja mesto klika kroz `circleCenterSet`, a pinovi niza se ne dodaju, ne pomeraju i ne uklanjaju. Dok je uključeno postavljanje pozicije (`positionSettable` i `settingPosition`), ono ima prednost, pa klik javlja poziciju, a ne centar. Postoji najviše jedan centar: svaki sledeći klik javlja nov centar, a stranica ga upisuje u svoj signal umesto starog.
+With `[pickingCircle]="true"` a click on the empty map reports the clicked place through `circleCenterSet`, and the sequence's pins are not added, moved or removed. While setting the position is on (`positionSettable` and `settingPosition`), it wins, so a click reports the position, not the centre. There is at most one centre: each next click reports a new centre, and the page writes it into its signal in place of the old one.
 
-Komponenta centar ne čuva. Stranica ga upisuje u svoj signal i vraća mapi kroz `circle`; ako to ne uradi, mapa ne crta krug. Da bi uklonila krug, stranica obriše svoj centar i preda `null`.
+The component does not keep the centre. The page writes it into its signal and passes it back to the map through `circle`; if it does not, the map draws no circle. To remove the circle, the page clears its centre and passes `null`.
 
 ```ts
 protected readonly circleCenter = signal<MapLocation | null>(null);
@@ -170,21 +184,21 @@ protected readonly circle = computed<MapCircle | null>(() => {
 />
 ```
 
-Koje su tačke ili entiteti u krugu mapa ne javlja, jer ne poznaje entitete modula; to odlučuje server modula (na primer Exploration u lokacijskoj pretrazi tura). Na stranici `/map` režim klika bira se dugmadima „Biranje niza", „Postavljanje pozicije", „Biranje kruga" i „Biranje pina", pa je uvek uključen tačno jedan; poluprečnik se zadaje poljem „Poluprečnik (m)", a krug se uklanja dugmetom „Ukloni krug".
+The map does not report which points or entities are inside the circle, because it does not know module entities; the module's server decides that (for example Exploration in the location-based tour search). On the `/map` page the click mode is chosen with the buttons "Choose sequence", "Set position", "Choose circle" and "Pick a pin", so exactly one is always on; the radius is set in the "Radius (m)" field, and the circle is removed with the "Remove circle" button.
 
-## Izbor pina
+## Picking a pin
 
-Izbor pina služi da korisnik izabere jedan od prikazanih entiteta klikom na njegov pin, na primer izazov u G22 ili turu u E23. Sa `[pickingPin]="true"`:
+Picking a pin lets the user choose one of the entities shown by clicking its pin, for example a challenge in G22 or a tour in E23. With `[pickingPin]="true"`:
 
-- pinovi se prikazuju bez rednih brojeva;
-- klik na pin ga ističe (veći je, sa debljim okvirom u boji akcenta) i javlja indeks te lokacije kroz `pinPicked`; istaknut je samo poslednji izabran pin;
-- klik na pin ne menja lokacije i ne uklanja pin, pa se `locationsChange` ne javlja;
-- klik na praznu mapu ne menja istaknut pin i ne javlja ništa;
-- kada stranica preda nove lokacije (nov niz u `locations`, na primer posle nove pretrage), nijedan pin nije istaknut.
+- pins are shown without numbers;
+- a click on a pin highlights it (it is larger, with a thicker border in the accent colour) and reports that location's index through `pinPicked`; only the last picked pin is highlighted;
+- a click on a pin does not change the locations or remove the pin, so `locationsChange` is not reported;
+- a click on the empty map does not change the highlighted pin and reports nothing;
+- when the page passes new locations (a new array in `locations`, for example after a new search), no pin is highlighted.
 
-Kada više entiteta ima istu lokaciju, pinovi se ne razdvajaju, a bira se pin koji je na vrhu.
+When several entities share a location, their pins are not separated, and the pin on top is the one picked.
 
-Istaknut pin drži komponenta. Izabran entitet drži stranica: mapa javlja indeks u nizu koji je stranica predala, a ne koordinate, jer je indeks jednoznačan i kada dva entiteta imaju istu lokaciju. Stranica lokacije pravi iz svojih entiteta istim redom, pa preko indeksa nalazi entitet. Komponenta entitete ne poznaje; šta stranica prikaže posle izbora (detalje izazova, aktivaciju) odlučuje modul. Mapa briše istaknut pin čim dobije nov niz, pa stranica briše svoj izabran indeks na svakom mestu gde pokreće nove lokacije (nova pretraga, ponovno čitanje resursa); inače bi indeks pokazivao na drugi entitet u novom spisku. Istaknut pin se ne briše kada stranica preda isti niz, pa stranica koja briše svoj indeks predaje i nov niz (na primer kopiju, `[...LOCATIONS]`).
+The component holds the highlighted pin. The page holds the picked entity: the map reports the index in the array the page passed, not the coordinates, because the index is unambiguous even when two entities share a location. The page builds the locations from its entities in the same order, so it finds the entity through the index. The component does not know the entities; what the page shows after a pick (challenge details, activation) is decided by the module. The map clears the highlighted pin as soon as it gets a new array, so the page clears its picked index everywhere it loads new locations (a new search, reloading the resource); otherwise the index would point to another entity in the new list. The highlighted pin is not cleared when the page passes the same array, so a page that clears its index also passes a new array (for example a copy, `[...LOCATIONS]`).
 
 ```ts
 protected readonly challenges = computed(() => this.challengesResource.value() ?? []);
@@ -197,7 +211,7 @@ protected readonly pickedChallenge = computed(() => {
   return index === null ? null : this.challenges()[index];
 });
 
-// Nova pretraga donosi nov spisak, pa stari indeks više ne važi.
+// A new search brings a new list, so the old index no longer holds.
 protected search(): void {
   this.pickedIndex.set(null);
   this.challengesResource.reload();
@@ -212,26 +226,27 @@ protected search(): void {
 />
 ```
 
-Izbor pina i izbor niza ne uključuju se zajedno na istoj mapi. Ako stranica ipak uključi oba (`selectable` i `pickingPin`), izbor niza ima prednost: pinovi su numerisani i indeks se ne javlja, a klik na pin ga uklanja kao i u izboru niza dok nije uključen ni izbor kruga ni postavljanje pozicije. Prednost ima i postavljanje pozicije: dok je uključeno (`positionSettable` i `settingPosition`), klik na pin ne javlja indeks. Izbor pina i izbor kruga mogu zajedno, kako ih koristi E23: klik na praznu mapu javlja centar kruga, a klik na pin javlja indeks i ne javlja centar.
+Picking a pin and choosing a sequence are not turned on together on the same map. If a page turns on both anyway (`selectable` and `pickingPin`), choosing a sequence wins: pins are numbered and no index is reported, and a click on a pin removes it as in sequence choosing while neither circle picking nor position setting is on. Setting the position also wins: while it is on (`positionSettable` and `settingPosition`), a click on a pin reports no index. Picking a pin and picking a circle can go together, as E23 uses them: a click on the empty map reports the circle's centre, and a click on a pin reports the index and no centre.
 
-Na stranici `/map` izbor pina se uključuje dugmetom „Biranje pina"; ispod mape piše izabrana lokacija ili „Pin nije izabran.", a dugme „Druge lokacije" glumi novu pretragu.
+On the `/map` page pin picking is turned on with the "Pick a pin" button; below the map it shows the picked location or "No pin picked.", and the "Other locations" button stands in for a new search.
 
-## Čitanje pozicije iz modula
+## Reading the position from a module
 
-Modul poziciju nikada ne čita kroz krajnje tačke pozicije, jer one služe samo stranici na kojoj se pozicija postavlja. Server modula je čita kroz kontrakt `IMapsApi` iz `Maps.Contracts` (vidi `backend/Modules/Maps/README.md`), koji vraća širinu, dužinu i vreme postavljanja ili odgovor da pozicija ne postoji. Da li je korisnik blizu nečega odlučuje modul, ne mapa.
+A module never reads the position through the position endpoints, because they serve only the page where the position is set. The module's server reads it through the `IMapsApi` contract from `Maps.Contracts` (see `backend/Modules/Maps/README.md`), which returns the latitude, longitude and time it was set, or an answer that there is no position. Whether the user is near something is decided by the module, not the map.
 
-## Koju mogućnost mape koristi koja funkcionalnost
+## Which map capability each feature uses
 
-| Funkcionalnost | Mogućnost mape |
+| Feature | Map capability |
 |---|---|
-| E21, ključne tačke ture | Izbor niza lokacija (`selectable`), gde je svaka ključna tačka jedan pin; putanja između tačaka (`route`) i njena dužina iz izlaza `routeLength`. |
-| E22, obilazak ture | Pozicija korisnika (`positionSettable`, `position`) i putanja od pozicije do sledeće ključne tačke: stranica preda poziciju i tačku kao dve lokacije u `locations` i izabere `route`. Proveru na svakih 10 sekundi i pravilo blizine radi stranica, odnosno server modula kroz `IMapsApi`. |
-| E23, pretraga tura | Prikaz pinova tura (`locations`) i krug oblasti pretrage (`circle`), čiji centar korisnik bira klikom (`pickingCircle`, `circleCenterSet`). Koje su ture u krugu odlučuje server Exploration-a. Izbor ture klikom na njen pin (`pickingPin`, `pinPicked`), uz izbor kruga na istoj mapi. |
-| G21, skrivena lokacija | Pozicija korisnika (`positionSettable`, `position`); blizinu proverava server modula kroz `IMapsApi`. Krug oblasti traženja (`circle`), čiji poluprečnik zadaje Games. |
-| G22, izazov na mapi | Pozicija korisnika (`positionSettable`, `position`) i prikaz pinova izazova (`locations`). Proveru na svakih 10 sekundi radi stranica. Izbor izazova klikom na njegov pin (`pickingPin`, `pinPicked`). |
+| E21, tour key points | Choosing a sequence of locations (`selectable`), where each key point is one pin; the route between points (`route`) and its length from the `routeLength` output. |
+| E22, taking a tour | The user's position (`positionSettable`, `position`) and the route from the position to the next key point: the page passes the position and the point as two locations in `locations` and chooses `route`. The check every 10 seconds is done by the page, and the proximity rule by the module's server through `IMapsApi`. |
+| E23, tour search | Showing tour pins (`locations`) and the search area circle (`circle`), whose centre the user picks by clicking (`pickingCircle`, `circleCenterSet`). Which tours are in the circle is decided by Exploration's server. Picking a tour by clicking its pin (`pickingPin`, `pinPicked`), together with circle picking on the same map. |
+| G21, hidden location | The user's position (`positionSettable`, `position`); proximity is checked by the module's server through `IMapsApi`. The search area circle (`circle`), whose radius Games sets. |
+| G22, challenge on the map | The user's position (`positionSettable`, `position`) and showing the challenge pins (`locations`). The check every 10 seconds is done by the page. Picking a challenge by clicking its pin (`pickingPin`, `pinPicked`). |
 
-## Pravila
+## Rules
 
-- Mapu koristite samo kroz ulaze i izlaze opisane gore. Ne pristupajte Leaflet-u iz modula i ne dodajte ga u modul; nova mogućnost mape je zahtev platformskom timu.
-- Lokacije komponenti predaje stranica, koja ih čita svojim `httpResource`-om. Jedino što komponenta sama čita sa servera je putanja po ulicama, kroz svoj `httpResource`. To je namerno odobren izuzetak od pravila da resurs postoji samo na stranici: tako je ceo postupak sa greškom (prave linije, poruka, vazdušna dužina, signal) na jednom mestu, a moduli koriste samo ulaze i izlaze. Izuzetak važi samo za platformske komponente u `shared/`; u modulima resurs i dalje postoji samo na stranici.
-- Komponenta crta preko biblioteke Leaflet van stabla komponenti, pa koristi `effect()` i pristup svom elementu (`inject(ElementRef)`). To je odobren izuzetak od Angular podskupa, samo za ovu komponentu; ne prepisujte ga u module. HTML numerisanih pinova i pinova u izboru pina pravi Leaflet van šablona, pa stil komponente do njega ne stiže i pinovi su stilizovani inline, vrednostima iz tokena (`var(--color-accent)` i slično).
+- Use the map only through the inputs and outputs described above. Do not access Leaflet from a module and do not add it to a module; a new map capability is a request to the platform team.
+- The page passes the locations to the component and reads them with its own `httpResource`. The only thing the component reads from the server itself is the street route, through its own `httpResource`. This is a deliberately approved exception to the rule that a resource lives only in the page: that way the whole failure handling (straight lines, message, straight-line length, output) is in one place, and modules use only the inputs and outputs. The exception holds only for platform components in `shared/`; in modules a resource still lives only in the page.
+- The component draws through the Leaflet library outside the component tree, so it uses `effect()` and access to its element (`inject(ElementRef)`). The Leaflet map is made once and removed with the component (`inject(DestroyRef)`); every drawing replaces only the pins, route and circle, so the tiles are not loaded again and the map does not flicker. This is an approved exception to the Angular subset, only for this component; do not copy it into modules. Leaflet builds the HTML of numbered pins and of pins in pin picking outside the template, so the component's styles do not reach it and the pins are styled inline with token values (`var(--color-accent)` and the like).
+- To pick light or dark tiles, the component injects the `Theme` service from `core/theme/` and reads its `dark` signal. This is the only import from `core/` into `shared/` and is likewise an approved exception for this component only; presentational components in modules still inject nothing.

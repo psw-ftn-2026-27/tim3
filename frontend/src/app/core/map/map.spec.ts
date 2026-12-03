@@ -5,8 +5,8 @@ import * as L from 'leaflet';
 import { MapPage } from './map';
 
 const POSITION_URL = '/api/maps/user-positions/me';
-const NO_POSITION_MESSAGE = 'Pozicija još nije postavljena.';
-const NOT_SAVED_MESSAGE = 'Pozicija nije sačuvana.';
+const NO_POSITION_MESSAGE = 'Your position has not been set yet.';
+const NOT_SAVED_MESSAGE = 'The position was not saved.';
 
 describe('MapPage', () => {
   let fixture: ComponentFixture<MapPage>;
@@ -21,7 +21,7 @@ describe('MapPage', () => {
     return fixture.nativeElement.querySelectorAll(selector).length;
   }
 
-  // Stranica pri otvaranju čita sačuvanu poziciju; test odgovara umesto servera.
+  // On opening, the page reads the saved position; the test answers instead of the server.
   async function open(response: { latitude: number; longitude: number } | 404): Promise<void> {
     fixture.detectChanges();
     TestBed.tick();
@@ -35,8 +35,8 @@ describe('MapPage', () => {
     await fixture.whenStable();
   }
 
-  // setPosition čeka odgovor servera kao obično obećanje, koje whenStable ne prati, pa test
-  // pušta da se ono završi pre nego što proveri stranicu.
+  // setPosition awaits the server as a plain promise, which whenStable does not track, so the
+  // test lets it finish before it checks the page.
   async function afterSave(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
@@ -47,11 +47,11 @@ describe('MapPage', () => {
     const buttons = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
     );
-    buttons.find((button) => button.textContent!.trim() === 'Postavljanje pozicije')!.click();
+    buttons.find((button) => button.textContent!.trim() === 'Set position')!.click();
     fixture.detectChanges();
   }
 
-  // jsdom ne raspoređuje elemente, pa se klik na mapu izaziva događajem Leaflet-a.
+  // jsdom does not lay out elements, so a click on the map is raised as a Leaflet event.
   function clickOnMap(latitude: number, longitude: number): void {
     const map = addedTiles.mock.calls.at(-1)![0] as L.Map;
     map.fire('click', { latlng: L.latLng(latitude, longitude) });
@@ -83,14 +83,14 @@ describe('MapPage', () => {
     httpTesting.verify();
   });
 
-  it('kada server javi da pozicija ne postoji, mapa kaže da pozicija još nije postavljena', async () => {
+  it('when the server says there is no position, the map says it has not been set yet', async () => {
     await open(404);
 
     expect(text()).toContain(NO_POSITION_MESSAGE);
     expect(count('.map-position')).toBe(0);
   });
 
-  it('kada čitanje pozicije ne uspe iz drugog razloga, mapa ne tvrdi da pozicija ne postoji', async () => {
+  it('when reading the position fails for another reason, the map does not claim it is missing', async () => {
     fixture.detectChanges();
     TestBed.tick();
     httpTesting
@@ -102,7 +102,7 @@ describe('MapPage', () => {
     expect(count('.map-position')).toBe(0);
   });
 
-  it('klik u postavljanju pozicije šalje mesto serveru, a pin se premešta tek kada stranica ponovo pročita poziciju', async () => {
+  it('a click while setting the position sends it to the server, and the pin moves only after the page reads it again', async () => {
     await open({ latitude: 45.25, longitude: 19.84 });
     chooseSettingPosition();
 
@@ -124,7 +124,7 @@ describe('MapPage', () => {
     expect(text()).not.toContain(NOT_SAVED_MESSAGE);
   });
 
-  it('kada server ne sačuva poziciju, stranica to kaže, ne čita poziciju ponovo i pin ostaje na mestu', async () => {
+  it('when the server does not save the position, the page says so, does not read it again, and the pin stays', async () => {
     await open({ latitude: 45.25, longitude: 19.84 });
     chooseSettingPosition();
 
