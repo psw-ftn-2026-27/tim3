@@ -16,6 +16,7 @@ internal static class QuizSeed
     public static readonly Quiz PublishedDanubeParkQuiz;
     public static readonly Quiz RetiredBridgeQuiz;
     public static readonly Quiz ArchivedMarketQuiz;
+    public static readonly Quiz DraftNoviSadWeekChainQuiz;
 
     static QuizSeed()
     {
@@ -61,7 +62,13 @@ internal static class QuizSeed
         ArchivedMarketQuiz.Publish();
         ArchivedMarketQuiz.Retire();
         ArchivedMarketQuiz.Archive();
+
+        DraftNoviSadWeekChainQuiz = new(WellKnownUsers.Administrator, "Zmaj Jovina ulica", "Odgovori na tri pitanja o ulici.", 35, ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
+        DraftNoviSadWeekChainQuiz.AddQuestion("Kome je ulica posvećena?", [new Answer("Jovanu Jovanoviću Zmaju", true), new Answer("Đuri Jakšiću", false)]);
+        DraftNoviSadWeekChainQuiz.AddQuestion("Gde se ulica završava?", [new Answer("Na Trgu slobode", true), new Answer("Na keju", false)]);
+        DraftNoviSadWeekChainQuiz.AddQuestion("Čiji spomenik stoji u ulici?", [new Answer("Zmaja", true), new Answer("Miletića", false)]);
+        DraftNoviSadWeekChainQuiz.UpdateDetails("Zmaj Jovina ulica", "Odgovori na tri pitanja o ulici.", 35, new Location(45.2560, 19.8455));
     }
 
-    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz];
+    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz];
 }

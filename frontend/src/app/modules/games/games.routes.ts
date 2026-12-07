@@ -13,6 +13,9 @@ import { CreateSocialChallenge } from './social-challenge-authoring/create-socia
 import { EditSocialChallenge } from './social-challenge-authoring/edit-social-challenge/edit-social-challenge';
 import { SocialChallengeList } from './social-challenge-authoring/social-challenge-list/social-challenge-list';
 import { PlaySocialChallenge } from './social-challenge-playing/play-social-challenge/play-social-challenge';
+import { CreateThematicChallenge } from './thematic-challenge-authoring/create-thematic-challenge/create-thematic-challenge';
+import { EditThematicChallenge } from './thematic-challenge-authoring/edit-thematic-challenge/edit-thematic-challenge';
+import { ThematicChallengeList } from './thematic-challenge-authoring/thematic-challenge-list/thematic-challenge-list';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -29,4 +32,17 @@ export const gamesRoutes: Routes = [
   { path: 'location-challenges/:id/edit', component: EditLocationChallenge },
   { path: 'location-challenges/play', component: LocationChallengesToSolve },
   { path: 'location-challenges/:id/play', component: LocationChallengeHunt },
+  { path: 'thematic-challenges', component: ThematicChallengeList },
+  { path: 'thematic-challenges/create', component: CreateThematicChallenge },
+  { path: 'thematic-challenges/:id/edit', component: EditThematicChallenge },
+  // Adding to a chain reuses the create page of the challenge's type, which reads the thematic challenge's id.
+  { path: 'thematic-challenges/:thematicChallengeId/add/quiz', component: CreateQuiz },
+  {
+    path: 'thematic-challenges/:thematicChallengeId/add/location-challenge',
+    component: CreateLocationChallenge,
+  },
+  {
+    path: 'thematic-challenges/:thematicChallengeId/add/social-challenge',
+    component: CreateSocialChallenge,
+  },
 ];

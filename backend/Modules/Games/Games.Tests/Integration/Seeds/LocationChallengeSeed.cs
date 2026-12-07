@@ -10,6 +10,9 @@ internal static class LocationChallengeSeed
          new HiddenPoint("/api/media/images/kapija.jpg", new Location(45.2509, 19.8641))]);
     public static readonly LocationChallenge CornersOfTheOldTown = new("Kutci starog grada", new Location(45.2551, 19.8451), 150,
         [new HiddenPoint("/api/media/images/katedrala.jpg", new Location(45.2554, 19.8450))]);
+    public static readonly LocationChallenge NoviSadWeekChainHiddenSquares = new("Skriveni trgovi", new Location(45.2551, 19.8451), 200,
+        [new HiddenPoint("/api/media/images/trg-galerija.jpg", new Location(45.2563, 19.8467))],
+        ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
 
-    public static LocationChallenge[] All => [SecretsOfTheFortress, CornersOfTheOldTown];
+    public static LocationChallenge[] All => [SecretsOfTheFortress, CornersOfTheOldTown, NoviSadWeekChainHiddenSquares];
 }

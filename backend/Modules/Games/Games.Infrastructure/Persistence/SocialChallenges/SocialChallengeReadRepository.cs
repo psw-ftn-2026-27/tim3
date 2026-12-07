@@ -1,6 +1,7 @@
 using Games.Application.SocialChallengeAuthoring;
 using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallenges;
+using Games.Application.ThematicChallengeAuthoring;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.SocialChallenges;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
     public async Task<PageResult<SocialChallengeDto>> GetPageAsync(int page, int pageSize)
     {
         var socialChallenges = _dbContext.SocialChallenges
+            .Where(socialChallenge => socialChallenge.ThematicChallengeId == null)
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id);
 
@@ -42,7 +44,8 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
     {
         var socialChallenges = _dbContext.SocialChallenges
             .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
-                && socialChallenge.Location != null)
+                && socialChallenge.Location != null
+                && socialChallenge.ThematicChallengeId == null)
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id);
 
@@ -67,6 +70,17 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
         return new PageResult<PublishedSocialChallengeDto>(items, totalCount);
     }
 
+    public Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId)
+    {
+        return _dbContext.SocialChallenges
+            .Where(socialChallenge => socialChallenge.ThematicChallengeId == thematicChallengeId)
+            .OrderBy(socialChallenge => socialChallenge.Name)
+            .ThenBy(socialChallenge => socialChallenge.Id)
+            .Select(socialChallenge => new ChainChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge,
+                socialChallenge.Name, socialChallenge.ExperienceGained))
+            .ToListAsync();
+    }
+
     private static IQueryable<SocialChallengeDto> ProjectToDtos(IQueryable<SocialChallenge> socialChallenges)
     {
         return socialChallenges
@@ -81,6 +95,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
                 socialChallenge.ExperienceGained,
                 socialChallenge.EndMessage,
                 socialChallenge.Location == null ? null : socialChallenge.Location.Latitude,
-                socialChallenge.Location == null ? null : socialChallenge.Location.Longitude));
+                socialChallenge.Location == null ? null : socialChallenge.Location.Longitude,
+                socialChallenge.ThematicChallengeId));
     }
 }

@@ -1,6 +1,7 @@
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;
 using Games.Application.Quizzes;
+using Games.Application.ThematicChallengeAuthoring;
 using Games.Domain.Quizzes;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -24,6 +25,7 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     public async Task<PageResult<QuizDto>> GetAllAsync(int page, int pageSize)
     {
         var quizzes = _dbContext.Quizzes
+            .Where(quiz => quiz.ThematicChallengeId == null)
             .OrderBy(quiz => quiz.Title)
             .ThenBy(quiz => quiz.Id);
 
@@ -39,7 +41,8 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     public async Task<PageResult<PublishedQuizDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize)
     {
         var quizzes = _dbContext.Quizzes
-            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location != null)
+            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location != null
+                && quiz.ThematicChallengeId == null)
             .OrderBy(quiz => quiz.Title)
             .ThenBy(quiz => quiz.Id);
 
@@ -67,6 +70,16 @@ internal sealed class QuizReadRepository : IQuizReadRepository
         return new PageResult<PublishedQuizDto>(items, totalCount);
     }
 
+    public Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId)
+    {
+        return _dbContext.Quizzes
+            .Where(quiz => quiz.ThematicChallengeId == thematicChallengeId)
+            .OrderBy(quiz => quiz.Title)
+            .ThenBy(quiz => quiz.Id)
+            .Select(quiz => new ChainChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Title, quiz.ExperiencePoints))
+            .ToListAsync();
+    }
+
     private static IQueryable<QuizDto> ProjectToDtos(IQueryable<Quiz> quizzes)
     {
         return quizzes
@@ -85,6 +98,7 @@ internal sealed class QuizReadRepository : IQuizReadRepository
                         question.Answers
                             .Select(answer => new AnswerDto(answer.Text, answer.IsCorrect))
                             .ToList()))
-                    .ToList()));
+                    .ToList(),
+                quiz.ThematicChallengeId));
     }
 }

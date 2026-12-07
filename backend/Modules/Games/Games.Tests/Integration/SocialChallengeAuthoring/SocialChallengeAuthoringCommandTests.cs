@@ -41,6 +41,37 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Social_challenge_created_for_a_thematic_challenge_is_stored_in_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var thematicChallengeId = ThematicChallengeSeed.DraftSerbiaMonthWithoutChain.Id;
+        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, thematicChallengeId);
+
+        var response = await client.PostAsJsonAsync("/api/games/social-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<SocialChallengeDto>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == created!.Id);
+        stored.ThematicChallengeId.Should().Be(thematicChallengeId);
+    }
+
+    [Fact]
+    public async Task Social_challenge_for_a_missing_thematic_challenge_is_not_saved()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, Guid.NewGuid());
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var challengeCountBefore = arrangeContext.SocialChallenges.Count();
+
+        var response = await client.PostAsJsonAsync("/api/games/social-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.SocialChallenges.Count().Should().Be(challengeCountBefore);
+    }
+
+    [Fact]
     public async Task Invalid_social_challenge_is_not_saved()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

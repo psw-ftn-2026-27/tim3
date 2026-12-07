@@ -1,0 +1,16 @@
+// The component's own element is inline by default, which ignores the space a parent .stack
+// puts above it; as a block it keeps that space.
+:host {
+  display: block;
+}
+
+h2 {
+  margin: 0;
+}
+
+.thumbnail {
+  border-radius: var(--radius);
+  height: 8rem;
+  object-fit: cover;
+  width: 12rem;
+}

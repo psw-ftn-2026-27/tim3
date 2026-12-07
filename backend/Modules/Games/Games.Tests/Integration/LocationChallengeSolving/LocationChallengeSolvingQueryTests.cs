@@ -22,7 +22,7 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
 
         var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeToSolveDto>>("/api/games/location-challenges/solving", JsonOptions);
 
-        challenges!.TotalCount.Should().Be(LocationChallengeSeed.All.Length);
+        challenges!.TotalCount.Should().Be(LocationChallengeSeed.All.Count(challenge => challenge.ThematicChallengeId is null));
         challenges.Items.Should().BeEquivalentTo(new[]
         {
             new LocationChallengeToSolveDto(fortress.Id, fortress.Name, fortress.StartLocation.Latitude,
@@ -40,8 +40,20 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
         var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeToSolveDto>>("/api/games/location-challenges/solving", JsonOptions);
 
         challenges!.Items.Select(challenge => challenge.Id)
-            .Should().BeEquivalentTo(LocationChallengeSeed.All.Select(challenge => challenge.Id));
+            .Should().BeEquivalentTo(LocationChallengeSeed.All
+                .Where(challenge => challenge.ThematicChallengeId is null)
+                .Select(challenge => challenge.Id));
         challenges.Items.Should().OnlyContain(challenge => challenge.State == LocationChallengeState.NotStarted);
+    }
+
+    [Fact]
+    public async Task Location_challenge_from_a_thematic_chain_is_not_listed_to_the_explorer()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeToSolveDto>>("/api/games/location-challenges/solving", JsonOptions);
+
+        challenges!.Items.Should().NotContain(challenge => challenge.Id == LocationChallengeSeed.NoviSadWeekChainHiddenSquares.Id);
     }
 
     [Fact]

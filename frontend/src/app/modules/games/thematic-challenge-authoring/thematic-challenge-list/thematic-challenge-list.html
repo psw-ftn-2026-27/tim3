@@ -1,0 +1,142 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Thematic challenges</h1>
+
+    <div class="page-actions">
+      <a class="button" routerLink="/games">Games</a>
+      <a class="button button--primary" routerLink="/games/thematic-challenges/create">
+        New thematic challenge
+      </a>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="field">
+      <label for="kind-filter">Kind</label>
+      <select id="kind-filter" [formField]="filterForm.kind" (change)="changeKind()">
+        <option value="">All</option>
+        <option value="Weekly">Weekly</option>
+        <option value="Monthly">Monthly</option>
+      </select>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (challenges.isLoading()) {
+    <p class="loading">Loading thematic challenges...</p>
+  } @else if (challenges.error()) {
+    @switch (challengesErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see thematic challenges</h2>
+          <p>Thematic challenges are managed by administrators, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators can see thematic challenges</h2>
+          <p>Administrators prepare thematic challenges and their chains.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the thematic challenges</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="challenges.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if ((challenges.value()?.totalCount ?? 0) === 0) {
+    @if (hasFilters()) {
+      <div class="empty-state">
+        <h2>No thematic challenges of this kind</h2>
+        <p>Set Kind to All, or create a thematic challenge of this kind.</p>
+        <div class="empty-state-actions">
+          <button class="button" type="button" (click)="clearFilters()">Clear filters</button>
+          <a class="button button--primary" routerLink="/games/thematic-challenges/create">
+            New thematic challenge
+          </a>
+        </div>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <h2>No thematic challenges yet</h2>
+        <p>Create the first thematic challenge, a chain of challenges in one city or country.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/games/thematic-challenges/create">
+            New thematic challenge
+          </a>
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Place</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (challenge of challenges.value()?.items ?? []; track challenge.id) {
+            <tr>
+              <td>
+                @if (challenge.status === 'Draft') {
+                  <a [routerLink]="['/games/thematic-challenges', challenge.id, 'edit']">
+                    {{ challenge.name }}
+                  </a>
+                } @else {
+                  {{ challenge.name }}
+                }
+              </td>
+              <td>{{ challenge.kind }}</td>
+              <td>{{ challenge.placeName }} ({{ challenge.placeKind }})</td>
+              <td><span class="badge">{{ challenge.status }}</span></td>
+              <td>
+                @if (challenge.status === 'Draft') {
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="delete(challenge.id)"
+                  >
+                    Delete
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+        Previous
+      </button>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!hasNextPage(challenges.value()?.totalCount)"
+        (click)="nextPage()"
+      >
+        Next
+      </button>
+    </div>
+  }
+</div>

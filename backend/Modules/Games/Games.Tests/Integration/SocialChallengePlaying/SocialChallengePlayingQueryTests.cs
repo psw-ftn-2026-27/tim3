@@ -19,7 +19,8 @@ public class SocialChallengePlayingQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var publishedIds = SocialChallengeSeed.All
-            .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published)
+            .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
+                && socialChallenge.ThematicChallengeId is null)
             .Select(socialChallenge => socialChallenge.Id);
         var noonOnTheSquare = SocialChallengeSeed.PublishedNoonOnTheSquare;
         var explorerSolvedCount = SocialChallengeExecutionSeed.All.Count(execution =>
@@ -33,5 +34,17 @@ public class SocialChallengePlayingQueryTests : BaseIntegrationTest
         socialChallenges!.Items.Select(socialChallenge => socialChallenge.Id).Should().BeEquivalentTo(publishedIds);
         socialChallenges.Items.Single(socialChallenge => socialChallenge.Id == noonOnTheSquare.Id)
             .SolvedCount.Should().Be(explorerSolvedCount);
+    }
+
+    [Fact]
+    public async Task Social_challenge_from_a_thematic_chain_is_not_listed_to_the_explorer()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var socialChallenges = await client.GetFromJsonAsync<PageResult<PublishedSocialChallengeDto>>(
+            "/api/games/social-challenges/published", JsonOptions);
+
+        socialChallenges!.Items.Should().NotContain(socialChallenge =>
+            socialChallenge.Id == SocialChallengeSeed.DraftNoviSadWeekChainGatheringOnTheQuay.Id);
     }
 }

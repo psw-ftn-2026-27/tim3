@@ -1,0 +1,9 @@
+// The kind filter is a narrow select, not a full-width field.
+.filters {
+  max-width: 16rem;
+}
+
+.paging {
+  display: flex;
+  gap: var(--space-3);
+}

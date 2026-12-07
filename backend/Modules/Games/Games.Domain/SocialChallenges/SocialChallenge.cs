@@ -19,6 +19,7 @@ public sealed class SocialChallenge : AggregateRoot
     public int ExperienceGained { get; private set; }
     public string EndMessage { get; private set; }
     public Location? Location { get; private set; }
+    public Guid? ThematicChallengeId { get; private set; }
 
     private SocialChallenge()
     {
@@ -28,7 +29,8 @@ public sealed class SocialChallenge : AggregateRoot
     }
 
     public SocialChallenge(string name, ActivePeriod activePeriod, int peopleRequired,
-        double gatheringRadius, int experienceGained, string endMessage, Location? location)
+        double gatheringRadius, int experienceGained, string endMessage, Location? location,
+        Guid? thematicChallengeId = null)
         : base(Guid.NewGuid())
     {
         EnsureValid(name, peopleRequired, gatheringRadius, experienceGained, endMessage);
@@ -41,6 +43,7 @@ public sealed class SocialChallenge : AggregateRoot
         ExperienceGained = experienceGained;
         EndMessage = endMessage;
         Location = location;
+        ThematicChallengeId = thematicChallengeId;
     }
 
     public void Update(string name, ActivePeriod activePeriod, int peopleRequired,
@@ -96,6 +99,11 @@ public sealed class SocialChallenge : AggregateRoot
     private void TransitionTo(SocialChallengeStatus target, string errorMessage,
         params SocialChallengeStatus[] allowedFrom)
     {
+        // A social challenge in a thematic challenge's chain follows that thematic challenge and has no lifecycle of its own.
+        if (ThematicChallengeId is not null)
+        {
+            throw new DomainException("A social challenge in a thematic challenge changes its status only together with the thematic challenge.");
+        }
         if (!allowedFrom.Contains(Status))
         {
             throw new DomainException(errorMessage);

@@ -47,6 +47,15 @@
       }
     }
   } @else if (challenge.value(); as value) {
+    @if (value.thematicChallengeId) {
+      <p>
+        This challenge is in the chain of a thematic challenge.
+        <a [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'edit']">
+          Back to the thematic challenge
+        </a>
+      </p>
+    }
+
     <app-location-challenge-form
       [initial]="toFormValue(value)"
       [pending]="pending()"

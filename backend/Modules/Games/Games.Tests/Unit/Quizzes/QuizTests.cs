@@ -234,6 +234,21 @@ public class QuizTests
     }
 
     [Fact]
+    public void Quiz_in_a_thematic_challenge_is_not_published_on_its_own()
+    {
+        var quiz = new Quiz(WellKnownUsers.Administrator, "Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50, Guid.NewGuid());
+        quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
+        quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
+        quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
+        quiz.UpdateDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50, new Location(45.2517, 19.8616));
+
+        var publishing = () => quiz.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        quiz.Status.Should().Be(QuizStatus.Draft);
+    }
+
+    [Fact]
     public void Quiz_with_two_questions_is_not_published()
     {
         var quiz = CreateQuizWithThreeQuestions("Pitanja o tvrđavi.");

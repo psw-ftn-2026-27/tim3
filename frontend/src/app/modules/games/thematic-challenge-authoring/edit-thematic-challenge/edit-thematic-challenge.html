@@ -1,0 +1,118 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Edit thematic challenge</h1>
+
+    <div class="page-actions">
+      <a class="button" routerLink="/games/thematic-challenges">All thematic challenges</a>
+    </div>
+  </div>
+
+  @if (challenge.isLoading()) {
+    <p class="loading">Loading thematic challenge...</p>
+  } @else if (challenge.error()) {
+    @switch (challengeErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to edit this thematic challenge</h2>
+          <p>Thematic challenges are managed by administrators, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators can edit thematic challenges</h2>
+          <p>Administrators prepare thematic challenges and their chains.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This thematic challenge does not exist</h2>
+          <p>It may have been deleted. Pick another thematic challenge from the list.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games/thematic-challenges">
+              All thematic challenges
+            </a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the thematic challenge</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="challenge.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (challenge.value(); as value) {
+    <div class="card stack">
+      <h2>Details</h2>
+      <p class="meta">{{ value.kind }} · <span class="badge">{{ value.status }}</span></p>
+
+      <app-thematic-challenge-form
+        [initial]="toFormValue(value)"
+        [pending]="pending()"
+        [error]="error()"
+        [uploadedImage]="imageAddress()"
+        [imagePending]="imagePending()"
+        [imageError]="imageError()"
+        (save)="update($event)"
+        (imageSend)="uploadImage($event)"
+        (imageRemove)="imageAddress.set(null)"
+      />
+    </div>
+
+    <section class="card stack">
+      <h2>Chain</h2>
+
+      @if (chainError()) {
+        <p class="error" role="alert">{{ chainError() }}</p>
+      }
+
+      <ul class="chain">
+        @for (chainChallenge of value.chain; track chainChallenge.id) {
+          <li>
+            <div>
+              <a [routerLink]="editPath(chainChallenge)">{{ chainChallenge.name }}</a>
+              <p class="meta">{{ typeLabel(chainChallenge) }} · {{ chainChallenge.experienceGained }} XP</p>
+            </div>
+            <button
+              class="button"
+              type="button"
+              [disabled]="pending()"
+              (click)="removeFromChain(chainChallenge)"
+            >
+              Remove
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">The chain has no challenges yet. Add the first one below.</li>
+        }
+      </ul>
+
+      <div class="add-links">
+        <a class="button" [routerLink]="['/games/thematic-challenges', value.id, 'add', 'quiz']">
+          Add quiz
+        </a>
+        <a
+          class="button"
+          [routerLink]="['/games/thematic-challenges', value.id, 'add', 'location-challenge']"
+        >
+          Add location challenge
+        </a>
+        <a
+          class="button"
+          [routerLink]="['/games/thematic-challenges', value.id, 'add', 'social-challenge']"
+        >
+          Add social challenge
+        </a>
+      </div>
+    </section>
+  }
+</div>

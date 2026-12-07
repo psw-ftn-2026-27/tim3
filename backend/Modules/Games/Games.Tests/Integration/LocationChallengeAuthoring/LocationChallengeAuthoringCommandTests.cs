@@ -43,6 +43,39 @@ public class LocationChallengeAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Location_challenge_created_for_a_thematic_challenge_is_stored_in_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var thematicChallengeId = ThematicChallengeSeed.DraftSerbiaMonthWithoutChain.Id;
+        var request = new CreateLocationChallengeDto("Skrivena Golubačka tvrđava", 44.6626, 21.6800, 400,
+            [new CreateHiddenPointDto("/api/media/images/kula.jpg", 44.6630, 21.6810)], thematicChallengeId);
+
+        var response = await client.PostAsJsonAsync("/api/games/location-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.LocationChallenges.Single(challenge => challenge.Id == createdId);
+        stored.ThematicChallengeId.Should().Be(thematicChallengeId);
+    }
+
+    [Fact]
+    public async Task Location_challenge_for_a_missing_thematic_challenge_is_not_saved()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = new CreateLocationChallengeDto("Skrivena Golubačka tvrđava", 44.6626, 21.6800, 400,
+            [new CreateHiddenPointDto("/api/media/images/kula.jpg", 44.6630, 21.6810)], Guid.NewGuid());
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var challengeCountBefore = arrangeContext.LocationChallenges.Count();
+
+        var response = await client.PostAsJsonAsync("/api/games/location-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.LocationChallenges.Count().Should().Be(challengeCountBefore);
+    }
+
+    [Fact]
     public async Task Location_challenge_without_hidden_points_is_not_saved()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

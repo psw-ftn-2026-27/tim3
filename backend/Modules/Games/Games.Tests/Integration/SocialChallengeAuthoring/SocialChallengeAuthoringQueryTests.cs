@@ -19,8 +19,20 @@ public class SocialChallengeAuthoringQueryTests : BaseIntegrationTest
 
         var challenges = await client.GetFromJsonAsync<PageResult<SocialChallengeDto>>("/api/games/social-challenges", JsonOptions);
 
-        challenges!.TotalCount.Should().Be(SocialChallengeSeed.All.Length);
-        challenges.Items.Select(challenge => challenge.Id).Should().BeEquivalentTo(SocialChallengeSeed.All.Select(challenge => challenge.Id));
+        var standaloneChallenges = SocialChallengeSeed.All.Where(challenge => challenge.ThematicChallengeId is null).ToList();
+
+        challenges!.TotalCount.Should().Be(standaloneChallenges.Count);
+        challenges.Items.Select(challenge => challenge.Id).Should().BeEquivalentTo(standaloneChallenges.Select(challenge => challenge.Id));
+    }
+
+    [Fact]
+    public async Task Social_challenge_from_a_thematic_chain_is_not_listed_to_the_administrator()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var challenges = await client.GetFromJsonAsync<PageResult<SocialChallengeDto>>("/api/games/social-challenges", JsonOptions);
+
+        challenges!.Items.Should().NotContain(challenge => challenge.Id == SocialChallengeSeed.DraftNoviSadWeekChainGatheringOnTheQuay.Id);
     }
 
     [Fact]
@@ -33,6 +45,6 @@ public class SocialChallengeAuthoringQueryTests : BaseIntegrationTest
 
         challenge.Should().Be(new SocialChallengeDto(seeded.Id, seeded.Name, seeded.Status, seeded.ActivePeriod.Start,
             seeded.ActivePeriod.End, seeded.PeopleRequired, seeded.GatheringRadius, seeded.ExperienceGained, seeded.EndMessage,
-            seeded.Location!.Latitude, seeded.Location.Longitude));
+            seeded.Location!.Latitude, seeded.Location.Longitude, seeded.ThematicChallengeId));
     }
 }

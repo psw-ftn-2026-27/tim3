@@ -151,6 +151,17 @@ public class SocialChallengeTests
     }
 
     [Fact]
+    public void Challenge_in_a_thematic_challenge_is_not_published_on_its_own()
+    {
+        var challenge = new SocialChallenge("Zalazak na tvrđavi", Evening, 5, 10, 300, "Bravo!", Fortress, Guid.NewGuid());
+
+        var publishing = () => challenge.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        challenge.Status.Should().Be(SocialChallengeStatus.Draft);
+    }
+
+    [Fact]
     public void Draft_challenge_with_a_location_is_published()
     {
         var challenge = CreateChallengeIn(SocialChallengeStatus.Draft);

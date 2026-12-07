@@ -11,6 +11,7 @@ internal static class SocialChallengeSeed
     public static readonly SocialChallenge PublishedNoonOnTheSquare;
     public static readonly SocialChallenge RetiredMorningOnTheQuay;
     public static readonly SocialChallenge ArchivedPicnicInThePark;
+    public static readonly SocialChallenge DraftNoviSadWeekChainGatheringOnTheQuay;
 
     static SocialChallengeSeed()
     {
@@ -24,7 +25,9 @@ internal static class SocialChallengeSeed
         ArchivedPicnicInThePark = new("Piknik u Dunavskom parku", new ActivePeriod(new TimeOnly(15, 0), new TimeOnly(18, 0)), 8, 12, 400, "Hvala na pikniku!", new Location(45.2548, 19.8512));
         ArchivedPicnicInThePark.Publish();
         ArchivedPicnicInThePark.Archive();
+
+        DraftNoviSadWeekChainGatheringOnTheQuay = new("Okupljanje na keju", new ActivePeriod(new TimeOnly(17, 0), new TimeOnly(19, 0)), 3, 5, 120, "Kej je vaš!", new Location(45.2530, 19.8600), ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
     }
 
-    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark];
+    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay];
 }

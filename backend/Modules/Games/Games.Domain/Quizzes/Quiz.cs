@@ -18,6 +18,7 @@ public sealed class Quiz : AggregateRoot
     public int ExperiencePoints { get; private set; }
     public QuizStatus Status { get; private set; }
     public Location? Location { get; private set; }
+    public Guid? ThematicChallengeId { get; private set; }
     public IReadOnlyList<Question> Questions => _questions;
 
     private Quiz()
@@ -26,7 +27,8 @@ public sealed class Quiz : AggregateRoot
         Description = null!;
     }
 
-    public Quiz(Guid authorId, string title, string description, int experiencePoints)
+    public Quiz(Guid authorId, string title, string description, int experiencePoints,
+        Guid? thematicChallengeId = null)
         : base(Guid.NewGuid())
     {
         EnsureValidDetails(title, experiencePoints);
@@ -36,6 +38,7 @@ public sealed class Quiz : AggregateRoot
         Description = description;
         ExperiencePoints = experiencePoints;
         Status = QuizStatus.Draft;
+        ThematicChallengeId = thematicChallengeId;
     }
 
     public void UpdateDetails(string title, string description, int experiencePoints, Location? location)
@@ -105,6 +108,11 @@ public sealed class Quiz : AggregateRoot
 
     private void TransitionTo(QuizStatus target, string errorMessage, params QuizStatus[] allowedFrom)
     {
+        // A quiz in a thematic challenge's chain follows that thematic challenge and has no lifecycle of its own.
+        if (ThematicChallengeId is not null)
+        {
+            throw new DomainException("A quiz in a thematic challenge changes its status only together with the thematic challenge.");
+        }
         if (!allowedFrom.Contains(Status))
         {
             throw new DomainException(errorMessage);

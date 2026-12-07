@@ -18,6 +18,13 @@ internal sealed class LocationChallengeRepository : ILocationChallengeRepository
         return _dbContext.LocationChallenges.FirstOrDefaultAsync(locationChallenge => locationChallenge.Id == id);
     }
 
+    public Task<List<LocationChallenge>> GetByThematicChallengeAsync(Guid thematicChallengeId)
+    {
+        return _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.ThematicChallengeId == thematicChallengeId)
+            .ToListAsync();
+    }
+
     public void Add(LocationChallenge locationChallenge)
     {
         _dbContext.LocationChallenges.Add(locationChallenge);
