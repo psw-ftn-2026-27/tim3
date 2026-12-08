@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using Administration.Api;
+using Administration.Infrastructure;
 using Chats.Api;
 using Chats.Infrastructure;
 using Exploration.Api;
@@ -34,6 +36,7 @@ builder.Services.AddControllers()
     .AddMapsControllers()
     .AddNotificationsControllers()
     .AddChatsControllers()
+    .AddAdministrationControllers()
     .AddExplorationControllers()
     .AddGamesControllers()
     .AddSocialControllers()
@@ -58,6 +61,7 @@ builder.Services
     .AddMapsModule(builder.Configuration)
     .AddNotificationsModule(builder.Configuration)
     .AddChatsModule(builder.Configuration)
+    .AddAdministrationModule(builder.Configuration)
     .AddExplorationModule(builder.Configuration)
     .AddGamesModule(builder.Configuration)
     .AddSocialModule(builder.Configuration)

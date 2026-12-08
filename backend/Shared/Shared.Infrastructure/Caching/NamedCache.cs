@@ -6,8 +6,10 @@ namespace Shared.Infrastructure.Caching;
 /// <summary>
 /// One named in-memory cache: entries live for <see cref="EntryLifetime"/>, and when the cache
 /// holds <see cref="MaxEntries"/> entries, storing a new one first drops the entry unused for
-/// the longest time. Every named cache is also registered as this base type, so integration
-/// tests can clear all of them on reseed.
+/// the longest time. Every lookup counts as a hit or a miss, from server start; clearing the
+/// cache removes its entries but keeps the counts. Every named cache is also registered as this
+/// base type, so integration tests can clear all of them on reseed and the Administration module
+/// can show and clear each of them.
 /// </summary>
 public abstract class NamedCache
 {
@@ -17,10 +19,29 @@ public abstract class NamedCache
     private const double OneEntryWithMargin = 1.5;
 
     private readonly MemoryCache _entries;
+    private long _hits;
+    private long _misses;
 
     public string Name { get; }
     public TimeSpan EntryLifetime { get; }
     public int MaxEntries { get; }
+
+    public int EntryCount => _entries.Count;
+    public long Hits => Interlocked.Read(ref _hits);
+    public long Misses => Interlocked.Read(ref _misses);
+
+    /// <summary>
+    /// Hits divided by all lookups, between 0 and 1; null while the cache has had no lookup.
+    /// </summary>
+    public double? HitRatio
+    {
+        get
+        {
+            var hits = Hits;
+            var lookups = hits + Misses;
+            return lookups == 0 ? null : (double)hits / lookups;
+        }
+    }
 
     protected NamedCache(string name, TimeSpan entryLifetime, int maxEntries, TimeProvider time)
     {
@@ -47,7 +68,15 @@ public abstract class NamedCache
 
     protected object? FindEntry(object key)
     {
-        return _entries.TryGetValue(key, out var value) ? value : null;
+        // Interlocked, because one cache serves concurrent requests.
+        if (_entries.TryGetValue(key, out var value))
+        {
+            Interlocked.Increment(ref _hits);
+            return value;
+        }
+
+        Interlocked.Increment(ref _misses);
+        return null;
     }
 
     protected void StoreEntry(object key, object value)
