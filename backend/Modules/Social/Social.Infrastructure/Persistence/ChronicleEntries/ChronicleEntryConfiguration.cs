@@ -13,7 +13,15 @@ internal static class ChronicleEntryConfiguration
 
     private static void ConfigureChronicleEntry(EntityTypeBuilder<ChronicleEntry> builder)
     {
-        builder.Property(entry => entry.Title).HasMaxLength(200);
-        builder.Property(entry => entry.Place).HasMaxLength(200);
+        // The details keep the columns they had before they were grouped into a value object.
+        builder.OwnsOne(entry => entry.Details, details =>
+        {
+            details.Property(value => value.Title).HasColumnName("Title").HasMaxLength(200);
+            details.Property(value => value.OutingDate).HasColumnName("OutingDate");
+            details.Property(value => value.Place).HasColumnName("Place").HasMaxLength(200);
+            details.Property(value => value.Description).HasColumnName("Description");
+            details.PrimitiveCollection(value => value.Images).HasColumnName("Images");
+            details.PrimitiveCollection(value => value.ParticipantIds).HasColumnName("ParticipantIds");
+        });
     }
 }

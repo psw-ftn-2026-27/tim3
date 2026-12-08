@@ -9,7 +9,7 @@ namespace Social.Tests.Unit.ChronicleEntries;
 
 public class ChronicleRecordingTests
 {
-    private static readonly DateOnly LastWeek = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-7);
+    private static readonly DateOnly LastWeek = ChronicleEntryDetails.TodayInSerbia().AddDays(-7);
 
     // Explorer owns the club, SecondExplorer and FourthExplorer are moderators, ThirdExplorer is a regular member.
     private static Club CreateClubWithModeratorsAndAMember()
@@ -27,10 +27,12 @@ public class ChronicleRecordingTests
     }
 
     private static ChronicleEntry RecordBy(Club club, Guid authorId, List<Guid> participantIds) =>
-        ChronicleRecording.Record(club, authorId, "Prolećna šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds);
+        ChronicleRecording.Record(club, authorId,
+            new ChronicleEntryDetails("Prolećna šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds));
 
     private static void EditBy(Club club, ChronicleEntry entry, Guid userId, List<Guid> participantIds) =>
-        ChronicleRecording.Edit(club, entry, userId, "Izmenjena šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds);
+        ChronicleRecording.Edit(club, entry, userId,
+            new ChronicleEntryDetails("Izmenjena šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds));
 
     [Fact]
     public void Member_who_is_neither_owner_nor_moderator_cannot_record_an_outing()
@@ -61,7 +63,7 @@ public class ChronicleRecordingTests
 
         EditBy(club, entry, WellKnownUsers.SecondExplorer, [WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer]);
 
-        entry.ParticipantIds.Should().BeEquivalentTo([WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer]);
+        entry.Details.ParticipantIds.Should().BeEquivalentTo([WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer]);
     }
 
     [Fact]
@@ -73,7 +75,7 @@ public class ChronicleRecordingTests
         var edit = () => EditBy(club, entry, WellKnownUsers.SecondExplorer, [WellKnownUsers.ThirdExplorer, WellKnownUsers.FifthExplorer]);
 
         edit.Should().Throw<DomainException>();
-        entry.ParticipantIds.Should().BeEquivalentTo([WellKnownUsers.ThirdExplorer]);
+        entry.Details.ParticipantIds.Should().BeEquivalentTo([WellKnownUsers.ThirdExplorer]);
     }
 
     [Fact]
@@ -86,7 +88,7 @@ public class ChronicleRecordingTests
         var edit = () => EditBy(club, entry, WellKnownUsers.SecondExplorer, [WellKnownUsers.ThirdExplorer]);
 
         edit.Should().Throw<NotFoundException>();
-        entry.Title.Should().Be("Prolećna šetnja");
+        entry.Details.Title.Should().Be("Prolećna šetnja");
     }
 
     [Fact]
@@ -110,7 +112,7 @@ public class ChronicleRecordingTests
         var edit = () => EditBy(club, entry, WellKnownUsers.FourthExplorer, [WellKnownUsers.ThirdExplorer]);
 
         edit.Should().Throw<NotFoundException>();
-        entry.Title.Should().Be("Prolećna šetnja");
+        entry.Details.Title.Should().Be("Prolećna šetnja");
     }
 
     [Fact]

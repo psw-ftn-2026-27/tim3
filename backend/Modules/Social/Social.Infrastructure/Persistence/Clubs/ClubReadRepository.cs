@@ -32,6 +32,11 @@ internal sealed class ClubReadRepository : IClubReadRepository
         return new PageResult<ClubDto>(items, totalCount);
     }
 
+    public Task<bool> ExistsAsync(Guid clubId)
+    {
+        return _dbContext.Clubs.AnyAsync(club => club.Id == clubId);
+    }
+
     public Task<ClubDetailsRowDto?> GetDetailsAsync(Guid clubId)
     {
         return _dbContext.Clubs

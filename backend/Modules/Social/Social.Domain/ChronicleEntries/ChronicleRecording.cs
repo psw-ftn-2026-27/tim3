@@ -7,33 +7,34 @@ namespace Social.Domain.ChronicleEntries;
 // without the right to act on an entry is told it does not exist.
 public static class ChronicleRecording
 {
-    // P1, P5
-    public static ChronicleEntry Record(Club club, Guid authorId, string title, DateOnly outingDate, string place,
-        string description, List<string> images, List<Guid> participantIds)
+    // P1: only the owner or a moderator records an outing.
+    // P5: every participant is a member of the club when they are added.
+    public static ChronicleEntry Record(Club club, Guid authorId, ChronicleEntryDetails details)
     {
         if (!club.IsOwnerOrModerator(authorId))
         {
             throw new NotFoundException($"Club {club.Id} does not exist.");
         }
-        EnsureMembers(club, participantIds);
+        EnsureMembers(club, details.ParticipantIds);
 
-        return new ChronicleEntry(club.Id, authorId, title, outingDate, place, description, images, participantIds);
+        return new ChronicleEntry(club.Id, authorId, details);
     }
 
-    // P7; P5 only for participants the entry does not list yet, so a former member stays on it.
-    public static void Edit(Club club, ChronicleEntry entry, Guid userId, string title, DateOnly outingDate,
-        string place, string description, List<string> images, List<Guid> participantIds)
+    // P7: only the author edits the entry, and only while they are the owner or a moderator.
+    // P5: membership is checked only for newly added participants, so a former member stays on the entry.
+    public static void Edit(Club club, ChronicleEntry entry, Guid userId, ChronicleEntryDetails details)
     {
         if (entry.AuthorId != userId || !club.IsOwnerOrModerator(userId))
         {
             throw new NotFoundException($"Chronicle entry {entry.Id} does not exist.");
         }
-        EnsureMembers(club, participantIds.Where(participantId => !entry.ParticipantIds.Contains(participantId)));
+        EnsureMembers(club, details.ParticipantIds.Where(participantId => !entry.Details.ParticipantIds.Contains(participantId)));
 
-        entry.Update(title, outingDate, place, description, images, participantIds);
+        entry.Update(details);
     }
 
-    // P7: the author while they are the owner or a moderator. P8: the owner once the author is neither.
+    // P7: the author deletes the entry while they are the owner or a moderator.
+    // P8: the owner deletes the entry once its author is neither the owner nor a moderator.
     public static void EnsureCanBeDeletedBy(Club club, ChronicleEntry entry, Guid userId)
     {
         var authorHasRole = club.IsOwnerOrModerator(entry.AuthorId);

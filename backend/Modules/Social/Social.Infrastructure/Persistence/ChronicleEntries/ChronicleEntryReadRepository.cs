@@ -19,7 +19,7 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
     {
         var entries = _dbContext.ChronicleEntries
             .Where(entry => entry.ClubId == clubId)
-            .OrderByDescending(entry => entry.OutingDate)
+            .OrderByDescending(entry => entry.Details.OutingDate)
             .ThenBy(entry => entry.Id);
 
         var totalCount = await entries.CountAsync();
@@ -44,11 +44,11 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
                 entry.Id,
                 entry.ClubId,
                 entry.AuthorId,
-                entry.Title,
-                entry.OutingDate,
-                entry.Place,
-                entry.Description,
-                entry.Images,
-                entry.ParticipantIds));
+                entry.Details.Title,
+                entry.Details.OutingDate,
+                entry.Details.Place,
+                entry.Details.Description,
+                entry.Details.Images,
+                entry.Details.ParticipantIds));
     }
 }

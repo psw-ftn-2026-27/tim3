@@ -9,11 +9,16 @@ namespace Social.Application.ClubChronicle;
 public sealed class ClubChronicleQueries
 {
     private readonly IChronicleEntryReadRepository _chronicleEntryReadRepository;
+    private readonly IClubReadRepository _clubReadRepository;
     private readonly IIdentityApi _identityApi;
 
-    public ClubChronicleQueries(IChronicleEntryReadRepository chronicleEntryReadRepository, IIdentityApi identityApi)
+    public ClubChronicleQueries(
+        IChronicleEntryReadRepository chronicleEntryReadRepository,
+        IClubReadRepository clubReadRepository,
+        IIdentityApi identityApi)
     {
         _chronicleEntryReadRepository = chronicleEntryReadRepository;
+        _clubReadRepository = clubReadRepository;
         _identityApi = identityApi;
     }
 
@@ -21,6 +26,11 @@ public sealed class ClubChronicleQueries
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
+        // An empty page would hide that the club does not exist.
+        if (!await _clubReadRepository.ExistsAsync(clubId))
+        {
+            throw new NotFoundException($"Club {clubId} does not exist.");
+        }
 
         var rows = await _chronicleEntryReadRepository.GetPageOfClubAsync(clubId, page, pageSize);
         var names = await GetDisplayNamesAsync(rows.Items.SelectMany(row => row.ParticipantIds).Distinct().ToList());

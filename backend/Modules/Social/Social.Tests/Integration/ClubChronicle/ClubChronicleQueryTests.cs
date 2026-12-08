@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Shared.Domain;
@@ -19,12 +20,49 @@ public class ClubChronicleQueryTests : BaseIntegrationTest
         var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
         var expectedIds = ChronicleSeed.All
             .Where(entry => entry.ClubId == club.Id)
-            .OrderByDescending(entry => entry.OutingDate)
+            .OrderByDescending(entry => entry.Details.OutingDate)
             .Select(entry => entry.Id);
 
         var chronicle = await client.GetFromJsonAsync<PageResult<ChronicleEntryDto>>($"/api/social/clubs/{club.Id}/chronicle", JsonOptions);
 
         chronicle!.Items.Select(entry => entry.Id).Should().Equal(expectedIds);
+    }
+
+    [Fact]
+    public async Task Second_page_of_the_chronicle_shows_the_older_outings()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
+        var expectedIds = ChronicleSeed.All
+            .Where(entry => entry.ClubId == club.Id)
+            .OrderByDescending(entry => entry.Details.OutingDate)
+            .Skip(2)
+            .Select(entry => entry.Id);
+
+        var chronicle = await client.GetFromJsonAsync<PageResult<ChronicleEntryDto>>($"/api/social/clubs/{club.Id}/chronicle?page=2&pageSize=2", JsonOptions);
+
+        chronicle!.Items.Select(entry => entry.Id).Should().Equal(expectedIds);
+    }
+
+    [Fact]
+    public async Task Chronicle_of_a_club_that_does_not_exist_is_not_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/social/clubs/{Guid.NewGuid()}/chronicle");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Entry_that_does_not_exist_is_not_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
+
+        var response = await client.GetAsync($"/api/social/clubs/{club.Id}/chronicle/{Guid.NewGuid()}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -35,7 +73,7 @@ public class ClubChronicleQueryTests : BaseIntegrationTest
 
         var entry = await client.GetFromJsonAsync<ChronicleEntryDto>($"/api/social/clubs/{seeded.ClubId}/chronicle/{seeded.Id}", JsonOptions);
 
-        entry!.Participants.Select(participant => participant.UserId).Should().BeEquivalentTo(seeded.ParticipantIds);
+        entry!.Participants.Select(participant => participant.UserId).Should().BeEquivalentTo(seeded.Details.ParticipantIds);
         entry.Participants.Should().Contain(participant => participant.UserId == WellKnownUsers.FourthExplorer
             && participant.DisplayName == "fourth.explorer");
     }

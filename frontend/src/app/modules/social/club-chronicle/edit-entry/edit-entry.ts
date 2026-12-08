@@ -1,15 +1,22 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { FormField, form, required } from '@angular/forms/signals';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
+import { ImageAddressDto } from '../../../../shared/api/image-address-dto';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ChronicleEntryDto, ClubDetailsDto } from '../../api/social-api-types';
+import {
+  ChronicleEntryDto,
+  ClubDetailsDto,
+  EditChronicleEntryDto,
+} from '../../api/social-api-types';
+import {
+  ChronicleEntryForm,
+  ChronicleEntryFormValue,
+} from '../chronicle-entry-form/chronicle-entry-form';
 import { ClubChronicle } from '../club-chronicle';
 
 @Component({
-  imports: [FormField, ImagePicker, RouterLink],
+  imports: [ChronicleEntryForm, RouterLink],
   selector: 'app-edit-entry',
   styleUrl: './edit-entry.scss',
   templateUrl: './edit-entry.html',
@@ -40,109 +47,63 @@ export class EditEntry {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  protected readonly form = form(
-    signal({
-      title: '',
-      outingDate: '',
-      place: '',
-      description: '',
-      images: [] as string[],
-      participants: [] as { userId: string; displayName: string; selected: boolean }[],
-    }),
-    (path) => {
-      required(path.title, { message: 'Title is required.' });
-      required(path.outingDate, { message: 'Date is required.' });
-      required(path.place, { message: 'Place is required.' });
-      required(path.description, { message: 'Description is required.' });
-    },
-  );
+  // The form starts with the entry: current members are checked when they took part, and former
+  // members who took part stay listed and checked, so saving keeps them on the entry.
+  protected readonly formValue = computed<ChronicleEntryFormValue | null>(() => {
+    const entry = this.entry.value();
+    const club = this.club.value();
+    if (!entry || !club) {
+      return null;
+    }
+    const participantIds = entry.participants.map((participant) => participant.userId);
+    const memberIds = club.members.map((member) => member.userId);
+    return {
+      title: entry.title,
+      outingDate: entry.outingDate,
+      place: entry.place,
+      description: entry.description,
+      images: entry.images,
+      participants: [
+        ...club.members.map((member) => ({
+          userId: member.userId,
+          displayName: member.displayName,
+          selected: participantIds.includes(member.userId),
+        })),
+        ...entry.participants
+          .filter((participant) => !memberIds.includes(participant.userId))
+          .map((participant) => ({
+            userId: participant.userId,
+            displayName: participant.displayName,
+            selected: true,
+          })),
+      ],
+    };
+  });
 
-  protected readonly selectedImage = signal<File | null>(null);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  // The last uploaded photo; the form adds it to its photos.
+  protected readonly uploadedImage = signal<ImageAddressDto | null>(null);
+  protected readonly imagePending = signal(false);
   protected readonly imageError = signal<string | null>(null);
 
-  private prefilled = false;
-
-  constructor() {
-    effect(() => {
-      // Seed the form once both the entry and the club arrive from the server.
-      const entry = this.entry.value();
-      const club = this.club.value();
-      if (entry && club && !this.prefilled) {
-        this.prefilled = true;
-        const participantIds = entry.participants.map((participant) => participant.userId);
-        const memberIds = club.members.map((member) => member.userId);
-        this.form().reset({
-          title: entry.title,
-          outingDate: entry.outingDate,
-          place: entry.place,
-          description: entry.description,
-          images: [...entry.images],
-          participants: [
-            ...club.members.map((member) => ({
-              userId: member.userId,
-              displayName: member.displayName,
-              selected: participantIds.includes(member.userId),
-            })),
-            // Former members stay checked, so saving keeps them on the entry.
-            ...entry.participants
-              .filter((participant) => !memberIds.includes(participant.userId))
-              .map((participant) => ({
-                userId: participant.userId,
-                displayName: participant.displayName,
-                selected: true,
-              })),
-          ],
-        });
-      }
-    });
-  }
-
-  protected selectImage(file: File | null): void {
-    this.imageError.set(null);
-    this.selectedImage.set(file);
-  }
-
-  protected async sendImage(): Promise<void> {
-    const file = this.selectedImage();
-    if (file === null) {
-      return;
-    }
-    this.pending.set(true);
+  protected async uploadImage(file: File): Promise<void> {
+    this.imagePending.set(true);
     this.imageError.set(null);
     try {
-      const saved = await this.imageUploading.upload(file);
-      this.form.images().value.update((images) => [...images, saved.address]);
-      this.selectedImage.set(null);
+      this.uploadedImage.set(await this.imageUploading.upload(file));
     } catch (failure) {
       this.imageError.set(serverMessage(failure, 'Could not upload the image.'));
     } finally {
-      this.pending.set(false);
+      this.imagePending.set(false);
     }
   }
 
-  protected removeImage(index: number): void {
-    this.form.images().value.update((images) => images.filter((_, i) => i !== index));
-  }
-
-  protected async submit(event: Event): Promise<void> {
-    event.preventDefault();
+  protected async edit(dto: EditChronicleEntryDto): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
     try {
-      await this.clubChronicle.edit(this.id(), this.entryId(), {
-        title: this.form.title().value(),
-        outingDate: this.form.outingDate().value(),
-        place: this.form.place().value(),
-        description: this.form.description().value(),
-        images: this.form.images().value(),
-        participantIds: this.form
-          .participants()
-          .value()
-          .filter((participant) => participant.selected)
-          .map((participant) => participant.userId),
-      });
+      await this.clubChronicle.edit(this.id(), this.entryId(), dto);
       await this.router.navigate(['/social/clubs', this.id(), 'chronicle']);
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not save the entry.'));

@@ -1,0 +1,87 @@
+<form class="stack" (submit)="submitForm($event)">
+  <div class="field">
+    <label for="title">Title</label>
+    <input id="title" type="text" [formField]="form.title" />
+    @if (form.title().touched()) {
+      @for (message of form.title().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="outing-date">Date</label>
+    <input id="outing-date" type="date" [formField]="form.outingDate" />
+    @if (form.outingDate().touched()) {
+      @for (message of form.outingDate().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="place">Place</label>
+    <input id="place" type="text" [formField]="form.place" />
+    @if (form.place().touched()) {
+      @for (message of form.place().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="description">Description</label>
+    <textarea id="description" rows="6" [formField]="form.description"></textarea>
+    @if (form.description().touched()) {
+      @for (message of form.description().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <app-image-picker
+    [file]="selectedImage()"
+    [pending]="imagePending()"
+    (fileChange)="selectedImage.set($event)"
+    (send)="sendImage()"
+  />
+
+  @if (imageError()) {
+    <p class="error" role="alert">{{ imageError() }}</p>
+  }
+
+  <ul class="images">
+    @for (image of form.images().value(); track $index) {
+      <li>
+        <img class="thumbnail" [src]="image" alt="Added photo" />
+        <button class="button" type="button" (click)="removeImage($index)">Remove</button>
+      </li>
+    } @empty {
+      <li class="empty">No photos added yet. Add one with the picker above.</li>
+    }
+  </ul>
+
+  <fieldset class="participants">
+    <legend>Participants</legend>
+    @for (participant of form.participants; track $index) {
+      <label>
+        <input type="checkbox" [formField]="participant.selected" />
+        {{ participant.displayName().value() }}
+      </label>
+    } @empty {
+      <p class="empty">The club has no members yet. Accept join requests on the club page.</p>
+    }
+  </fieldset>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <button
+    class="button button--primary"
+    type="submit"
+    [disabled]="!form().valid() || pending() || imagePending()"
+  >
+    Save
+  </button>
+</form>

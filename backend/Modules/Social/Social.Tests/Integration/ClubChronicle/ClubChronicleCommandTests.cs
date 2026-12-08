@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Shared.Tests;
 using Social.Application.ClubChronicle;
+using Social.Domain.ChronicleEntries;
 using Social.Infrastructure.Persistence;
 using Social.Tests.Integration.Seeds;
 using Xunit;
@@ -11,7 +12,7 @@ namespace Social.Tests.Integration.ClubChronicle;
 
 public class ClubChronicleCommandTests : BaseIntegrationTest
 {
-    private static readonly DateOnly LastWeek = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-7);
+    private static readonly DateOnly LastWeek = ChronicleEntryDetails.TodayInSerbia().AddDays(-7);
 
     public ClubChronicleCommandTests(SocialApiFactory factory) : base(factory) { }
 
@@ -39,8 +40,8 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
         var stored = assertContext.ChronicleEntries.Single(entry => entry.Id == createdId);
         stored.ClubId.Should().Be(club.Id);
         stored.AuthorId.Should().Be(WellKnownUsers.SecondExplorer);
-        stored.Title.Should().Be("Zimska šetnja");
-        stored.ParticipantIds.Should().Equal(WellKnownUsers.ThirdExplorer);
+        stored.Details.Title.Should().Be("Zimska šetnja");
+        stored.Details.ParticipantIds.Should().Equal(WellKnownUsers.ThirdExplorer);
     }
 
     [Fact]
@@ -53,6 +54,22 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync($"/api/social/clubs/{club.Id}/chronicle",
             CreateRecordRequest([WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        assertContext.ChronicleEntries.Count().Should().Be(entryCountBefore);
+    }
+
+    [Fact]
+    public async Task Recording_an_outing_without_the_lists_of_images_and_participants_is_rejected_and_saves_nothing()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
+        using var arrangeContext = Factory.CreateContext<SocialDbContext>();
+        var entryCountBefore = arrangeContext.ChronicleEntries.Count();
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{club.Id}/chronicle",
+            new { title = "Zimska šetnja", outingDate = LastWeek, place = "Dunavski park", description = "Šetnja kroz zaleđeni park." });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<SocialDbContext>();
@@ -106,11 +123,11 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<SocialDbContext>();
         var stored = assertContext.ChronicleEntries.Single(storedEntry => storedEntry.Id == entry.Id);
-        stored.Title.Should().Be("Jesenja šetnja podzemnim galerijama");
-        stored.OutingDate.Should().Be(new DateOnly(2026, 10, 13));
-        stored.Place.Should().Be("Podzemne galerije");
-        stored.Description.Should().Be("Obišli smo samo podzemne galerije.");
-        stored.Images.Should().BeEmpty();
+        stored.Details.Title.Should().Be("Jesenja šetnja podzemnim galerijama");
+        stored.Details.OutingDate.Should().Be(new DateOnly(2026, 10, 13));
+        stored.Details.Place.Should().Be("Podzemne galerije");
+        stored.Details.Description.Should().Be("Obišli smo samo podzemne galerije.");
+        stored.Details.Images.Should().BeEmpty();
     }
 
     [Fact]
@@ -124,8 +141,8 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<SocialDbContext>();
         var stored = assertContext.ChronicleEntries.Single(storedEntry => storedEntry.Id == entry.Id);
-        stored.Title.Should().Be(entry.Title);
-        stored.OutingDate.Should().Be(entry.OutingDate);
+        stored.Details.Title.Should().Be(entry.Details.Title);
+        stored.Details.OutingDate.Should().Be(entry.Details.OutingDate);
     }
 
     [Fact]
