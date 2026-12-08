@@ -5,7 +5,7 @@ namespace Notifications.Core.NotificationSending;
 
 // Other modules send through INotificationsApi, in this module's own transaction:
 // the caller has already saved its own change, so a failure here does not undo it.
-// Delivery comes after the save, so a failed delivery leaves the notification saved (P3).
+// Delivery comes after the save, so a failed delivery leaves the notification saved.
 internal sealed class NotificationsApi : INotificationsApi
 {
     private readonly INotificationRepository _notificationRepository;

@@ -32,7 +32,7 @@ Zato obaveštenja čuva jedan modul. Modul koji šalje obaveštenje zna samo kom
 
 Sve krajnje tačke traže prijavljenog korisnika, bilo koje uloge; neprijavljen dobija odgovor sa statusnim kodom 401. Korisnik uvek stiže iz prijave, nikada iz zahteva. Slanje obaveštenja nema krajnju tačku: obaveštenja šalju samo moduli, kroz kontrakt.
 
-Veza za isporuku je SignalR hub na adresi `/hubs/notifications`. Otvara je samo prijavljen korisnik: klijent šalje JWT token kao `access_token` u adresi, jer WebSocket ne nosi zaglavlje, a bez važećeg tokena pregovaranje (`POST /hubs/notifications/negotiate`) vraća 401. Hub nema metode koje klijent poziva; server šalje događaj `notificationReceived` sa istim oblikom kao jedna stavka liste (`{ "id": ..., "title": "...", "text": "...", "link": ..., "createdAt": "...", "isRead": false }`).
+Veza za isporuku je SignalR hub na adresi `/hubs/notifications`. Otvara je samo prijavljen korisnik: klijent šalje JWT token kao `access_token` u adresi, jer WebSocket ne nosi zaglavlje, a bez važećeg tokena pregovaranje (`POST /hubs/notifications/negotiate`) vraća 401. Token u adresi može da završi u logovima servera ili proksija; to je poznat kompromis SignalR-a, pa se token iz adrese čita samo za putanju huba, nikada za ostatak API-ja. Hub nema metode koje klijent poziva; server šalje događaj `notificationReceived` sa istim oblikom kao jedna stavka liste (`{ "id": ..., "title": "...", "text": "...", "link": ..., "createdAt": "...", "isRead": false }`).
 
 Klik na obaveštenje nije posebna krajnja tačka: klijent pozove `POST /api/notifications/<id>/read`, pa ode na adresu obaveštenja, ako je ima.
 
