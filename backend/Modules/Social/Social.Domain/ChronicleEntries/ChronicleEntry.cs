@@ -1,4 +1,5 @@
 using Shared.Domain;
+using Shared.Domain.Exceptions;
 
 namespace Social.Domain.ChronicleEntries;
 
@@ -28,5 +29,19 @@ public sealed class ChronicleEntry : AggregateRoot
     public void Update(ChronicleEntryDetails details)
     {
         Details = details;
+    }
+
+    // P1: a participant removes only themselves, so the method takes only the signed-in user.
+    // P2: removing oneself does not depend on membership, so the club is not asked.
+    // P3: the entry stays and only the participant list changes. A user who is not on the entry
+    // is told it does not exist, like a user without the right to act on an entry.
+    public void RemoveSelf(Guid userId)
+    {
+        if (!Details.ParticipantIds.Contains(userId))
+        {
+            throw new NotFoundException($"Chronicle entry {Id} does not exist.");
+        }
+
+        Details = Details.WithoutParticipant(userId);
     }
 }

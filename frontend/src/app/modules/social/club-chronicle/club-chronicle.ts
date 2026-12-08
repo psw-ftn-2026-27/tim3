@@ -20,4 +20,11 @@ export class ClubChronicle {
   async delete(clubId: string, entryId: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${clubId}/chronicle/${entryId}`));
   }
+
+  // The server takes the user from the token, so a participant removes only themselves.
+  async removeMe(clubId: string, entryId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(`${BASE_URL}/${clubId}/chronicle/${entryId}/participants`),
+    );
+  }
 }

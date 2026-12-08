@@ -57,6 +57,15 @@ public sealed class ClubChronicleService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    // The club is not loaded: removing oneself does not depend on membership or role.
+    public async Task RemoveMeFromEntryAsync(Guid userId, Guid clubId, Guid entryId)
+    {
+        var entry = await GetEntryAsync(clubId, entryId);
+
+        entry.RemoveSelf(userId);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     private async Task<Club> GetClubAsync(Guid clubId)
     {
         var club = await _clubRepository.GetByIdAsync(clubId);

@@ -56,4 +56,12 @@ public sealed class ClubChronicleController : ControllerBase
         await _chronicleService.DeleteEntryAsync(User.GetUserId(), id, entryId);
         return NoContent();
     }
+
+    [HttpDelete("{id:guid}/chronicle/{entryId:guid}/participants")]
+    [Authorize(Roles = "explorer")]
+    public async Task<ActionResult> RemoveMeFromEntry(Guid id, Guid entryId)
+    {
+        await _chronicleService.RemoveMeFromEntryAsync(User.GetUserId(), id, entryId);
+        return NoContent();
+    }
 }

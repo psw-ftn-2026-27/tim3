@@ -75,6 +75,14 @@ public sealed record ChronicleEntryDetails
         ParticipantIds = participantIds.Distinct().ToList();
     }
 
+    // P3: a copy made with "with" keeps every other field the same. The copy skips the constructor,
+    // so "at least one participant" is not checked: that rule holds when the author saves the entry,
+    // not when a participant removes themselves, and the last participant may leave the entry empty.
+    public ChronicleEntryDetails WithoutParticipant(Guid userId)
+    {
+        return this with { ParticipantIds = ParticipantIds.Where(participantId => participantId != userId).ToList() };
+    }
+
     public static DateOnly TodayInSerbia()
     {
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, SerbianTime));
