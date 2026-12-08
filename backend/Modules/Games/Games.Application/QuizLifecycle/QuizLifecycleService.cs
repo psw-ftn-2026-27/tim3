@@ -8,16 +8,16 @@ namespace Games.Application.QuizLifecycle;
 public sealed class QuizLifecycleService
 {
     private readonly IQuizRepository _quizRepository;
-    private readonly IThematicChallengeRepository _thematicChallengeRepository;
+    private readonly ThematicChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
 
     public QuizLifecycleService(
         IQuizRepository quizRepository,
-        IThematicChallengeRepository thematicChallengeRepository,
+        ThematicChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork)
     {
         _quizRepository = quizRepository;
-        _thematicChallengeRepository = thematicChallengeRepository;
+        _chainGuard = chainGuard;
         _unitOfWork = unitOfWork;
     }
 
@@ -49,7 +49,7 @@ public sealed class QuizLifecycleService
     {
         var quiz = await GetQuizAsync(quizId);
 
-        await EnsureChainEditableAsync(quiz.ThematicChallengeId);
+        await _chainGuard.EnsureEditableAsync(quiz.ThematicChallengeId);
         quiz.EnsureCanBeDeleted();
         _quizRepository.Remove(quiz);
         await _unitOfWork.SaveChangesAsync();
@@ -63,21 +63,5 @@ public sealed class QuizLifecycleService
             throw new NotFoundException($"Quiz {quizId} does not exist.");
         }
         return quiz;
-    }
-
-    // A challenge in a thematic challenge's chain is added, changed and removed only while that chain may change.
-    private async Task EnsureChainEditableAsync(Guid? thematicChallengeId)
-    {
-        if (thematicChallengeId is null)
-        {
-            return;
-        }
-
-        var thematicChallenge = await _thematicChallengeRepository.GetByIdAsync(thematicChallengeId.Value);
-        if (thematicChallenge is null)
-        {
-            throw new NotFoundException($"Thematic challenge {thematicChallengeId} does not exist.");
-        }
-        thematicChallenge.EnsureChainEditable();
     }
 }

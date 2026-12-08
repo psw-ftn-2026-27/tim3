@@ -8,16 +8,16 @@ namespace Games.Application.SocialChallengeLifecycle;
 public sealed class SocialChallengeLifecycleService
 {
     private readonly ISocialChallengeRepository _socialChallengeRepository;
-    private readonly IThematicChallengeRepository _thematicChallengeRepository;
+    private readonly ThematicChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocialChallengeLifecycleService(
         ISocialChallengeRepository socialChallengeRepository,
-        IThematicChallengeRepository thematicChallengeRepository,
+        ThematicChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork)
     {
         _socialChallengeRepository = socialChallengeRepository;
-        _thematicChallengeRepository = thematicChallengeRepository;
+        _chainGuard = chainGuard;
         _unitOfWork = unitOfWork;
     }
 
@@ -57,7 +57,7 @@ public sealed class SocialChallengeLifecycleService
     {
         var socialChallenge = await GetSocialChallengeAsync(socialChallengeId);
 
-        await EnsureChainEditableAsync(socialChallenge.ThematicChallengeId);
+        await _chainGuard.EnsureEditableAsync(socialChallenge.ThematicChallengeId);
         socialChallenge.EnsureDeletable();
         _socialChallengeRepository.Remove(socialChallenge);
         await _unitOfWork.SaveChangesAsync();
@@ -71,21 +71,5 @@ public sealed class SocialChallengeLifecycleService
             throw new NotFoundException($"Social challenge {socialChallengeId} does not exist.");
         }
         return socialChallenge;
-    }
-
-    // A challenge in a thematic challenge's chain is added, changed and removed only while that chain may change.
-    private async Task EnsureChainEditableAsync(Guid? thematicChallengeId)
-    {
-        if (thematicChallengeId is null)
-        {
-            return;
-        }
-
-        var thematicChallenge = await _thematicChallengeRepository.GetByIdAsync(thematicChallengeId.Value);
-        if (thematicChallenge is null)
-        {
-            throw new NotFoundException($"Thematic challenge {thematicChallengeId} does not exist.");
-        }
-        thematicChallenge.EnsureChainEditable();
     }
 }

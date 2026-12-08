@@ -56,7 +56,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
                 socialChallenge.Name,
                 socialChallenge.ActivePeriod.Start,
                 socialChallenge.ActivePeriod.End,
-                socialChallenge.PeopleRequired,
+                socialChallenge.Gathering.PeopleRequired,
                 socialChallenge.Location!.Latitude,
                 socialChallenge.Location.Longitude,
                 _dbContext.SocialChallengeExecutions.Count(execution =>
@@ -77,7 +77,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id)
             .Select(socialChallenge => new ChainChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge,
-                socialChallenge.Name, socialChallenge.ExperienceGained))
+                socialChallenge.Name, socialChallenge.Completion.ExperienceGained))
             .ToListAsync();
     }
 
@@ -90,10 +90,10 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
                 socialChallenge.Status,
                 socialChallenge.ActivePeriod.Start,
                 socialChallenge.ActivePeriod.End,
-                socialChallenge.PeopleRequired,
-                socialChallenge.GatheringRadius,
-                socialChallenge.ExperienceGained,
-                socialChallenge.EndMessage,
+                socialChallenge.Gathering.PeopleRequired,
+                socialChallenge.Gathering.Radius,
+                socialChallenge.Completion.ExperienceGained,
+                socialChallenge.Completion.EndMessage,
                 socialChallenge.Location == null ? null : socialChallenge.Location.Latitude,
                 socialChallenge.Location == null ? null : socialChallenge.Location.Longitude,
                 socialChallenge.ThematicChallengeId));

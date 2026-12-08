@@ -50,6 +50,8 @@ export class ThematicChallengeList {
   protected readonly pending = signal(false);
   // A failed deletion shows above the list.
   protected readonly error = signal<string | null>(null);
+  // Deleting removes the whole chain and cannot be undone, so the row first asks for confirmation.
+  protected readonly confirmingDeleteId = signal<string | null>(null);
 
   protected hasNextPage(totalCount: number | undefined): boolean {
     return this.page() * PAGE_SIZE < (totalCount ?? 0);
@@ -73,7 +75,21 @@ export class ThematicChallengeList {
     this.page.set(1);
   }
 
-  protected async delete(id: string): Promise<void> {
+  protected askToDelete(id: string): void {
+    this.error.set(null);
+    this.confirmingDeleteId.set(id);
+  }
+
+  protected cancelDelete(): void {
+    this.confirmingDeleteId.set(null);
+  }
+
+  protected async confirmDelete(): Promise<void> {
+    const id = this.confirmingDeleteId();
+    if (id === null) {
+      return;
+    }
+    this.confirmingDeleteId.set(null);
     this.pending.set(true);
     this.error.set(null);
     // Deleting the only thematic challenge on a later page would leave that page empty,

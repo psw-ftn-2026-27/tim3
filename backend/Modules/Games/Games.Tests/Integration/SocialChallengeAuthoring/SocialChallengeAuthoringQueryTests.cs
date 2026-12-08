@@ -44,7 +44,7 @@ public class SocialChallengeAuthoringQueryTests : BaseIntegrationTest
         var challenge = await client.GetFromJsonAsync<SocialChallengeDto>($"/api/games/social-challenges/{seeded.Id}", JsonOptions);
 
         challenge.Should().Be(new SocialChallengeDto(seeded.Id, seeded.Name, seeded.Status, seeded.ActivePeriod.Start,
-            seeded.ActivePeriod.End, seeded.PeopleRequired, seeded.GatheringRadius, seeded.ExperienceGained, seeded.EndMessage,
+            seeded.ActivePeriod.End, seeded.Gathering.PeopleRequired, seeded.Gathering.Radius, seeded.Completion.ExperienceGained, seeded.Completion.EndMessage,
             seeded.Location!.Latitude, seeded.Location.Longitude, seeded.ThematicChallengeId));
     }
 }

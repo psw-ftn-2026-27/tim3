@@ -6,16 +6,12 @@ namespace Games.Domain.Quizzes;
 
 public sealed class Quiz : AggregateRoot
 {
-    public const int MinExperiencePoints = 1;
-    public const int MaxExperiencePoints = 5000;
     public const int MinQuestionsToPublish = 3;
 
     private readonly List<Question> _questions = [];
 
     public Guid AuthorId { get; private set; }
-    public string Title { get; private set; }
-    public string Description { get; private set; }
-    public int ExperiencePoints { get; private set; }
+    public QuizDetails Details { get; private set; }
     public QuizStatus Status { get; private set; }
     public Location? Location { get; private set; }
     public Guid? ThematicChallengeId { get; private set; }
@@ -23,32 +19,23 @@ public sealed class Quiz : AggregateRoot
 
     private Quiz()
     {
-        Title = null!;
-        Description = null!;
+        Details = null!;
     }
 
-    public Quiz(Guid authorId, string title, string description, int experiencePoints,
-        Guid? thematicChallengeId = null)
+    public Quiz(Guid authorId, QuizDetails details, Guid? thematicChallengeId = null)
         : base(Guid.NewGuid())
     {
-        EnsureValidDetails(title, experiencePoints);
-
         AuthorId = authorId;
-        Title = title;
-        Description = description;
-        ExperiencePoints = experiencePoints;
+        Details = details;
         Status = QuizStatus.Draft;
         ThematicChallengeId = thematicChallengeId;
     }
 
-    public void UpdateDetails(string title, string description, int experiencePoints, Location? location)
+    public void UpdateDetails(QuizDetails details, Location? location)
     {
         EnsureDraft();
-        EnsureValidDetails(title, experiencePoints);
 
-        Title = title;
-        Description = description;
-        ExperiencePoints = experiencePoints;
+        Details = details;
         Location = location;
     }
 
@@ -76,7 +63,7 @@ public sealed class Quiz : AggregateRoot
         {
             throw new DomainException($"A quiz requires at least {MinQuestionsToPublish} questions to be published.");
         }
-        if (string.IsNullOrWhiteSpace(Description))
+        if (string.IsNullOrWhiteSpace(Details.Description))
         {
             throw new DomainException("A quiz requires instructions to be published.");
         }
@@ -136,19 +123,6 @@ public sealed class Quiz : AggregateRoot
         if (Status != QuizStatus.Draft)
         {
             throw new DomainException("A quiz can be changed only while it is a draft.");
-        }
-    }
-
-    // The details a quiz is created and updated with: a title and the experience points it awards.
-    private static void EnsureValidDetails(string title, int experiencePoints)
-    {
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            throw new DomainException("A quiz requires a title.");
-        }
-        if (experiencePoints < MinExperiencePoints || experiencePoints > MaxExperiencePoints)
-        {
-            throw new DomainException($"A quiz must award between {MinExperiencePoints} and {MaxExperiencePoints} experience points.");
         }
     }
 }

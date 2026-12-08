@@ -18,11 +18,11 @@ public class QuizPlayTests
 
     private static Quiz CreateDraftQuiz()
     {
-        var quiz = new Quiz(WellKnownUsers.Administrator, "Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50);
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50));
         quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
         quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
         quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
-        quiz.UpdateDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50, QuizLocation);
+        quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), QuizLocation);
         return quiz;
     }
 

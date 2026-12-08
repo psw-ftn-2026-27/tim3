@@ -55,6 +55,14 @@ public sealed class ThematicChallengeAuthoringService
         var thematicChallenge = await GetThematicChallengeAsync(thematicChallengeId);
 
         thematicChallenge.EnsureDeletable();
+        await RemoveChainAsync(thematicChallengeId);
+        _thematicChallengeRepository.Remove(thematicChallenge);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // The chain is made of three aggregates, so each one's repository removes its own part.
+    private async Task RemoveChainAsync(Guid thematicChallengeId)
+    {
         foreach (var quiz in await _quizRepository.GetByThematicChallengeAsync(thematicChallengeId))
         {
             _quizRepository.Remove(quiz);
@@ -67,8 +75,6 @@ public sealed class ThematicChallengeAuthoringService
         {
             _locationChallengeRepository.Remove(locationChallenge);
         }
-        _thematicChallengeRepository.Remove(thematicChallenge);
-        await _unitOfWork.SaveChangesAsync();
     }
 
     private async Task<ThematicChallenge> GetThematicChallengeAsync(Guid thematicChallengeId)

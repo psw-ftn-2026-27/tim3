@@ -139,4 +139,32 @@ public class ThematicChallengeAuthoringCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Updating_a_missing_thematic_challenge_changes_nothing()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var missingId = Guid.NewGuid();
+        var request = new UpdateThematicChallengeDto("Mesec Vojvodine", null, PlaceKind.Country, "Srbija", 1500, null);
+
+        var response = await client.PutAsJsonAsync($"/api/games/thematic-challenges/{missingId}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.ThematicChallenges.Should().NotContain(thematicChallenge => thematicChallenge.Id == missingId);
+    }
+
+    [Fact]
+    public async Task Deleting_a_missing_thematic_challenge_changes_nothing()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var thematicChallengeCountBefore = arrangeContext.ThematicChallenges.Count();
+
+        var response = await client.DeleteAsync($"/api/games/thematic-challenges/{Guid.NewGuid()}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.ThematicChallenges.Count().Should().Be(thematicChallengeCountBefore);
+    }
 }

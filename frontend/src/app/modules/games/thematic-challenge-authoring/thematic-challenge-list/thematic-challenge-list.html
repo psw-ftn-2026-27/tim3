@@ -109,14 +109,35 @@
               <td><span class="badge">{{ challenge.status }}</span></td>
               <td>
                 @if (challenge.status === 'Draft') {
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="delete(challenge.id)"
-                  >
-                    Delete
-                  </button>
+                  <div class="actions">
+                    @if (confirmingDeleteId() === challenge.id) {
+                      <button
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="confirmDelete()"
+                      >
+                        Confirm delete
+                      </button>
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="cancelDelete()"
+                      >
+                        Cancel delete
+                      </button>
+                    } @else {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="askToDelete(challenge.id)"
+                      >
+                        Delete
+                      </button>
+                    }
+                  </div>
                 }
               </td>
             </tr>

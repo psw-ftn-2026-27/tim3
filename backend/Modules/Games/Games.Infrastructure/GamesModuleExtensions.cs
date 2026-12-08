@@ -54,6 +54,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ILocationChallengeParticipationReadRepository, LocationChallengeParticipationReadRepository>();
         services.AddScoped<IThematicChallengeReadRepository, ThematicChallengeReadRepository>();
 
+        services.AddScoped<ThematicChallengeChainGuard>();
         services.AddScoped<QuizAuthoringService>();
         services.AddScoped<QuizAuthoringQueries>();
         services.AddScoped<QuizLifecycleService>();

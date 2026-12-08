@@ -26,7 +26,7 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     {
         var quizzes = _dbContext.Quizzes
             .Where(quiz => quiz.ThematicChallengeId == null)
-            .OrderBy(quiz => quiz.Title)
+            .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id);
 
         var totalCount = await quizzes.CountAsync();
@@ -43,16 +43,16 @@ internal sealed class QuizReadRepository : IQuizReadRepository
         var quizzes = _dbContext.Quizzes
             .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location != null
                 && quiz.ThematicChallengeId == null)
-            .OrderBy(quiz => quiz.Title)
+            .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id);
 
         var totalCount = await quizzes.CountAsync();
         var items = await quizzes
             .Select(quiz => new PublishedQuizDto(
                 quiz.Id,
-                quiz.Title,
-                quiz.Description,
-                quiz.ExperiencePoints,
+                quiz.Details.Title,
+                quiz.Details.Description,
+                quiz.Details.ExperiencePoints,
                 new LocationDto(quiz.Location!.Latitude, quiz.Location.Longitude),
                 quiz.Questions.Count,
                 _dbContext.QuizParticipations.Any(participation =>
@@ -74,9 +74,9 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     {
         return _dbContext.Quizzes
             .Where(quiz => quiz.ThematicChallengeId == thematicChallengeId)
-            .OrderBy(quiz => quiz.Title)
+            .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id)
-            .Select(quiz => new ChainChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Title, quiz.ExperiencePoints))
+            .Select(quiz => new ChainChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title, quiz.Details.ExperiencePoints))
             .ToListAsync();
     }
 
@@ -86,9 +86,9 @@ internal sealed class QuizReadRepository : IQuizReadRepository
             .Select(quiz => new QuizDto(
                 quiz.Id,
                 quiz.AuthorId,
-                quiz.Title,
-                quiz.Description,
-                quiz.ExperiencePoints,
+                quiz.Details.Title,
+                quiz.Details.Description,
+                quiz.Details.ExperiencePoints,
                 quiz.Status,
                 quiz.Location == null ? null : new LocationDto(quiz.Location.Latitude, quiz.Location.Longitude),
                 quiz.Questions

@@ -9,22 +9,22 @@ namespace Games.Application.LocationChallengeAuthoring;
 public sealed class LocationChallengeAuthoringService
 {
     private readonly ILocationChallengeRepository _locationChallengeRepository;
-    private readonly IThematicChallengeRepository _thematicChallengeRepository;
+    private readonly ThematicChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
 
     public LocationChallengeAuthoringService(
         ILocationChallengeRepository locationChallengeRepository,
-        IThematicChallengeRepository thematicChallengeRepository,
+        ThematicChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork)
     {
         _locationChallengeRepository = locationChallengeRepository;
-        _thematicChallengeRepository = thematicChallengeRepository;
+        _chainGuard = chainGuard;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<Guid> CreateAsync(CreateLocationChallengeDto dto)
     {
-        await EnsureChainEditableAsync(dto.ThematicChallengeId);
+        await _chainGuard.EnsureEditableAsync(dto.ThematicChallengeId);
         var startLocation = new Location(dto.StartLatitude, dto.StartLongitude);
         var locationChallenge = new LocationChallenge(dto.Name, startLocation,
             dto.ExperienceGained, ToHiddenPoints(dto.HiddenPoints), dto.ThematicChallengeId);
@@ -38,7 +38,7 @@ public sealed class LocationChallengeAuthoringService
     public async Task UpdateAsync(Guid locationChallengeId, UpdateLocationChallengeDto dto)
     {
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
-        await EnsureChainEditableAsync(locationChallenge.ThematicChallengeId);
+        await _chainGuard.EnsureEditableAsync(locationChallenge.ThematicChallengeId);
 
         var startLocation = new Location(dto.StartLatitude, dto.StartLongitude);
         locationChallenge.Update(dto.Name, startLocation,
@@ -49,7 +49,7 @@ public sealed class LocationChallengeAuthoringService
     public async Task DeleteAsync(Guid locationChallengeId)
     {
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
-        await EnsureChainEditableAsync(locationChallenge.ThematicChallengeId);
+        await _chainGuard.EnsureEditableAsync(locationChallenge.ThematicChallengeId);
 
         _locationChallengeRepository.Remove(locationChallenge);
         await _unitOfWork.SaveChangesAsync();
@@ -63,22 +63,6 @@ public sealed class LocationChallengeAuthoringService
             throw new NotFoundException($"Location challenge {locationChallengeId} does not exist.");
         }
         return locationChallenge;
-    }
-
-    // A challenge in a thematic challenge's chain is added, changed and removed only while that chain may change.
-    private async Task EnsureChainEditableAsync(Guid? thematicChallengeId)
-    {
-        if (thematicChallengeId is null)
-        {
-            return;
-        }
-
-        var thematicChallenge = await _thematicChallengeRepository.GetByIdAsync(thematicChallengeId.Value);
-        if (thematicChallenge is null)
-        {
-            throw new NotFoundException($"Thematic challenge {thematicChallengeId} does not exist.");
-        }
-        thematicChallenge.EnsureChainEditable();
     }
 
     private static List<HiddenPoint> ToHiddenPoints(List<CreateHiddenPointDto> dtos)

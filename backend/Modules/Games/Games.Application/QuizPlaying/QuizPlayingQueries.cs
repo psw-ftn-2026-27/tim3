@@ -51,7 +51,7 @@ public sealed class QuizPlayingQueries
 
         return new QuizPlayDto(
             quiz.Id,
-            quiz.Title,
+            quiz.Details.Title,
             participation.CurrentPass,
             participation.PassQuestionIds.Count,
             currentQuestion,

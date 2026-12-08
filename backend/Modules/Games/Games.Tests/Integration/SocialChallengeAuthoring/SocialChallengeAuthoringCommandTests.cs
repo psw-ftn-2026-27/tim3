@@ -36,7 +36,7 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == created.Id);
         stored.Status.Should().Be(SocialChallengeStatus.Draft);
         stored.ActivePeriod.Should().Be(new ActivePeriod(new TimeOnly(7, 0), new TimeOnly(9, 0)));
-        stored.PeopleRequired.Should().Be(4);
+        stored.Gathering.PeopleRequired.Should().Be(4);
         stored.Location.Should().Be(new Location(45.2522, 19.8622));
     }
 
@@ -121,10 +121,10 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == SocialChallengeSeed.SunsetOnTheFortress.Id);
         stored.Name.Should().Be("Zalazak na bedemu");
         stored.ActivePeriod.Should().Be(new ActivePeriod(new TimeOnly(19, 0), new TimeOnly(21, 0)));
-        stored.PeopleRequired.Should().Be(8);
-        stored.GatheringRadius.Should().Be(12);
-        stored.ExperienceGained.Should().Be(500);
-        stored.EndMessage.Should().Be("Zalazak je vaš!");
+        stored.Gathering.PeopleRequired.Should().Be(8);
+        stored.Gathering.Radius.Should().Be(12);
+        stored.Completion.ExperienceGained.Should().Be(500);
+        stored.Completion.EndMessage.Should().Be("Zalazak je vaš!");
         stored.Location.Should().Be(new Location(45.2530, 19.8630));
     }
 
@@ -134,7 +134,7 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var seeded = SocialChallengeSeed.SunsetOnTheFortress;
         var request = new UpdateSocialChallengeDto(seeded.Name, seeded.ActivePeriod.Start, seeded.ActivePeriod.End,
-            seeded.PeopleRequired, seeded.GatheringRadius, seeded.ExperienceGained, seeded.EndMessage, null, null);
+            seeded.Gathering.PeopleRequired, seeded.Gathering.Radius, seeded.Completion.ExperienceGained, seeded.Completion.EndMessage, null, null);
 
         var response = await client.PutAsJsonAsync($"/api/games/social-challenges/{seeded.Id}", request);
 
