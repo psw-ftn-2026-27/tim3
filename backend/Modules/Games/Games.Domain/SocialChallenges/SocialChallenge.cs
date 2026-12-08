@@ -55,13 +55,22 @@ public sealed class SocialChallenge : AggregateRoot
 
     public void Publish()
     {
-        if (Location is null)
-        {
-            throw new DomainException("A social challenge requires a location to be published.");
-        }
+        EnsurePublishable("A social challenge");
 
         TransitionTo(SocialChallengeStatus.Published,
             "Only a draft social challenge can be published.",
+            SocialChallengeStatus.Draft);
+    }
+
+    // P4 of thematic challenge publication: a social challenge in the chain is published with its thematic challenge,
+    // under the same conditions as Publish. Only ThematicChallengePublishing calls it, so the messages name the challenge.
+    public void PublishWithThematicChallenge()
+    {
+        var subject = $"The social challenge \"{Name}\" in the chain";
+        EnsurePublishable(subject);
+
+        ChangeStatus(SocialChallengeStatus.Published,
+            $"{subject} can be published only as a draft.",
             SocialChallengeStatus.Draft);
     }
 
@@ -85,6 +94,14 @@ public sealed class SocialChallenge : AggregateRoot
         }
     }
 
+    private void EnsurePublishable(string subject)
+    {
+        if (Location is null)
+        {
+            throw new DomainException($"{subject} requires a location to be published.");
+        }
+    }
+
     private void TransitionTo(SocialChallengeStatus target, string errorMessage,
         params SocialChallengeStatus[] allowedFrom)
     {
@@ -93,6 +110,13 @@ public sealed class SocialChallenge : AggregateRoot
         {
             throw new DomainException("A social challenge in a thematic challenge changes its status only together with the thematic challenge.");
         }
+
+        ChangeStatus(target, errorMessage, allowedFrom);
+    }
+
+    private void ChangeStatus(SocialChallengeStatus target, string errorMessage,
+        params SocialChallengeStatus[] allowedFrom)
+    {
         if (!allowedFrom.Contains(Status))
         {
             throw new DomainException(errorMessage);

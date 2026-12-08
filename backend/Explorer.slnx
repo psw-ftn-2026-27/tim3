@@ -38,6 +38,11 @@
     <Project Path="Modules/Media/Media.Tests/Media.Tests.csproj" />
     <Project Path="Modules/Media/Media/Media.csproj" />
   </Folder>
+  <Folder Name="/Modules/Notifications/">
+    <Project Path="Modules/Notifications/Notifications.Contracts/Notifications.Contracts.csproj" />
+    <Project Path="Modules/Notifications/Notifications.Tests/Notifications.Tests.csproj" />
+    <Project Path="Modules/Notifications/Notifications/Notifications.csproj" />
+  </Folder>
   <Folder Name="/Modules/Payment/">
     <Project Path="Modules/Payment/Payment.Api/Payment.Api.csproj" />
     <Project Path="Modules/Payment/Payment.Application/Payment.Application.csproj" />

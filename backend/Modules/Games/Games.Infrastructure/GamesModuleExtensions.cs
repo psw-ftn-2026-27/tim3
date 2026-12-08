@@ -14,10 +14,12 @@ using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallenges;
 using Games.Application.ThematicChallengeAuthoring;
+using Games.Application.ThematicChallengeLifecycle;
 using Games.Application.ThematicChallenges;
 using Games.Domain.LocationChallenges;
 using Games.Domain.QuizParticipations;
 using Games.Domain.SocialChallengeExecutions;
+using Games.Domain.ThematicChallenges;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.LocationChallengeParticipations;
 using Games.Infrastructure.Persistence.LocationChallenges;
@@ -74,6 +76,8 @@ public static class GamesModuleExtensions
         services.AddScoped<SocialChallengePlayingQueries>();
         services.AddScoped<ThematicChallengeAuthoringService>();
         services.AddScoped<ThematicChallengeAuthoringQueries>();
+        services.AddScoped<ThematicChallengePublishing>();
+        services.AddScoped<ThematicChallengeLifecycleService>();
 
         return services;
     }

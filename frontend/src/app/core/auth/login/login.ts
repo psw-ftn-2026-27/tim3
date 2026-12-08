@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { serverMessage } from '../../../shared/util/server-message';
+import { UnreadNotifications } from '../../notifications/unread-notifications';
 import { Auth } from '../auth';
 
 @Component({
@@ -13,6 +14,7 @@ import { Auth } from '../auth';
 export class Login {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly unreadNotifications = inject(UnreadNotifications);
 
   protected readonly form = form(signal({ email: '', password: '' }), (path) => {
     required(path.email, { message: 'Email is required.' });
@@ -30,6 +32,8 @@ export class Login {
     this.error.set(null);
     try {
       await this.auth.login(this.form.email().value(), this.form.password().value());
+      // The bell in the header shows the new user's unread notifications.
+      await this.unreadNotifications.reload();
       await this.router.navigate(['/']);
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Login failed. Please try again.'));

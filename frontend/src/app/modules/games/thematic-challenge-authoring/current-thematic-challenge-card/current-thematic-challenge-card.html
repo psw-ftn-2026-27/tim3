@@ -1,0 +1,15 @@
+<div class="column">
+  <h2>{{ heading() }}</h2>
+  @if (challenge(); as current) {
+    <div class="card-face">
+      @if (current.image) {
+        <img [src]="current.image" alt="" />
+      }
+      <p class="name">{{ current.name }}</p>
+    </div>
+  } @else {
+    <div class="card-face card-face--none">
+      <p>There's none currently</p>
+    </div>
+  }
+</div>

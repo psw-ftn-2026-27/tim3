@@ -48,6 +48,10 @@
           </div>
         }
 
+        <div class="actions">
+          <a class="button" [routerLink]="['/social/clubs', details.id, 'chronicle']">Chronicle</a>
+        </div>
+
         @switch (details.membership) {
           @case ('Member') {
             <p class="meta">You are a member of this club.</p>

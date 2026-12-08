@@ -8,8 +8,18 @@
   gap: var(--space-3);
 }
 
+// The cell is wide enough for the widest pair of buttons ("Confirm publish", "Cancel publish"),
+// so the table keeps its columns when a row switches to its confirmation.
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-2);
+  min-width: 18rem;
+}
+
+// The current weekly and monthly thematic challenges stand side by side above the filter.
+.current {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-5);
 }

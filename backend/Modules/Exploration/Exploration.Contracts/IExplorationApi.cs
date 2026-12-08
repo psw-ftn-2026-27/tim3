@@ -8,4 +8,12 @@ public interface IExplorationApi
 
     // Only published tours are available. Missing tours are unavailable.
     Task<bool> GetTourAvailabilityAsync(Guid tourId);
+
+    // Names of the tours with these IDs, whatever their status, so a tour archived later still
+    // shows its name. Missing tours are omitted.
+    Task<List<TourName>> GetTourNamesAsync(List<Guid> tourIds);
+
+    // Published tours whose name contains the text, ignoring case, ordered by name. An empty
+    // text matches every published tour.
+    Task<TourNameSearchResult> SearchPublishedToursAsync(string text, int page, int pageSize);
 }

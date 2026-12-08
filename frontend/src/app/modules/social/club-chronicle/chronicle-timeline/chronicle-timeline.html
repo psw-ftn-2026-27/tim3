@@ -1,0 +1,235 @@
+<div class="stack">
+  @if (club.isLoading() || chronicle.isLoading()) {
+    <p class="loading">Loading chronicle...</p>
+  } @else if (club.error()) {
+    @switch (clubErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see this chronicle</h2>
+          <p>Club chronicles are shown to logged-in users, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This club does not exist</h2>
+          <p>It may have been deleted. Pick another club from the list.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/social/clubs">All clubs</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the club</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="club.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (chronicle.error()) {
+    @switch (chronicleErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see this chronicle</h2>
+          <p>Club chronicles are shown to logged-in users, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the chronicle</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="chronicle.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    @if (club.value(); as details) {
+      <div class="page-head">
+        <h1>{{ details.name }} chronicle</h1>
+
+        <div class="page-actions">
+          <a class="button" [routerLink]="['/social/clubs', details.id]">Back to club</a>
+          @if (canModerate()) {
+            <a
+              class="button button--primary"
+              [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
+            >
+              Add entry
+            </a>
+          }
+        </div>
+      </div>
+
+      @if (commandError()) {
+        <p class="error" role="alert">{{ commandError() }}</p>
+      }
+
+      @if (years().length === 0) {
+        <div class="empty-state">
+          <h2>No outings yet</h2>
+          <p>
+            @if (canModerate()) {
+              Record the first outing the club held.
+            } @else {
+              Outings appear here when the club's owner or moderators record them.
+            }
+          </p>
+          @if (canModerate()) {
+            <div class="empty-state-actions">
+              <a
+                class="button button--primary"
+                [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
+              >
+                Add entry
+              </a>
+            </div>
+          }
+        </div>
+      } @else {
+        @for (year of years(); track year.year) {
+          <section class="stack">
+            <h2>{{ year.year }}</h2>
+
+            @for (month of year.months; track month.month) {
+              <section class="stack">
+                <h3>{{ month.month }}</h3>
+
+                @for (entry of month.entries; track entry.id) {
+                  <article class="card stack">
+                    <h4>{{ entry.title }}</h4>
+                    <p class="meta">{{ date(entry.outingDate) }} · {{ entry.place }}</p>
+                    <p>{{ entry.description }}</p>
+
+                    @if (entry.images.length) {
+                      <div class="images">
+                        @for (image of entry.images; track $index) {
+                          <img class="thumbnail" [src]="image" alt="Photo of {{ entry.title }}" />
+                        }
+                      </div>
+                    }
+
+                    @if (entry.participants.length) {
+                      <p class="meta">Participants: {{ participantNames(entry) }}</p>
+                    } @else {
+                      <p class="empty">No participants listed.</p>
+                    }
+
+                    @if (confirmingDeleteId() === entry.id) {
+                      <div class="stack">
+                        <p>Delete {{ entry.title }}? It disappears from the chronicle for good.</p>
+                        <div class="actions">
+                          <button
+                            class="button button--primary"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="delete(entry.id)"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            class="button"
+                            type="button"
+                            (click)="confirmingDeleteId.set(null)"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    } @else if (confirmingRemoveMeId() === entry.id) {
+                      <div class="stack">
+                        <p>Remove yourself from this outing?</p>
+                        <div class="actions">
+                          <button
+                            class="button button--primary"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="removeMe(entry.id)"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            class="button"
+                            type="button"
+                            (click)="confirmingRemoveMeId.set(null)"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    } @else if (canEdit(entry) || canDelete(entry) || isParticipant(entry)) {
+                      <div class="actions">
+                        @if (canEdit(entry)) {
+                          <a
+                            class="button"
+                            [routerLink]="[
+                              '/social/clubs',
+                              details.id,
+                              'chronicle',
+                              entry.id,
+                              'edit',
+                            ]"
+                          >
+                            Edit
+                          </a>
+                        }
+                        @if (canDelete(entry)) {
+                          <button
+                            class="button"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="askToDelete(entry.id)"
+                          >
+                            Delete
+                          </button>
+                        }
+                        @if (isParticipant(entry)) {
+                          <button
+                            class="button"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="askToRemoveMe(entry.id)"
+                          >
+                            Remove me
+                          </button>
+                        }
+                      </div>
+                    }
+                  </article>
+                }
+              </section>
+            }
+          </section>
+        }
+
+        <div class="paging">
+          <button
+            class="button"
+            type="button"
+            [disabled]="page() === 1 || pending()"
+            (click)="previousPage()"
+          >
+            Newer outings
+          </button>
+          <button
+            class="button"
+            type="button"
+            [disabled]="!hasNextPage() || pending()"
+            (click)="nextPage()"
+          >
+            Older outings
+          </button>
+        </div>
+      }
+    }
+  }
+</div>

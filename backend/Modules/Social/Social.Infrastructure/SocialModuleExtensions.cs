@@ -7,6 +7,8 @@ using Social.Application.BlogCommenting;
 using Social.Application.BlogReading;
 using Social.Application.BlogVoting;
 using Social.Application.Blogs;
+using Social.Application.ChronicleEntries;
+using Social.Application.ClubChronicle;
 using Social.Application.ClubManagement;
 using Social.Application.ClubMembership;
 using Social.Application.ClubRoles;
@@ -17,6 +19,7 @@ using Social.Application.FollowRequesting;
 using Social.Application.Profiles;
 using Social.Infrastructure.Persistence;
 using Social.Infrastructure.Persistence.Blogs;
+using Social.Infrastructure.Persistence.ChronicleEntries;
 using Social.Infrastructure.Persistence.Clubs;
 using Social.Infrastructure.Persistence.Profiles;
 
@@ -37,6 +40,8 @@ public static class SocialModuleExtensions
         services.AddScoped<IClubReadRepository, ClubReadRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IProfileReadRepository, ProfileReadRepository>();
+        services.AddScoped<IChronicleEntryRepository, ChronicleEntryRepository>();
+        services.AddScoped<IChronicleEntryReadRepository, ChronicleEntryReadRepository>();
 
         services.AddScoped<BlogAuthoringService>();
         services.AddScoped<BlogAuthoringQueries>();
@@ -50,6 +55,8 @@ public static class SocialModuleExtensions
         services.AddScoped<ClubRosterService>();
         services.AddScoped<ClubRosterQueries>();
         services.AddScoped<ClubRolesService>();
+        services.AddScoped<ClubChronicleService>();
+        services.AddScoped<ClubChronicleQueries>();
         services.AddScoped<FollowRequestingService>();
         services.AddScoped<FollowRequestingQueries>();
         services.AddScoped<FollowManagementService>();
