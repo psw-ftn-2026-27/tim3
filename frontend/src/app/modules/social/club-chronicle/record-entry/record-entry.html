@@ -1,0 +1,127 @@
+<div class="card stack">
+  <h1>Add entry</h1>
+
+  @if (club.isLoading()) {
+    <p class="loading">Loading club...</p>
+  } @else if (club.error()) {
+    @switch (clubErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to add an entry</h2>
+          <p>
+            Entries are added by the club's owner and moderators, and your session may have expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This club does not exist</h2>
+          <p>It may have been deleted. Pick another club from the list.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/social/clubs">All clubs</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the club</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="club.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <form class="stack" (submit)="submit($event)">
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" type="text" [formField]="form.title" />
+        @if (form.title().touched()) {
+          @for (message of form.title().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="outing-date">Date</label>
+        <input id="outing-date" type="date" [formField]="form.outingDate" />
+        @if (form.outingDate().touched()) {
+          @for (message of form.outingDate().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="place">Place</label>
+        <input id="place" type="text" [formField]="form.place" />
+        @if (form.place().touched()) {
+          @for (message of form.place().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" rows="6" [formField]="form.description"></textarea>
+        @if (form.description().touched()) {
+          @for (message of form.description().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <app-image-picker
+        [file]="selectedImage()"
+        [pending]="pending()"
+        (fileChange)="selectImage($event)"
+        (send)="sendImage()"
+      />
+
+      @if (imageError()) {
+        <p class="error" role="alert">{{ imageError() }}</p>
+      }
+
+      <ul class="images">
+        @for (image of form.images().value(); track $index) {
+          <li>
+            <img class="thumbnail" [src]="image" alt="Added photo" />
+            <button class="button" type="button" (click)="removeImage($index)">Remove</button>
+          </li>
+        } @empty {
+          <li class="empty">No photos added yet. Add one with the picker above.</li>
+        }
+      </ul>
+
+      <fieldset class="participants">
+        <legend>Participants</legend>
+        @for (participant of form.participants; track $index) {
+          <label>
+            <input type="checkbox" [formField]="participant.selected" />
+            {{ participant.displayName().value() }}
+          </label>
+        } @empty {
+          <p class="empty">The club has no members yet. Accept join requests on the club page.</p>
+        }
+      </fieldset>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="!form().valid() || pending()"
+      >
+        Save
+      </button>
+    </form>
+  }
+</div>

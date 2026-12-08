@@ -146,3 +146,33 @@ export interface ReceivedInvitationDto {
   clubId: string;
   clubName: string;
 }
+
+export interface ChronicleEntryDto {
+  id: string;
+  clubId: string;
+  authorId: string;
+  title: string;
+  outingDate: string;
+  place: string;
+  description: string;
+  images: string[];
+  participants: ClubUserDto[];
+}
+
+export interface RecordChronicleEntryDto {
+  title: string;
+  outingDate: string;
+  place: string;
+  description: string;
+  images: string[];
+  participantIds: string[];
+}
+
+export interface EditChronicleEntryDto {
+  title: string;
+  outingDate: string;
+  place: string;
+  description: string;
+  images: string[];
+  participantIds: string[];
+}
