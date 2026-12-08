@@ -21,6 +21,8 @@ public sealed class MapsApiFactory : ExplorerApiFactory
         {
             services.RemoveAll<IRoutingService>();
             services.AddSingleton<IRoutingService, FakeRoutingService>();
+            services.RemoveAll<IReverseGeocodingService>();
+            services.AddSingleton<IReverseGeocodingService, FakeReverseGeocodingService>();
         });
     }
 }

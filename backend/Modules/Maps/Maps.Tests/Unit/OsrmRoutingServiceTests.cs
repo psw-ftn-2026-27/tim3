@@ -60,7 +60,7 @@ public class OsrmRoutingServiceTests
 
     private static OsrmRoutingService Routing(HttpStatusCode status, string body)
     {
-        return new OsrmRoutingService(new FakeOsrmHandler(status, body));
+        return new OsrmRoutingService(new FakeHttpHandler(status, body));
     }
 
     private static RouteLocations TwoLocations()

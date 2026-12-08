@@ -24,6 +24,10 @@ public static class MapsModuleExtensions
         services.AddSingleton<IWalkingRouteCache, WalkingRouteCache>();
         services.AddScoped<WalkingRoutesQueries>();
 
+        services.AddSingleton<IReverseGeocodingService, NominatimReverseGeocodingService>();
+        services.AddNamedCache<Coordinates, Place>(configuration, PlaceCache.Name);
+        services.AddSingleton<IPlaceCache, PlaceCache>();
+
         services.AddScoped<IUserPositionRepository, UserPositionRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<MapsDbContext>());
         services.AddScoped<IUserPositionReadRepository, UserPositionReadRepository>();
