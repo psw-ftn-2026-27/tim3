@@ -216,8 +216,9 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
 **How a module introduces its cache.**
 - A port named after the use case's need (`IWalkingRouteCache` with `Find` and `Store`, not
   a generic get/set), declared where the module's other ports live (`Application`; `Core`
-  in Maps) and used by the queries class. The queries class decides what is stored: a
-  failure or an empty answer is not.
+  in Maps and Identity) and used by the class that answers the read: the queries class, or
+  in Identity the contract implementation `IdentityApi`. That class decides what is
+  stored: a failure or an empty answer is not.
 - An adapter in `Infrastructure` over the concrete shared
   `NamedCache<TKey, TValue>` from `Shared.Infrastructure` (`Shared.Infrastructure.Caching`),
   registered in `AddXxxModule` with `AddNamedCache<TKey, TValue>(configuration, "<Name>")`.
@@ -228,8 +229,11 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
   full, the entry unused for the longest time is dropped. The cache lives in the memory of
   one server instance and is empty after a restart.
 - `ExplorerApiFactory.Reseed` clears every named cache, so integration tests need nothing
-  extra. The shared mechanism's expiry and eviction are already tested; a module tests its
-  own cache through HTTP, with its fake out-of-process service counting calls.
+  extra. The shared mechanism's expiry and eviction are already tested. A module tests its
+  own cache at its public entry point: through HTTP, where a fake out-of-process service
+  counts calls (Maps), or through the contract, asserting that the answer is the same
+  with and without cached entries (Identity, see Testing). Database queries are not
+  counted.
 
 ## Validation and errors
 
