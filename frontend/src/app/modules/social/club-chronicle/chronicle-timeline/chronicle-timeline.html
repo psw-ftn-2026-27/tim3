@@ -70,8 +70,8 @@
         </div>
       </div>
 
-      @if (deleteError()) {
-        <p class="error" role="alert">{{ deleteError() }}</p>
+      @if (commandError()) {
+        <p class="error" role="alert">{{ commandError() }}</p>
       }
 
       @if (years().length === 0) {
@@ -118,7 +118,11 @@
                       </div>
                     }
 
-                    <p class="meta">Participants: {{ participantNames(entry) }}</p>
+                    @if (entry.participants.length) {
+                      <p class="meta">Participants: {{ participantNames(entry) }}</p>
+                    } @else {
+                      <p class="empty">No participants listed.</p>
+                    }
 
                     @if (confirmingDeleteId() === entry.id) {
                       <div class="stack">
@@ -141,7 +145,28 @@
                           </button>
                         </div>
                       </div>
-                    } @else if (canEdit(entry) || canDelete(entry)) {
+                    } @else if (confirmingRemoveMeId() === entry.id) {
+                      <div class="stack">
+                        <p>Remove yourself from this outing?</p>
+                        <div class="actions">
+                          <button
+                            class="button button--primary"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="removeMe(entry.id)"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            class="button"
+                            type="button"
+                            (click)="confirmingRemoveMeId.set(null)"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    } @else if (canEdit(entry) || canDelete(entry) || isParticipant(entry)) {
                       <div class="actions">
                         @if (canEdit(entry)) {
                           <a
@@ -162,9 +187,19 @@
                             class="button"
                             type="button"
                             [disabled]="pending()"
-                            (click)="confirmingDeleteId.set(entry.id)"
+                            (click)="askToDelete(entry.id)"
                           >
                             Delete
+                          </button>
+                        }
+                        @if (isParticipant(entry)) {
+                          <button
+                            class="button"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="askToRemoveMe(entry.id)"
+                          >
+                            Remove me
                           </button>
                         }
                       </div>

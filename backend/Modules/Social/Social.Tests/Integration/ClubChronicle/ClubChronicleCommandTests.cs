@@ -214,4 +214,69 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Former_member_removes_themselves_from_an_entry_and_the_entry_stays_without_them()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var entry = ChronicleSeed.AutumnWalkByTheModeratorWithAFormerMember;
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{entry.ClubId}/chronicle/{entry.Id}/participants");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.ChronicleEntries.Single(storedEntry => storedEntry.Id == entry.Id);
+        stored.Details.ParticipantIds.Should().Equal(WellKnownUsers.ThirdExplorer);
+        stored.Details.Title.Should().Be(entry.Details.Title);
+    }
+
+    [Fact]
+    public async Task User_who_is_not_on_the_entry_cannot_remove_themselves_and_the_entry_stays_unchanged()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var entry = ChronicleSeed.AutumnWalkByTheModeratorWithAFormerMember;
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{entry.ClubId}/chronicle/{entry.Id}/participants");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.ChronicleEntries.Single(storedEntry => storedEntry.Id == entry.Id);
+        stored.Details.ParticipantIds.Should().Equal(entry.Details.ParticipantIds);
+    }
+
+    [Fact]
+    public async Task Removing_oneself_from_an_entry_that_does_not_exist_is_rejected_and_changes_no_entry()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var entry = ChronicleSeed.AutumnWalkByTheModeratorWithAFormerMember;
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{entry.ClubId}/chronicle/{Guid.NewGuid()}/participants");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.ChronicleEntries.Single(storedEntry => storedEntry.Id == entry.Id);
+        stored.Details.ParticipantIds.Should().Equal(entry.Details.ParticipantIds);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_remove_themselves_from_an_entry()
+    {
+        var client = Factory.CreateClient();
+        var entry = ChronicleSeed.AutumnWalkByTheModeratorWithAFormerMember;
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{entry.ClubId}/chronicle/{entry.Id}/participants");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_remove_themselves_from_an_entry()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var entry = ChronicleSeed.AutumnWalkByTheModeratorWithAFormerMember;
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{entry.ClubId}/chronicle/{entry.Id}/participants");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }

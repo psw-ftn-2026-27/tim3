@@ -77,9 +77,11 @@ export class ChronicleTimeline {
   });
 
   protected readonly pending = signal(false);
-  protected readonly deleteError = signal<string | null>(null);
-  // The entry whose card asks the user to confirm the delete.
+  protected readonly commandError = signal<string | null>(null);
+  // The entry whose card asks the user to confirm the delete, or the removal of themselves; a
+  // card shows only one of the two confirmations at a time.
   protected readonly confirmingDeleteId = signal<string | null>(null);
+  protected readonly confirmingRemoveMeId = signal<string | null>(null);
 
   // "Dec 8, 2026"
   protected date(outingDate: string): string {
@@ -106,15 +108,44 @@ export class ChronicleTimeline {
     return this.canEdit(entry) || (this.isOwner() && !this.hasRole(entry.authorId));
   }
 
+  // Hiding the button is only display; the server lets a user remove only themselves.
+  protected isParticipant(entry: ChronicleEntryDto): boolean {
+    return entry.participants.some((participant) => participant.userId === this.auth.user()?.id);
+  }
+
+  protected askToDelete(entryId: string): void {
+    this.confirmingRemoveMeId.set(null);
+    this.confirmingDeleteId.set(entryId);
+  }
+
+  protected askToRemoveMe(entryId: string): void {
+    this.confirmingDeleteId.set(null);
+    this.confirmingRemoveMeId.set(entryId);
+  }
+
   protected async delete(entryId: string): Promise<void> {
-    this.deleteError.set(null);
+    this.commandError.set(null);
     this.confirmingDeleteId.set(null);
     this.pending.set(true);
     try {
       await this.clubChronicle.delete(this.id(), entryId);
       this.chronicle.reload();
     } catch (failure) {
-      this.deleteError.set(serverMessage(failure, 'Could not delete the entry.'));
+      this.commandError.set(serverMessage(failure, 'Could not delete the entry.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async removeMe(entryId: string): Promise<void> {
+    this.commandError.set(null);
+    this.confirmingRemoveMeId.set(null);
+    this.pending.set(true);
+    try {
+      await this.clubChronicle.removeMe(this.id(), entryId);
+      this.chronicle.reload();
+    } catch (failure) {
+      this.commandError.set(serverMessage(failure, 'Could not remove you from the entry.'));
     } finally {
       this.pending.set(false);
     }
@@ -125,12 +156,12 @@ export class ChronicleTimeline {
   }
 
   protected previousPage(): void {
-    this.deleteError.set(null);
+    this.commandError.set(null);
     this.page.update((page) => page - 1);
   }
 
   protected nextPage(): void {
-    this.deleteError.set(null);
+    this.commandError.set(null);
     this.page.update((page) => page + 1);
   }
 
