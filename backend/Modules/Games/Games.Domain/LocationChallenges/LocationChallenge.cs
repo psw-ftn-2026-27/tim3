@@ -14,6 +14,7 @@ public sealed class LocationChallenge : AggregateRoot
     public string Name { get; private set; }
     public Location StartLocation { get; private set; }
     public int ExperienceGained { get; private set; }
+    public Guid? ThematicChallengeId { get; private set; }
     public IReadOnlyList<HiddenPoint> HiddenPoints => _hiddenPoints;
 
     private LocationChallenge()
@@ -23,7 +24,7 @@ public sealed class LocationChallenge : AggregateRoot
     }
 
     public LocationChallenge(string name, Location? startLocation, int experienceGained,
-        List<HiddenPoint> hiddenPoints)
+        List<HiddenPoint> hiddenPoints, Guid? thematicChallengeId = null)
         : base(Guid.NewGuid())
     {
         EnsureValid(name, startLocation, experienceGained, hiddenPoints);
@@ -32,6 +33,7 @@ public sealed class LocationChallenge : AggregateRoot
         StartLocation = startLocation!;
         ExperienceGained = experienceGained;
         _hiddenPoints.AddRange(hiddenPoints);
+        ThematicChallengeId = thematicChallengeId;
     }
 
     public void Update(string name, Location? startLocation, int experienceGained,

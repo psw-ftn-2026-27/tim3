@@ -17,6 +17,18 @@ internal static class SocialChallengeConfiguration
         builder.Property(socialChallenge => socialChallenge.Status).HasConversion<string>().HasMaxLength(20);
 
         builder.OwnsOne(socialChallenge => socialChallenge.ActivePeriod);
+
+        // The gathering and the completion keep the columns they had before they were grouped into value objects.
+        builder.OwnsOne(socialChallenge => socialChallenge.Gathering, gathering =>
+        {
+            gathering.Property(value => value.PeopleRequired).HasColumnName("PeopleRequired");
+            gathering.Property(value => value.Radius).HasColumnName("GatheringRadius");
+        });
+        builder.OwnsOne(socialChallenge => socialChallenge.Completion, completion =>
+        {
+            completion.Property(value => value.ExperienceGained).HasColumnName("ExperienceGained");
+            completion.Property(value => value.EndMessage).HasColumnName("EndMessage");
+        });
         builder.OwnsOne(socialChallenge => socialChallenge.Location);
     }
 }

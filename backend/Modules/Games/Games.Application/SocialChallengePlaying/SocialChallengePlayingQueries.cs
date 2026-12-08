@@ -52,8 +52,8 @@ public sealed class SocialChallengePlayingQueries
         return new SocialChallengeExecutionDto(
             status,
             execution.ActiveCount(now),
-            socialChallenge.PeopleRequired,
-            status == SocialChallengeExecutionStatus.Solved ? socialChallenge.EndMessage : null,
+            socialChallenge.Gathering.PeopleRequired,
+            status == SocialChallengeExecutionStatus.Solved ? socialChallenge.Completion.EndMessage : null,
             participant.ExperienceGained);
     }
 }

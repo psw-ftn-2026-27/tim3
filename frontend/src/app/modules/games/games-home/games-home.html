@@ -26,6 +26,14 @@
     >
       Location challenges
     </button>
+    <button
+      class="tab"
+      type="button"
+      [class.tab--active]="tab() === 'thematic'"
+      (click)="tab.set('thematic')"
+    >
+      Thematic challenges
+    </button>
   </div>
 
   @switch (tab()) {
@@ -284,6 +292,26 @@
           <span class="rings" aria-hidden="true"></span>
           <h2>No challenges to show</h2>
           <p>Location challenges are managed by administrators.</p>
+        </div>
+      }
+    }
+    @case ('thematic') {
+      @if (isAdministrator()) {
+        <div class="grid">
+          <a class="card tile" routerLink="/games/thematic-challenges">
+            <h2>All thematic challenges</h2>
+            <p class="meta">Review weekly and monthly thematic challenges and edit their chains.</p>
+          </a>
+          <a class="card tile" routerLink="/games/thematic-challenges/create">
+            <h2>New thematic challenge</h2>
+            <p class="meta">A chain of challenges in one city for a week or one country for a month.</p>
+          </a>
+        </div>
+      } @else {
+        <div class="empty-state empty-card">
+          <span class="rings" aria-hidden="true"></span>
+          <h2>No challenges to show</h2>
+          <p>Thematic challenges are managed by administrators.</p>
         </div>
       }
     }

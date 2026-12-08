@@ -17,8 +17,10 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
 
     public async Task<PageResult<LocationChallengeToSolveDto>> GetPageAsync(Guid explorerId, int page, int pageSize)
     {
-        var totalCount = await _dbContext.LocationChallenges.CountAsync();
-        var locationChallenges = await _dbContext.LocationChallenges
+        var challengesToSolve = _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.ThematicChallengeId == null);
+        var totalCount = await challengesToSolve.CountAsync();
+        var locationChallenges = await challengesToSolve
             .OrderBy(locationChallenge => locationChallenge.Name)
             .ThenBy(locationChallenge => locationChallenge.Id)
             .Skip((page - 1) * pageSize)

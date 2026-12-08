@@ -5,7 +5,7 @@ import {
   MapCircle,
   MapLocation,
 } from '../../../../shared/map/location-map/location-map';
-import { CreateSocialChallengeDto } from '../../api/games-api-types';
+import { UpdateSocialChallengeDto } from '../../api/games-api-types';
 
 export interface SocialChallengeFormValue {
   name: string;
@@ -29,7 +29,7 @@ export class SocialChallengeForm {
   readonly pending = input(false);
   readonly error = input<string | null>(null);
 
-  readonly save = output<CreateSocialChallengeDto>();
+  readonly save = output<UpdateSocialChallengeDto>();
 
   protected readonly form = form(
     signal({

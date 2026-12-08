@@ -44,18 +44,28 @@
     <h1>{{ current.title }}</h1>
     <p class="meta">Status: {{ current.status }}</p>
 
+    <!-- A quiz in a chain is published, retired and archived only together with its thematic challenge. -->
+    @if (current.thematicChallengeId) {
+      <p>
+        This quiz is in the chain of a thematic challenge.
+        <a [routerLink]="['/games/thematic-challenges', current.thematicChallengeId, 'edit']">
+          Back to the thematic challenge
+        </a>
+      </p>
+    }
+
     <div class="actions">
-      @if (current.status === 'Draft' || current.status === 'Retired') {
+      @if (!current.thematicChallengeId && (current.status === 'Draft' || current.status === 'Retired')) {
         <button class="button button--primary" type="button" [disabled]="pending()" (click)="publish()">
           Publish
         </button>
       }
-      @if (current.status === 'Published') {
+      @if (!current.thematicChallengeId && current.status === 'Published') {
         <button class="button" type="button" [disabled]="pending()" (click)="retire()">
           Retire
         </button>
       }
-      @if (current.status === 'Retired') {
+      @if (!current.thematicChallengeId && current.status === 'Retired') {
         <button class="button" type="button" [disabled]="pending()" (click)="archive()">
           Archive
         </button>

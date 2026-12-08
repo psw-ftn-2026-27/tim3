@@ -22,7 +22,7 @@ export class GamesHome {
   private readonly router = inject(Router);
 
   // The tab the user is looking at; it starts on quizzes on every visit.
-  protected readonly tab = signal<'quizzes' | 'social' | 'location'>('quizzes');
+  protected readonly tab = signal<'quizzes' | 'social' | 'location' | 'thematic'>('quizzes');
 
   protected readonly isAdministrator = computed(
     () => this.auth.user()?.roles.includes('administrator') ?? false,

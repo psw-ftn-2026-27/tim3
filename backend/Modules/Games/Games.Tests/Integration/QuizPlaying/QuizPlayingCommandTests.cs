@@ -27,7 +27,7 @@ public class QuizPlayingCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.QuizParticipations.Single(stored => stored.Id == participation.Id);
         stored.SolvedAt.Should().NotBeNull();
-        stored.ExperienceGained.Should().Be(QuizSeed.PublishedSynagogueQuiz.ExperiencePoints * 2 / 3);
+        stored.ExperienceGained.Should().Be(QuizSeed.PublishedSynagogueQuiz.Details.ExperiencePoints * 2 / 3);
         stored.Answers.Should().Contain(answer => answer.QuestionId == lastQuestion.Id);
     }
 

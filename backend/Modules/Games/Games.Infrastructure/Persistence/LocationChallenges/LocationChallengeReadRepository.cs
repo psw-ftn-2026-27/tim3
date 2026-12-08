@@ -1,5 +1,6 @@
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallenges;
+using Games.Application.ThematicChallengeAuthoring;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 
@@ -17,6 +18,7 @@ internal sealed class LocationChallengeReadRepository : ILocationChallengeReadRe
     public async Task<PageResult<LocationChallengeSummaryDto>> GetPageAsync(int page, int pageSize)
     {
         var locationChallenges = _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.ThematicChallengeId == null)
             .OrderBy(locationChallenge => locationChallenge.Name)
             .ThenBy(locationChallenge => locationChallenge.Id);
 
@@ -50,7 +52,18 @@ internal sealed class LocationChallengeReadRepository : ILocationChallengeReadRe
                         hiddenPoint.Photo,
                         hiddenPoint.Location.Latitude,
                         hiddenPoint.Location.Longitude))
-                    .ToList()))
+                    .ToList(),
+                locationChallenge.ThematicChallengeId))
             .FirstOrDefaultAsync();
+    }
+    public Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId)
+    {
+        return _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.ThematicChallengeId == thematicChallengeId)
+            .OrderBy(locationChallenge => locationChallenge.Name)
+            .ThenBy(locationChallenge => locationChallenge.Id)
+            .Select(locationChallenge => new ChainChallengeDto(locationChallenge.Id, ChainChallengeType.LocationChallenge,
+                locationChallenge.Name, locationChallenge.ExperienceGained))
+            .ToListAsync();
     }
 }

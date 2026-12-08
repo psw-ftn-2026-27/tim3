@@ -33,9 +33,40 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
         var stored = assertContext.Quizzes.Single(quiz => quiz.Id == createdId);
         stored.AuthorId.Should().Be(WellKnownUsers.Administrator);
         stored.Status.Should().Be(QuizStatus.Draft);
-        stored.Title.Should().Be("Sahat kula");
-        stored.ExperiencePoints.Should().Be(30);
+        stored.Details.Title.Should().Be("Sahat kula");
+        stored.Details.ExperiencePoints.Should().Be(30);
         stored.Questions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Quiz_created_for_a_thematic_challenge_is_stored_in_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var thematicChallengeId = ThematicChallengeSeed.DraftSerbiaMonthWithoutChain.Id;
+        var request = new CreateQuizDto("Manastiri Fruške gore", "Kviz o manastirima.", 40, thematicChallengeId);
+
+        var response = await client.PostAsJsonAsync("/api/games/quizzes", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.Quizzes.Single(quiz => quiz.Id == createdId);
+        stored.ThematicChallengeId.Should().Be(thematicChallengeId);
+    }
+
+    [Fact]
+    public async Task Quiz_for_a_missing_thematic_challenge_is_not_saved()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = new CreateQuizDto("Manastiri Fruške gore", "Kviz o manastirima.", 40, Guid.NewGuid());
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var quizCountBefore = arrangeContext.Quizzes.Count();
+
+        var response = await client.PostAsJsonAsync("/api/games/quizzes", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.Quizzes.Count().Should().Be(quizCountBefore);
     }
 
     [Fact]
@@ -86,9 +117,9 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.Quizzes.Single(quiz => quiz.Id == QuizSeed.EmptyMuseumQuiz.Id);
-        stored.Title.Should().Be("Muzej Vojvodine i okolina");
-        stored.Description.Should().Be("Nov opis kviza.");
-        stored.ExperiencePoints.Should().Be(40);
+        stored.Details.Title.Should().Be("Muzej Vojvodine i okolina");
+        stored.Details.Description.Should().Be("Nov opis kviza.");
+        stored.Details.ExperiencePoints.Should().Be(40);
     }
 
     [Fact]
@@ -117,9 +148,9 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.Quizzes.Single(quiz => quiz.Id == QuizSeed.OtherAdministratorsQuiz.Id);
-        stored.Title.Should().Be("Trg slobode i okolina");
-        stored.Description.Should().Be("Dopunjen opis kviza.");
-        stored.ExperiencePoints.Should().Be(25);
+        stored.Details.Title.Should().Be("Trg slobode i okolina");
+        stored.Details.Description.Should().Be("Dopunjen opis kviza.");
+        stored.Details.ExperiencePoints.Should().Be(25);
         stored.AuthorId.Should().Be(QuizSeed.OtherAdministrator);
     }
 
@@ -134,8 +165,8 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.Quizzes.Single(quiz => quiz.Id == QuizSeed.FortressQuiz.Id);
-        stored.Title.Should().Be(QuizSeed.FortressQuiz.Title);
-        stored.Description.Should().Be(QuizSeed.FortressQuiz.Description);
+        stored.Details.Title.Should().Be(QuizSeed.FortressQuiz.Details.Title);
+        stored.Details.Description.Should().Be(QuizSeed.FortressQuiz.Details.Description);
     }
 
     [Fact]

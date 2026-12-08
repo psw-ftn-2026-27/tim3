@@ -224,9 +224,15 @@ export class EditQuiz {
     this.pending.set(true);
     this.clearMessages();
     try {
+      const thematicChallengeId = this.quiz.value()?.thematicChallengeId ?? null;
       await this.quizAuthoring.remove(this.id());
-      // A deleted quiz has no page to show, so the administrator returns to all quizzes.
-      await this.router.navigate(['/games/quizzes']);
+      // A deleted quiz has no page to show, so the administrator returns to all quizzes,
+      // or to its thematic challenge when the quiz was in a chain.
+      if (thematicChallengeId === null) {
+        await this.router.navigate(['/games/quizzes']);
+      } else {
+        await this.router.navigate(['/games/thematic-challenges', thematicChallengeId, 'edit']);
+      }
     } catch (failure) {
       this.confirmingDelete.set(false);
       this.transitionError.set(serverMessage(failure, 'Could not delete the quiz.'));

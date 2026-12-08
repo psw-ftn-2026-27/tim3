@@ -57,6 +57,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("ThematicChallengeId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.ToTable("LocationChallenges", "games");
@@ -160,22 +163,13 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AuthorId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("ExperiencePoints")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                    b.Property<Guid?>("ThematicChallengeId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -249,23 +243,43 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("EndMessage")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("ExperienceGained")
-                        .HasColumnType("integer");
-
-                    b.Property<double>("GatheringRadius")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("PeopleRequired")
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("ThematicChallengeId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SocialChallenges", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.ThematicChallenges.ThematicChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ExperienceGained")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Image")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -274,7 +288,7 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SocialChallenges", "games");
+                    b.ToTable("ThematicChallenges", "games");
                 });
 
             modelBuilder.Entity("Games.Domain.LocationChallenges.HiddenPoint", b =>
@@ -467,6 +481,37 @@ namespace Games.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("QuizId");
                         });
 
+                    b.OwnsOne("Games.Domain.Quizzes.QuizDetails", "Details", b1 =>
+                        {
+                            b1.Property<Guid>("QuizId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("Description");
+
+                            b1.Property<int>("ExperiencePoints")
+                                .HasColumnType("integer")
+                                .HasColumnName("ExperiencePoints");
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Title");
+
+                            b1.HasKey("QuizId");
+
+                            b1.ToTable("Quizzes", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("QuizId");
+                        });
+
+                    b.Navigation("Details")
+                        .IsRequired();
+
                     b.Navigation("Location");
                 });
 
@@ -500,6 +545,49 @@ namespace Games.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("SocialChallengeId");
                         });
 
+                    b.OwnsOne("Games.Domain.SocialChallenges.Completion", "Completion", b1 =>
+                        {
+                            b1.Property<Guid>("SocialChallengeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("EndMessage")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("EndMessage");
+
+                            b1.Property<int>("ExperienceGained")
+                                .HasColumnType("integer")
+                                .HasColumnName("ExperienceGained");
+
+                            b1.HasKey("SocialChallengeId");
+
+                            b1.ToTable("SocialChallenges", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SocialChallengeId");
+                        });
+
+                    b.OwnsOne("Games.Domain.SocialChallenges.Gathering", "Gathering", b1 =>
+                        {
+                            b1.Property<Guid>("SocialChallengeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("PeopleRequired")
+                                .HasColumnType("integer")
+                                .HasColumnName("PeopleRequired");
+
+                            b1.Property<double>("Radius")
+                                .HasColumnType("double precision")
+                                .HasColumnName("GatheringRadius");
+
+                            b1.HasKey("SocialChallengeId");
+
+                            b1.ToTable("SocialChallenges", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SocialChallengeId");
+                        });
+
                     b.OwnsOne("Games.Domain.Locations.Location", "Location", b1 =>
                         {
                             b1.Property<Guid>("SocialChallengeId")
@@ -522,7 +610,42 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Navigation("ActivePeriod")
                         .IsRequired();
 
+                    b.Navigation("Completion")
+                        .IsRequired();
+
+                    b.Navigation("Gathering")
+                        .IsRequired();
+
                     b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("Games.Domain.ThematicChallenges.ThematicChallenge", b =>
+                {
+                    b.OwnsOne("Games.Domain.ThematicChallenges.Place", "Place", b1 =>
+                        {
+                            b1.Property<Guid>("ThematicChallengeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.HasKey("ThematicChallengeId");
+
+                            b1.ToTable("ThematicChallenges", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ThematicChallengeId");
+                        });
+
+                    b.Navigation("Place")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Games.Domain.LocationChallenges.LocationChallenge", b =>

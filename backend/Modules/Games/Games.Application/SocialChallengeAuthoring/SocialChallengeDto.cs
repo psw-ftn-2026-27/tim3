@@ -13,4 +13,5 @@ public sealed record SocialChallengeDto(
     int ExperienceGained,
     string EndMessage,
     double? Latitude,
-    double? Longitude);
+    double? Longitude,
+    Guid? ThematicChallengeId);

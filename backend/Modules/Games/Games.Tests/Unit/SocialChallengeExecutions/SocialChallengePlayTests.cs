@@ -19,8 +19,8 @@ public class SocialChallengePlayTests
     private readonly SocialChallengePlay _play = new();
 
     private static SocialChallenge CreateDraftChallenge(int peopleRequired) =>
-        new("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)), peopleRequired,
-            GatheringRadius, 300, "Podne je vaše!", ChallengeLocation);
+        new("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)),
+            new Gathering(peopleRequired, GatheringRadius), new Completion(300, "Podne je vaše!"), ChallengeLocation);
 
     private static SocialChallenge CreatePublishedChallenge(int peopleRequired = 2)
     {

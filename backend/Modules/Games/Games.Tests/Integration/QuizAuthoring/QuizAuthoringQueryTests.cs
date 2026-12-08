@@ -22,7 +22,7 @@ public class QuizAuthoringQueryTests : BaseIntegrationTest
 
         quizzes!.Items.Should().Contain(quiz => quiz.Id == QuizSeed.FortressQuiz.Id);
         quizzes.Items.Should().Contain(quiz => quiz.Id == QuizSeed.OtherAdministratorsQuiz.Id);
-        quizzes.TotalCount.Should().Be(QuizSeed.All.Length);
+        quizzes.TotalCount.Should().Be(QuizSeed.All.Count(quiz => quiz.ThematicChallengeId is null));
     }
 
     [Fact]
@@ -33,7 +33,17 @@ public class QuizAuthoringQueryTests : BaseIntegrationTest
         var quizzes = await client.GetFromJsonAsync<PageResult<QuizDto>>("/api/games/quizzes?page=2&pageSize=1", JsonOptions);
 
         quizzes!.Items.Should().ContainSingle();
-        quizzes.TotalCount.Should().Be(QuizSeed.All.Length);
+        quizzes.TotalCount.Should().Be(QuizSeed.All.Count(quiz => quiz.ThematicChallengeId is null));
+    }
+
+    [Fact]
+    public async Task Quiz_from_a_thematic_chain_is_not_listed_to_the_administrator()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var quizzes = await client.GetFromJsonAsync<PageResult<QuizDto>>("/api/games/quizzes", JsonOptions);
+
+        quizzes!.Items.Should().NotContain(quiz => quiz.Id == QuizSeed.DraftNoviSadWeekChainQuiz.Id);
     }
 
     [Fact]

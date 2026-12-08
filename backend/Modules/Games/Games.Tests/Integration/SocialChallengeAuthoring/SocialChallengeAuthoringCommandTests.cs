@@ -36,8 +36,39 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == created.Id);
         stored.Status.Should().Be(SocialChallengeStatus.Draft);
         stored.ActivePeriod.Should().Be(new ActivePeriod(new TimeOnly(7, 0), new TimeOnly(9, 0)));
-        stored.PeopleRequired.Should().Be(4);
+        stored.Gathering.PeopleRequired.Should().Be(4);
         stored.Location.Should().Be(new Location(45.2522, 19.8622));
+    }
+
+    [Fact]
+    public async Task Social_challenge_created_for_a_thematic_challenge_is_stored_in_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var thematicChallengeId = ThematicChallengeSeed.DraftSerbiaMonthWithoutChain.Id;
+        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, thematicChallengeId);
+
+        var response = await client.PostAsJsonAsync("/api/games/social-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<SocialChallengeDto>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == created!.Id);
+        stored.ThematicChallengeId.Should().Be(thematicChallengeId);
+    }
+
+    [Fact]
+    public async Task Social_challenge_for_a_missing_thematic_challenge_is_not_saved()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, Guid.NewGuid());
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var challengeCountBefore = arrangeContext.SocialChallenges.Count();
+
+        var response = await client.PostAsJsonAsync("/api/games/social-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.SocialChallenges.Count().Should().Be(challengeCountBefore);
     }
 
     [Fact]
@@ -90,10 +121,10 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == SocialChallengeSeed.SunsetOnTheFortress.Id);
         stored.Name.Should().Be("Zalazak na bedemu");
         stored.ActivePeriod.Should().Be(new ActivePeriod(new TimeOnly(19, 0), new TimeOnly(21, 0)));
-        stored.PeopleRequired.Should().Be(8);
-        stored.GatheringRadius.Should().Be(12);
-        stored.ExperienceGained.Should().Be(500);
-        stored.EndMessage.Should().Be("Zalazak je vaš!");
+        stored.Gathering.PeopleRequired.Should().Be(8);
+        stored.Gathering.Radius.Should().Be(12);
+        stored.Completion.ExperienceGained.Should().Be(500);
+        stored.Completion.EndMessage.Should().Be("Zalazak je vaš!");
         stored.Location.Should().Be(new Location(45.2530, 19.8630));
     }
 
@@ -103,7 +134,7 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var seeded = SocialChallengeSeed.SunsetOnTheFortress;
         var request = new UpdateSocialChallengeDto(seeded.Name, seeded.ActivePeriod.Start, seeded.ActivePeriod.End,
-            seeded.PeopleRequired, seeded.GatheringRadius, seeded.ExperienceGained, seeded.EndMessage, null, null);
+            seeded.Gathering.PeopleRequired, seeded.Gathering.Radius, seeded.Completion.ExperienceGained, seeded.Completion.EndMessage, null, null);
 
         var response = await client.PutAsJsonAsync($"/api/games/social-challenges/{seeded.Id}", request);
 

@@ -1,4 +1,5 @@
 using Games.Application.LocationChallenges;
+using Games.Application.ThematicChallenges;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
@@ -8,21 +9,25 @@ namespace Games.Application.LocationChallengeAuthoring;
 public sealed class LocationChallengeAuthoringService
 {
     private readonly ILocationChallengeRepository _locationChallengeRepository;
+    private readonly ThematicChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
 
     public LocationChallengeAuthoringService(
         ILocationChallengeRepository locationChallengeRepository,
+        ThematicChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork)
     {
         _locationChallengeRepository = locationChallengeRepository;
+        _chainGuard = chainGuard;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<Guid> CreateAsync(CreateLocationChallengeDto dto)
     {
+        await _chainGuard.EnsureEditableAsync(dto.ThematicChallengeId);
         var startLocation = new Location(dto.StartLatitude, dto.StartLongitude);
         var locationChallenge = new LocationChallenge(dto.Name, startLocation,
-            dto.ExperienceGained, ToHiddenPoints(dto.HiddenPoints));
+            dto.ExperienceGained, ToHiddenPoints(dto.HiddenPoints), dto.ThematicChallengeId);
 
         _locationChallengeRepository.Add(locationChallenge);
         await _unitOfWork.SaveChangesAsync();
@@ -33,6 +38,7 @@ public sealed class LocationChallengeAuthoringService
     public async Task UpdateAsync(Guid locationChallengeId, UpdateLocationChallengeDto dto)
     {
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
+        await _chainGuard.EnsureEditableAsync(locationChallenge.ThematicChallengeId);
 
         var startLocation = new Location(dto.StartLatitude, dto.StartLongitude);
         locationChallenge.Update(dto.Name, startLocation,
@@ -43,6 +49,7 @@ public sealed class LocationChallengeAuthoringService
     public async Task DeleteAsync(Guid locationChallengeId)
     {
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
+        await _chainGuard.EnsureEditableAsync(locationChallenge.ThematicChallengeId);
 
         _locationChallengeRepository.Remove(locationChallenge);
         await _unitOfWork.SaveChangesAsync();

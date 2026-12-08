@@ -1,6 +1,7 @@
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;
 using Games.Application.Quizzes;
+using Games.Application.ThematicChallengeAuthoring;
 using Games.Domain.Quizzes;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -24,7 +25,8 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     public async Task<PageResult<QuizDto>> GetAllAsync(int page, int pageSize)
     {
         var quizzes = _dbContext.Quizzes
-            .OrderBy(quiz => quiz.Title)
+            .Where(quiz => quiz.ThematicChallengeId == null)
+            .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id);
 
         var totalCount = await quizzes.CountAsync();
@@ -39,17 +41,18 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     public async Task<PageResult<PublishedQuizDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize)
     {
         var quizzes = _dbContext.Quizzes
-            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location != null)
-            .OrderBy(quiz => quiz.Title)
+            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location != null
+                && quiz.ThematicChallengeId == null)
+            .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id);
 
         var totalCount = await quizzes.CountAsync();
         var items = await quizzes
             .Select(quiz => new PublishedQuizDto(
                 quiz.Id,
-                quiz.Title,
-                quiz.Description,
-                quiz.ExperiencePoints,
+                quiz.Details.Title,
+                quiz.Details.Description,
+                quiz.Details.ExperiencePoints,
                 new LocationDto(quiz.Location!.Latitude, quiz.Location.Longitude),
                 quiz.Questions.Count,
                 _dbContext.QuizParticipations.Any(participation =>
@@ -67,15 +70,25 @@ internal sealed class QuizReadRepository : IQuizReadRepository
         return new PageResult<PublishedQuizDto>(items, totalCount);
     }
 
+    public Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId)
+    {
+        return _dbContext.Quizzes
+            .Where(quiz => quiz.ThematicChallengeId == thematicChallengeId)
+            .OrderBy(quiz => quiz.Details.Title)
+            .ThenBy(quiz => quiz.Id)
+            .Select(quiz => new ChainChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title, quiz.Details.ExperiencePoints))
+            .ToListAsync();
+    }
+
     private static IQueryable<QuizDto> ProjectToDtos(IQueryable<Quiz> quizzes)
     {
         return quizzes
             .Select(quiz => new QuizDto(
                 quiz.Id,
                 quiz.AuthorId,
-                quiz.Title,
-                quiz.Description,
-                quiz.ExperiencePoints,
+                quiz.Details.Title,
+                quiz.Details.Description,
+                quiz.Details.ExperiencePoints,
                 quiz.Status,
                 quiz.Location == null ? null : new LocationDto(quiz.Location.Latitude, quiz.Location.Longitude),
                 quiz.Questions
@@ -85,6 +98,7 @@ internal sealed class QuizReadRepository : IQuizReadRepository
                         question.Answers
                             .Select(answer => new AnswerDto(answer.Text, answer.IsCorrect))
                             .ToList()))
-                    .ToList()));
+                    .ToList(),
+                quiz.ThematicChallengeId));
     }
 }

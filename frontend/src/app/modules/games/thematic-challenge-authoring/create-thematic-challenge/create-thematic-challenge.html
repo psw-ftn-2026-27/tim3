@@ -1,0 +1,16 @@
+<div class="card stack">
+  <h1>New thematic challenge</h1>
+
+  <p class="meta">You add challenges to its chain once the thematic challenge is saved.</p>
+
+  <app-thematic-challenge-form
+    [pending]="pending()"
+    [error]="error()"
+    [uploadedImage]="imageAddress()"
+    [imagePending]="imagePending()"
+    [imageError]="imageError()"
+    (save)="create($event)"
+    (imageSend)="uploadImage($event)"
+    (imageRemove)="imageAddress.set(null)"
+  />
+</div>

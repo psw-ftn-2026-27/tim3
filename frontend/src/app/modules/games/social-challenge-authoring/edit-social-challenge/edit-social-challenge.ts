@@ -33,6 +33,14 @@ export class EditSocialChallenge {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  // A challenge in a chain is not in the list of challenges, so the page returns to its thematic challenge.
+  private returnPath(): string[] {
+    const thematicChallengeId = this.challenge.value()?.thematicChallengeId ?? null;
+    return thematicChallengeId === null
+      ? ['/games/challenges']
+      : ['/games/thematic-challenges', thematicChallengeId, 'edit'];
+  }
+
   // The server sends times as "HH:mm:ss"; the time inputs take "HH:mm".
   protected toFormValue(challenge: SocialChallengeDto): SocialChallengeFormValue {
     return {
@@ -55,7 +63,7 @@ export class EditSocialChallenge {
     this.error.set(null);
     try {
       await this.socialChallengeAuthoring.update(this.id(), dto);
-      await this.router.navigate(['/games/challenges']);
+      await this.router.navigate(this.returnPath());
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not save the challenge.'));
     } finally {

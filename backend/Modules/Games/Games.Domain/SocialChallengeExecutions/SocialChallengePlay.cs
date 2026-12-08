@@ -40,12 +40,12 @@ public sealed class SocialChallengePlay
         var location = PlayableLocationOf(challenge);
         position.EnsureFresh(now);
 
-        var inRange = position.Location.DistanceTo(location) <= challenge.GatheringRadius;
+        var inRange = position.Location.DistanceTo(location) <= challenge.Gathering.Radius;
         execution.Report(explorerId, inRange, now);
 
-        if (execution.ActiveCount(now) >= challenge.PeopleRequired)
+        if (execution.ActiveCount(now) >= challenge.Gathering.PeopleRequired)
         {
-            execution.Solve(now, challenge.ExperienceGained, rewardedToday);
+            execution.Solve(now, challenge.Completion.ExperienceGained, rewardedToday);
         }
     }
 
@@ -59,7 +59,7 @@ public sealed class SocialChallengePlay
         {
             throw new DomainException("This social challenge is not active at this time of day.");
         }
-        if (position.Location.DistanceTo(location) > challenge.GatheringRadius)
+        if (position.Location.DistanceTo(location) > challenge.Gathering.Radius)
         {
             throw new DomainException("You are outside the gathering circle.");
         }

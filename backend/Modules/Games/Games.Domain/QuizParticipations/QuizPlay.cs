@@ -41,7 +41,7 @@ public sealed class QuizPlay
         // answers, rounded down. A later pass finds the quiz already solved, so it awards nothing (P6).
         if (participation.SolvedAt is null && participation.NextQuestionId() is null)
         {
-            participation.Solve(now, quiz.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count);
+            participation.Solve(now, quiz.Details.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count);
         }
     }
 

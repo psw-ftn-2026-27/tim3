@@ -13,6 +13,8 @@ using Games.Application.SocialChallengeExecutions;
 using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallenges;
+using Games.Application.ThematicChallengeAuthoring;
+using Games.Application.ThematicChallenges;
 using Games.Domain.LocationChallenges;
 using Games.Domain.QuizParticipations;
 using Games.Domain.SocialChallengeExecutions;
@@ -23,6 +25,7 @@ using Games.Infrastructure.Persistence.QuizParticipations;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallengeExecutions;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.ThematicChallenges;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
@@ -43,12 +46,15 @@ public static class GamesModuleExtensions
         services.AddScoped<ILocationChallengeParticipationRepository, LocationChallengeParticipationRepository>();
         services.AddScoped<IQuizParticipationRepository, QuizParticipationRepository>();
         services.AddScoped<ISocialChallengeExecutionRepository, SocialChallengeExecutionRepository>();
+        services.AddScoped<IThematicChallengeRepository, ThematicChallengeRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
         services.AddScoped<ISocialChallengeReadRepository, SocialChallengeReadRepository>();
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
         services.AddScoped<ILocationChallengeParticipationReadRepository, LocationChallengeParticipationReadRepository>();
+        services.AddScoped<IThematicChallengeReadRepository, ThematicChallengeReadRepository>();
 
+        services.AddScoped<ThematicChallengeChainGuard>();
         services.AddScoped<QuizAuthoringService>();
         services.AddScoped<QuizAuthoringQueries>();
         services.AddScoped<QuizLifecycleService>();
@@ -66,6 +72,8 @@ public static class GamesModuleExtensions
         services.AddScoped<SocialChallengePlay>();
         services.AddScoped<SocialChallengePlayingService>();
         services.AddScoped<SocialChallengePlayingQueries>();
+        services.AddScoped<ThematicChallengeAuthoringService>();
+        services.AddScoped<ThematicChallengeAuthoringQueries>();
 
         return services;
     }
