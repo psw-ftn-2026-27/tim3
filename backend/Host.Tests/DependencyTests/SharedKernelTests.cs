@@ -15,6 +15,7 @@ public class SharedKernelTests : BaseArchitectureTests
             .Append("Media")
             .Append("Maps")
             .Append("Chats")
+            .Append("Administration")
             .ToArray();
         AssertNoDependency(sharedProject, moduleAssemblies);
     }

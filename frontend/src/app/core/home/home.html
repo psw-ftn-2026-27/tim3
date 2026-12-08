@@ -20,6 +20,12 @@
           <h3>Community</h3>
           <p class="meta">Visit clubs, blogs, and leaderboards.</p>
         </a>
+        @if (isAdministrator()) {
+          <a class="card stack" routerLink="/admin/caches">
+            <h3>Caches</h3>
+            <p class="meta">See how often each server cache saves a lookup, and clear one.</p>
+          </a>
+        }
       </div>
     </section>
 

@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Administration/">
+    <Project Path="Modules/Administration/Administration.Tests/Administration.Tests.csproj" />
+    <Project Path="Modules/Administration/Administration/Administration.csproj" />
+  </Folder>
   <Folder Name="/Modules/Chats/">
     <Project Path="Modules/Chats/Chats.Tests/Chats.Tests.csproj" />
     <Project Path="Modules/Chats/Chats/Chats.csproj" />

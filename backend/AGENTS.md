@@ -24,7 +24,8 @@ backend/
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history),
-                                   NamedCache (see Caching)                  [platform]
+                                   NamedCache with hit/miss counters (see
+                                   Caching)                                  [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed incl. caches, test JWTs),
                                    WellKnownUsers                            [platform]
@@ -34,6 +35,11 @@ backend/
       Identity.Contracts/          IIdentityApi, the only part other modules
                                    may reference                             [platform]
       Identity.Tests/                                                        [platform]
+    Administration/
+      Administration/              single project, platform-owned: overview
+                                   and clearing of every NamedCache, for the
+                                   administrator; no database                [platform]
+      Administration.Tests/                                                  [platform]
     <Name>/
       <Name>.Api/                  API controllers, speaking Application DTOs
       <Name>.Application/          services, DTOs, mapper profile (AutoMapper), port interfaces
@@ -228,6 +234,11 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
   `TimeSpan`, e.g. `"1.00:00:00"`) and `MaxEntries`. Every entry expires; when the cache is
   full, the entry unused for the longest time is dropped. The cache lives in the memory of
   one server instance and is empty after a restart.
+- Every lookup counts as a hit or a miss, from server start; `NamedCache` exposes the
+  counts, its entry count, and the hit ratio (hits over all lookups, `null` before the
+  first lookup). Clearing removes the entries and keeps the counts. The platform's
+  `Administration` module shows every registered `NamedCache` to the administrator and
+  clears one by name, so a new cache appears there with no further code.
 - `ExplorerApiFactory.Reseed` clears every named cache, so integration tests need nothing
   extra. The shared mechanism's expiry and eviction are already tested. A module tests its
   own cache at its public entry point: through HTTP, where a fake out-of-process service
@@ -338,6 +349,15 @@ module exposes (Identity's `IIdentityApi`) is tested directly: the test opens a 
 `Factory.Services`, gets `I<Name>Api` from it, and the Act is the one call to the contract
 method. State that a test needs from an earlier call goes into Arrange through the same
 contract, and the test observes only the returned value.
+
+**State outside the database.** State that lives in a host singleton instead of the
+database (entries in a `NamedCache`) has no seed. The test gets the object from
+`Factory.Services` (through a scope when it is scoped) and writes the state directly in
+Arrange; the Act is still the one HTTP request or contract call. This is the same pattern
+as the `IIdentityApi` contract test above, and Administration's
+`CacheAdministrationCommandTests`, which stores entries straight into a cache before
+clearing it, is the HTTP example. These objects are shared across the tests of the
+assembly, so assert counts relative to a value read in Arrange.
 
 **Seeds.** `Integration/Seeds/` holds one static class of named instances per aggregate
 and a module class gathering them in `All`. Instances are built only through
