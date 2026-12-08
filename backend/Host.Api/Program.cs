@@ -15,6 +15,8 @@ using Media.Api;
 using Media.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Notifications.Api;
+using Notifications.Infrastructure;
 using Payment.Api;
 using Payment.Infrastructure;
 using Scalar.AspNetCore;
@@ -30,6 +32,7 @@ builder.Services.AddControllers()
     .AddIdentityControllers()
     .AddMediaControllers()
     .AddMapsControllers()
+    .AddNotificationsControllers()
     .AddChatsControllers()
     .AddExplorationControllers()
     .AddGamesControllers()
@@ -53,6 +56,7 @@ builder.Services
     .AddIdentityModule(builder.Configuration)
     .AddMediaModule(builder.Configuration)
     .AddMapsModule(builder.Configuration)
+    .AddNotificationsModule(builder.Configuration)
     .AddChatsModule(builder.Configuration)
     .AddExplorationModule(builder.Configuration)
     .AddGamesModule(builder.Configuration)

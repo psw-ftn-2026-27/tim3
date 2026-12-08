@@ -5,6 +5,7 @@ using Chats.Tests.Integration.Seeds;
 using Exploration.Infrastructure.Persistence;
 using Identity.Infrastructure;
 using Identity.Tests.Integration.Seeds;
+using Notifications.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
 
@@ -31,5 +32,6 @@ public abstract class BaseIntegrationTest
         Factory.Reseed<ChatsDbContext>(ChatsSeed.All);
         Factory.Reseed<IdentityModuleDbContext>(IdentitySeed.All);
         Factory.Reseed<ExplorationDbContext>(TourSeed.All);
+        Factory.Reseed<NotificationsDbContext>([]);
     }
 }
