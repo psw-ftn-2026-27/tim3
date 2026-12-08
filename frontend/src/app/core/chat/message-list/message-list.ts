@@ -13,6 +13,8 @@ export class MessageList {
   readonly viewerId = input.required<string>();
   // True when the viewer is privileged in this chat and may delete messages and mute senders.
   readonly canModerate = input(false);
+  // The ids of the users already muted in this chat; their messages get no Mute button.
+  readonly mutedUserIds = input<string[]>([]);
   // True while a command runs, so the buttons cannot be clicked twice.
   readonly pending = input(false);
 
@@ -26,6 +28,10 @@ export class MessageList {
     return (
       this.canModerate() && message.senderId !== this.viewerId() && !message.senderIsPrivileged
     );
+  }
+
+  protected isMuted(message: MessageDto): boolean {
+    return this.mutedUserIds().includes(message.senderId);
   }
 
   // "Nov 15, 2026, 21:42"

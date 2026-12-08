@@ -5,6 +5,7 @@ import { Register } from './auth/register/register';
 import { Chat } from './chat/chat';
 import { Images } from './images/images';
 import { MapPage } from './map/map';
+import { Notifications } from './notifications/notifications';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -15,6 +16,7 @@ export const routes: Routes = [
   { path: 'chat/tours/:tourId', component: Chat },
   { path: 'chat/challenges/:challengeId', component: Chat },
   { path: 'chat/users/:firstUserId/:secondUserId', component: Chat },
+  { path: 'notifications', component: Notifications },
   {
     path: 'exploration',
     loadChildren: () =>

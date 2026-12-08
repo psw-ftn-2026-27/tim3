@@ -35,6 +35,7 @@
           [messages]="oldestFirst()"
           [viewerId]="viewerId()"
           [canModerate]="viewerIsPrivileged()"
+          [mutedUserIds]="mutedUserIds()"
           [pending]="pending()"
           (deleteMessage)="deleteMessage($event)"
           (muteSender)="muteUser($event)"

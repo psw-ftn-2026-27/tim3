@@ -15,14 +15,16 @@
           >
             Delete
           </button>
-          <button
-            class="button"
-            type="button"
-            [disabled]="pending()"
-            (click)="muteSender.emit(message.senderId)"
-          >
-            Mute
-          </button>
+          @if (!isMuted(message)) {
+            <button
+              class="button"
+              type="button"
+              [disabled]="pending()"
+              (click)="muteSender.emit(message.senderId)"
+            >
+              Mute
+            </button>
+          }
         </div>
       }
     </li>

@@ -3,6 +3,7 @@ using Chats.Infrastructure.Persistence;
 using Chats.Tests.Integration.Seeds;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Notifications.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
 
@@ -68,6 +69,46 @@ public class ChatModerationCommandTests : BaseIntegrationTest
         using var context = Factory.CreateContext<ChatsDbContext>();
         var stored = await context.Chats.SingleAsync(stored => stored.Id == chat.Id);
         stored.MutedUserIds.Should().Contain(WellKnownUsers.Explorer);
+    }
+
+    [Fact]
+    public async Task Tour_author_mutes_a_user_and_the_user_gets_an_unread_notification_linking_to_that_chat()
+    {
+        var chat = ChatSeed.FortressWalkChatWithMutedThirdExplorer;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.PostAsync(
+            $"/api/chat/tours/{chat.Subject.FirstId}/muted-users/{WellKnownUsers.SecondExplorer}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<NotificationsDbContext>();
+        var notification = await context.Notifications.SingleAsync(
+            stored => stored.RecipientId == WellKnownUsers.SecondExplorer);
+        notification.Type.Key.Should().Be("chats.moderation");
+        notification.Link!.Value.Should().Be($"/chat/tours/{chat.Subject.FirstId}");
+        notification.ReadAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Muting_an_already_muted_user_sends_no_new_notification()
+    {
+        var chat = ChatSeed.FortressWalkChatWithMutedThirdExplorer;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        int countBefore;
+        using (var arrangeContext = Factory.CreateContext<NotificationsDbContext>())
+        {
+            countBefore = await arrangeContext.Notifications.CountAsync(
+                stored => stored.RecipientId == WellKnownUsers.ThirdExplorer);
+        }
+
+        var response = await client.PostAsync(
+            $"/api/chat/tours/{chat.Subject.FirstId}/muted-users/{WellKnownUsers.ThirdExplorer}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<NotificationsDbContext>();
+        var countAfter = await context.Notifications.CountAsync(
+            stored => stored.RecipientId == WellKnownUsers.ThirdExplorer);
+        countAfter.Should().Be(countBefore);
     }
 
     [Fact]
