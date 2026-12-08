@@ -59,21 +59,22 @@ public sealed class Quiz : AggregateRoot
 
     public void Publish()
     {
-        if (_questions.Count < MinQuestionsToPublish)
-        {
-            throw new DomainException($"A quiz requires at least {MinQuestionsToPublish} questions to be published.");
-        }
-        if (string.IsNullOrWhiteSpace(Details.Description))
-        {
-            throw new DomainException("A quiz requires instructions to be published.");
-        }
-        if (Location is null)
-        {
-            throw new DomainException("A quiz requires a location to be published.");
-        }
+        EnsurePublishable("A quiz");
 
         TransitionTo(QuizStatus.Published,
             "Only a draft or retired quiz can be published.",
+            QuizStatus.Draft, QuizStatus.Retired);
+    }
+
+    // P4 of thematic challenge publication: a quiz in the chain is published with its thematic challenge,
+    // under the same conditions as Publish. Only ThematicChallengePublishing calls it, so the messages name the quiz.
+    public void PublishWithThematicChallenge()
+    {
+        var subject = $"The quiz \"{Details.Title}\" in the chain";
+        EnsurePublishable(subject);
+
+        ChangeStatus(QuizStatus.Published,
+            $"{subject} can be published only as a draft or retired quiz.",
             QuizStatus.Draft, QuizStatus.Retired);
     }
 
@@ -93,6 +94,22 @@ public sealed class Quiz : AggregateRoot
         }
     }
 
+    private void EnsurePublishable(string subject)
+    {
+        if (_questions.Count < MinQuestionsToPublish)
+        {
+            throw new DomainException($"{subject} requires at least {MinQuestionsToPublish} questions to be published.");
+        }
+        if (string.IsNullOrWhiteSpace(Details.Description))
+        {
+            throw new DomainException($"{subject} requires instructions to be published.");
+        }
+        if (Location is null)
+        {
+            throw new DomainException($"{subject} requires a location to be published.");
+        }
+    }
+
     private void TransitionTo(QuizStatus target, string errorMessage, params QuizStatus[] allowedFrom)
     {
         // A quiz in a thematic challenge's chain follows that thematic challenge and has no lifecycle of its own.
@@ -100,6 +117,12 @@ public sealed class Quiz : AggregateRoot
         {
             throw new DomainException("A quiz in a thematic challenge changes its status only together with the thematic challenge.");
         }
+
+        ChangeStatus(target, errorMessage, allowedFrom);
+    }
+
+    private void ChangeStatus(QuizStatus target, string errorMessage, params QuizStatus[] allowedFrom)
+    {
         if (!allowedFrom.Contains(Status))
         {
             throw new DomainException(errorMessage);

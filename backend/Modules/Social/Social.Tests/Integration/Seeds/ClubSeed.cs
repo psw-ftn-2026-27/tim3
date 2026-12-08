@@ -8,6 +8,8 @@ namespace Social.Tests.Integration.Seeds;
 // Explorer, has a pending invitation for ThirdExplorer; Photographers, owned by SecondExplorer,
 // has a pending invitation for FourthExplorer. In Historians, owned by SecondExplorer, ThirdExplorer
 // is a moderator, FourthExplorer is a regular member and Explorer's request to join is pending.
+// In Walkers, owned by Explorer, SecondExplorer is a moderator, ThirdExplorer is a regular member
+// and FourthExplorer is a former member, removed by the owner.
 internal static class ClubSeed
 {
     public static readonly Club Hikers;
@@ -16,6 +18,7 @@ internal static class ClubSeed
     public static readonly Club RunnersWithAPendingInvitation;
     public static readonly Club PhotographersWithAPendingInvitation;
     public static readonly Club HistoriansWithAModeratorAMemberAndAPendingRequest;
+    public static readonly Club WalkersWithAModeratorAMemberAndAFormerMember;
 
     static ClubSeed()
     {
@@ -41,6 +44,16 @@ internal static class ClubSeed
         HistoriansWithAModeratorAMemberAndAPendingRequest.Invite(WellKnownUsers.SecondExplorer, WellKnownUsers.FourthExplorer);
         HistoriansWithAModeratorAMemberAndAPendingRequest.AcceptInvitation(WellKnownUsers.FourthExplorer);
         HistoriansWithAModeratorAMemberAndAPendingRequest.RequestToJoin(WellKnownUsers.Explorer);
+
+        WalkersWithAModeratorAMemberAndAFormerMember = new(WellKnownUsers.Explorer, "Šetači Petrovaradina", "Klub ljubitelja šetnji kroz Petrovaradinsku tvrđavu i okolinu.", ["/api/media/images/setaci.jpg"]);
+        WalkersWithAModeratorAMemberAndAFormerMember.Invite(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer);
+        WalkersWithAModeratorAMemberAndAFormerMember.AcceptInvitation(WellKnownUsers.SecondExplorer);
+        WalkersWithAModeratorAMemberAndAFormerMember.PromoteToModerator(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer);
+        WalkersWithAModeratorAMemberAndAFormerMember.Invite(WellKnownUsers.Explorer, WellKnownUsers.ThirdExplorer);
+        WalkersWithAModeratorAMemberAndAFormerMember.AcceptInvitation(WellKnownUsers.ThirdExplorer);
+        WalkersWithAModeratorAMemberAndAFormerMember.Invite(WellKnownUsers.Explorer, WellKnownUsers.FourthExplorer);
+        WalkersWithAModeratorAMemberAndAFormerMember.AcceptInvitation(WellKnownUsers.FourthExplorer);
+        WalkersWithAModeratorAMemberAndAFormerMember.RemoveMember(WellKnownUsers.Explorer, WellKnownUsers.FourthExplorer);
     }
 
     public static Club[] All =>
@@ -50,6 +63,7 @@ internal static class ClubSeed
         CyclistsWithAMemberAndAPendingRequest,
         RunnersWithAPendingInvitation,
         PhotographersWithAPendingInvitation,
-        HistoriansWithAModeratorAMemberAndAPendingRequest
+        HistoriansWithAModeratorAMemberAndAPendingRequest,
+        WalkersWithAModeratorAMemberAndAFormerMember
     ];
 }

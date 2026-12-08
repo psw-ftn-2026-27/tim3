@@ -34,6 +34,11 @@ export class ThematicChallengeAuthoring {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${id}`));
   }
 
+  // Publishes the thematic challenge together with every challenge in its chain.
+  async publish(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/publish`, null));
+  }
+
   async removeFromChain(challenge: ChainChallengeDto): Promise<void> {
     const url = CHAIN_CHALLENGE_URLS[challenge.type];
     await firstValueFrom(this.http.delete<void>(`${url}/${challenge.id}`));

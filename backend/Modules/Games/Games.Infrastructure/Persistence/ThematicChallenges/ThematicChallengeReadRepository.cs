@@ -15,14 +15,14 @@ internal sealed class ThematicChallengeReadRepository : IThematicChallengeReadRe
         _dbContext = dbContext;
     }
 
-    public async Task<PageResult<ThematicChallengeSummaryDto>> GetPageAsync(ThematicChallengeKind? kind, int page, int pageSize)
+    public async Task<PageResult<ThematicChallengeSummaryDto>> GetPageAsync(ThematicChallengeKind? kind, int page, int pageSize, DateTime now)
     {
         var thematicChallenges = ThematicChallengesOfKind(kind)
             .OrderBy(thematicChallenge => thematicChallenge.Name)
             .ThenBy(thematicChallenge => thematicChallenge.Id);
 
         var totalCount = await thematicChallenges.CountAsync();
-        var items = await ProjectToSummaries(thematicChallenges.Skip((page - 1) * pageSize).Take(pageSize))
+        var items = await ProjectToSummaries(thematicChallenges.Skip((page - 1) * pageSize).Take(pageSize), now)
             .ToListAsync();
 
         return new PageResult<ThematicChallengeSummaryDto>(items, totalCount);
@@ -48,7 +48,29 @@ internal sealed class ThematicChallengeReadRepository : IThematicChallengeReadRe
             .FirstOrDefaultAsync();
     }
 
-    // The kind is not stored, so the filter and the projection both ask Place which kind a place gives.
+    // Two thematic challenges of the same kind are never current at once, so only the last published one can be.
+    // Whether it has expired is asked of the same rule ThematicChallenge uses.
+    public async Task<CurrentThematicChallengeDto?> GetCurrentAsync(ThematicChallengeKind kind, DateTime now)
+    {
+        var lastPublished = await ThematicChallengesOfKind(kind)
+            .Where(thematicChallenge => thematicChallenge.PublishedAt != null)
+            .OrderByDescending(thematicChallenge => thematicChallenge.PublishedAt)
+            .Select(thematicChallenge => new
+            {
+                Current = new CurrentThematicChallengeDto(thematicChallenge.Id, thematicChallenge.Name, thematicChallenge.Image),
+                Expired = ThematicChallenge.IsExpiredFor(kind, thematicChallenge.PublishedAt, now)
+            })
+            .FirstOrDefaultAsync();
+
+        if (lastPublished is null || lastPublished.Expired)
+        {
+            return null;
+        }
+        return lastPublished.Current;
+    }
+
+    // The kind is not stored, so the filter and the projection both ask Place which kind a place gives;
+    // the deadline and expiry likewise ask ThematicChallenge.
     private IQueryable<ThematicChallenge> ThematicChallengesOfKind(ThematicChallengeKind? kind)
     {
         if (kind is null)
@@ -60,7 +82,8 @@ internal sealed class ThematicChallengeReadRepository : IThematicChallengeReadRe
         return _dbContext.ThematicChallenges.Where(thematicChallenge => thematicChallenge.Place.Kind == placeKind);
     }
 
-    private static IQueryable<ThematicChallengeSummaryDto> ProjectToSummaries(IQueryable<ThematicChallenge> thematicChallenges)
+    private static IQueryable<ThematicChallengeSummaryDto> ProjectToSummaries(IQueryable<ThematicChallenge> thematicChallenges,
+        DateTime now)
     {
         return thematicChallenges.Select(thematicChallenge => new ThematicChallengeSummaryDto(
             thematicChallenge.Id,
@@ -68,6 +91,9 @@ internal sealed class ThematicChallengeReadRepository : IThematicChallengeReadRe
             Place.ChallengeKindFor(thematicChallenge.Place.Kind),
             thematicChallenge.Place.Kind,
             thematicChallenge.Place.Name,
-            thematicChallenge.Status));
+            thematicChallenge.Status,
+            thematicChallenge.PublishedAt,
+            ThematicChallenge.DeadlineFor(Place.ChallengeKindFor(thematicChallenge.Place.Kind), thematicChallenge.PublishedAt),
+            ThematicChallenge.IsExpiredFor(Place.ChallengeKindFor(thematicChallenge.Place.Kind), thematicChallenge.PublishedAt, now)));
     }
 }

@@ -11,6 +11,7 @@ namespace Media.Api;
 public sealed class ImageUploadingController : ControllerBase
 {
     private const long MaxRequestBytes = ImageFile.MaxContentBytes + 64 * 1024;
+    private const string ImmutableImageCacheControl = "public, max-age=31536000, immutable";
 
     private readonly ImageUploadingService _uploadingService;
     private readonly ImageUploadingQueries _uploadingQueries;
@@ -36,6 +37,8 @@ public sealed class ImageUploadingController : ControllerBase
     public async Task<ActionResult> Get(string name)
     {
         var image = await _uploadingQueries.GetAsync(name);
+        // A stored image never changes under its name, so the browser may keep it for a year.
+        Response.Headers.CacheControl = ImmutableImageCacheControl;
         return File(image.Content, image.ContentType);
     }
 

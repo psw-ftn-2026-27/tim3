@@ -14,5 +14,26 @@ internal static class LocationChallengeSeed
         [new HiddenPoint("/api/media/images/trg-galerija.jpg", new Location(45.2563, 19.8467))],
         ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
 
-    public static LocationChallenge[] All => [SecretsOfTheFortress, CornersOfTheOldTown, NoviSadWeekChainHiddenSquares];
+    public static readonly LocationChallenge CroatiaMonthChainOldTownOfSplit = new("Stari grad Split", new Location(43.5081, 16.4402), 200,
+        [new HiddenPoint("/api/media/images/dioklecijanova-palata.jpg", new Location(43.5083, 16.4400))],
+        ThematicChallengeSeed.DraftCroatiaMonthWithChain.Id);
+    public static readonly LocationChallenge CroatiaMonthChainZagrebUpperTown = new("Gornji grad Zagreb", new Location(45.8150, 15.9735), 200,
+        [new HiddenPoint("/api/media/images/crkva-svetog-marka.jpg", new Location(45.8163, 15.9734))],
+        ThematicChallengeSeed.DraftCroatiaMonthWithChain.Id);
+    public static readonly LocationChallenge HungaryMonthChainBudapestBridges = new("Budimpeštanski mostovi", new Location(47.4979, 19.0402), 250,
+        [new HiddenPoint("/api/media/images/lancani-most.jpg", new Location(47.4991, 19.0436))],
+        ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+    public static readonly LocationChallenge HungaryMonthChainLakeBalaton = new("Obala Balatona", new Location(46.9062, 17.8890), 250,
+        [new HiddenPoint("/api/media/images/balaton.jpg", new Location(46.9070, 17.8900))],
+        ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+    public static readonly LocationChallenge BelgradeWeekChainKalemegdan = new("Kalemegdan", new Location(44.8231, 20.4500), 150,
+        [new HiddenPoint("/api/media/images/pobednik.jpg", new Location(44.8233, 20.4472))],
+        ThematicChallengeSeed.PublishedExpiredBelgradeWeek.Id);
+    public static readonly LocationChallenge BelgradeWeekChainSkadarlija = new("Skadarlija", new Location(44.8178, 20.4656), 150,
+        [new HiddenPoint("/api/media/images/skadarlija.jpg", new Location(44.8175, 20.4662))],
+        ThematicChallengeSeed.PublishedExpiredBelgradeWeek.Id);
+
+    public static LocationChallenge[] All => [SecretsOfTheFortress, CornersOfTheOldTown, NoviSadWeekChainHiddenSquares,
+        CroatiaMonthChainOldTownOfSplit, CroatiaMonthChainZagrebUpperTown, HungaryMonthChainBudapestBridges, HungaryMonthChainLakeBalaton,
+        BelgradeWeekChainKalemegdan, BelgradeWeekChainSkadarlija];
 }
