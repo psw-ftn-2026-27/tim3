@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using Games.Domain.ThematicChallenges;
 using Shared.Domain.Exceptions;
@@ -7,6 +8,11 @@ namespace Games.Tests.Unit.ThematicChallenges;
 
 public class ThematicChallengeTests
 {
+    private static readonly DateTime Now = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+
+    private static ThematicChallenge CreateThematicChallenge(PlaceKind placeKind) =>
+        new("Tematski izazov", null, new Place(placeKind, "Mesto"), 500, null);
+
     [Fact]
     public void Thematic_challenge_is_created_as_a_draft()
     {
@@ -39,5 +45,55 @@ public class ThematicChallengeTests
         var thematicChallenge = new ThematicChallenge("Tematski izazov", null, new Place(placeKind, placeName), 500, null);
 
         thematicChallenge.Kind.Should().Be(expectedKind);
+    }
+
+    [Fact]
+    public void Published_thematic_challenge_is_published_on_the_publication_date()
+    {
+        var thematicChallenge = CreateThematicChallenge(PlaceKind.City);
+
+        thematicChallenge.Publish(Now);
+
+        thematicChallenge.Status.Should().Be(ThematicChallengeStatus.Published);
+        thematicChallenge.PublishedAt.Should().Be(Now);
+    }
+
+    [Fact]
+    public void Thematic_challenge_that_is_not_a_draft_cannot_be_published()
+    {
+        var thematicChallenge = CreateThematicChallenge(PlaceKind.City);
+        thematicChallenge.Publish(Now);
+
+        var publication = () => thematicChallenge.Publish(Now.AddDays(10));
+
+        publication.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(PlaceKind.City, "2026-12-08T12:00:00", "2026-12-15T12:00:00")]
+    [InlineData(PlaceKind.Country, "2026-12-08T12:00:00", "2027-01-08T12:00:00")]
+    [InlineData(PlaceKind.Country, "2027-01-31T12:00:00", "2027-02-28T12:00:00")]
+    public void Weekly_deadline_is_seven_days_and_monthly_the_same_day_of_the_next_month(PlaceKind placeKind,
+        string publishedAt, string expectedDeadline)
+    {
+        var thematicChallenge = CreateThematicChallenge(placeKind);
+        thematicChallenge.Publish(DateTime.Parse(publishedAt, CultureInfo.InvariantCulture));
+
+        var deadline = thematicChallenge.Deadline();
+
+        deadline.Should().Be(DateTime.Parse(expectedDeadline, CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    public void Thematic_challenge_expires_only_when_its_deadline_is_reached(int secondsFromDeadline, bool expectedExpired)
+    {
+        var thematicChallenge = CreateThematicChallenge(PlaceKind.City);
+        thematicChallenge.Publish(Now);
+
+        var expired = thematicChallenge.IsExpiredAt(Now.AddDays(7).AddSeconds(secondsFromDeadline));
+
+        expired.Should().Be(expectedExpired);
     }
 }

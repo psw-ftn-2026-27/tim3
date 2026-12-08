@@ -8,4 +8,7 @@ public sealed record ThematicChallengeSummaryDto(
     ThematicChallengeKind Kind,
     PlaceKind PlaceKind,
     string PlaceName,
-    ThematicChallengeStatus Status);
+    ThematicChallengeStatus Status,
+    DateTime? PublishedAt,
+    DateTime? Deadline,
+    bool Expired);

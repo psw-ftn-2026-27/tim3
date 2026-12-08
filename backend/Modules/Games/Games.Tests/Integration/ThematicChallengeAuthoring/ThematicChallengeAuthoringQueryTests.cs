@@ -53,6 +53,18 @@ public class ThematicChallengeAuthoringQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Current_thematic_challenges_are_only_published_and_unexpired_ones_one_of_each_kind()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var currentMonthly = ThematicChallengeSeed.PublishedCurrentHungaryMonth;
+
+        var current = await client.GetFromJsonAsync<CurrentThematicChallengesDto>("/api/games/thematic-challenges/current", JsonOptions);
+
+        current!.Monthly.Should().Be(new CurrentThematicChallengeDto(currentMonthly.Id, currentMonthly.Name, currentMonthly.Image));
+        current.Weekly.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Missing_thematic_challenge_is_not_found()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

@@ -249,6 +249,20 @@ export interface ThematicChallengeSummaryDto {
   placeKind: PlaceKind;
   placeName: string;
   status: ThematicChallengeStatus;
+  publishedAt: string | null;
+  deadline: string | null;
+  expired: boolean;
+}
+
+export interface CurrentThematicChallengeDto {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+export interface CurrentThematicChallengesDto {
+  weekly: CurrentThematicChallengeDto | null;
+  monthly: CurrentThematicChallengeDto | null;
 }
 
 export interface ChainChallengeDto {

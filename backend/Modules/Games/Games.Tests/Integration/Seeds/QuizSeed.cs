@@ -17,6 +17,7 @@ internal static class QuizSeed
     public static readonly Quiz RetiredBridgeQuiz;
     public static readonly Quiz ArchivedMarketQuiz;
     public static readonly Quiz DraftNoviSadWeekChainQuiz;
+    public static readonly Quiz DraftSuboticaWeekChainQuiz;
 
     static QuizSeed()
     {
@@ -68,7 +69,13 @@ internal static class QuizSeed
         DraftNoviSadWeekChainQuiz.AddQuestion("Gde se ulica završava?", [new Answer("Na Trgu slobode", true), new Answer("Na keju", false)]);
         DraftNoviSadWeekChainQuiz.AddQuestion("Čiji spomenik stoji u ulici?", [new Answer("Zmaja", true), new Answer("Miletića", false)]);
         DraftNoviSadWeekChainQuiz.UpdateDetails(new QuizDetails("Zmaj Jovina ulica", "Odgovori na tri pitanja o ulici.", 35), new Location(45.2560, 19.8455));
+
+        DraftSuboticaWeekChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Gradska kuća", "Odgovori na tri pitanja o Gradskoj kući.", 30), ThematicChallengeSeed.DraftSuboticaWeekWithUnpublishableChain.Id);
+        DraftSuboticaWeekChainQuiz.AddQuestion("U kom stilu je građena?", [new Answer("Secesiji", true), new Answer("Baroku", false)]);
+        DraftSuboticaWeekChainQuiz.AddQuestion("Koliko je visoka kula?", [new Answer("76 m", true), new Answer("30 m", false)]);
+        DraftSuboticaWeekChainQuiz.AddQuestion("Kada je završena?", [new Answer("1912. godine", true), new Answer("1850. godine", false)]);
+        DraftSuboticaWeekChainQuiz.UpdateDetails(new QuizDetails("Gradska kuća", "Odgovori na tri pitanja o Gradskoj kući.", 30), new Location(46.1003, 19.6656));
     }
 
-    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz];
+    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz];
 }

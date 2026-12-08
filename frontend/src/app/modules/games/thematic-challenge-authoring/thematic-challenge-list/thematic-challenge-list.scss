@@ -8,8 +8,71 @@
   gap: var(--space-3);
 }
 
+// The cell is wide enough for the widest pair of buttons ("Confirm publish", "Cancel publish"),
+// so the table keeps its columns when a row switches to its confirmation.
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-2);
+  min-width: 18rem;
+}
+
+// The current weekly and monthly thematic challenges stand side by side above the filter.
+.current {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-5);
+}
+
+.current-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.current-column h2 {
+  font-size: var(--font-size-lg);
+  text-align: center;
+}
+
+// The challenge's image fills the card and its name sits over it, in the middle.
+.current-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 14rem;
+  padding: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-fill);
+  box-shadow: var(--shadow);
+}
+
+.current-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+// The name stands on a glass chip, so it stays readable over any image in both themes.
+.current-name {
+  position: relative;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  text-align: center;
+}
+
+// Without a current challenge the card stays grey, with a muted line in the middle.
+.current-card--none {
+  border: var(--border);
+  color: var(--color-text-muted);
+  text-align: center;
 }

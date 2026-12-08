@@ -28,6 +28,12 @@ public sealed class ThematicChallengeAuthoringController : ControllerBase
         return await _authoringQueries.GetAllAsync(filter, page, pageSize);
     }
 
+    [HttpGet("current")]
+    public async Task<ActionResult<CurrentThematicChallengesDto>> GetCurrent()
+    {
+        return await _authoringQueries.GetCurrentAsync();
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ThematicChallengeDto>> GetById(Guid id)
     {
