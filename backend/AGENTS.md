@@ -221,7 +221,8 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
 - An adapter in `Infrastructure` over the concrete shared
   `NamedCache<TKey, TValue>` from `Shared.Infrastructure` (`Shared.Infrastructure.Caching`),
   registered in `AddXxxModule` with `AddNamedCache<TKey, TValue>(configuration, "<Name>")`.
-  The key is a value object with value equality; `Maps.Core.RouteLocations` is the reference.
+  The key compares by value: a value object (`Maps.Core.RouteLocations` is the reference),
+  or a plain `Guid` when one ID is the whole key (Identity's `DisplayNameCache`).
 - Settings under `Caching:<Name>` in `Host.Api/appsettings.json`: `EntryLifetime` (a
   `TimeSpan`, e.g. `"1.00:00:00"`) and `MaxEntries`. Every entry expires; when the cache is
   full, the entry unused for the longest time is dropped. The cache lives in the memory of
@@ -327,6 +328,12 @@ restored by `Reseed` before every test. The action is the single HTTP request.
 Observation goes through `Factory.CreateContext<TContext>()`, read-only, opened in a
 `using` where it is needed and never reused across Act. Never prepare state through
 another endpoint or by writing through a context.
+
+**Contracts without an endpoint.** A `Contracts` method that no HTTP endpoint of the
+module exposes (Identity's `IIdentityApi`) is tested directly: the test opens a scope on
+`Factory.Services`, gets `I<Name>Api` from it, and the Act is the one call to the contract
+method. State that a test needs from an earlier call goes into Arrange through the same
+contract, and the test observes only the returned value.
 
 **Seeds.** `Integration/Seeds/` holds one static class of named instances per aggregate
 and a module class gathering them in `All`. Instances are built only through

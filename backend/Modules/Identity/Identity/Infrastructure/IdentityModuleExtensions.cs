@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
+using Shared.Infrastructure.Caching;
 
 namespace Identity.Infrastructure;
 
@@ -14,6 +15,8 @@ public static class IdentityModuleExtensions
         services.AddModuleDbContext<IdentityModuleDbContext>(configuration, "identity");
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
         services.AddScoped<JwtTokenFactory>();
+        services.AddNamedCache<Guid, string>(configuration, DisplayNameCache.Name);
+        services.AddSingleton<IDisplayNameCache, DisplayNameCache>();
         services.AddScoped<IIdentityApi, IdentityApi>();
         services.AddHostedService<IdentityModuleInitializer>();
 
