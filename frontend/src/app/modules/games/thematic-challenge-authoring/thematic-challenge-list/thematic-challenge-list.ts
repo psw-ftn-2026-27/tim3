@@ -10,12 +10,13 @@ import {
   ThematicChallengeKind,
   ThematicChallengeSummaryDto,
 } from '../../api/games-api-types';
+import { CurrentThematicChallengeCard } from '../current-thematic-challenge-card/current-thematic-challenge-card';
 import { ThematicChallengeAuthoring } from '../thematic-challenge-authoring';
 
 const PAGE_SIZE = 20;
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [CurrentThematicChallengeCard, FormField, RouterLink],
   selector: 'app-thematic-challenge-list',
   styleUrl: './thematic-challenge-list.scss',
   templateUrl: './thematic-challenge-list.html',

@@ -53,6 +53,21 @@ public class ThematicChallengeLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Monthly_thematic_challenge_is_not_published_while_another_monthly_is_current()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var thematicChallengeId = ThematicChallengeSeed.DraftCroatiaMonthWithChain.Id;
+
+        var response = await client.PostAsync($"/api/games/thematic-challenges/{thematicChallengeId}/publish", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.ThematicChallenges.Single(thematicChallenge => thematicChallenge.Id == thematicChallengeId);
+        stored.Status.Should().Be(ThematicChallengeStatus.Draft);
+        stored.PublishedAt.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Publication_of_a_missing_thematic_challenge_is_rejected()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

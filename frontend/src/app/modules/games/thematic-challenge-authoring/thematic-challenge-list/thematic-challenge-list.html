@@ -25,37 +25,8 @@
     }
   } @else {
     <div class="current">
-      <div class="current-column">
-        <h2>Weekly challenge</h2>
-        @if (current.value()?.weekly; as weekly) {
-          <div class="current-card">
-            @if (weekly.image) {
-              <img [src]="weekly.image" alt="" />
-            }
-            <p class="current-name">{{ weekly.name }}</p>
-          </div>
-        } @else {
-          <div class="current-card current-card--none">
-            <p>There's none currently</p>
-          </div>
-        }
-      </div>
-
-      <div class="current-column">
-        <h2>Monthly challenge</h2>
-        @if (current.value()?.monthly; as monthly) {
-          <div class="current-card">
-            @if (monthly.image) {
-              <img [src]="monthly.image" alt="" />
-            }
-            <p class="current-name">{{ monthly.name }}</p>
-          </div>
-        } @else {
-          <div class="current-card current-card--none">
-            <p>There's none currently</p>
-          </div>
-        }
-      </div>
+      <app-current-thematic-challenge-card heading="Weekly challenge" [challenge]="current.value()?.weekly ?? null" />
+      <app-current-thematic-challenge-card heading="Monthly challenge" [challenge]="current.value()?.monthly ?? null" />
     </div>
   }
 

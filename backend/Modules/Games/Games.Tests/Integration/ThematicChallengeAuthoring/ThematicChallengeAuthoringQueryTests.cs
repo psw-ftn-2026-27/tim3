@@ -73,4 +73,48 @@ public class ThematicChallengeAuthoringQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Thematic_challenge_list_shows_the_publication_date_deadline_and_expiry()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var current = ThematicChallengeSeed.PublishedCurrentHungaryMonth;
+        var expired = ThematicChallengeSeed.PublishedExpiredBelgradeWeek;
+        var draft = ThematicChallengeSeed.DraftNoviSadWeekWithChain;
+
+        var thematicChallenges = await client.GetFromJsonAsync<PageResult<ThematicChallengeSummaryDto>>(
+            "/api/games/thematic-challenges", JsonOptions);
+
+        var listedCurrent = thematicChallenges!.Items.Single(thematicChallenge => thematicChallenge.Id == current.Id);
+        listedCurrent.PublishedAt.Should().BeCloseTo(current.PublishedAt!.Value, TimeSpan.FromMilliseconds(1));
+        listedCurrent.Deadline.Should().BeCloseTo(current.Deadline()!.Value, TimeSpan.FromMilliseconds(1));
+        listedCurrent.Expired.Should().BeFalse();
+        var listedExpired = thematicChallenges.Items.Single(thematicChallenge => thematicChallenge.Id == expired.Id);
+        listedExpired.Deadline.Should().BeCloseTo(expired.Deadline()!.Value, TimeSpan.FromMilliseconds(1));
+        listedExpired.Expired.Should().BeTrue();
+        var listedDraft = thematicChallenges.Items.Single(thematicChallenge => thematicChallenge.Id == draft.Id);
+        listedDraft.PublishedAt.Should().BeNull();
+        listedDraft.Deadline.Should().BeNull();
+        listedDraft.Expired.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_the_current_thematic_challenges()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/games/thematic-challenges/current");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_see_the_current_thematic_challenges()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync("/api/games/thematic-challenges/current");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }
