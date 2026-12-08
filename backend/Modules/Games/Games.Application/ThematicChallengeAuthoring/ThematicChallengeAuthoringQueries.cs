@@ -2,6 +2,7 @@ using Games.Application.LocationChallenges;
 using Games.Application.Quizzes;
 using Games.Application.SocialChallenges;
 using Games.Application.ThematicChallenges;
+using Games.Domain.ThematicChallenges;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -31,7 +32,17 @@ public sealed class ThematicChallengeAuthoringQueries
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        return _thematicChallengeReadRepository.GetPageAsync(filter.Kind, page, pageSize);
+        return _thematicChallengeReadRepository.GetPageAsync(filter.Kind, page, pageSize, DateTime.UtcNow);
+    }
+
+    public async Task<CurrentThematicChallengesDto> GetCurrentAsync()
+    {
+        var now = DateTime.UtcNow;
+
+        var weekly = await _thematicChallengeReadRepository.GetCurrentAsync(ThematicChallengeKind.Weekly, now);
+        var monthly = await _thematicChallengeReadRepository.GetCurrentAsync(ThematicChallengeKind.Monthly, now);
+
+        return new CurrentThematicChallengesDto(weekly, monthly);
     }
 
     // The chain is made of three aggregates, so each one's read repository projects its own part

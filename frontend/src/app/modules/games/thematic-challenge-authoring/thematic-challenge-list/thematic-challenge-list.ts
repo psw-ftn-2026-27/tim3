@@ -5,16 +5,18 @@ import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
+  CurrentThematicChallengesDto,
   ThematicChallengeFilterDto,
   ThematicChallengeKind,
   ThematicChallengeSummaryDto,
 } from '../../api/games-api-types';
+import { CurrentThematicChallengeCard } from '../current-thematic-challenge-card/current-thematic-challenge-card';
 import { ThematicChallengeAuthoring } from '../thematic-challenge-authoring';
 
 const PAGE_SIZE = 20;
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [CurrentThematicChallengeCard, FormField, RouterLink],
   selector: 'app-thematic-challenge-list',
   styleUrl: './thematic-challenge-list.scss',
   templateUrl: './thematic-challenge-list.html',
@@ -45,13 +47,22 @@ export class ThematicChallengeList {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
+  // The current weekly and monthly thematic challenges shown above the list.
+  protected readonly current = httpResource<CurrentThematicChallengesDto>(
+    () => '/api/games/thematic-challenges/current',
+  );
+
   protected readonly hasFilters = computed(() => this.model().kind !== '');
 
   protected readonly pending = signal(false);
-  // A failed deletion shows above the list.
+  // A failed deletion or publication shows above the list.
   protected readonly error = signal<string | null>(null);
+  // A successful publication shows above the list; the next command clears it.
+  protected readonly success = signal<string | null>(null);
   // Deleting removes the whole chain and cannot be undone, so the row first asks for confirmation.
   protected readonly confirmingDeleteId = signal<string | null>(null);
+  // Publishing also publishes the whole chain, so the row first asks for confirmation.
+  protected readonly confirmingPublishId = signal<string | null>(null);
 
   protected hasNextPage(totalCount: number | undefined): boolean {
     return this.page() * PAGE_SIZE < (totalCount ?? 0);
@@ -75,8 +86,15 @@ export class ThematicChallengeList {
     this.page.set(1);
   }
 
+  // Only the date: the time of day of a publication or deadline is not useful in the list.
+  protected date(iso: string | null): string {
+    return iso === null ? '' : new Date(iso).toLocaleDateString('sr-RS');
+  }
+
   protected askToDelete(id: string): void {
     this.error.set(null);
+    this.success.set(null);
+    this.confirmingPublishId.set(null);
     this.confirmingDeleteId.set(id);
   }
 
@@ -92,6 +110,7 @@ export class ThematicChallengeList {
     this.confirmingDeleteId.set(null);
     this.pending.set(true);
     this.error.set(null);
+    this.success.set(null);
     // Deleting the only thematic challenge on a later page would leave that page empty,
     // so the list then moves back one page instead of reloading the same one.
     const lastOnPage = this.page() > 1 && this.challenges.value()?.items.length === 1;
@@ -105,6 +124,38 @@ export class ThematicChallengeList {
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not delete the thematic challenge.'));
     } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected askToPublish(id: string): void {
+    this.error.set(null);
+    this.success.set(null);
+    this.confirmingDeleteId.set(null);
+    this.confirmingPublishId.set(id);
+  }
+
+  protected cancelPublish(): void {
+    this.confirmingPublishId.set(null);
+  }
+
+  protected async confirmPublish(): Promise<void> {
+    const id = this.confirmingPublishId();
+    if (id === null) {
+      return;
+    }
+    this.pending.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    try {
+      await this.thematicChallengeAuthoring.publish(id);
+      this.success.set('Thematic challenge published together with its chain.');
+      this.challenges.reload();
+      this.current.reload();
+    } catch (failure) {
+      this.error.set(serverMessage(failure, 'Could not publish the thematic challenge.'));
+    } finally {
+      this.confirmingPublishId.set(null);
       this.pending.set(false);
     }
   }
