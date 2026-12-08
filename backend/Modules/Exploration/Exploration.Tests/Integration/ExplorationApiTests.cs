@@ -63,4 +63,73 @@ public class ExplorationApiTests : BaseIntegrationTest
 
         available.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task Another_module_gets_tour_names_whatever_the_status()
+    {
+        Tour[] tours = [TourSeed.FortressWalk, TourSeed.PublishedVineyards, TourSeed.ArchivedHomesteads];
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var names = await explorationApi.GetTourNamesAsync(tours.Select(tour => tour.Id).ToList());
+
+        names.Should().BeEquivalentTo(tours.Select(tour => new TourName(tour.Id, tour.Name)));
+    }
+
+    [Fact]
+    public async Task Another_module_gets_no_name_for_a_tour_that_does_not_exist()
+    {
+        var tour = TourSeed.PublishedMonasteries;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var names = await explorationApi.GetTourNamesAsync([tour.Id, Guid.NewGuid()]);
+
+        names.Should().BeEquivalentTo(new[] { new TourName(tour.Id, tour.Name) });
+    }
+
+    [Fact]
+    public async Task Another_module_finds_published_tours_by_part_of_the_name_ignoring_case()
+    {
+        var expected = TourSeed.All
+            .Where(tour => tour.Status == TourStatus.Published)
+            .Where(tour => tour.Name.Contains("manastir", StringComparison.OrdinalIgnoreCase))
+            .Select(tour => new TourName(tour.Id, tour.Name));
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var result = await explorationApi.SearchPublishedToursAsync("MaNaStIr", 1, 10);
+
+        result.Items.Should().BeEquivalentTo(expected);
+    }
+
+    [Theory]
+    [InlineData(TourStatus.Draft)]
+    [InlineData(TourStatus.Archived)]
+    public async Task Another_module_does_not_find_a_tour_that_is_not_published(TourStatus status)
+    {
+        var tour = TourSeed.All.First(tour => tour.Status == status);
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var result = await explorationApi.SearchPublishedToursAsync(tour.Name, 1, 10);
+
+        result.Items.Should().NotContain(name => name.TourId == tour.Id);
+    }
+
+    [Fact]
+    public async Task Another_module_pages_through_all_published_tours_by_name_with_an_empty_text()
+    {
+        var published = TourSeed.All
+            .Where(tour => tour.Status == TourStatus.Published)
+            .OrderBy(tour => tour.Name, StringComparer.Ordinal)
+            .ToList();
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var result = await explorationApi.SearchPublishedToursAsync("", 2, 1);
+
+        result.Items.Should().Equal(new TourName(published[1].Id, published[1].Name));
+        result.TotalCount.Should().Be(published.Count);
+    }
 }
