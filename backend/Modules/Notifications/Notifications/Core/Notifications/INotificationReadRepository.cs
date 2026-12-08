@@ -1,4 +1,3 @@
-using Notifications.Core.NotificationInbox;
 using Shared.Domain;
 
 namespace Notifications.Core.Notifications;

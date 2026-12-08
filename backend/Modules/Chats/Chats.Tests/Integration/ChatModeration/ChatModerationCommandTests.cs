@@ -3,6 +3,8 @@ using Chats.Infrastructure.Persistence;
 using Chats.Tests.Integration.Seeds;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Notifications.Core;
 using Notifications.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
@@ -12,6 +14,9 @@ namespace Chats.Tests.Integration.ChatModeration;
 public class ChatModerationCommandTests : BaseIntegrationTest
 {
     public ChatModerationCommandTests(ChatsApiFactory factory) : base(factory) { }
+
+    private FakeNotificationDelivery Delivery() =>
+        (FakeNotificationDelivery)Factory.Services.GetRequiredService<INotificationDelivery>();
 
     [Fact]
     public async Task Tour_author_deletes_someone_elses_message_and_it_disappears()
@@ -87,6 +92,42 @@ public class ChatModerationCommandTests : BaseIntegrationTest
         notification.Type.Key.Should().Be("chats.moderation");
         notification.Link!.Value.Should().Be($"/chat/tours/{chat.Subject.FirstId}");
         notification.ReadAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Tour_author_mutes_a_user_and_the_notification_is_delivered_once_to_that_user_only()
+    {
+        var chat = ChatSeed.FortressWalkChatWithMutedThirdExplorer;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var deliveriesBefore = Delivery().Deliveries.Count;
+
+        var response = await client.PostAsync(
+            $"/api/chat/tours/{chat.Subject.FirstId}/muted-users/{WellKnownUsers.SecondExplorer}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<NotificationsDbContext>();
+        var stored = await context.Notifications.SingleAsync(
+            notification => notification.RecipientId == WellKnownUsers.SecondExplorer);
+        var delivery = Delivery().Deliveries.Skip(deliveriesBefore).Should().ContainSingle().Subject;
+        delivery.RecipientId.Should().Be(WellKnownUsers.SecondExplorer);
+        delivery.Notification.Id.Should().Be(stored.Id);
+        delivery.Notification.IsRead.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Failed_delivery_reports_an_error_to_the_author_but_the_notification_stays_saved()
+    {
+        var chat = ChatSeed.FortressWalkChatWithMutedThirdExplorer;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.PostAsync(
+            $"/api/chat/tours/{chat.Subject.FirstId}/muted-users/{FakeNotificationDelivery.UnreachableRecipient}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        using var context = Factory.CreateContext<NotificationsDbContext>();
+        (await context.Notifications.AnyAsync(
+            notification => notification.RecipientId == FakeNotificationDelivery.UnreachableRecipient))
+            .Should().BeTrue();
     }
 
     [Fact]

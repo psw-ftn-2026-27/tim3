@@ -47,9 +47,11 @@ export class App {
   private pressed = false;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // A user who is still logged in from an earlier visit sees their unread count on the bell.
+  // A user who is still logged in from an earlier visit sees their unread count on the bell,
+  // and new notifications reach it while the app is open.
   constructor() {
     void this.unreadNotifications.reload();
+    void this.unreadNotifications.connect();
   }
 
   protected moveIndicator(event: Event) {
