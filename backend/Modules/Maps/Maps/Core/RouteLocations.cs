@@ -16,6 +16,25 @@ public sealed record RouteLocations
             throw new DomainException("A route needs at least two locations.");
         }
 
-        Locations = locations;
+        // Kopija, da kasnija izmena liste pozivaoca ne promeni putanju.
+        Locations = locations.ToList().AsReadOnly();
+    }
+
+    // Record listu poredi po referenci. Dve putanje su iste kada imaju iste lokacije istim
+    // redom, poređene tačno onako kako su poslate; zato je putanja ključ keša.
+    public bool Equals(RouteLocations? other)
+    {
+        return other is not null && Locations.SequenceEqual(other.Locations);
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (var location in Locations)
+        {
+            hash.Add(location);
+        }
+
+        return hash.ToHashCode();
     }
 }

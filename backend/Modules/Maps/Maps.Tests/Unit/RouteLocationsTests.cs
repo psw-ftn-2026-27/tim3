@@ -30,6 +30,37 @@ public class RouteLocationsTests
         creation.Should().NotThrow();
     }
 
+    [Fact]
+    public void Same_locations_in_the_same_order_are_the_same_route()
+    {
+        var route = new RouteLocations(Locations(3));
+
+        var same = new RouteLocations(Locations(3));
+
+        same.Should().Be(route);
+    }
+
+    [Fact]
+    public void Same_locations_in_reverse_order_are_a_different_route()
+    {
+        var route = new RouteLocations(Locations(3));
+
+        var reversed = new RouteLocations(Enumerable.Reverse(Locations(3)).ToList());
+
+        reversed.Should().NotBe(route);
+    }
+
+    [Fact]
+    public void Changing_the_list_after_creating_the_route_does_not_change_the_route()
+    {
+        var locations = Locations(2);
+        var route = new RouteLocations(locations);
+
+        locations.Add(new LocationDto(45.26, 19.90));
+
+        route.Should().Be(new RouteLocations(Locations(2)));
+    }
+
     private static List<LocationDto> Locations(int count)
     {
         return Enumerable.Range(0, count)
