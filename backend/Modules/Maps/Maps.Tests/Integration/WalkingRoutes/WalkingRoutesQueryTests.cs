@@ -2,7 +2,11 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Maps.Core;
 using Maps.Core.WalkingRoutes;
+using Maps.Infrastructure.Persistence;
+using Maps.Tests.Integration.Seeds;
+using Microsoft.Extensions.DependencyInjection;
 using Shared.Tests;
 using Xunit;
 
@@ -21,6 +25,9 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
             $"locations[{index}].latitude={location.Latitude}&locations[{index}].longitude={location.Longitude}"));
         return $"/api/maps/walking-routes?{string.Join("&", query)}";
     }
+
+    private FakeRoutingService Routing() =>
+        (FakeRoutingService)Factory.Services.GetRequiredService<IRoutingService>();
 
     [Fact]
     public async Task Walking_route_through_the_given_locations_has_the_points_and_length_in_kilometres_the_routing_service_found()
@@ -43,6 +50,49 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
         var response = await client.GetAsync(AddressFor(Start, FakeRoutingService.Unreachable, Finish));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Walking_route_asked_for_again_arrives_without_asking_the_routing_service_again()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        await client.GetAsync(AddressFor(Start, Finish));
+        var callsBefore = Routing().Calls;
+
+        var response = await client.GetAsync(AddressFor(Start, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<WalkingRouteDto>(JsonOptions);
+        body!.Points.Should().Equal(FakeRoutingService.Route.Points);
+        body.LengthInKilometres.Should().Be(FakeRoutingService.Route.LengthInKilometres);
+        Routing().Calls.Should().Be(callsBefore);
+    }
+
+    [Fact]
+    public async Task Walking_route_the_routing_service_did_not_find_is_not_kept_so_the_next_request_asks_again()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        await client.GetAsync(AddressFor(Start, FakeRoutingService.Unreachable, Finish));
+        var callsBefore = Routing().Calls;
+
+        var response = await client.GetAsync(AddressFor(Start, FakeRoutingService.Unreachable, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Routing().Calls.Should().Be(callsBefore + 1);
+    }
+
+    [Fact]
+    public async Task Walking_route_asked_for_after_restoring_the_seeded_baseline_asks_the_routing_service_again()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        await client.GetAsync(AddressFor(Start, Finish));
+        Factory.Reseed<MapsDbContext>(MapsSeed.All);
+        var callsBefore = Routing().Calls;
+
+        var response = await client.GetAsync(AddressFor(Start, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Routing().Calls.Should().Be(callsBefore + 1);
     }
 
     [Fact]

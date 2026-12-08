@@ -52,14 +52,24 @@ Obe krajnje tačke pozicije služe samo stranici na kojoj korisnik postavlja poz
 
 Modul nikada ne referencira projekat `Maps` i ne poziva njegove klase, već samo `Maps.Contracts`. Arhitektonski testovi u `Host.Tests` proveravaju da nijedan modul ne zavisi od projekta `Maps` i da `Maps.Contracts` ne zavisi ni od čega.
 
+## Keš pešačke putanje
+
+Ista putanja se ne traži ponovo od OSRM-a, pa server ređe udara u ograničenje od jednog zahteva u sekundi, a turista ređe vidi prave linije.
+
+- `WalkingRoutesQueries.GetAsync` prvo pogleda keš. Kada putanja postoji, vraća je bez pitanja OSRM-a; kada ne postoji, pita OSRM i čuva samo pronađenu putanju. Odgovor „puta nema“ i neuspeo ili odbijen zahtev se ne čuvaju, pa sledeći zahtev ponovo pita OSRM.
+- Ključ je `RouteLocations`: iste lokacije istim redom, poređene tačno onako kako su poslate. Putanje A→B i B→A su dva različita unosa.
+- Unos traje 24 sata, a keš čuva najviše 1000 putanja; kada je pun, izbacuje putanju koja najduže nije korišćena. Oba podešavanja su u `Host.Api/appsettings.json`, pod `Caching:WalkingRoutes`.
+- Keš je u memoriji jedne instance servera i prazni se pri ponovnom pokretanju. U integracionim testovima `Reseed` ga prazni pre svakog testa.
+- Odgovor iz keša je isti kao odgovor OSRM-a, pa se krajnja tačka i kontrakt ne menjaju.
+
 ## Odstupanje od strukture modula
 
-Kao i Identity, modul ima jedan projekat sa direktorijumima `Api`, `Core` i `Infrastructure`, umesto pet projekata, i poseban projekat `Maps.Contracts` za kontrakt. Putanja se ne čuva: svaka se traži iznova od spoljnog servisa. Pozicija se čuva u sopstvenoj šemi `maps`.
+Kao i Identity, modul ima jedan projekat sa direktorijumima `Api`, `Core` i `Infrastructure`, umesto pet projekata, i poseban projekat `Maps.Contracts` za kontrakt. Putanja se ne čuva u bazi, već u kešu u memoriji servera (vidi „Keš pešačke putanje“). Pozicija se čuva u sopstvenoj šemi `maps`.
 
-- `Core` sadrži vrednosni objekat `RouteLocations`, koji u konstruktoru proverava da putanja ima bar dve lokacije, grupu slučajeva korišćenja `WalkingRoutes` (klasa `WalkingRoutesQueries` i DTO strukture `LocationDto` i `WalkingRouteDto`) i interfejs `IRoutingService` za spoljni servis za pronalaženje puta.
-- `Infrastructure` sadrži adapter `OsrmRoutingService`, koji kroz `HttpClient` šalje sve lokacije OSRM serveru u jednom zahtevu i njegov odgovor prevodi u `WalkingRouteDto`, a metre u kilometre. Samo OSRM-ov odgovor da puta nema (kod `NoRoute` ili `NoSegment`) prevodi u „put nije nađen"; svaki drugi neuspeh servisa ostaje izuzetak.
+- `Core` sadrži vrednosni objekat `RouteLocations`, koji u konstruktoru proverava da putanja ima bar dve lokacije, kopira listu lokacija i poredi se po lokacijama redom, grupu slučajeva korišćenja `WalkingRoutes` (klasa `WalkingRoutesQueries` i DTO strukture `LocationDto` i `WalkingRouteDto`), interfejs `IRoutingService` za spoljni servis za pronalaženje puta i interfejs `IWalkingRouteCache` za keš putanja.
+- `Infrastructure` sadrži adapter `OsrmRoutingService`, koji kroz `HttpClient` šalje sve lokacije OSRM serveru u jednom zahtevu i njegov odgovor prevodi u `WalkingRouteDto`, a metre u kilometre. Samo OSRM-ov odgovor da puta nema (kod `NoRoute` ili `NoSegment`) prevodi u „put nije nađen"; svaki drugi neuspeh servisa ostaje izuzetak. Tu je i adapter `WalkingRouteCache`, koji `IWalkingRouteCache` implementira preko zajedničke klase `NamedCache` iz `Shared.Infrastructure`.
 - `Core` sadrži i agregat `UserPosition` (jedan po korisniku, sa metodom `MoveTo` za novo postavljanje), vrednosni objekat `Coordinates`, koji u konstruktoru proverava opseg širine i dužine, interfejse `IUserPositionRepository`, `IUserPositionReadRepository` i `IUnitOfWork`, grupu slučajeva korišćenja `UserPositioning` (klase `UserPositioningService` i `UserPositioningQueries` i DTO strukture `SetUserPositionDto` i `UserPositionDto`) i klasu `MapsApi`, koja implementira `IMapsApi` kroz repozitorijum za čitanje.
 - `Infrastructure/Persistence/` sadrži `MapsDbContext` na šemi `maps`, EF konfiguraciju i repozitorijume pozicije, migracije i `MapsModuleInitializer`, koji pri pokretanju primenjuje migracije. Migracije se dodaju komandom `dotnet ef migrations add <Ime> --project Modules/Maps/Maps --startup-project Host.Api --context MapsDbContext --output-dir Infrastructure/Persistence/Migrations`.
 - `Api` sadrži kontrolere `WalkingRoutesController` i `UserPositioningController`.
 
-Javni OSRM server je spoljna zavisnost bez testne instance, pa ga integracioni testovi ne pozivaju. `MapsApiFactory` umesto pravog adaptera registruje ručno napisanu lažnu klasu `FakeRoutingService` iz `Maps.Tests`, koja vraća unapred zadatu putanju, a za jednu zadatu lokaciju javlja da put ne postoji.
+Javni OSRM server je spoljna zavisnost bez testne instance, pa ga integracioni testovi ne pozivaju. `MapsApiFactory` umesto pravog adaptera registruje ručno napisanu lažnu klasu `FakeRoutingService` iz `Maps.Tests`, koja vraća unapred zadatu putanju, a za jednu zadatu lokaciju javlja da put ne postoji. Lažna klasa broji pozive, pa testovi keša proveravaju da li je zahtev stigao do servisa.

@@ -8,6 +8,7 @@ using Maps.Infrastructure.Persistence.UserPositions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
+using Shared.Infrastructure.Caching;
 
 namespace Maps.Infrastructure;
 
@@ -19,6 +20,8 @@ public static class MapsModuleExtensions
         services.AddHostedService<MapsModuleInitializer>();
 
         services.AddSingleton<IRoutingService, OsrmRoutingService>();
+        services.AddNamedCache<RouteLocations, WalkingRouteDto>(configuration, WalkingRouteCache.Name);
+        services.AddSingleton<IWalkingRouteCache, WalkingRouteCache>();
         services.AddScoped<WalkingRoutesQueries>();
 
         services.AddScoped<IUserPositionRepository, UserPositionRepository>();

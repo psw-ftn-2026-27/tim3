@@ -23,9 +23,11 @@ backend/
                                    DomainException, NotFoundException       [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
-                                   module, per-schema migrations history)    [platform]
+                                   module, per-schema migrations history),
+                                   NamedCache (see Caching)                  [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
-                                   reseed, test JWTs), WellKnownUsers        [platform]
+                                   reseed incl. caches, test JWTs),
+                                   WellKnownUsers                            [platform]
   Modules/
     Identity/
       Identity/                    single project, platform-owned, see below [platform]
@@ -198,6 +200,35 @@ and takes `page` and `pageSize`, clamped in the queries class; a naturally small
 
 **Fat service guard.** If a service passes roughly seven public methods, raise it: the
 use-case group has grown too broad and should split into smaller groups.
+
+## Caching
+
+Caching is the exception, not a default: introduce a cache only when a spec asks for one.
+
+**Policy.**
+- Cache only data that is displayed. Never cache data the system decides on, whether
+  someone may do something (pay, access, spend a quota): wallet balances, purchased tours,
+  user roles, and daily quotas are never cached.
+- Only the module that owns the data caches it. The module decides what it caches, under
+  which key, and when an entry goes. A module asking through `Contracts` never knows a
+  cache exists, so adding one changes no contract.
+
+**How a module introduces its cache.**
+- A port named after the use case's need (`IWalkingRouteCache` with `Find` and `Store`, not
+  a generic get/set), declared where the module's other ports live (`Application`; `Core`
+  in Maps) and used by the queries class. The queries class decides what is stored: a
+  failure or an empty answer is not.
+- An adapter in `Infrastructure` over the concrete shared
+  `NamedCache<TKey, TValue>` from `Shared.Infrastructure` (`Shared.Infrastructure.Caching`),
+  registered in `AddXxxModule` with `AddNamedCache<TKey, TValue>(configuration, "<Name>")`.
+  The key is a value object with value equality; `Maps.Core.RouteLocations` is the reference.
+- Settings under `Caching:<Name>` in `Host.Api/appsettings.json`: `EntryLifetime` (a
+  `TimeSpan`, e.g. `"1.00:00:00"`) and `MaxEntries`. Every entry expires; when the cache is
+  full, the entry unused for the longest time is dropped. The cache lives in the memory of
+  one server instance and is empty after a restart.
+- `ExplorerApiFactory.Reseed` clears every named cache, so integration tests need nothing
+  extra. The shared mechanism's expiry and eviction are already tested; a module tests its
+  own cache through HTTP, with its fake out-of-process service counting calls.
 
 ## Validation and errors
 
