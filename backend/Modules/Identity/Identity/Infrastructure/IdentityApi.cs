@@ -9,10 +9,12 @@ internal sealed class IdentityApi : IIdentityApi
     private const string ExplorerRole = "explorer";
 
     private readonly IdentityModuleDbContext _dbContext;
+    private readonly IDisplayNameCache _displayNameCache;
 
-    public IdentityApi(IdentityModuleDbContext dbContext)
+    public IdentityApi(IdentityModuleDbContext dbContext, IDisplayNameCache displayNameCache)
     {
         _dbContext = dbContext;
+        _displayNameCache = displayNameCache;
     }
 
     public async Task<UserSearchResult> SearchUsersAsync(string text, Guid excludedUserId, int page, int pageSize)
@@ -73,12 +75,42 @@ internal sealed class IdentityApi : IIdentityApi
 
     public async Task<List<UserDisplayName>> GetDisplayNamesAsync(List<Guid> userIds)
     {
+        // Names found in the cache are used as they are; the database is asked once, only for
+        // the rest, so the answer is the same however many names were already cached.
+        var displayNames = new List<UserDisplayName>();
+        var missingUserIds = new List<Guid>();
+        foreach (var userId in userIds.Distinct())
+        {
+            var cachedName = _displayNameCache.Find(userId);
+            if (cachedName is null)
+            {
+                missingUserIds.Add(userId);
+            }
+            else
+            {
+                displayNames.Add(new UserDisplayName(userId, cachedName));
+            }
+        }
+
+        if (missingUserIds.Count == 0)
+        {
+            return displayNames;
+        }
+
         var users = await _dbContext.Users
-            .Where(user => userIds.Contains(user.Id))
+            .Where(user => missingUserIds.Contains(user.Id))
             .Select(user => new { user.Id, user.UserName })
             .ToListAsync();
 
-        return users.Select(user => new UserDisplayName(user.Id, DisplayName.From(user.UserName!))).ToList();
+        // Only names that were found are stored; an ID without a user is asked again next time.
+        foreach (var user in users)
+        {
+            var displayName = DisplayName.From(user.UserName!);
+            _displayNameCache.Store(user.Id, displayName);
+            displayNames.Add(new UserDisplayName(user.Id, displayName));
+        }
+
+        return displayNames;
     }
 
     public Task<bool> ExistsAsync(Guid userId)
