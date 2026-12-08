@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
+using Shared.Infrastructure.Caching;
 
 namespace Shared.Tests;
 
@@ -39,8 +40,9 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
 
     /// <summary>
     /// Restores the database to the seeded baseline: truncates every table mapped by
-    /// <typeparamref name="TContext"/> and inserts the given entities. Called from the
-    /// module's test base class before every test.
+    /// <typeparamref name="TContext"/> and inserts the given entities. Also clears every
+    /// named cache, so no test sees an entry stored by another. Called from the module's
+    /// test base class before every test.
     /// </summary>
     public void Reseed<TContext>(IEnumerable<object> entities) where TContext : DbContext
     {
@@ -58,6 +60,11 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
 
         context.AddRange(entities);
         context.SaveChanges();
+
+        foreach (var cache in Services.GetServices<NamedCache>())
+        {
+            cache.Clear();
+        }
     }
 
     /// <summary>
