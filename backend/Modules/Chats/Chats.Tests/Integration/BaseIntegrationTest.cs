@@ -48,6 +48,6 @@ public abstract class BaseIntegrationTest
         Factory.Reseed<ChatsDbContext>(ChatsSeed.All);
         Factory.Reseed<IdentityModuleDbContext>(IdentitySeed.All);
         Factory.Reseed<ExplorationDbContext>(TourSeed.All);
-        Factory.Reseed<NotificationsDbContext>([]);
+        Factory.Reseed<NotificationsDbContext>(NotificationPreferenceSeed.All);
     }
 }

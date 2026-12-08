@@ -153,6 +153,30 @@ public class ChatModerationCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task User_who_disabled_chat_moderation_is_muted_and_gets_no_notification()
+    {
+        var chat = ChatSeed.FortressWalkChatWithMutedThirdExplorer;
+        var userId = NotificationPreferenceSeed.FifthExplorerWithChatModerationDisabled.UserId;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        int countBefore;
+        int unreadBefore;
+        using (var arrangeContext = Factory.CreateContext<NotificationsDbContext>())
+        {
+            countBefore = await arrangeContext.Notifications.CountAsync(stored => stored.RecipientId == userId);
+            unreadBefore = await arrangeContext.Notifications.CountAsync(
+                stored => stored.RecipientId == userId && stored.ReadAt == null);
+        }
+
+        var response = await client.PostAsync($"/api/chat/tours/{chat.Subject.FirstId}/muted-users/{userId}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<NotificationsDbContext>();
+        (await context.Notifications.CountAsync(stored => stored.RecipientId == userId)).Should().Be(countBefore);
+        (await context.Notifications.CountAsync(stored => stored.RecipientId == userId && stored.ReadAt == null))
+            .Should().Be(unreadBefore);
+    }
+
+    [Fact]
     public async Task Tour_author_unmutes_a_user_and_the_user_is_no_longer_muted()
     {
         var chat = ChatSeed.FortressWalkChatWithMutedThirdExplorer;
