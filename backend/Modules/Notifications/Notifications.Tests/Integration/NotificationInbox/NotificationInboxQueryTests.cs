@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Notifications.Core.NotificationInbox;
+using Notifications.Core.Notifications;
 using Notifications.Tests.Integration.Seeds;
 using Shared.Domain;
 using Shared.Tests;

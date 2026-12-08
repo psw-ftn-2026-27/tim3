@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Notifications.Core.NotificationInbox;
+using Notifications.Core.Notifications;
 using Shared.Api;
 using Shared.Domain;
 

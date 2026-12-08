@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Notifications.Core.NotificationInbox;
 using Notifications.Core.Notifications;
 using Shared.Domain;
 

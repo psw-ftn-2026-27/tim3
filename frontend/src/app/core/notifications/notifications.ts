@@ -21,10 +21,12 @@ export class Notifications {
   private readonly unreadNotifications = inject(UnreadNotifications);
   private readonly router = inject(Router);
 
-  // The server returns the newest notifications first.
-  protected readonly notifications = httpResource<PageResult<NotificationDto>>(
-    () => `/api/notifications?page=1&pageSize=${PAGE_SIZE}`,
-  );
+  // The server returns the newest notifications first. Reading the latest delivered
+  // notification makes the resource load the list again each time a new one arrives.
+  protected readonly notifications = httpResource<PageResult<NotificationDto>>(() => {
+    this.unreadNotifications.latest();
+    return `/api/notifications?page=1&pageSize=${PAGE_SIZE}`;
+  });
 
   protected readonly items = computed(() => this.notifications.value()?.items ?? []);
 

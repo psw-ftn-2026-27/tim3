@@ -32,8 +32,9 @@ export class Login {
     this.error.set(null);
     try {
       await this.auth.login(this.form.email().value(), this.form.password().value());
-      // The bell in the header shows the new user's unread notifications.
+      // The bell in the header shows the new user's unread count, and new notifications live.
       await this.unreadNotifications.reload();
+      void this.unreadNotifications.connect();
       await this.router.navigate(['/']);
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Login failed. Please try again.'));

@@ -5,6 +5,7 @@ using Notifications.Core;
 using Notifications.Core.NotificationInbox;
 using Notifications.Core.Notifications;
 using Notifications.Core.NotificationSending;
+using Notifications.Infrastructure.Delivery;
 using Notifications.Infrastructure.Persistence;
 using Notifications.Infrastructure.Persistence.Notifications;
 using Shared.Infrastructure;
@@ -24,6 +25,7 @@ public static class NotificationsModuleExtensions
         services.AddScoped<NotificationInboxService>();
         services.AddScoped<NotificationInboxQueries>();
         services.AddScoped<INotificationsApi, NotificationsApi>();
+        services.AddSingleton<INotificationDelivery, SignalRNotificationDelivery>();
 
         return services;
     }
