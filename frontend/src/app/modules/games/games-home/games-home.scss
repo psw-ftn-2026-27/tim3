@@ -7,6 +7,31 @@ h1 {
   width: fit-content;
 }
 
+// The total XP sits in a glass track that is always full for now; levels may later fill it only partly.
+.xp-bar {
+  backdrop-filter: var(--glass-blur);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow), var(--highlight);
+  display: flex;
+  margin: 0;
+  min-width: 10rem;
+  padding: var(--space-1);
+}
+
+// Green fill with the surface colour as text, which stays readable in both themes.
+.xp-fill {
+  background: var(--color-success);
+  border-radius: var(--radius-pill);
+  color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  text-align: center;
+  width: 100%;
+}
+
 // The tabs are one glass pill; the open tab is a brighter pill inside it.
 .tabs {
   backdrop-filter: var(--glass-blur);

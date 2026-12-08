@@ -5,7 +5,11 @@ import { Auth } from '../../../core/auth/auth';
 import { UserPositionDto } from '../../../shared/api/maps';
 import { PageResult } from '../../../shared/api/page-result';
 import { LocationMap, MapLocation } from '../../../shared/map/location-map/location-map';
-import { PublishedQuizDto, PublishedSocialChallengeDto } from '../api/games-api-types';
+import {
+  PublishedQuizDto,
+  PublishedSocialChallengeDto,
+  TotalExperienceDto,
+} from '../api/games-api-types';
 import { commandFailure, QuizPlaying } from '../quiz-playing/quiz-playing';
 import { SocialChallengePlaying } from '../social-challenge-playing/social-challenge-playing';
 
@@ -31,6 +35,14 @@ export class GamesHome {
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
   );
+
+  // Only explorers earn XP, so the total is read only for them. The page is made anew on every visit,
+  // so the total is read from the server again after the explorer solves a challenge.
+  protected readonly experience = httpResource<TotalExperienceDto>(() =>
+    this.isExplorer() ? '/api/games/experience' : undefined,
+  );
+
+  protected readonly totalExperience = computed(() => this.experience.value()?.totalExperience ?? 0);
 
   // Only explorers play quizzes, so the published quizzes and the position are read only for them.
   protected readonly quizzes = httpResource<PageResult<PublishedQuizDto>>(() =>

@@ -1,4 +1,5 @@
 using Games.Application;
+using Games.Application.ExperienceCount;
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallengeParticipations;
 using Games.Application.LocationChallenges;
@@ -55,6 +56,8 @@ public static class GamesModuleExtensions
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
         services.AddScoped<ILocationChallengeParticipationReadRepository, LocationChallengeParticipationReadRepository>();
         services.AddScoped<IThematicChallengeReadRepository, ThematicChallengeReadRepository>();
+        services.AddScoped<IQuizParticipationReadRepository, QuizParticipationReadRepository>();
+        services.AddScoped<ISocialChallengeExecutionReadRepository, SocialChallengeExecutionReadRepository>();
 
         services.AddScoped<ThematicChallengeChainGuard>();
         services.AddScoped<QuizAuthoringService>();
@@ -78,6 +81,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ThematicChallengeAuthoringQueries>();
         services.AddScoped<ThematicChallengePublishing>();
         services.AddScoped<ThematicChallengeLifecycleService>();
+        services.AddScoped<ExperienceCountQueries>();
 
         return services;
     }
