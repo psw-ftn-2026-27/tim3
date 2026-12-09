@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export type BlogStatus = 'Draft' | 'Published' | 'Closed';
 
 export type VoteType = 'Up' | 'Down';
@@ -26,6 +28,12 @@ export interface BlogDto {
   score: number;
   tourId: string | null;
   tourName: string | null;
+}
+
+export interface TourBlogsDto {
+  tourName: string | null;
+  highlighted: BlogDto[];
+  blogs: PageResult<BlogDto>;
 }
 
 export interface AvailableTourDto {
