@@ -1,4 +1,5 @@
 using Maps.Core;
+using Maps.Core.UserPositions;
 using Maps.Core.WalkingRoutes;
 using Shared.Infrastructure.ExternalServices;
 
@@ -30,14 +31,19 @@ public sealed class FakeRoutingService : IRoutingService
         {
             return Task.FromResult(ExternalServiceResult<WalkingRouteDto>.Unavailable(DownBecause.Value));
         }
-        if (route.Locations.Contains(OutOfService))
+        if (Passes(route, OutOfService))
         {
             return Task.FromResult(ExternalServiceResult<WalkingRouteDto>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
         }
 
-        var found = route.Locations.Contains(Unreachable)
+        var found = Passes(route, Unreachable)
             ? ExternalServiceResult<WalkingRouteDto>.NoResult()
             : ExternalServiceResult<WalkingRouteDto>.Success(Route);
         return Task.FromResult(found);
+    }
+
+    private static bool Passes(RouteLocations route, LocationDto location)
+    {
+        return route.Locations.Contains(new Coordinates(location.Latitude, location.Longitude));
     }
 }

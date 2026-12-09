@@ -12,11 +12,19 @@ this folder. Every call gets the same protection:
 - transient failures (network error, timeout, 5xx, 408, 429) of GET requests are retried
   `Retry:Count` times with growing, jittered delays, honouring `Retry-After`; any other 4xx is
   never retried; `Retry:Count` 0 turns retries off;
-- every attempt has `Timeouts:Attempt`, the whole call `Timeouts:Total`;
-- after `CircuitBreaker:Failures` failed attempts in a row the service is not called for
-  `CircuitBreaker:BreakDuration`;
+- every attempt has `Timeouts:Attempt`, the whole call `Timeouts:Total`, which includes
+  reading the answer's body, so a service that sends the headers and then stalls ends as
+  `Unavailable` once `Timeouts:Total` has passed;
+- when at least `CircuitBreaker:Failures` attempts were made within
+  `CircuitBreaker:SamplingDuration` and every one of them failed, the service is not called
+  for `CircuitBreaker:BreakDuration` (one success in the window keeps it closed, so this is
+  not a count of failures in a row);
 - an optional `Limits:DailyQuota` counts requests per UTC day; once spent, nothing is sent
   until the next day;
+- while the circuit is open or today's quota is spent, a call is refused at once, with the
+  matching reason, without waiting in the queue;
+- redirects are not followed, so a key sent in a header never travels on to another
+  address; a service that answers with a redirect ends as `Unavailable`;
 - `GET /health` shows, per service, whether it is configured, whether its circuit is open,
   and whether today's quota is spent, without calling it.
 
@@ -26,8 +34,17 @@ service answered that there is nothing), or `Unavailable` with a reason: `NotCon
 service.
 
 The pipeline, outer to inner: key handler -> total timeout -> retry -> rate limiter ->
-circuit breaker -> attempt timeout -> daily quota -> network. Limits and quota live in the
-memory of one server instance.
+circuit breaker -> attempt timeout -> daily quota -> network. Before an attempt takes its
+turn in the rate limiter, it is refused when the circuit is open and its break is not over,
+or when today's quota is spent; a retried attempt is checked again and waits for its own
+turn. The circuit breaker still counts only attempts that got a turn, and the quota is still
+taken by each attempt right before the network. Limits and quota live in the memory of one
+server instance.
+
+HttpClient reads the answer's body after the pipeline has returned, so the body is bounded by
+HttpClient's own timeout, set to `Timeouts:Total`, not by `Timeouts:Attempt`. For the same
+reason a failure while reading the body (the connection drops halfway) ends as
+`Unavailable` but is neither retried nor counted by the circuit breaker.
 
 ## Adding a service
 

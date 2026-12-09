@@ -34,10 +34,15 @@ public static class ExternalServiceExtensions
             var options = StateOf(provider, name).Options;
             http.BaseAddress = new Uri(options.BaseUrl);
             http.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
-            // The resilience pipeline owns every timeout.
-            http.Timeout = Timeout.InfiniteTimeSpan;
+            // The resilience pipeline times the attempts, but HttpClient reads the answer's body
+            // after the pipeline has returned. Its own timeout bounds the whole call, body
+            // included, so a service that sends the headers and then stalls cannot hang it.
+            http.Timeout = options.Timeouts.Total;
         });
 
+        // Redirects are not followed: a key sent in a header would travel on to the other
+        // address. A service that answers with a redirect ends as unavailable.
+        client.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         client.AddHttpMessageHandler(provider => new ApiKeyHandler(StateOf(provider, name).Options));
         client.AddResilienceHandler(name, (pipeline, context) => ExternalServicePipeline.Configure(
             pipeline, StateOf(context.ServiceProvider, name), context.ServiceProvider.GetRequiredService<TimeProvider>()));

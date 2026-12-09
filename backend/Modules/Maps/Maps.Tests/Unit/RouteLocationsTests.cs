@@ -20,6 +20,22 @@ public class RouteLocationsTests
         creation.Should().Throw<DomainException>();
     }
 
+    [Theory]
+    [InlineData(90.0001, 19.8451)]
+    [InlineData(-90.0001, 19.8451)]
+    [InlineData(45.2551, 180.0001)]
+    [InlineData(45.2551, -180.0001)]
+    [InlineData(double.NaN, 19.8451)]
+    public void Route_cannot_have_a_location_outside_the_allowed_latitude_or_longitude_range(double latitude, double longitude)
+    {
+        var locations = Locations(2);
+        locations.Add(new LocationDto(latitude, longitude));
+
+        var creation = () => new RouteLocations(locations);
+
+        creation.Should().Throw<DomainException>();
+    }
+
     [Fact]
     public void Route_with_two_locations_is_accepted()
     {

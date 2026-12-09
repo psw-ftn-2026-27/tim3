@@ -46,7 +46,8 @@ public sealed class ExternalServiceTimeouts
     // How long one attempt may take.
     public TimeSpan Attempt { get; set; }
 
-    // How long the whole call may take, with every retry and every wait in the queue.
+    // How long the whole call may take, with every retry, every wait in the queue, and reading
+    // the answer's body.
     public TimeSpan Total { get; set; }
 }
 
@@ -73,7 +74,9 @@ public sealed class ExternalServiceRetry
 
 public sealed class ExternalServiceCircuitBreaker
 {
-    // The circuit opens when this many attempts within the sampling duration all failed.
+    // The circuit opens when at least this many attempts were made within SamplingDuration and
+    // every one of them failed; a single success in that window keeps it closed. It is not a
+    // count of failures in a row.
     public int Failures { get; set; }
 
     public TimeSpan SamplingDuration { get; set; }
