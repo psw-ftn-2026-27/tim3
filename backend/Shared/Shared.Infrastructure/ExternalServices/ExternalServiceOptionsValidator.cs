@@ -6,9 +6,12 @@ namespace Shared.Infrastructure.ExternalServices;
 // of the first call. Messages name the service and the setting, never the key's value.
 internal sealed class ExternalServiceOptionsValidator : IValidateOptions<ExternalServiceOptions>
 {
-    // Lower bounds the resilience library itself enforces on a circuit breaker.
+    // Bounds the resilience library (Polly) itself enforces. A value outside them would pass a
+    // weaker check here and then fail on the first call instead of at startup.
     private const int MinimumCircuitBreakerFailures = 2;
+    private static readonly TimeSpan MinimumTimeout = TimeSpan.FromMilliseconds(10);
     private static readonly TimeSpan MinimumCircuitBreakerDuration = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan MaximumDuration = TimeSpan.FromDays(1);
 
     private readonly string _name;
 
@@ -75,30 +78,33 @@ internal sealed class ExternalServiceOptionsValidator : IValidateOptions<Externa
     // How long a call may take, how it is repeated, and when the service is left alone.
     private static void ValidateResilience(ExternalServiceOptions options, List<string> failures)
     {
-        if (options.Timeouts.Attempt <= TimeSpan.Zero)
+        // Timeouts:Attempt has no upper bound of its own: it is at most Timeouts:Total.
+        if (options.Timeouts.Attempt < MinimumTimeout)
         {
-            failures.Add("Timeouts:Attempt must be positive.");
+            failures.Add($"Timeouts:Attempt must be at least {MinimumTimeout}.");
         }
-        if (options.Timeouts.Total < options.Timeouts.Attempt)
+        if (options.Timeouts.Total < options.Timeouts.Attempt || options.Timeouts.Total > MaximumDuration)
         {
-            failures.Add("Timeouts:Total must be at least Timeouts:Attempt.");
+            failures.Add($"Timeouts:Total must be at least Timeouts:Attempt and at most {MaximumDuration}.");
         }
         if (options.Retry.Count < 0)
         {
             failures.Add("Retry:Count must not be negative.");
         }
-        if (options.Retry.BaseDelay < TimeSpan.Zero)
-        {
-            failures.Add("Retry:BaseDelay must not be negative.");
-        }
+        ValidateDuration(options.Retry.BaseDelay, TimeSpan.Zero, "Retry:BaseDelay", failures);
         if (options.CircuitBreaker.Failures < MinimumCircuitBreakerFailures)
         {
             failures.Add($"CircuitBreaker:Failures must be at least {MinimumCircuitBreakerFailures}.");
         }
-        if (options.CircuitBreaker.SamplingDuration < MinimumCircuitBreakerDuration
-            || options.CircuitBreaker.BreakDuration < MinimumCircuitBreakerDuration)
+        ValidateDuration(options.CircuitBreaker.SamplingDuration, MinimumCircuitBreakerDuration, "CircuitBreaker:SamplingDuration", failures);
+        ValidateDuration(options.CircuitBreaker.BreakDuration, MinimumCircuitBreakerDuration, "CircuitBreaker:BreakDuration", failures);
+    }
+
+    private static void ValidateDuration(TimeSpan value, TimeSpan minimum, string setting, List<string> failures)
+    {
+        if (value < minimum || value > MaximumDuration)
         {
-            failures.Add($"CircuitBreaker:SamplingDuration and CircuitBreaker:BreakDuration must be at least {MinimumCircuitBreakerDuration}.");
+            failures.Add($"{setting} must be between {minimum} and {MaximumDuration}.");
         }
     }
 }

@@ -50,7 +50,16 @@ internal sealed class OsrmRoutingService : IRoutingService
             return ExternalServiceResult<WalkingRouteDto>.NoResult();
         }
 
-        var points = found.Geometry.Coordinates
+        // An answer that says Ok but lacks the line, or has a point without both coordinates, is
+        // broken the same way as one that is not JSON, so the service counts as unavailable.
+        var coordinates = found.Geometry?.Coordinates;
+        if (coordinates is null || coordinates.Count == 0
+            || coordinates.Any(coordinate => coordinate is not { Length: >= 2 }))
+        {
+            return ExternalServiceResult<WalkingRouteDto>.Unavailable(ExternalServiceUnavailableReason.Unavailable);
+        }
+
+        var points = coordinates
             .Select(coordinate => new LocationDto(coordinate[1], coordinate[0]))
             .ToList();
         return ExternalServiceResult<WalkingRouteDto>.Success(new WalkingRouteDto(points, found.Distance / MetresPerKilometre));
@@ -61,7 +70,7 @@ internal sealed class OsrmRoutingService : IRoutingService
 
     private sealed record OsrmResponse(string Code, List<OsrmRoute>? Routes);
 
-    private sealed record OsrmRoute(double Distance, OsrmGeometry Geometry);
+    private sealed record OsrmRoute(double Distance, OsrmGeometry? Geometry);
 
-    private sealed record OsrmGeometry(List<double[]> Coordinates);
+    private sealed record OsrmGeometry(List<double[]>? Coordinates);
 }

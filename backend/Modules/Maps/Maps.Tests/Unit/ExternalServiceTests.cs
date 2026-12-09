@@ -140,7 +140,7 @@ public class ExternalServiceTests
     }
 
     [Fact]
-    public async Task Service_that_failed_the_set_number_of_times_in_a_row_is_not_called_and_is_reported_as_open()
+    public async Task Service_whose_every_attempt_in_the_sampling_window_failed_is_not_called_and_is_reported_as_open()
     {
         var settings = ExternalServiceTestHost.Settings(Name);
         settings[$"ExternalServices:{Name}:Retry:Count"] = "0";
@@ -211,21 +211,145 @@ public class ExternalServiceTests
         (await waiting.WaitAsync(TimeSpan.FromSeconds(5))).Outcome.Should().Be(ExternalServiceOutcome.Success);
     }
 
+    [Fact]
+    public async Task Answer_whose_body_never_arrives_ends_as_unavailable_once_the_total_time_has_passed()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Timeouts:Attempt"] = "00:00:00.100";
+        settings[$"ExternalServices:{Name}:Timeouts:Total"] = "00:00:00.300";
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(
+            Name, settings, new StallingBodyHttpHandler());
+
+        var result = await service.FindAsync("novi-sad").WaitAsync(TimeSpan.FromSeconds(5));
+
+        result.Should().Be(ExternalServiceResult<string>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
+    }
+
+    [Fact]
+    public async Task Call_while_the_circuit_is_open_is_refused_at_once_without_waiting_for_a_turn()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Limits:RequestsPerSecond"] = "1";
+        settings[$"ExternalServices:{Name}:Retry:Count"] = "0";
+        settings[$"ExternalServices:{Name}:CircuitBreaker:Failures"] = "2";
+        var network = new FakeHttpHandler(HttpStatusCode.ServiceUnavailable, "");
+        var time = new ManualTimeProvider();
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(Name, settings, network, time);
+        await service.FindAsync("novi-sad");
+        time.Advance(TimeSpan.FromSeconds(1));
+        await service.FindAsync("beograd");
+
+        var result = await service.FindAsync("nis").WaitAsync(TimeSpan.FromSeconds(5));
+
+        result.Should().Be(ExternalServiceResult<string>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
+        network.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Calls_after_the_daily_quota_is_spent_are_refused_for_the_quota_at_once_instead_of_filling_the_waiting_queue()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Limits:RequestsPerSecond"] = "1";
+        settings[$"ExternalServices:{Name}:Limits:QueueLimit"] = "1";
+        settings[$"ExternalServices:{Name}:Limits:DailyQuota"] = "1";
+        settings[$"ExternalServices:{Name}:Retry:Count"] = "0";
+        var network = new FakeHttpHandler(HttpStatusCode.OK, "found");
+        var time = new ManualTimeProvider();
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(Name, settings, network, time);
+        await service.FindAsync("novi-sad");
+        var earlier = service.FindAsync("beograd");
+
+        var result = await service.FindAsync("nis").WaitAsync(TimeSpan.FromSeconds(5));
+
+        var quotaSpent = ExternalServiceResult<string>.Unavailable(ExternalServiceUnavailableReason.QuotaExhausted);
+        result.Should().Be(quotaSpent);
+        (await earlier.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(quotaSpent);
+        network.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Turn_of_a_call_whose_total_time_ran_out_in_the_queue_goes_to_the_next_call()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Limits:RequestsPerSecond"] = "1";
+        settings[$"ExternalServices:{Name}:Timeouts:Attempt"] = "00:00:00.100";
+        settings[$"ExternalServices:{Name}:Timeouts:Total"] = "00:00:00.800";
+        settings[$"ExternalServices:{Name}:Retry:Count"] = "0";
+        var network = new FakeHttpHandler(HttpStatusCode.OK, "found");
+        var time = new ManualTimeProvider();
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(Name, settings, network, time);
+        await service.FindAsync("novi-sad");
+        var abandoned = service.FindAsync("beograd");
+        time.Advance(TimeSpan.FromMilliseconds(800));
+        await abandoned.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var next = service.FindAsync("nis");
+
+        time.Advance(TimeSpan.FromMilliseconds(200));
+        (await next.WaitAsync(TimeSpan.FromSeconds(5))).Outcome.Should().Be(ExternalServiceOutcome.Success);
+        network.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Request_refused_as_too_many_is_repeated_only_after_the_wait_the_service_asked_for()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Retry:Count"] = "1";
+        var network = new FakeHttpHandler([HttpStatusCode.TooManyRequests, HttpStatusCode.OK], "found")
+        {
+            RetryAfter = TimeSpan.FromSeconds(5),
+        };
+        var time = new ManualTimeProvider();
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(Name, settings, network, time);
+
+        var call = service.FindAsync("novi-sad");
+
+        time.Advance(TimeSpan.FromMilliseconds(4999));
+        network.Calls.Should().Be(1);
+        time.Advance(TimeSpan.FromMilliseconds(1));
+        (await call.WaitAsync(TimeSpan.FromSeconds(5))).Outcome.Should().Be(ExternalServiceOutcome.Success);
+        network.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Repeated_attempt_waits_for_its_own_turn_in_the_same_second()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Limits:RequestsPerSecond"] = "1";
+        settings[$"ExternalServices:{Name}:Retry:Count"] = "1";
+        var network = new FakeHttpHandler([HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK], "found");
+        var time = new ManualTimeProvider();
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(Name, settings, network, time);
+
+        var call = service.FindAsync("novi-sad");
+
+        time.Advance(TimeSpan.FromMilliseconds(999));
+        network.Calls.Should().Be(1);
+        time.Advance(TimeSpan.FromMilliseconds(1));
+        (await call.WaitAsync(TimeSpan.FromSeconds(5))).Outcome.Should().Be(ExternalServiceOutcome.Success);
+        network.Calls.Should().Be(2);
+    }
+
     // The message is what the team member reads at startup, so it must name the wrong setting.
     [Theory]
     [InlineData("BaseUrl", "not-an-address", "BaseUrl")]
     [InlineData("UserAgent", "", "UserAgent")]
     [InlineData("Authentication", "Header", "KeyName")]
     [InlineData("Timeouts:Attempt", "00:00:00", "Timeouts:Attempt")]
+    [InlineData("Timeouts:Attempt", "00:00:00.005", "Timeouts:Attempt")]
     [InlineData("Timeouts:Total", "00:00:01", "Timeouts:Total")]
+    [InlineData("Timeouts:Total", "1.00:00:01", "Timeouts:Total")]
     [InlineData("Limits:RequestsPerSecond", "0", "Limits:RequestsPerSecond")]
     [InlineData("Limits:QueueLimit", "0", "Limits:QueueLimit")]
     [InlineData("Limits:DailyQuota", "0", "Limits:DailyQuota")]
     [InlineData("Retry:Count", "-1", "Retry:Count")]
     [InlineData("Retry:BaseDelay", "-00:00:01", "Retry:BaseDelay")]
+    [InlineData("Retry:BaseDelay", "1.00:00:01", "Retry:BaseDelay")]
     [InlineData("CircuitBreaker:Failures", "1", "CircuitBreaker:Failures")]
     [InlineData("CircuitBreaker:SamplingDuration", "00:00:00.100", "CircuitBreaker:SamplingDuration")]
+    [InlineData("CircuitBreaker:SamplingDuration", "1.00:00:01", "CircuitBreaker:SamplingDuration")]
     [InlineData("CircuitBreaker:BreakDuration", "00:00:00.100", "CircuitBreaker:BreakDuration")]
+    [InlineData("CircuitBreaker:BreakDuration", "1.00:00:01", "CircuitBreaker:BreakDuration")]
     public async Task Server_does_not_start_with_a_setting_outside_its_allowed_values(string setting, string value, string named)
     {
         var settings = ExternalServiceTestHost.Settings(Name);

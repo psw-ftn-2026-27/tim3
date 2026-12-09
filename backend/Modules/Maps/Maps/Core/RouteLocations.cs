@@ -1,3 +1,4 @@
+using Maps.Core.UserPositions;
 using Maps.Core.WalkingRoutes;
 using Shared.Domain.Exceptions;
 
@@ -14,6 +15,11 @@ public sealed record RouteLocations
         if (locations.Count < MinCount)
         {
             throw new DomainException("A route needs at least two locations.");
+        }
+        foreach (var location in locations)
+        {
+            // Coordinates holds the range rule; a location outside it throws before the service is asked.
+            _ = new Coordinates(location.Latitude, location.Longitude);
         }
 
         // Kopija, da kasnija izmena liste pozivaoca ne promeni putanju.
