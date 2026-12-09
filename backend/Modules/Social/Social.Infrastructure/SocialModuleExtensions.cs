@@ -15,6 +15,7 @@ using Social.Application.ClubRoles;
 using Social.Application.ClubRoster;
 using Social.Application.Clubs;
 using Social.Application.FollowManagement;
+using Social.Application.TourLinking;
 using Social.Application.FollowRequesting;
 using Social.Application.Profiles;
 using Social.Infrastructure.Persistence;
@@ -46,6 +47,7 @@ public static class SocialModuleExtensions
         services.AddScoped<BlogAuthoringService>();
         services.AddScoped<BlogAuthoringQueries>();
         services.AddScoped<BlogReadingQueries>();
+        services.AddScoped<TourLinkingQueries>();
         services.AddScoped<BlogCommentingService>();
         services.AddScoped<BlogVotingService>();
         services.AddScoped<ClubManagementService>();

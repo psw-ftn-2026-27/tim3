@@ -16,6 +16,9 @@ internal static class BlogSeed
     public static readonly Blog HighlyRatedViewpoint;
     public static readonly Blog UnratedTrail;
     public static readonly Blog PoorlyRatedDetour;
+    public static readonly Blog FruskaGoraStory;
+    public static readonly Blog SecondFruskaGoraStory;
+    public static readonly Blog DunavStory;
 
     static BlogSeed()
     {
@@ -52,7 +55,16 @@ internal static class BlogSeed
         PoorlyRatedDetour.CastVote(WellKnownUsers.Administrator, VoteType.Up);
         PoorlyRatedDetour.CastVote(WellKnownUsers.SecondExplorer, VoteType.Down);
         PoorlyRatedDetour.CastVote(WellKnownUsers.ThirdExplorer, VoteType.Down);
+
+        FruskaGoraStory = new(WellKnownUsers.Explorer, "Priča sa Fruške gore", "Utisci sa obilaska fruškogorskih manastira.", [], TourStubSeed.PublishedFruskaGora.Id);
+        FruskaGoraStory.Publish();
+
+        SecondFruskaGoraStory = new(WellKnownUsers.SecondExplorer, "Još jedna priča sa Fruške gore", "Drugi autor o istom obilasku.", [], TourStubSeed.PublishedFruskaGora.Id);
+        SecondFruskaGoraStory.Publish();
+
+        DunavStory = new(WellKnownUsers.Explorer, "Priča sa Dunava", "Utisci sa dunavske ture.", [], TourStubSeed.PublishedDunav.Id);
+        DunavStory.Publish();
     }
 
-    public static Blog[] All => [FortressImpressions, CityNotes, SecondExplorersDiary, PublishedRiverbank, CommentedMuseumVisit, CommentedByExplorer, ArchivedFestival, VotedCoastline, HighlyRatedViewpoint, UnratedTrail, PoorlyRatedDetour];
+    public static Blog[] All => [FortressImpressions, CityNotes, SecondExplorersDiary, PublishedRiverbank, CommentedMuseumVisit, CommentedByExplorer, ArchivedFestival, VotedCoastline, HighlyRatedViewpoint, UnratedTrail, PoorlyRatedDetour, FruskaGoraStory, SecondFruskaGoraStory, DunavStory];
 }

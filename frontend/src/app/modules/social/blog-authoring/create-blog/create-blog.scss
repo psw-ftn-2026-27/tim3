@@ -9,6 +9,22 @@
   gap: 0.5rem;
 }
 
+.selected-tour {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.tour-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .image-url {
   overflow-wrap: anywhere;
 }

@@ -24,6 +24,13 @@ export interface BlogDto {
   comments: CommentDto[];
   currentUserVote: VoteType | null;
   score: number;
+  tourId: string | null;
+  tourName: string | null;
+}
+
+export interface AvailableTourDto {
+  tourId: string;
+  name: string;
 }
 
 export interface CastVoteDto {
@@ -34,12 +41,14 @@ export interface CreateBlogDto {
   title: string;
   description: string;
   images: string[] | null;
+  tourId: string | null;
 }
 
 export interface UpdateBlogDto {
   title: string;
   description: string;
   images: string[] | null;
+  tourId: string | null;
 }
 
 export interface CreateCommentDto {

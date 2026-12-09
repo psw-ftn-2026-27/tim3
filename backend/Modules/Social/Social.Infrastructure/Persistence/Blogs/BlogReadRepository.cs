@@ -39,6 +39,21 @@ internal sealed class BlogReadRepository : IBlogReadRepository
         return new PageResult<BlogDto>(items, totalCount);
     }
 
+    public async Task<PageResult<BlogDto>> GetByTourAsync(Guid tourId, int page, int pageSize)
+    {
+        var forTour = _dbContext.Blogs
+            .Where(blog => blog.TourId == tourId && (blog.Status == BlogStatus.Published || blog.Status == BlogStatus.Closed))
+            .OrderByDescending(blog => blog.CreatedAt);
+
+        var totalCount = await forTour.CountAsync();
+        var items = await ProjectToDtos(forTour, Guid.Empty)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new PageResult<BlogDto>(items, totalCount);
+    }
+
     private static IQueryable<BlogDto> ProjectToDtos(IQueryable<Blog> blogs, Guid currentUserId)
     {
         return blogs
@@ -58,6 +73,8 @@ internal sealed class BlogReadRepository : IBlogReadRepository
                     .Where(vote => vote.UserId == currentUserId)
                     .Select(vote => (VoteType?)vote.VoteType)
                     .FirstOrDefault(),
-                blog.Votes.Count(vote => vote.VoteType == VoteType.Up) - blog.Votes.Count(vote => vote.VoteType == VoteType.Down)));
+                blog.Votes.Count(vote => vote.VoteType == VoteType.Up) - blog.Votes.Count(vote => vote.VoteType == VoteType.Down),
+                blog.TourId,
+                null));
     }
 }

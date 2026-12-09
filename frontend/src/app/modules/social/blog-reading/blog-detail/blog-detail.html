@@ -44,6 +44,15 @@
           · {{ scoreLabel() }}
         </p>
 
+        @if (blog.tourId; as tourId) {
+          <div class="tour-links">
+            <a class="button" [routerLink]="['/social/tours', tourId]">
+              {{ blog.tourName ?? 'Linked tour' }}
+            </a>
+            <a class="button" [routerLink]="['/exploration/tours', tourId]">Tour page</a>
+          </div>
+        }
+
         <div class="description" [innerHTML]="descriptionHtml()"></div>
 
         @if (blog.images.length) {

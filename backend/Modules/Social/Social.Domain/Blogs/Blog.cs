@@ -11,6 +11,7 @@ public sealed class Blog : AggregateRoot
     public DateTime CreatedAt { get; private set; }
     public DateTime LastModifiedAt { get; private set; }
     public List<string> Images { get; private set; }
+    public Guid? TourId { get; private set; }
     public BlogStatus Status { get; private set; }
     private readonly List<Comment> _comments = [];
     public IReadOnlyList<Comment> Comments => _comments;
@@ -24,7 +25,7 @@ public sealed class Blog : AggregateRoot
         Images = null!;
     }
 
-    public Blog(Guid authorId, string title, string description, List<string>? images)
+    public Blog(Guid authorId, string title, string description, List<string>? images, Guid? tourId = null)
         : base(Guid.NewGuid())
     {
         if (string.IsNullOrWhiteSpace(title))
@@ -42,10 +43,11 @@ public sealed class Blog : AggregateRoot
         CreatedAt = DateTime.UtcNow;
         LastModifiedAt = CreatedAt;
         Images = images ?? [];
+        TourId = tourId;
         Status = BlogStatus.Draft;
     }
 
-    public void Update(string title, string description, List<string>? images)
+    public void Update(string title, string description, List<string>? images, Guid? tourId = null)
     {
         if (Status == BlogStatus.Closed)
         {
@@ -63,6 +65,7 @@ public sealed class Blog : AggregateRoot
         Title = title;
         Description = description;
         Images = images ?? [];
+        TourId = tourId;
         LastModifiedAt = DateTime.UtcNow;
     }
 
