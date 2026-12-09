@@ -1,24 +1,39 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { PageResult } from '../../../../shared/api/page-result';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { LocationChallengeToSolveDto } from '../../api/games-api-types';
+import { LocationChallengeToSolveDto, TotalExperienceDto } from '../../api/games-api-types';
+import { ExperienceBar } from '../experience-bar/experience-bar';
 import { LocationChallengeSolving } from '../location-challenge-solving';
 
 const PAGE_SIZE = 20;
 
 @Component({
-  imports: [RouterLink, LocationMap],
+  imports: [ExperienceBar, RouterLink, LocationMap],
   selector: 'app-location-challenges-to-solve',
   styleUrl: './location-challenges-to-solve.scss',
   templateUrl: './location-challenges-to-solve.html',
 })
 export class LocationChallengesToSolve {
   private readonly locationChallengeSolving = inject(LocationChallengeSolving);
+  private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+
+  protected readonly isExplorer = computed(
+    () => this.auth.user()?.roles.includes('explorer') ?? false,
+  );
+
+  // Only explorers earn XP, so the total is read only for them. The page is made anew on every visit,
+  // so the total is read from the server again after the explorer solves a challenge.
+  protected readonly experience = httpResource<TotalExperienceDto>(() =>
+    this.isExplorer() ? '/api/games/experience' : undefined,
+  );
+
+  protected readonly totalExperience = computed(() => this.experience.value()?.totalExperience ?? 0);
 
   protected readonly page = signal(1);
 

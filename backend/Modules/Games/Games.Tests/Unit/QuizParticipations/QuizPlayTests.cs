@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.QuizParticipations;
 using Games.Domain.Quizzes;
@@ -36,6 +37,8 @@ public class QuizPlayTests
     // A position due north of the quiz, the given number of metres away.
     private static Location PositionNorthOfQuiz(double metres) =>
         new(QuizLocation.Latitude + metres / MetresPerDegreeOfLatitude, QuizLocation.Longitude);
+
+    private static ExplorerExperience CreateExplorerExperience() => new(WellKnownUsers.Explorer, 0);
 
     private QuizParticipation CreateActivatedParticipation(Quiz quiz)
     {
@@ -85,10 +88,10 @@ public class QuizPlayTests
     {
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
-        _quizPlay.Answer(quiz, participation, quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[1].Id, 1, Now);
 
-        _quizPlay.Answer(quiz, participation, quiz.Questions[2].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[2].Id, 0, Now);
 
         participation.SolvedAt.Should().Be(Now);
         participation.ExperienceGained.Should().Be(33);
@@ -99,18 +102,45 @@ public class QuizPlayTests
     {
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
-        _quizPlay.Answer(quiz, participation, quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, quiz.Questions[1].Id, 1, Now);
-        _quizPlay.Answer(quiz, participation, quiz.Questions[2].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[2].Id, 1, Now);
         var later = Now.AddHours(1);
         _quizPlay.Activate(quiz, participation, new Position(QuizLocation, later), later);
-        _quizPlay.Answer(quiz, participation, quiz.Questions[1].Id, 0, later);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[1].Id, 0, later);
 
-        _quizPlay.Answer(quiz, participation, quiz.Questions[2].Id, 0, later);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[2].Id, 0, later);
 
         participation.Answers.Should().HaveCount(5);
         participation.NextQuestionId().Should().BeNull();
         participation.SolvedAt.Should().Be(Now);
         participation.ExperienceGained.Should().Be(16);
+    }
+
+    [Fact]
+    public void Solved_quiz_increases_the_total_experience_by_the_experience_gained_in_the_quiz()
+    {
+        var quiz = CreatePublishedQuiz();
+        var participation = CreateActivatedParticipation(quiz);
+        var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
+        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[1].Id, 1, Now);
+
+        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[2].Id, 0, Now);
+
+        explorerExperience.TotalExperience.Should().Be(100 + participation.ExperienceGained);
+    }
+
+    [Fact]
+    public void Answer_that_does_not_end_the_first_pass_leaves_the_total_experience_unchanged()
+    {
+        var quiz = CreatePublishedQuiz();
+        var participation = CreateActivatedParticipation(quiz);
+        var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
+        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[0].Id, 0, Now);
+
+        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[1].Id, 0, Now);
+
+        explorerExperience.TotalExperience.Should().Be(100);
     }
 }

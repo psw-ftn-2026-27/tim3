@@ -1,5 +1,7 @@
+using Games.Application.ExplorerExperiences;
 using Games.Application.SocialChallengeExecutions;
 using Games.Application.SocialChallenges;
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.SocialChallenges;
@@ -14,6 +16,7 @@ public sealed class SocialChallengePlayingService
     private readonly ISocialChallengeExecutionRepository _executionRepository;
     private readonly IMapsApi _mapsApi;
     private readonly SocialChallengePlay _socialChallengePlay;
+    private readonly ExplorerExperienceLoader _explorerExperienceLoader;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocialChallengePlayingService(
@@ -21,12 +24,14 @@ public sealed class SocialChallengePlayingService
         ISocialChallengeExecutionRepository executionRepository,
         IMapsApi mapsApi,
         SocialChallengePlay socialChallengePlay,
+        ExplorerExperienceLoader explorerExperienceLoader,
         IUnitOfWork unitOfWork)
     {
         _socialChallengeRepository = socialChallengeRepository;
         _executionRepository = executionRepository;
         _mapsApi = mapsApi;
         _socialChallengePlay = socialChallengePlay;
+        _explorerExperienceLoader = explorerExperienceLoader;
         _unitOfWork = unitOfWork;
     }
 
@@ -58,9 +63,15 @@ public sealed class SocialChallengePlayingService
         }
         var day = socialChallenge.ActivePeriod.DayOf(now);
         var rewardedToday = await _executionRepository.GetRewardedExplorerIdsAsync(socialChallengeId, day.From, day.To);
+        var participantExperiences = new List<ExplorerExperience>();
+        foreach (var participant in execution.Participants)
+        {
+            participantExperiences.Add(await _explorerExperienceLoader.LoadAsync(participant.ExplorerId));
+        }
 
         _socialChallengePlay.Report(socialChallenge, execution, explorerId,
-            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now, rewardedToday);
+            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now, rewardedToday,
+            participantExperiences);
         await _unitOfWork.SaveChangesAsync();
     }
 

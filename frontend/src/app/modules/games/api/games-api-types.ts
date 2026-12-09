@@ -302,3 +302,7 @@ export interface UpdateThematicChallengeDto {
   experienceGained: number;
   image: string | null;
 }
+
+export interface TotalExperienceDto {
+  totalExperience: number;
+}

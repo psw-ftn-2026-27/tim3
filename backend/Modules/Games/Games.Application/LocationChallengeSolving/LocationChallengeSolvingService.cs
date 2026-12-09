@@ -1,3 +1,4 @@
+using Games.Application.ExplorerExperiences;
 using Games.Application.LocationChallengeParticipations;
 using Games.Application.LocationChallenges;
 using Games.Domain.LocationChallenges;
@@ -13,6 +14,7 @@ public sealed class LocationChallengeSolvingService
     private readonly ILocationChallengeParticipationRepository _participationRepository;
     private readonly LocationChallengeHunt _hunt;
     private readonly IMapsApi _mapsApi;
+    private readonly ExplorerExperienceLoader _explorerExperienceLoader;
     private readonly IUnitOfWork _unitOfWork;
 
     public LocationChallengeSolvingService(
@@ -20,12 +22,14 @@ public sealed class LocationChallengeSolvingService
         ILocationChallengeParticipationRepository participationRepository,
         LocationChallengeHunt hunt,
         IMapsApi mapsApi,
+        ExplorerExperienceLoader explorerExperienceLoader,
         IUnitOfWork unitOfWork)
     {
         _locationChallengeRepository = locationChallengeRepository;
         _participationRepository = participationRepository;
         _hunt = hunt;
         _mapsApi = mapsApi;
+        _explorerExperienceLoader = explorerExperienceLoader;
         _unitOfWork = unitOfWork;
     }
 
@@ -53,8 +57,9 @@ public sealed class LocationChallengeSolvingService
         {
             throw new NotFoundException($"You have not activated location challenge {locationChallengeId}.");
         }
+        var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
 
-        _hunt.CheckLocation(locationChallenge, participation, position, DateTime.UtcNow);
+        _hunt.CheckLocation(locationChallenge, participation, explorerExperience, position, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 
