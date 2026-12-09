@@ -25,5 +25,15 @@ jobs:
       - name: Migrations (Python unittest)
         run: python3 -m unittest discover -s .github/scripts/migrations -v
 
+      - name: Contracts (Python unittest)
+        run: python3 -m unittest discover -s .github/scripts/contracts -v
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: ContractSurface (xUnit)
+        run: dotnet test .github/contracts/ContractSurface.Tests
+
       - name: CODEOWNERS matches ownership.yml
         run: python3 .github/scripts/boundaries/codeowners.py --check
