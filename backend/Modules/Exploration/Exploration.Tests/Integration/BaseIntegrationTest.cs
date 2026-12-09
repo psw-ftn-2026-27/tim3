@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
+using Maps.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -41,5 +42,6 @@ public abstract class BaseIntegrationTest
         Factory = factory;
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
         Factory.Reseed<DbContext>([.. ProductSeed.All, .. TourPurchaseTokenSeed.All]);
+        Factory.Reseed<MapsDbContext>(UserPositionSeed.All);
     }
 }

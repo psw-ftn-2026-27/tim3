@@ -13,10 +13,14 @@ internal static class TourPurchaseTokenSeed
         WellKnownUsers.ThirdExplorer, TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint.Id,
         new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
 
+    public static readonly TourPurchaseToken PublishedVineyardsForFifthExplorer = new(
+        WellKnownUsers.FifthExplorer, TourSeed.PublishedVineyards.Id,
+        new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
+
     public static readonly TourPurchaseToken MissingTourForSecondExplorer = new(
         WellKnownUsers.SecondExplorer, Guid.Parse("90000000-0000-0000-0000-000000000021"),
         new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
 
     public static TourPurchaseToken[] All =>
-        [ArchivedFreeTourForSecondExplorer, PublishedOldTownForThirdExplorer, MissingTourForSecondExplorer];
+        [ArchivedFreeTourForSecondExplorer, PublishedOldTownForThirdExplorer, PublishedVineyardsForFifthExplorer, MissingTourForSecondExplorer];
 }

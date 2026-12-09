@@ -42,6 +42,29 @@
     </div>
   } @else if (tour.value(); as details) {
     <app-tour-card [tour]="details.tour" [showBrowsingActions]="false" />
+    <div>
+      @if (isActiveTour()) {
+        <a class="button button--primary" routerLink="/exploration/active">Nastavi turu</a>
+      } @else {
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="startPending()"
+          (click)="startTour()"
+        >
+          Pokreni turu
+        </button>
+      }
+    </div>
+    @if (startError()) {
+      <p class="error" role="alert">{{ startError() }}</p>
+      @if (startRejected()) {
+        <p>
+          Već imaš aktivnu turu? <a routerLink="/exploration/active">Idi na aktivnu turu</a>.
+          Nemaš postavljenu poziciju? <a routerLink="/map">Postavi je na mapi</a>.
+        </p>
+      }
+    }
     <section class="card stack">
       <h2>Ključne tačke</h2>
       @if (details.keyPoints.length > 0) {

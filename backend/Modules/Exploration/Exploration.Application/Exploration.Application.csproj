@@ -8,6 +8,7 @@
     <ProjectReference Include="..\Exploration.Domain\Exploration.Domain.csproj" />
     <ProjectReference Include="..\Exploration.Contracts\Exploration.Contracts.csproj" />
     <ProjectReference Include="..\..\Payment\Payment.Contracts\Payment.Contracts.csproj" />
+    <ProjectReference Include="..\..\Maps\Maps.Contracts\Maps.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

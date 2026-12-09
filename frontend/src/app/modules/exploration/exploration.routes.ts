@@ -6,6 +6,7 @@ import { PurchasedTourDetails } from './tour-browsing/purchased-tour-details/pur
 import { PurchasedTours } from './tour-browsing/purchased-tours/purchased-tours';
 import { TourList } from './tour-browsing/tour-list/tour-list';
 import { TourPreview } from './tour-browsing/tour-preview/tour-preview';
+import { ActiveTour } from './tour-executing/active-tour/active-tour';
 
 export const explorationRoutes: Routes = [
   { path: '', component: TourList },
@@ -15,5 +16,6 @@ export const explorationRoutes: Routes = [
   { path: 'purchased', component: PurchasedTours },
   { path: 'purchased/:id', component: PurchasedTourDetails },
   { path: 'tours/:id', component: TourPreview },
+  { path: 'active', component: ActiveTour },
   { path: ':id', component: TourPreview },
 ];

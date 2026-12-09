@@ -113,3 +113,18 @@ export interface PurchasedTourDetailsDto {
   tour: TourDto;
   keyPoints: PreviewKeyPointDto[];
 }
+
+export interface StartTourDto {
+  tourId: string;
+}
+
+export interface NextKeyPointDto {
+  name: string;
+  location: GeoLocationDto;
+}
+
+export interface ActiveTourDto {
+  tourId: string;
+  tourName: string;
+  nextKeyPoint: NextKeyPointDto | null;
+}
