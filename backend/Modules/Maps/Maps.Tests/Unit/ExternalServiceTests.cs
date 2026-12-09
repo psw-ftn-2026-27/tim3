@@ -1,6 +1,7 @@
 using System.Net;
 using System.Web;
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -223,6 +224,83 @@ public class ExternalServiceTests
         var result = await service.FindAsync("novi-sad").WaitAsync(TimeSpan.FromSeconds(5));
 
         result.Should().Be(ExternalServiceResult<string>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
+    }
+
+    [Fact]
+    public async Task Service_is_called_again_once_the_break_is_over_and_a_successful_trial_closes_the_circuit()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Retry:Count"] = "0";
+        settings[$"ExternalServices:{Name}:CircuitBreaker:Failures"] = "2";
+        var network = new FakeHttpHandler(
+            [HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK], "found");
+        var time = new ManualTimeProvider();
+        var services = ExternalServiceTestHost.Services<IExampleService, ExampleService>(Name, settings, network, time);
+        var service = services.GetRequiredService<IExampleService>();
+        await service.FindAsync("novi-sad");
+        time.Advance(TimeSpan.FromSeconds(1));
+        await service.FindAsync("beograd");
+        time.Advance(TimeSpan.Parse(settings[$"ExternalServices:{Name}:CircuitBreaker:BreakDuration"]!));
+
+        var result = await service.FindAsync("nis").WaitAsync(TimeSpan.FromSeconds(5));
+
+        result.Should().Be(ExternalServiceResult<string>.Success("found"));
+        network.Calls.Should().Be(3);
+        ExternalServiceTestHost.State(services).GetStatus().CircuitBreakerOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Failed_trial_after_the_break_starts_the_break_again_so_the_next_call_is_refused_at_once()
+    {
+        var settings = ExternalServiceTestHost.Settings(Name);
+        settings[$"ExternalServices:{Name}:Retry:Count"] = "0";
+        settings[$"ExternalServices:{Name}:CircuitBreaker:Failures"] = "2";
+        var network = new FakeHttpHandler(HttpStatusCode.ServiceUnavailable, "");
+        var time = new ManualTimeProvider();
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(Name, settings, network, time);
+        await service.FindAsync("novi-sad");
+        time.Advance(TimeSpan.FromSeconds(1));
+        await service.FindAsync("beograd");
+        time.Advance(TimeSpan.Parse(settings[$"ExternalServices:{Name}:CircuitBreaker:BreakDuration"]!));
+        await service.FindAsync("nis");
+
+        var result = await service.FindAsync("subotica").WaitAsync(TimeSpan.FromSeconds(5));
+
+        result.Should().Be(ExternalServiceResult<string>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
+        network.Calls.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Answer_that_redirects_elsewhere_ends_as_unavailable()
+    {
+        var network = new FakeHttpHandler(HttpStatusCode.Found, "");
+        var service = ExternalServiceTestHost.Client<IExampleService, ExampleService>(
+            Name, ExternalServiceTestHost.Settings(Name), network);
+
+        var result = await service.FindAsync("novi-sad");
+
+        result.Should().Be(ExternalServiceResult<string>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
+        network.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public void Real_connection_does_not_follow_a_redirect_so_a_key_never_travels_to_another_address()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(ExternalServiceTestHost.Settings(Name))
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddExternalService<IExampleService, ExampleService>(configuration, Name);
+        var factory = services.BuildServiceProvider().GetRequiredService<IHttpMessageHandlerFactory>();
+
+        var handler = factory.CreateHandler(Name);
+
+        while (handler is DelegatingHandler outer)
+        {
+            handler = outer.InnerHandler!;
+        }
+        handler.Should().BeOfType<SocketsHttpHandler>().Which.AllowAutoRedirect.Should().BeFalse();
     }
 
     [Fact]

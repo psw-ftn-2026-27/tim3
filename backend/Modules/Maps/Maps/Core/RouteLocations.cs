@@ -8,7 +8,7 @@ public sealed record RouteLocations
 {
     public const int MinCount = 2;
 
-    public IReadOnlyList<LocationDto> Locations { get; }
+    public IReadOnlyList<Coordinates> Locations { get; }
 
     public RouteLocations(IReadOnlyList<LocationDto> locations)
     {
@@ -16,14 +16,13 @@ public sealed record RouteLocations
         {
             throw new DomainException("A route needs at least two locations.");
         }
-        foreach (var location in locations)
-        {
-            // Coordinates holds the range rule; a location outside it throws before the service is asked.
-            _ = new Coordinates(location.Latitude, location.Longitude);
-        }
-
-        // Kopija, da kasnija izmena liste pozivaoca ne promeni putanju.
-        Locations = locations.ToList().AsReadOnly();
+        // Svaka lokacija postaje Coordinates, koji čuva pravilo opsega, pa lokacija van opsega
+        // odbija putanju pre poziva servisa. Nova lista, da kasnija izmena liste pozivaoca ne
+        // promeni putanju.
+        Locations = locations
+            .Select(location => new Coordinates(location.Latitude, location.Longitude))
+            .ToList()
+            .AsReadOnly();
     }
 
     // Record listu poredi po referenci. Dve putanje su iste kada imaju iste lokacije istim
