@@ -65,6 +65,10 @@ Pri otvaranju i svakoj izmeni PR-a pokreću se automatske provere, koje rezultat
 | `Lakoća održavanja` | Metrike lakoće održavanja na izmenjenom kodu; 🟡 označava sumnjivu, a 🔴 kritičnu vrednost |
 | `Granice modula` | Ime grane prati obrazac, `.github/CODEOWNERS` odgovara `ownership.yml`, i čije datoteke PR menja: sopstveni modul, tuđi modul, sopstveni `Contracts`, tuđi `Contracts` ili platformski fajl |
 
+| `Promena kontrakta` | Samo kada PR menja neki `Contracts`: da li izmena samo dodaje tipove i članove (✅) ili uklanja, preimenuje ili menja tip nekog člana (⚠️), i koji moduli taj član koriste |
+
+Red `Promena kontrakta` ne blokira spajanje. Kada izmena kvari postojeći kod, PR dobija labelu `menja-kontrakt`, a timovi modula koji izmenjeni član koriste dobijaju zaseban komentar sa pomenom, jednom po modulu. Izmenu sa njima dogovorite pre spajanja.
+
 U redu `Granice modula` izmena tuđeg modula ili platformskog fajla je 🟡 upozorenje i ne blokira spajanje. Izmena tuđeg `Contracts`-a blokira spajanje dok PR ne odobri član tima vlasnika tog modula; o tome odlučuje provera `odobrenje-kontrakta`, koja se posle odobrenja sama ponovo izvrši. Na grani `platforma/...` granice se ne proveravaju, ali odobrenje vlasnika tuđeg `Contracts`-a i dalje važi.
 
 Ako `Build i testovi` ne prolaze, pratite odeljak [Kada CI padne](#kada-ci-padne).
