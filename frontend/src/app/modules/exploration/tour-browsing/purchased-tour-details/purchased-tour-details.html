@@ -71,11 +71,13 @@
         <app-location-map [locations]="locations()" [route]="'none'" />
         <ol class="stack">
           @for (point of details.keyPoints; track $index) {
-            <li>
-              <h3>{{ point.name }}</h3>
-              <img [src]="point.imageAddress" [alt]="point.name" width="160" />
-              <p>{{ point.description }}</p>
-              <p class="meta">{{ point.location.latitude }}, {{ point.location.longitude }}</p>
+            <li class="key-point">
+              <img [src]="point.imageAddress" [alt]="point.name" width="80" height="60" />
+              <div class="key-point-text">
+                <h3>{{ point.name }}</h3>
+                <p>{{ point.description }}</p>
+                <p class="meta">{{ point.location.latitude }}, {{ point.location.longitude }}</p>
+              </div>
             </li>
           }
         </ol>

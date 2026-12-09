@@ -18,6 +18,11 @@ export class TourExecuting {
     await firstValueFrom(this.http.post<void>(`${BASE_URL}/active/abandon`, null));
   }
 
+  // The server reads the saved position itself and records the next key point when it is near.
+  async check(): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/active/check`, null));
+  }
+
   async setPosition(position: SetUserPositionDto): Promise<void> {
     await firstValueFrom(this.http.put<void>(POSITION_URL, position));
   }

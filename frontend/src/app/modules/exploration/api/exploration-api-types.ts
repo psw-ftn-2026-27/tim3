@@ -123,8 +123,25 @@ export interface NextKeyPointDto {
   location: GeoLocationDto;
 }
 
+export interface ReachedKeyPointDto {
+  name: string;
+  secret: string | null;
+  reachedAt: string;
+}
+
 export interface ActiveTourDto {
+  executionId: string;
   tourId: string;
   tourName: string;
+  reachedKeyPoints: ReachedKeyPointDto[];
   nextKeyPoint: NextKeyPointDto | null;
+}
+
+export type TourExecutionStatus = 'Active' | 'Abandoned' | 'Completed';
+
+export interface TourExecutionDto {
+  tourName: string;
+  status: TourExecutionStatus;
+  endedAt: string | null;
+  reachedKeyPoints: ReachedKeyPointDto[];
 }
