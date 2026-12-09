@@ -1,0 +1,26 @@
+name: ci-scripts
+
+# Jedinični testovi CI skripti. Pokreće se samo kada PR dira .github/ ili ownership.yml,
+# da pad platformskog testa ne obara studentske PR-ove.
+
+on:
+  pull_request:
+    paths:
+      - '.github/**'
+      - 'ownership.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boundaries (Python unittest)
+        run: python3 -m unittest discover -s .github/scripts/boundaries -v
+
+      - name: CODEOWNERS matches ownership.yml
+        run: python3 .github/scripts/boundaries/codeowners.py --check
