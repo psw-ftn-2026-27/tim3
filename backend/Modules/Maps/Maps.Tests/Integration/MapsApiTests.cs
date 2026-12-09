@@ -2,10 +2,13 @@ using FluentAssertions;
 using Maps.Contracts;
 using Maps.Core;
 using Maps.Core.UserPositions;
+using Maps.Infrastructure;
 using Maps.Infrastructure.Persistence;
 using Maps.Tests.Integration.Seeds;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Domain.Exceptions;
+using Shared.Infrastructure.Caching;
+using Shared.Infrastructure.ExternalServices;
 using Shared.Tests;
 using Xunit;
 
@@ -104,6 +107,51 @@ public class MapsApiTests : BaseIntegrationTest
         place.Should().Be(PlaceLookup.Unavailable());
     }
 
+    [Theory]
+    [InlineData(ExternalServiceUnavailableReason.Unavailable)]
+    [InlineData(ExternalServiceUnavailableReason.QuotaExhausted)]
+    public async Task Another_module_gets_the_place_found_earlier_when_the_geocoding_service_cannot_answer(
+        ExternalServiceUnavailableReason reason)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var mapsApi = scope.ServiceProvider.GetRequiredService<IMapsApi>();
+        await mapsApi.FindPlaceAsync(45.2551, 19.8451);
+        FreshCache().Clear();
+        Geocoding().DownBecause = reason;
+
+        var place = await mapsApi.FindPlaceAsync(45.2551, 19.8451);
+
+        place.Should().Be(PlaceLookup.Found(FakeReverseGeocodingService.NoviSad));
+    }
+
+    [Fact]
+    public async Task Another_module_hears_that_the_place_is_unavailable_when_the_geocoding_service_has_no_key_even_if_found_earlier()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var mapsApi = scope.ServiceProvider.GetRequiredService<IMapsApi>();
+        await mapsApi.FindPlaceAsync(45.2551, 19.8451);
+        FreshCache().Clear();
+        Geocoding().DownBecause = ExternalServiceUnavailableReason.NotConfigured;
+
+        var place = await mapsApi.FindPlaceAsync(45.2551, 19.8451);
+
+        place.Should().Be(PlaceLookup.Unavailable());
+    }
+
+    [Fact]
+    public async Task Coordinates_without_a_place_give_unavailable_instead_of_an_earlier_answer_when_the_geocoding_service_is_down()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var mapsApi = scope.ServiceProvider.GetRequiredService<IMapsApi>();
+        var sea = FakeReverseGeocodingService.OpenSea;
+        await mapsApi.FindPlaceAsync(sea.Latitude, sea.Longitude);
+        Geocoding().DownBecause = ExternalServiceUnavailableReason.Unavailable;
+
+        var place = await mapsApi.FindPlaceAsync(sea.Latitude, sea.Longitude);
+
+        place.Should().Be(PlaceLookup.Unavailable());
+    }
+
     [Fact]
     public async Task Place_asked_for_after_restoring_the_seeded_baseline_asks_the_geocoding_service_again()
     {
@@ -134,4 +182,7 @@ public class MapsApiTests : BaseIntegrationTest
 
     private FakeReverseGeocodingService Geocoding() =>
         (FakeReverseGeocodingService)Factory.Services.GetRequiredService<IReverseGeocodingService>();
+
+    private NamedCache FreshCache() =>
+        Factory.Services.GetServices<NamedCache>().Single(cache => cache.Name == PlaceCache.Name);
 }

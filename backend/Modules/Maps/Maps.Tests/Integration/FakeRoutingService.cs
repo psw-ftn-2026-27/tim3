@@ -20,9 +20,16 @@ public sealed class FakeRoutingService : IRoutingService
     // Broj poziva je opterećenje koje bi pravi OSRM server video; testovi keša ga porede pre i posle zahteva.
     public int Calls => _calls;
 
+    // Kad test ovo postavi, svaki poziv nalazi servis nedostupnim iz tog razloga; BaseIntegrationTest ga vraća na null.
+    public ExternalServiceUnavailableReason? DownBecause { get; set; }
+
     public Task<ExternalServiceResult<WalkingRouteDto>> FindWalkingRouteAsync(RouteLocations route)
     {
         Interlocked.Increment(ref _calls);
+        if (DownBecause is not null)
+        {
+            return Task.FromResult(ExternalServiceResult<WalkingRouteDto>.Unavailable(DownBecause.Value));
+        }
         if (route.Locations.Contains(OutOfService))
         {
             return Task.FromResult(ExternalServiceResult<WalkingRouteDto>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
