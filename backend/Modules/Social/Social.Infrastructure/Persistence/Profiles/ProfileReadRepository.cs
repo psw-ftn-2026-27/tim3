@@ -95,4 +95,12 @@ internal sealed class ProfileReadRepository : IProfileReadRepository
 
         return new PageResult<Guid>(items, totalCount);
     }
+
+    public Task<List<Guid>> GetFollowingIdsAsync(Guid userId)
+    {
+        return _dbContext.Profiles
+            .Where(profile => profile.UserId == userId)
+            .SelectMany(profile => profile.Following)
+            .ToListAsync();
+    }
 }

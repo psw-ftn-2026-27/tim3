@@ -11,4 +11,5 @@ public interface IProfileReadRepository
     Task<ProfileSummaryDto> GetSummaryAsync(Guid userId);
     Task<PageResult<Guid>> GetFollowerIdsAsync(Guid userId, int page, int pageSize);
     Task<PageResult<Guid>> GetFollowingIdsAsync(Guid userId, int page, int pageSize);
+    Task<List<Guid>> GetFollowingIdsAsync(Guid userId);
 }

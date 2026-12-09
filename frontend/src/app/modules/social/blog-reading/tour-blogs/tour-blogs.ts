@@ -1,8 +1,7 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PageResult } from '../../../../shared/api/page-result';
-import { BlogDto } from '../../api/social-api-types';
+import { TourBlogsDto } from '../../api/social-api-types';
 import { BlogCard } from '../blog-card/blog-card';
 
 @Component({
@@ -14,17 +13,18 @@ import { BlogCard } from '../blog-card/blog-card';
 export class TourBlogs {
   readonly tourId = input.required<string>();
 
-  protected readonly blogs = httpResource<PageResult<BlogDto>>(
+  protected readonly tourBlogs = httpResource<TourBlogsDto>(
     () => `/api/social/blogs/by-tour/${this.tourId()}?page=1&pageSize=20`,
   );
 
-  protected readonly blogsErrorStatus = computed(() => {
-    const failure = this.blogs.error();
+  protected readonly tourBlogsErrorStatus = computed(() => {
+    const failure = this.tourBlogs.error();
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  // The shared tour name travels on each blog; the first one is enough for the header.
-  protected readonly tourName = computed(
-    () => this.blogs.value()?.items[0]?.tourName ?? 'this tour',
-  );
+  protected readonly tourName = computed(() => this.tourBlogs.value()?.tourName ?? 'this tour');
+
+  protected readonly highlighted = computed(() => this.tourBlogs.value()?.highlighted ?? []);
+
+  protected readonly blogs = computed(() => this.tourBlogs.value()?.blogs.items ?? []);
 }

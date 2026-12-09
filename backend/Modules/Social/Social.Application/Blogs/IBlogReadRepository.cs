@@ -8,4 +8,5 @@ public interface IBlogReadRepository
     Task<List<BlogDto>> GetByAuthorAsync(Guid authorId);
     Task<PageResult<BlogDto>> GetPublishedAsync(int page, int pageSize);
     Task<PageResult<BlogDto>> GetByTourAsync(Guid tourId, int page, int pageSize);
+    Task<List<BlogDto>> GetPublishedByTourAndAuthorsAsync(Guid tourId, List<Guid> authorIds);
 }

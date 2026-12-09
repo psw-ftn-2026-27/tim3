@@ -26,9 +26,9 @@ public sealed class BlogReadingController : ControllerBase
     }
 
     [HttpGet("by-tour/{tourId:guid}")]
-    public async Task<ActionResult<PageResult<BlogDto>>> GetByTour(Guid tourId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task<ActionResult<TourBlogsDto>> GetByTour(Guid tourId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        return await _readingQueries.GetByTourAsync(tourId, page, pageSize);
+        return await _readingQueries.GetByTourAsync(tourId, User.GetUserId(), page, pageSize);
     }
 
     [HttpGet("{id:guid}")]
