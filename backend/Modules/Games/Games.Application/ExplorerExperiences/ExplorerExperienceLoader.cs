@@ -1,6 +1,3 @@
-using Games.Application.LocationChallengeParticipations;
-using Games.Application.QuizParticipations;
-using Games.Application.SocialChallengeExecutions;
 using Games.Domain.ExplorerExperiences;
 
 namespace Games.Application.ExplorerExperiences;
@@ -10,20 +7,14 @@ namespace Games.Application.ExplorerExperiences;
 public sealed class ExplorerExperienceLoader
 {
     private readonly IExplorerExperienceRepository _explorerExperienceRepository;
-    private readonly IQuizParticipationReadRepository _quizParticipationReadRepository;
-    private readonly ILocationChallengeParticipationReadRepository _locationChallengeParticipationReadRepository;
-    private readonly ISocialChallengeExecutionReadRepository _socialChallengeExecutionReadRepository;
+    private readonly EarlierExperienceSum _earlierExperienceSum;
 
     public ExplorerExperienceLoader(
         IExplorerExperienceRepository explorerExperienceRepository,
-        IQuizParticipationReadRepository quizParticipationReadRepository,
-        ILocationChallengeParticipationReadRepository locationChallengeParticipationReadRepository,
-        ISocialChallengeExecutionReadRepository socialChallengeExecutionReadRepository)
+        EarlierExperienceSum earlierExperienceSum)
     {
         _explorerExperienceRepository = explorerExperienceRepository;
-        _quizParticipationReadRepository = quizParticipationReadRepository;
-        _locationChallengeParticipationReadRepository = locationChallengeParticipationReadRepository;
-        _socialChallengeExecutionReadRepository = socialChallengeExecutionReadRepository;
+        _earlierExperienceSum = earlierExperienceSum;
     }
 
     // P6: a total that is not kept yet starts with the XP of the participations already in the database,
@@ -36,12 +27,7 @@ public sealed class ExplorerExperienceLoader
             return explorerExperience;
         }
 
-        var quizExperience = await _quizParticipationReadRepository.GetExperienceSumAsync(explorerId);
-        var locationChallengeExperience = await _locationChallengeParticipationReadRepository.GetExperienceSumAsync(explorerId);
-        var socialChallengeExperience = await _socialChallengeExecutionReadRepository.GetExperienceSumAsync(explorerId);
-
-        explorerExperience = new ExplorerExperience(explorerId,
-            quizExperience + locationChallengeExperience + socialChallengeExperience);
+        explorerExperience = new ExplorerExperience(explorerId, await _earlierExperienceSum.CalculateAsync(explorerId));
         _explorerExperienceRepository.Add(explorerExperience);
         return explorerExperience;
     }

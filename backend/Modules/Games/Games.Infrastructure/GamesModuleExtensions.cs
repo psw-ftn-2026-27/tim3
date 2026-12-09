@@ -64,6 +64,7 @@ public static class GamesModuleExtensions
         services.AddScoped<IExplorerExperienceReadRepository, ExplorerExperienceReadRepository>();
 
         services.AddScoped<ThematicChallengeChainGuard>();
+        services.AddScoped<EarlierExperienceSum>();
         services.AddScoped<ExplorerExperienceLoader>();
         services.AddScoped<QuizAuthoringService>();
         services.AddScoped<QuizAuthoringQueries>();

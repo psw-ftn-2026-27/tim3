@@ -53,6 +53,24 @@ public class QuizPlayingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_with_a_saved_total_who_solves_a_quiz_gets_the_new_experience_added_to_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var participation = QuizParticipationSeed.DanubeParkBeforeLastAnswerBySecondExplorer;
+        var lastQuestion = QuizSeed.PublishedDanubeParkQuiz.Questions[2];
+        var savedTotal = ExplorerExperienceSeed.SecondExplorerWithSavedTotal.TotalExperience;
+        var newExperience = QuizSeed.PublishedDanubeParkQuiz.Details.ExperiencePoints * 2 / 3;
+
+        var response = await client.PostAsJsonAsync($"/api/games/quizzes/{participation.QuizId}/answers",
+            new SubmitAnswerDto(lastQuestion.Id, 0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.ExplorerExperiences.Single(stored => stored.ExplorerId == WellKnownUsers.SecondExplorer);
+        stored.TotalExperience.Should().Be(savedTotal + newExperience);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_answer_a_quiz_question()
     {
         var client = Factory.CreateClient();

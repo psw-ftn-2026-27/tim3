@@ -18,4 +18,14 @@ public class ExplorerExperienceTests
         adding.Should().Throw<DomainException>();
         explorerExperience.TotalExperience.Should().Be(100);
     }
+
+    [Fact]
+    public void Total_experience_accepts_a_reward_of_zero()
+    {
+        var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
+
+        explorerExperience.AddExperience(0);
+
+        explorerExperience.TotalExperience.Should().Be(100);
+    }
 }
