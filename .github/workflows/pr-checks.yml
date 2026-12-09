@@ -8,6 +8,11 @@ name: pr-checks
 #   build           TVRDA   rešenje se prevodi i svi testovi prolaze
 #   coverage        TVRDA   pokrivenost novih izvršivih linija >= 70%
 #   maintainability MEKA    naš analizator (TT001–TT009) na dirnutom kodu
+#   granice         TVRDA   ime grane i CODEOWNERS usklađen sa ownership.yml; svrstavanje
+#                           datoteka je MEKO (upozorenja u redu „Granice modula“)
+#
+# Odobrenje tuđeg Contracts-a nije ovde, već u odobrenje-kontrakta.yml, da recenzija ne pokreće
+# ponovo build i testove. Granice uvek čitaju skripte i ownership.yml sa osnove PR-a, ne iz PR-a.
 #
 # PR prema main (development u main) se ovde ne proverava; build i testove za njega radi ci.yml.
 
@@ -232,10 +237,45 @@ jobs:
           name: part-maintainability
           path: maintainability.json
 
+  granice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout boundary scripts and ownership from base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: _base
+          sparse-checkout: |
+            /.github/scripts/
+            /ownership.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Check boundaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -f _base/.github/scripts/boundaries/check.py ] && [ -f _base/ownership.yml ]; then
+            python3 _base/.github/scripts/boundaries/check.py _base/ownership.yml granice.json
+          else
+            echo '{"status": "ok", "approval": "ok", "row": "<!--granice-->⏭ osnova PR-a još nema `ownership.yml`<!--/granice-->", "section": []}' > granice.json
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: part-granice
+          path: granice.json
+
+      - name: Fail if branch name or CODEOWNERS is wrong
+        run: python3 _base/.github/scripts/common/require.py granice.json --ok ok
+
   report:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [build, template, description, coverage, maintainability]
+    needs: [build, template, description, coverage, maintainability, granice]
     if: ${{ !cancelled() }}
     steps:
       - name: Checkout CI scripts
@@ -245,10 +285,34 @@ jobs:
           sparse-checkout: /.github/
           sparse-checkout-cone-mode: false
 
+      - name: Checkout boundary scripts and ownership from base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: _base
+          sparse-checkout: |
+            /.github/scripts/
+            /ownership.yml
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v4
         with:
           path: parts
           merge-multiple: true
+
+      # Granice se računaju ponovo, neposredno pre objave, da red „Granice modula“ ima
+      # odobrenja koja su stigla posle posla granice (isto računa i odobrenje-kontrakta.yml).
+      - name: Refresh boundaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -f _base/.github/scripts/boundaries/check.py ] && [ -f _base/ownership.yml ]; then
+            python3 _base/.github/scripts/boundaries/check.py _base/ownership.yml parts/granice.json
+          else
+            echo '{"status": "ok", "approval": "ok", "row": "<!--granice-->⏭ osnova PR-a još nema `ownership.yml`<!--/granice-->", "section": []}' > parts/granice.json
+          fi
 
       - name: Compose comment
         env:

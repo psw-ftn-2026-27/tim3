@@ -1,0 +1,56 @@
+# Vlasništvo delova repozitorijuma. Ovo je jedini izvor vlasništva:
+#   - .github/CODEOWNERS se generiše iz njega (python3 .github/scripts/boundaries/codeowners.py),
+#     a CI pada kada se ta dva fajla razilaze;
+#   - provere granica modula iz njega znaju čiji je koji deo i kom timu pripada autor PR-a.
+#
+# Za svaki tim:
+#   clanovi  GitHub nalozi članova tima, bez @
+#   delovi   folderi koje tim poseduje, sa / na kraju
+# Ime tima je i prefiks grane: <tim>/<kratak-opis>.
+# Sve što nijedan tim ne navodi pripada timu platforma.
+#
+# Format je namerno jednostavan i čita ga naša skripta, ne YAML biblioteka: samo
+# uvlačenje od po dva razmaka, liste sa "- " i komentari u zasebnim redovima.
+
+timovi:
+  exploration:
+    clanovi:
+      - nemanjae6
+      - Marko4Ristic
+    delovi:
+      - backend/Modules/Exploration/
+      - frontend/src/app/modules/exploration/
+  games:
+    clanovi:
+      - rajnovacvukasin-bit
+      - zec03
+    delovi:
+      - backend/Modules/Games/
+      - frontend/src/app/modules/games/
+  social:
+    clanovi:
+      - tamararikanovic04
+      - Lastav1ca
+    delovi:
+      - backend/Modules/Social/
+      - frontend/src/app/modules/social/
+  payment:
+    clanovi:
+      - Branislav04
+      - rev333nge
+    delovi:
+      - backend/Modules/Payment/
+      - frontend/src/app/modules/payment/
+  platforma:
+    clanovi:
+      - katarinaostojic
+      - davorfodora-code
+      - andreagvozdenovic
+    delovi:
+      - backend/Modules/Identity/
+      - backend/Modules/Maps/
+      - backend/Modules/Notifications/
+      - backend/Modules/Media/
+      - backend/Modules/Chats/
+      - backend/Modules/Administration/
+      - backend/Modules/Weather/
