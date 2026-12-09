@@ -58,8 +58,8 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
         var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
         using var assertContext = Factory.CreateContext<SocialDbContext>();
         var stored = assertContext.ChronicleEntries.Single(entry => entry.Id == createdId);
-        stored.Details.Kind.Should().Be(EntryKind.Competition);
-        stored.Details.Placement.Should().Be(Placement.FirstPlace);
+        stored.Details.KindAndPlacement.Kind.Should().Be(EntryKind.Competition);
+        stored.Details.KindAndPlacement.Placement.Should().Be(Placement.FirstPlace);
     }
 
     [Fact]
@@ -161,8 +161,8 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<SocialDbContext>();
         var stored = assertContext.ChronicleEntries.Single(storedEntry => storedEntry.Id == entry.Id);
-        stored.Details.Kind.Should().Be(EntryKind.Outing);
-        stored.Details.Placement.Should().BeNull();
+        stored.Details.KindAndPlacement.Kind.Should().Be(EntryKind.Outing);
+        stored.Details.KindAndPlacement.Placement.Should().BeNull();
     }
 
     [Fact]

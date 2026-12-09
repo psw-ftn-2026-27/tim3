@@ -19,7 +19,7 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
     {
         var entries = _dbContext.ChronicleEntries
             .Where(entry => entry.ClubId == clubId)
-            .Where(entry => kind == null || entry.Details.Kind == kind)
+            .Where(entry => kind == null || entry.Details.KindAndPlacement.Kind == kind)
             .OrderByDescending(entry => entry.Details.OutingDate)
             .ThenBy(entry => entry.Id);
 
@@ -51,7 +51,7 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
                 entry.Details.Description,
                 entry.Details.Images,
                 entry.Details.ParticipantIds,
-                entry.Details.Kind,
-                entry.Details.Placement));
+                entry.Details.KindAndPlacement.Kind,
+                entry.Details.KindAndPlacement.Placement));
     }
 }

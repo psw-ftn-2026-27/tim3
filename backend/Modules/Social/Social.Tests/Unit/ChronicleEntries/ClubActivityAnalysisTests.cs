@@ -26,7 +26,7 @@ public class ClubActivityAnalysisTests
 
     private static ChronicleEntry EntryOn(Club club, DateOnly outingDate, List<Guid> participantIds) =>
         new(club.Id, club.OwnerId,
-            new ChronicleEntryDetails("Šetnja", outingDate, "Stražilovo", "Šetnja do Stražilova.", [], participantIds, EntryKind.Outing, null));
+            new ChronicleEntryDetails("Šetnja", outingDate, "Stražilovo", "Šetnja do Stražilova.", [], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null)));
 
     [Fact]
     public void Club_without_entries_has_only_zeros_and_no_busiest_month()
@@ -156,7 +156,7 @@ public class ClubActivityAnalysisTests
             EntryOn(club, Today, [WellKnownUsers.Explorer]),
             new(club.Id, club.OwnerId,
                 new ChronicleEntryDetails("Orijentiring", Today, "Iriški venac", "Trka orijentiringa.", [], [WellKnownUsers.Explorer],
-                    EntryKind.Competition, Placement.FirstPlace))
+                    new EntryKindAndPlacement(EntryKind.Competition, Placement.FirstPlace)))
         ];
 
         var report = ClubActivityAnalysis.Analyze(club, entries, Today);

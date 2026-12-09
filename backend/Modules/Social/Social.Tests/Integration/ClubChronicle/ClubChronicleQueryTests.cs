@@ -54,7 +54,7 @@ public class ClubChronicleQueryTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
         var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
         var expectedIds = ChronicleSeed.All
-            .Where(entry => entry.ClubId == club.Id && (kind == null || entry.Details.Kind == kind))
+            .Where(entry => entry.ClubId == club.Id && (kind == null || entry.Details.KindAndPlacement.Kind == kind))
             .OrderByDescending(entry => entry.Details.OutingDate)
             .Select(entry => entry.Id)
             .ToList();
