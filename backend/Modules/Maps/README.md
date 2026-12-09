@@ -1,6 +1,6 @@
 # Modul Maps
 
-Modul Maps je platformski modul zadužen za pešačku putanju po ulicama i za trenutnu poziciju korisnika. Sastoji se od tri projekta. Projekat `Maps` sadrži sam modul, projekat `Maps.Contracts` kontrakt `IMapsApi` za čitanje pozicije iz drugih modula, a projekat `Maps.Tests` njegove testove. Studenti ovaj modul koriste kroz njegove krajnje tačke i kontrakt, ali ga ne menjaju i iz svojih modula referenciraju samo `Maps.Contracts`.
+Modul Maps je platformski modul zadužen za pešačku putanju po ulicama, za trenutnu poziciju korisnika i za naziv mesta na zadatim koordinatama. Sastoji se od tri projekta. Projekat `Maps` sadrži sam modul, projekat `Maps.Contracts` kontrakt `IMapsApi` preko kog drugi moduli čitaju poziciju i traže mesto, a projekat `Maps.Tests` njegove testove. Studenti ovaj modul koriste kroz njegove krajnje tačke i kontrakt, ali ga ne menjaju i iz svojih modula referenciraju samo `Maps.Contracts`.
 
 ## Problem koji rešava
 
@@ -9,6 +9,8 @@ Više funkcionalnosti prikazuje putanju na mapi: tura, igra, klub. Prava linija 
 Zato servis poziva jedan modul. On primi lokacije redom obilaska, pita servis za pešački put i vrati tačke linije i njenu dužinu u kilometrima. Modul ne poznaje nijedan entitet drugih modula: prima samo spisak lokacija, nikada turu ili igru.
 
 Funkcionalnosti koje zavise od toga da je korisnik na mestu (E22, G21, G22) traže trenutnu poziciju korisnika. Dok izvor pozicije nije telefon, korisnik je postavlja klikom na mapu. Modul čuva poziciju i daje je drugim modulima tako da oni ne znaju kako je postavljena, pa izvor pozicije može da se zameni bez izmene modula koji je čitaju.
+
+Neke funkcionalnosti treba da kažu gde je nešto: u kom gradu i kojoj državi. Taj podatak se dobija obrnutim geokodiranjem, kada se spoljnom servisu pošalju koordinate, a on vrati naziv mesta. Kao i kod putanje, servis poziva samo modul Maps, a drugi moduli dobijaju samo nazive, kroz kontrakt.
 
 ## Pravila
 
@@ -32,6 +34,16 @@ OSRM server prihvata samo vezu preko TLS 1.3. Na macOS-u .NET TLS 1.3 podržava 
 - Pozicija važi dok korisnik ne postavi novu. Vreme postavljanja se čuva da bi modul koji je čita sam odlučio o svežini.
 - Modul Maps ne odlučuje da li je korisnik blizu nečega. Pravila blizine pripadaju modulu koji poseduje posledicu.
 
+## Pravila mesta
+
+- Modul vraća grad i državu na zadatim koordinatama. Grad je naselje bilo koje veličine: grad, varošica ili selo. Kada tačka nije u naselju, grad je prazan, a država postoji.
+- Kada servis ne zna nijedno mesto na tački (na primer na moru), modul vraća „mesta nema“. Kada servis ne odgovori ili odbije zahtev, poziv završava greškom.
+- Širina mora biti između −90 i 90, a dužina između −180 i 180, isto kao kod pozicije. Opseg se proverava pre zaokruživanja.
+- Modul servis pita za koordinate zaokružene na dve decimale, oko jednog kilometra. Tačke toliko blizu dobijaju isto mesto, pa tačka uz granicu grada može da dobije susedni grad.
+- Nazivi su na srpskom latiničnom pismu kada ga OpenStreetMap ima, a inače na lokalnom jeziku.
+
+Spoljni servis je javni Nominatim server `https://nominatim.openstreetmap.org`, bez naloga i ključa. Njegovi uslovi korišćenja dozvoljavaju najviše jedan zahtev u sekundi, traže da zahtev nosi `User-Agent` sa imenom aplikacije i traže atribuciju OpenStreetMap-a. Zato modul čuva pronađena mesta u kešu (vidi „Keš mesta“), a moduli koji ga koriste ne pitaju za mesto u petlji, za mnogo tačaka odjednom.
+
 ## Krajnje tačke
 
 - `GET /api/maps/walking-routes?locations[0].latitude=45.2671&locations[0].longitude=19.8335&locations[1].latitude=45.2551&locations[1].longitude=19.8451` prima lokacije redom obilaska i vraća `{ "points": [{ "latitude": ..., "longitude": ... }], "lengthInKilometres": ... }`. Kada zahtev nosi manje od dve lokacije, vraća odgovor sa statusnim kodom 400. Kada servis ne nađe put, vraća odgovor sa statusnim kodom 404. Kada servis ne odgovori ili odbije zahtev, vraća odgovor sa statusnim kodom 500.
@@ -42,7 +54,12 @@ Obe krajnje tačke pozicije služe samo stranici na kojoj korisnik postavlja poz
 
 ## Kontrakt
 
-`Maps.Contracts` sadrži interfejs `IMapsApi` sa metodom `GetCurrentPositionAsync(Guid userId)`, koja vraća `CurrentPosition` (širina, dužina i vreme postavljanja) ili `null` kada korisnik nema poziciju. Kontrakt ne vraća podrazumevanu lokaciju ni izvor pozicije. Modul koji čita poziciju referencira `Maps.Contracts` iz svog `Application` projekta i ubrizgava `IMapsApi`, kao i kontrakt bilo kog drugog modula; svaka izmena kontrakta dogovor je među timovima.
+`Maps.Contracts` sadrži interfejs `IMapsApi` sa dve metode:
+
+- `GetCurrentPositionAsync(Guid userId)` vraća `CurrentPosition` (širina, dužina i vreme postavljanja) ili `null` kada korisnik nema poziciju. Kontrakt ne vraća podrazumevanu lokaciju ni izvor pozicije.
+- `FindPlaceAsync(double latitude, double longitude)` vraća `Place` (grad, koji može biti `null`, i država) ili `null` kada na tački nema mesta. Za koordinate van dozvoljenog opsega baca `DomainException`, proverenu na koordinatama kako su poslate, pre zaokruživanja. Kada servis vrati grešku, baca `HttpRequestException`, a kada ne odgovori za 10 sekundi, `TaskCanceledException`. Mesto nema krajnju tačku, pa ga stranica dobija samo kroz krajnju tačku modula koji ga koristi.
+
+Modul koji koristi kontrakt referencira `Maps.Contracts` iz svog `Application` projekta i ubrizgava `IMapsApi`, kao i kontrakt bilo kog drugog modula; svaka izmena kontrakta dogovor je među timovima.
 
 ## Kako modul koristi putanju
 
@@ -62,14 +79,24 @@ Ista putanja se ne traži ponovo od OSRM-a, pa server ređe udara u ograničenje
 - Keš je u memoriji jedne instance servera i prazni se pri ponovnom pokretanju. U integracionim testovima `Reseed` ga prazni pre svakog testa.
 - Odgovor iz keša je isti kao odgovor OSRM-a, pa se krajnja tačka i kontrakt ne menjaju.
 
+## Keš mesta
+
+Isto mesto se ne traži ponovo od Nominatima, pa server ređe udara u ograničenje od jednog zahteva u sekundi.
+
+- `MapsApi.FindPlaceAsync` prvo pogleda keš. Kada mesto postoji, vraća ga bez pitanja Nominatima; kada ne postoji, pita Nominatim i čuva samo pronađeno mesto. Odgovor „mesta nema“ i neuspeo zahtev se ne čuvaju.
+- Ključ su koordinate zaokružene na dve decimale, iste one za koje se pita servis.
+- Unos traje 7 dana, a keš čuva najviše 10000 mesta. Oba podešavanja su u `Host.Api/appsettings.json`, pod `Caching:Places`. Keš se, kao i svaki `NamedCache`, vidi i prazni u pregledu keševa administratora.
+
 ## Odstupanje od strukture modula
 
 Kao i Identity, modul ima jedan projekat sa direktorijumima `Api`, `Core` i `Infrastructure`, umesto pet projekata, i poseban projekat `Maps.Contracts` za kontrakt. Putanja se ne čuva u bazi, već u kešu u memoriji servera (vidi „Keš pešačke putanje“). Pozicija se čuva u sopstvenoj šemi `maps`.
 
 - `Core` sadrži vrednosni objekat `RouteLocations`, koji u konstruktoru proverava da putanja ima bar dve lokacije, kopira listu lokacija i poredi se po lokacijama redom, grupu slučajeva korišćenja `WalkingRoutes` (klasa `WalkingRoutesQueries` i DTO strukture `LocationDto` i `WalkingRouteDto`), interfejs `IRoutingService` za spoljni servis za pronalaženje puta i interfejs `IWalkingRouteCache` za keš putanja.
 - `Infrastructure` sadrži adapter `OsrmRoutingService`, koji kroz `HttpClient` šalje sve lokacije OSRM serveru u jednom zahtevu i njegov odgovor prevodi u `WalkingRouteDto`, a metre u kilometre. Samo OSRM-ov odgovor da puta nema (kod `NoRoute` ili `NoSegment`) prevodi u „put nije nađen"; svaki drugi neuspeh servisa ostaje izuzetak. Tu je i adapter `WalkingRouteCache`, koji `IWalkingRouteCache` implementira preko zajedničke klase `NamedCache` iz `Shared.Infrastructure`.
-- `Core` sadrži i agregat `UserPosition` (jedan po korisniku, sa metodom `MoveTo` za novo postavljanje), vrednosni objekat `Coordinates`, koji u konstruktoru proverava opseg širine i dužine, interfejse `IUserPositionRepository`, `IUserPositionReadRepository` i `IUnitOfWork`, grupu slučajeva korišćenja `UserPositioning` (klase `UserPositioningService` i `UserPositioningQueries` i DTO strukture `SetUserPositionDto` i `UserPositionDto`) i klasu `MapsApi`, koja implementira `IMapsApi` kroz repozitorijum za čitanje.
+- `Core` sadrži i agregat `UserPosition` (jedan po korisniku, sa metodom `MoveTo` za novo postavljanje), vrednosni objekat `Coordinates`, koji u konstruktoru proverava opseg širine i dužine, interfejse `IUserPositionRepository`, `IUserPositionReadRepository` i `IUnitOfWork`, grupu slučajeva korišćenja `UserPositioning` (klase `UserPositioningService` i `UserPositioningQueries` i DTO strukture `SetUserPositionDto` i `UserPositionDto`) i klasu `MapsApi`, koja implementira `IMapsApi`: poziciju čita kroz repozitorijum za čitanje, a mesto traži kroz keš mesta i servis za obrnuto geokodiranje.
 - `Infrastructure/Persistence/` sadrži `MapsDbContext` na šemi `maps`, EF konfiguraciju i repozitorijume pozicije, migracije i `MapsModuleInitializer`, koji pri pokretanju primenjuje migracije. Migracije se dodaju komandom `dotnet ef migrations add <Ime> --project Modules/Maps/Maps --startup-project Host.Api --context MapsDbContext --output-dir Infrastructure/Persistence/Migrations`.
+- `Core` sadrži i interfejs `IReverseGeocodingService` za spoljni servis za obrnuto geokodiranje i interfejs `IPlaceCache` za keš mesta. Mesto traži `MapsApi`, jer ga dobijaju samo drugi moduli.
+- `Infrastructure` sadrži i adapter `NominatimReverseGeocodingService`, koji kroz `HttpClient` pita Nominatim za mesto na nivou grada i njegov odgovor prevodi u `Place`, i adapter `PlaceCache` nad `NamedCache`.
 - `Api` sadrži kontrolere `WalkingRoutesController` i `UserPositioningController`.
 
-Javni OSRM server je spoljna zavisnost bez testne instance, pa ga integracioni testovi ne pozivaju. `MapsApiFactory` umesto pravog adaptera registruje ručno napisanu lažnu klasu `FakeRoutingService` iz `Maps.Tests`, koja vraća unapred zadatu putanju, a za jednu zadatu lokaciju javlja da put ne postoji. Lažna klasa broji pozive, pa testovi keša proveravaju da li je zahtev stigao do servisa.
+Javni OSRM server je spoljna zavisnost bez testne instance, pa ga integracioni testovi ne pozivaju. `MapsApiFactory` umesto pravog adaptera registruje ručno napisanu lažnu klasu `FakeRoutingService` iz `Maps.Tests`, koja vraća unapred zadatu putanju, a za jednu zadatu lokaciju javlja da put ne postoji. Lažna klasa broji pozive, pa testovi keša proveravaju da li je zahtev stigao do servisa. Na isti način `FakeReverseGeocodingService` zamenjuje Nominatim: vraća Novi Sad, a za jednu tačku na moru javlja da mesta nema. Adapteri se proveravaju jediničnim testovima sa `FakeHttpHandler`, koji vraća unapred zadat odgovor servisa i pamti poslednji zahtev, pa testovi proveravaju i adresu zahteva.
