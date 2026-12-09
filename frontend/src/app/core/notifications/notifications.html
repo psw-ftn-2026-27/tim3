@@ -1,0 +1,56 @@
+<div class="notifications stack">
+  <div class="page-head">
+    <h1>Notifications</h1>
+
+    <div class="page-actions">
+      @if (items().length > 0) {
+        <button class="button" type="button" [disabled]="pending()" (click)="markAllAsRead()">
+          Mark all as read
+        </button>
+      }
+      <a class="button" routerLink="/notifications/settings">Settings</a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (notifications.isLoading() && !notifications.hasValue()) {
+    <p class="loading">Loading notifications...</p>
+  } @else if (notifications.error()) {
+    @switch (notificationsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see your notifications</h2>
+          <p>Notifications are shown to logged-in users, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load your notifications</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="notifications.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (items().length === 0) {
+    <div class="empty-state">
+      <h2>No notifications.</h2>
+      <p>Notifications appear here when something happens that concerns you.</p>
+    </div>
+  } @else {
+    <app-notification-list
+      [notifications]="items()"
+      [pending]="pending()"
+      (openNotification)="openNotification($event)"
+      (markAsRead)="markAsRead($event)"
+      (deleteNotification)="deleteNotification($event)"
+    />
+  }
+</div>

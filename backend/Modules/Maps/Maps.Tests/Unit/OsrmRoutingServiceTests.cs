@@ -3,6 +3,7 @@ using FluentAssertions;
 using Maps.Core;
 using Maps.Core.WalkingRoutes;
 using Maps.Infrastructure;
+using Shared.Infrastructure.ExternalServices;
 using Xunit;
 
 namespace Maps.Tests.Unit;
@@ -28,7 +29,8 @@ public class OsrmRoutingServiceTests
 
         var route = await routing.FindWalkingRouteAsync(TwoLocations());
 
-        route.Should().BeEquivalentTo(new WalkingRouteDto(
+        route.Outcome.Should().Be(ExternalServiceOutcome.Success);
+        route.Value.Should().BeEquivalentTo(new WalkingRouteDto(
             [new LocationDto(45.2551, 19.8451), new LocationDto(45.2560, 19.8490), new LocationDto(45.2556, 19.8521)],
             2.49));
     }
@@ -42,25 +44,27 @@ public class OsrmRoutingServiceTests
 
         var route = await routing.FindWalkingRouteAsync(TwoLocations());
 
-        route.Should().BeNull();
+        route.Should().Be(ExternalServiceResult<WalkingRouteDto>.NoResult());
     }
 
     [Theory]
     [InlineData(HttpStatusCode.BadRequest, """{ "code": "InvalidQuery" }""")]
     [InlineData(HttpStatusCode.TooManyRequests, "")]
     [InlineData(HttpStatusCode.InternalServerError, "")]
-    public async Task Any_other_service_failure_remains_an_error(HttpStatusCode status, string body)
+    public async Task Any_other_service_failure_makes_the_service_unavailable(HttpStatusCode status, string body)
     {
         var routing = Routing(status, body);
 
-        var finding = () => routing.FindWalkingRouteAsync(TwoLocations());
+        var route = await routing.FindWalkingRouteAsync(TwoLocations());
 
-        await finding.Should().ThrowAsync<HttpRequestException>();
+        route.Should().Be(ExternalServiceResult<WalkingRouteDto>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
     }
 
-    private static OsrmRoutingService Routing(HttpStatusCode status, string body)
+    private static IRoutingService Routing(HttpStatusCode status, string body)
     {
-        return new OsrmRoutingService(new FakeOsrmHandler(status, body));
+        return ExternalServiceTestHost.Client<IRoutingService, OsrmRoutingService>(
+            OsrmRoutingService.ServiceName, ExternalServiceTestHost.Settings(OsrmRoutingService.ServiceName),
+            new FakeHttpHandler(status, body));
     }
 
     private static RouteLocations TwoLocations()

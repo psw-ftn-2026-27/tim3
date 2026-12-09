@@ -3,7 +3,10 @@ using Xunit;
 namespace Host.Tests.DependencyTests;
 
 // Another module is reachable only through its Contracts project. Identity is reachable only
-// through Identity.Contracts, Maps only through Maps.Contracts, and Media and Chats by no module at all.
+// through Identity.Contracts, Maps only through Maps.Contracts, and Media, Chats and Administration by
+// no module at all.
+// through Identity.Contracts, Maps only through Maps.Contracts, Notifications only through
+// Notifications.Contracts, and Media and Chats by no module at all.
 public class ModuleIsolationTests : BaseArchitectureTests
 {
     [Theory]
@@ -74,5 +77,37 @@ public class ModuleIsolationTests : BaseArchitectureTests
         {
             AssertNoDependency(assembly, "Chats");
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Module_does_not_depend_on_administration(string module)
+    {
+        foreach (var assembly in Layers.Select(layer => $"{module}.{layer}"))
+        {
+            AssertNoDependency(assembly, "Administration");
+        }
+    }
+    [Fact]
+    public void Notifications_contracts_depend_on_nothing()
+    {
+        AssertNoDependency("Notifications.Contracts",
+            "Notifications", "Shared.Domain", "Shared.Api", "Shared.Infrastructure");
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Module_does_not_depend_on_notifications(string module)
+    {
+        foreach (var assembly in Layers.Select(layer => $"{module}.{layer}"))
+        {
+            AssertNoDependency(assembly, "Notifications");
+        }
+    }
+
+    [Fact]
+    public void Chats_does_not_depend_on_notifications()
+    {
+        AssertNoDependency("Chats", "Notifications");
     }
 }

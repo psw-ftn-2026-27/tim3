@@ -29,6 +29,11 @@ public sealed class ExceptionHandlingMiddleware
             await Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message)
                 .ExecuteAsync(context);
         }
+        catch (ServiceUnavailableException exception)
+        {
+            await Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: exception.Message)
+                .ExecuteAsync(context);
+        }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);

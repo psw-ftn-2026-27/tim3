@@ -4,9 +4,12 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Maps.Core;
 using Maps.Core.WalkingRoutes;
+using Maps.Infrastructure;
 using Maps.Infrastructure.Persistence;
 using Maps.Tests.Integration.Seeds;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Infrastructure.Caching;
+using Shared.Infrastructure.ExternalServices;
 using Shared.Tests;
 using Xunit;
 
@@ -29,6 +32,9 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
     private FakeRoutingService Routing() =>
         (FakeRoutingService)Factory.Services.GetRequiredService<IRoutingService>();
 
+    private NamedCache FreshCache() =>
+        Factory.Services.GetServices<NamedCache>().Single(cache => cache.Name == WalkingRouteCache.Name);
+
     [Fact]
     public async Task Walking_route_through_the_given_locations_has_the_points_and_length_in_kilometres_the_routing_service_found()
     {
@@ -40,6 +46,7 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
         var body = await response.Content.ReadFromJsonAsync<WalkingRouteDto>(JsonOptions);
         body!.Points.Should().Equal(FakeRoutingService.Route.Points);
         body.LengthInKilometres.Should().Be(FakeRoutingService.Route.LengthInKilometres);
+        body.IsStale.Should().BeFalse();
     }
 
     [Fact]
@@ -50,6 +57,16 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
         var response = await client.GetAsync(AddressFor(Start, FakeRoutingService.Unreachable, Finish));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Walking_route_is_refused_as_unavailable_instead_of_failing_as_a_server_error_when_the_routing_service_is_down()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync(AddressFor(Start, FakeRoutingService.OutOfService, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]
@@ -93,6 +110,51 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         Routing().Calls.Should().Be(callsBefore + 1);
+    }
+
+    [Theory]
+    [InlineData(ExternalServiceUnavailableReason.Unavailable)]
+    [InlineData(ExternalServiceUnavailableReason.QuotaExhausted)]
+    public async Task Walking_route_found_earlier_arrives_marked_as_stale_when_the_routing_service_cannot_answer(
+        ExternalServiceUnavailableReason reason)
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        await client.GetAsync(AddressFor(Start, Finish));
+        FreshCache().Clear();
+        Routing().DownBecause = reason;
+
+        var response = await client.GetAsync(AddressFor(Start, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<WalkingRouteDto>(JsonOptions);
+        body!.Points.Should().Equal(FakeRoutingService.Route.Points);
+        body.LengthInKilometres.Should().Be(FakeRoutingService.Route.LengthInKilometres);
+        body.IsStale.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Walking_route_found_earlier_is_refused_as_unavailable_when_the_routing_service_has_no_key()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        await client.GetAsync(AddressFor(Start, Finish));
+        FreshCache().Clear();
+        Routing().DownBecause = ExternalServiceUnavailableReason.NotConfigured;
+
+        var response = await client.GetAsync(AddressFor(Start, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task Walking_route_the_routing_service_did_not_find_is_refused_as_unavailable_instead_of_stale_when_it_is_down()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        await client.GetAsync(AddressFor(Start, FakeRoutingService.Unreachable, Finish));
+        Routing().DownBecause = ExternalServiceUnavailableReason.Unavailable;
+
+        var response = await client.GetAsync(AddressFor(Start, FakeRoutingService.Unreachable, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]

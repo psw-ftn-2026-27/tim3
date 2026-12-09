@@ -1,8 +1,9 @@
 using Maps.Core.WalkingRoutes;
+using Shared.Infrastructure.ExternalServices;
 
 namespace Maps.Core;
 
 public interface IRoutingService
 {
-    Task<WalkingRouteDto?> FindWalkingRouteAsync(RouteLocations route);
+    Task<ExternalServiceResult<WalkingRouteDto>> FindWalkingRouteAsync(RouteLocations route);
 }

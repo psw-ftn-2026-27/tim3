@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
 using Shared.Infrastructure.Caching;
+using Shared.Infrastructure.ExternalServices;
 
 namespace Maps.Infrastructure;
 
@@ -19,10 +20,20 @@ public static class MapsModuleExtensions
         services.AddModuleDbContext<MapsDbContext>(configuration, "maps");
         services.AddHostedService<MapsModuleInitializer>();
 
-        services.AddSingleton<IRoutingService, OsrmRoutingService>();
+        services.AddExternalService<IRoutingService, OsrmRoutingService>(configuration, OsrmRoutingService.ServiceName);
         services.AddNamedCache<RouteLocations, WalkingRouteDto>(configuration, WalkingRouteCache.Name);
+        services.AddLastKnownCache<RouteLocations, WalkingRouteDto>(
+            configuration, WalkingRouteCache.LastKnownName, WalkingRouteCache.Name);
+        services.AddSingleton<SingleFlight<RouteLocations, ExternalServiceResult<WalkingRouteDto>>>();
         services.AddSingleton<IWalkingRouteCache, WalkingRouteCache>();
         services.AddScoped<WalkingRoutesQueries>();
+
+        services.AddExternalService<IReverseGeocodingService, NominatimReverseGeocodingService>(
+            configuration, NominatimReverseGeocodingService.ServiceName);
+        services.AddNamedCache<Coordinates, Place>(configuration, PlaceCache.Name);
+        services.AddLastKnownCache<Coordinates, Place>(configuration, PlaceCache.LastKnownName, PlaceCache.Name);
+        services.AddSingleton<SingleFlight<Coordinates, ExternalServiceResult<Place>>>();
+        services.AddSingleton<IPlaceCache, PlaceCache>();
 
         services.AddScoped<IUserPositionRepository, UserPositionRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<MapsDbContext>());

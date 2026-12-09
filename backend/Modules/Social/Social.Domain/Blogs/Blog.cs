@@ -11,6 +11,7 @@ public sealed class Blog : AggregateRoot
     public DateTime CreatedAt { get; private set; }
     public DateTime LastModifiedAt { get; private set; }
     public List<string> Images { get; private set; }
+    public Guid? TourId { get; private set; }
     public BlogStatus Status { get; private set; }
     private readonly List<Comment> _comments = [];
     public IReadOnlyList<Comment> Comments => _comments;
@@ -24,7 +25,7 @@ public sealed class Blog : AggregateRoot
         Images = null!;
     }
 
-    public Blog(Guid authorId, string title, string description, List<string>? images)
+    public Blog(Guid authorId, string title, string description, List<string>? images, Guid? tourId = null, bool tourAvailable = true)
         : base(Guid.NewGuid())
     {
         if (string.IsNullOrWhiteSpace(title))
@@ -42,10 +43,11 @@ public sealed class Blog : AggregateRoot
         CreatedAt = DateTime.UtcNow;
         LastModifiedAt = CreatedAt;
         Images = images ?? [];
+        SetTour(tourId, tourAvailable);
         Status = BlogStatus.Draft;
     }
 
-    public void Update(string title, string description, List<string>? images)
+    public void Update(string title, string description, List<string>? images, Guid? tourId = null, bool tourAvailable = true)
     {
         if (Status == BlogStatus.Closed)
         {
@@ -63,7 +65,22 @@ public sealed class Blog : AggregateRoot
         Title = title;
         Description = description;
         Images = images ?? [];
+        SetTour(tourId, tourAvailable);
         LastModifiedAt = DateTime.UtcNow;
+    }
+
+    // P2: a blog may be linked only to an available (published) tour. The rule lives here, in the
+    // aggregate, and is checked only when the link actually changes to a tour — keeping the current
+    // link or clearing it needs no check, so a blog whose tour later became unavailable can still be
+    // edited. The service supplies availability from Exploration; the aggregate decides.
+    private void SetTour(Guid? tourId, bool tourAvailable)
+    {
+        if (tourId != TourId && tourId is not null && !tourAvailable)
+        {
+            throw new DomainException("A blog can only be linked to a published tour.");
+        }
+
+        TourId = tourId;
     }
 
     public void Publish()

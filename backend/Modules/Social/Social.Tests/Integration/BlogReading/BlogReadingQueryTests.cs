@@ -125,4 +125,32 @@ public class BlogReadingQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task The_per_tour_view_lists_only_the_blogs_of_that_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var expectedIds = BlogSeed.All
+            .Where(blog => blog.TourId == TourStubSeed.PublishedFruskaGora.Id && blog.Status != BlogStatus.Draft)
+            .Select(blog => blog.Id);
+
+        var blogs = await client.GetFromJsonAsync<PageResult<BlogDto>>(
+            $"/api/social/blogs/by-tour/{TourStubSeed.PublishedFruskaGora.Id}", JsonOptions);
+
+        blogs!.Items.Select(blog => blog.Id).Should().BeEquivalentTo(expectedIds);
+        blogs.Items.Should().OnlyContain(blog => blog.TourId == TourStubSeed.PublishedFruskaGora.Id);
+        blogs.Items.Should().NotContain(blog => blog.Id == BlogSeed.DunavStory.Id);
+        blogs.Items.Should().NotContain(blog => blog.Id == BlogSeed.PublishedRiverbank.Id);
+    }
+
+    [Fact]
+    public async Task The_per_tour_view_carries_the_tour_name()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var blogs = await client.GetFromJsonAsync<PageResult<BlogDto>>(
+            $"/api/social/blogs/by-tour/{TourStubSeed.PublishedFruskaGora.Id}", JsonOptions);
+
+        blogs!.Items.Should().OnlyContain(blog => blog.TourName == TourStubSeed.PublishedFruskaGora.Name);
+    }
 }

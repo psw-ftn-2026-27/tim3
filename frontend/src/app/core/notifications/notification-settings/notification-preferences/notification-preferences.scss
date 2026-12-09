@@ -1,0 +1,19 @@
+// The settings are a narrow column, like the notifications list they belong to.
+.settings {
+  margin-inline: auto;
+  max-width: 48rem;
+}
+
+// Only the bottom margin is removed, so the card's .stack keeps the space above the list.
+.types {
+  list-style: none;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+// The switch sits to the left of the type's name.
+.type {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}

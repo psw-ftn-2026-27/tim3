@@ -16,15 +16,20 @@ backend/
   Directory.Build.props            net10.0, Nullable, TreatWarningsAsErrors  [platform]
   Directory.Packages.props         central package versions                  [platform]
   Host.Api/                        composition root: program, JWT validation,
-                                   exception middleware, OpenAPI + Scalar    [platform]
+                                   exception middleware, OpenAPI + Scalar,
+                                   GET /health                               [platform]
   Host.Tests/                      ArchUnitNET architecture tests            [platform]
   Shared/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
-                                   DomainException, NotFoundException       [platform]
+                                   DomainException, NotFoundException,
+                                   ServiceUnavailableException              [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history),
-                                   NamedCache (see Caching)                  [platform]
+                                   NamedCache with hit/miss counters and
+                                   LastKnown (see Caching), SingleFlight and
+                                   AddExternalService (see
+                                   External services)                        [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed incl. caches, test JWTs),
                                    WellKnownUsers                            [platform]
@@ -34,6 +39,11 @@ backend/
       Identity.Contracts/          IIdentityApi, the only part other modules
                                    may reference                             [platform]
       Identity.Tests/                                                        [platform]
+    Administration/
+      Administration/              single project, platform-owned: overview
+                                   and clearing of every NamedCache, for the
+                                   administrator; no database                [platform]
+      Administration.Tests/                                                  [platform]
     <Name>/
       <Name>.Api/                  API controllers, speaking Application DTOs
       <Name>.Application/          services, DTOs, mapper profile (AutoMapper), port interfaces
@@ -228,6 +238,25 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
   `TimeSpan`, e.g. `"1.00:00:00"`) and `MaxEntries`. Every entry expires; when the cache is
   full, the entry unused for the longest time is dropped. The cache lives in the memory of
   one server instance and is empty after a restart.
+- Every lookup counts as a hit or a miss, from server start; `NamedCache` exposes the
+  counts, its entry count, and the hit ratio (hits over all lookups, `null` before the
+  first lookup). Clearing removes the entries and keeps the counts. The platform's
+  `Administration` module shows every registered `NamedCache` to the administrator and
+  clears one by name, so a new cache appears there with no further code.
+- A cache in front of an external service may keep last known answers as well (Maps is
+  the reference): a second cache, registered with `AddLastKnownCache<TKey, TValue>(
+  configuration, "<Name>LastKnown", "<Name>")`, holds `LastKnown<TValue>` so its type
+  differs from the fresh cache's, and its lifetime must be longer (checked at startup).
+  The port's `Store` writes to both, and `FindLastKnown` is asked only when the outcome
+  is unavailable with the reason `Unavailable` or `QuotaExhausted`. On an HTTP path the
+  module's own DTO says the answer is stale; behind `Contracts` it is returned as a normal
+  answer, so the contract does not change. A no-result answer is not kept here either.
+- Concurrent requests for the same missing key share one call to the external service
+  through `SingleFlight<TKey, TResult>` from `Shared.Infrastructure.ExternalServices`, a
+  singleton registered in `AddXxxModule`. The class that answers the read wraps the call
+  and the `Store` in one private method and runs it with `RunOnceAsync`, so the entry is
+  in the cache before the waiting requests get the result. Every request still looks in
+  the cache first, so each counts as a hit or a miss as before.
 - `ExplorerApiFactory.Reseed` clears every named cache, so integration tests need nothing
   extra. The shared mechanism's expiry and eviction are already tested. A module tests its
   own cache at its public entry point: through HTTP, where a fake out-of-process service
@@ -235,14 +264,38 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
   with and without cached entries (Identity, see Testing). Database queries are not
   counted.
 
+## External services
+
+Every call to a service outside the application goes through the shared support in
+`Shared.Infrastructure/ExternalServices/`; its README is the how-to. Never `new HttpClient`,
+never a hard-coded address, timeout, User-Agent, or key.
+
+- Settings under `ExternalServices:<Name>` in `Host.Api/appsettings.json`: address,
+  User-Agent, authentication (`None`, `Header`, `Query`), timeouts, requests per second,
+  optional daily quota, retries, circuit breaker. The key is bound from user-secrets or
+  `ExternalServices__<Name>__ApiKey`, never read by hand and never written to a log or a
+  message. Settings are checked at startup; a required service without a key stops it.
+- A port returning `ExternalServiceResult<T>` (success, no result, or unavailable with a
+  reason), an adapter in `Infrastructure` that takes the `HttpClient` and calls through
+  `ExternalServiceCall.GetAsync`, and `AddExternalService<TPort, TAdapter>(configuration,
+  "<Name>")` in `AddXxxModule`. The adapter only reads the answer; limits, retries,
+  timeouts, quota, and turning failures into outcomes belong to the shared support.
+- The class that uses the port decides what each outcome means: on an HTTP path no result
+  is usually `NotFoundException` and unavailable is `ServiceUnavailableException`; behind
+  a `Contracts` method the outcome is returned as a contract value, never thrown.
+- `GET /health` in `Host.Api` reports each registered service's known state without
+  calling it.
+- Tests follow "Test doubles": integration tests swap in a hand-written fake of the port.
+
 ## Validation and errors
 
 There is no validation layer at the API. Request binding does type-shape checking and
 nothing more; the domain is the sole authority on what valid means. Invariants are
 enforced in aggregate constructors and methods, which throw `DomainException` (or
 `NotFoundException` where a referenced thing does not exist). One platform-owned
-middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 404, and
-anything else to a logged 500, all as ProblemDetails. Services and controllers contain no
+middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 404,
+`ServiceUnavailableException` (an external service cannot answer now) to 503, and anything
+else to a logged 500, all as ProblemDetails. Services and controllers contain no
 try/catch and no validation code.
 
 ## Events
@@ -339,6 +392,15 @@ module exposes (Identity's `IIdentityApi`) is tested directly: the test opens a 
 method. State that a test needs from an earlier call goes into Arrange through the same
 contract, and the test observes only the returned value.
 
+**State outside the database.** State that lives in a host singleton instead of the
+database (entries in a `NamedCache`) has no seed. The test gets the object from
+`Factory.Services` (through a scope when it is scoped) and writes the state directly in
+Arrange; the Act is still the one HTTP request or contract call. This is the same pattern
+as the `IIdentityApi` contract test above, and Administration's
+`CacheAdministrationCommandTests`, which stores entries straight into a cache before
+clearing it, is the HTTP example. These objects are shared across the tests of the
+assembly, so assert counts relative to a value read in Arrange.
+
 **Seeds.** `Integration/Seeds/` holds one static class of named instances per aggregate
 and a module class gathering them in `All`. Instances are built only through
 constructors and domain methods, as linear statements without branching, helpers, or
@@ -399,7 +461,10 @@ is added.
   prior knowledge students arrive with.
 - No `CancellationToken` parameters in our own code, and tokens are not forwarded to
   framework calls. They appear only where a framework interface forces them into a
-  signature (e.g. `IHostedService`), where they are accepted and ignored.
+  signature (e.g. `IHostedService`), where they are accepted and ignored. The one
+  exception: a `DelegatingHandler` (and the shared rate limiter) must pass the token it
+  receives on to `base.SendAsync` (or the wait it starts), because the resilience timeouts
+  of an external service end a call by cancelling that token.
 
 ## Migrations
 

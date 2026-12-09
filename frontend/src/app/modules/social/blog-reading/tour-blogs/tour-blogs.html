@@ -1,0 +1,49 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Stories for {{ tourName() }}</h1>
+
+    <div class="page-actions">
+      <a class="button" routerLink="/social">All blogs</a>
+      <a class="button button--primary" [routerLink]="['/exploration/tours', tourId()]">Tour page</a>
+    </div>
+  </div>
+
+  @if (blogs.isLoading()) {
+    <p class="loading">Loading blogs...</p>
+  } @else if (blogs.error()) {
+    @switch (blogsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to read these blogs</h2>
+          <p>Blogs are shown to logged-in users, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load blogs</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="blogs.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if ((blogs.value()?.items ?? []).length === 0) {
+    <div class="empty-state">
+      <h2>No blogs for this tour yet</h2>
+      <p>Blogs appear here when their authors link them to this tour.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/social">All blogs</a>
+      </div>
+    </div>
+  } @else {
+    <div class="grid">
+      @for (blog of blogs.value()?.items ?? []; track blog.id) {
+        <app-blog-card [blog]="blog" />
+      }
+    </div>
+  }
+</div>
