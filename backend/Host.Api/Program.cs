@@ -26,6 +26,7 @@ using Payment.Infrastructure;
 using Scalar.AspNetCore;
 using Social.Api;
 using Social.Infrastructure;
+using Weather.Infrastructure;
 
 const string NotificationsHubPath = "/hubs/notifications";
 
@@ -79,6 +80,7 @@ builder.Services
     .AddIdentityModule(builder.Configuration)
     .AddMediaModule(builder.Configuration)
     .AddMapsModule(builder.Configuration)
+    .AddWeatherModule(builder.Configuration)
     .AddNotificationsModule(builder.Configuration)
     .AddChatsModule(builder.Configuration)
     .AddAdministrationModule(builder.Configuration)

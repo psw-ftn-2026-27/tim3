@@ -31,7 +31,8 @@ backend/
                                    AddExternalService (see
                                    External services)                        [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
-                                   reseed incl. caches, test JWTs),
+                                   reseed incl. caches, ClearCaches for a
+                                   module without a database, test JWTs),
                                    WellKnownUsers                            [platform]
   Modules/
     Identity/
@@ -226,9 +227,9 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
 **How a module introduces its cache.**
 - A port named after the use case's need (`IWalkingRouteCache` with `Find` and `Store`, not
   a generic get/set), declared where the module's other ports live (`Application`; `Core`
-  in Maps and Identity) and used by the class that answers the read: the queries class, or
-  in Identity the contract implementation `IdentityApi`. That class decides what is
-  stored: a failure or an empty answer is not.
+  in Maps, Weather and Identity) and used by the class that answers the read: the queries
+  class, or in Identity the contract implementation `IdentityApi`. That class decides what
+  is stored: a failure or an empty answer is not.
 - An adapter in `Infrastructure` over the concrete shared
   `NamedCache<TKey, TValue>` from `Shared.Infrastructure` (`Shared.Infrastructure.Caching`),
   registered in `AddXxxModule` with `AddNamedCache<TKey, TValue>(configuration, "<Name>")`.
@@ -258,11 +259,13 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
   in the cache before the waiting requests get the result. Every request still looks in
   the cache first, so each counts as a hit or a miss as before.
 - `ExplorerApiFactory.Reseed` clears every named cache, so integration tests need nothing
-  extra. The shared mechanism's expiry and eviction are already tested. A module tests its
-  own cache at its public entry point: through HTTP, where a fake out-of-process service
-  counts calls (Maps), or through the contract, asserting that the answer is the same
-  with and without cached entries (Identity, see Testing). Database queries are not
-  counted.
+  extra. A module without a database has no `Reseed`; its `BaseIntegrationTest`
+  constructor calls `Factory.ClearCaches()` instead (Weather is the reference). The
+  shared mechanism's expiry and eviction are already tested. A module tests its own cache
+  at its public entry point: through HTTP, where a fake out-of-process service counts
+  calls (Maps), or through the contract, asserting that the answer is the same with and
+  without cached entries (Identity, see Testing) or, behind an external service, that the
+  fake of its port is not called again (Weather). Database queries are not counted.
 
 ## External services
 

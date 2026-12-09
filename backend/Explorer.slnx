@@ -59,6 +59,11 @@
     <Project Path="Modules/Social/Social.Infrastructure/Social.Infrastructure.csproj" />
     <Project Path="Modules/Social/Social.Tests/Social.Tests.csproj" />
   </Folder>
+  <Folder Name="/Modules/Weather/">
+    <Project Path="Modules/Weather/Weather.Contracts/Weather.Contracts.csproj" />
+    <Project Path="Modules/Weather/Weather.Tests/Weather.Tests.csproj" />
+    <Project Path="Modules/Weather/Weather/Weather.csproj" />
+  </Folder>
   <Folder Name="/Shared/">
     <Project Path="Shared/Shared.Api/Shared.Api.csproj" />
     <Project Path="Shared/Shared.Domain/Shared.Domain.csproj" />
