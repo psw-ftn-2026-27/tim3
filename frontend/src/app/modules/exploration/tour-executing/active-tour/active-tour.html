@@ -6,7 +6,7 @@
     </div>
   </div>
 
-  @if (activeTour.isLoading()) {
+  @if (activeTour.isLoading() && !activeTour.hasValue()) {
     <p class="loading">Učitavanje aktivne ture…</p>
   } @else if (activeTour.error()) {
     @switch (activeTourErrorStatus()) {
@@ -71,10 +71,37 @@
         <p class="error" role="alert">{{ positionError() }}</p>
       }
 
+      @if (checkError()) {
+        <p class="error" role="alert">{{ checkError() }}</p>
+      }
+
       @if (active.nextKeyPoint; as nextKeyPoint) {
         <p>Sledeća ključna tačka: {{ nextKeyPoint.name }}</p>
       } @else {
         <p class="meta">Nema sledeće ključne tačke.</p>
+      }
+
+      @if (reachedMessage()) {
+        <p class="success" role="status">{{ reachedMessage() }}</p>
+      }
+
+      <h3>Dostignute tačke</h3>
+      @if (active.reachedKeyPoints.length > 0) {
+        <ol class="stack">
+          @for (point of active.reachedKeyPoints; track $index) {
+            <li class="reached-point">
+              <div class="reached-point-head">
+                <h4>{{ point.name }}</h4>
+                <span class="meta">{{ reachedAt(point.reachedAt) }}</span>
+              </div>
+              @if (point.secret) {
+                <p>{{ point.secret }}</p>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="empty">Još nisi stigao ni do jedne tačke. Priđi sledećoj tački na mapi.</p>
       }
 
       <div>

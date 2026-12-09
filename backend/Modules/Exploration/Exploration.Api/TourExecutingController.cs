@@ -34,9 +34,22 @@ public sealed class TourExecutingController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("active/check")]
+    public async Task<ActionResult> Check()
+    {
+        await _executingService.CheckAsync(User.GetUserId());
+        return NoContent();
+    }
+
     [HttpGet("active")]
     public async Task<ActionResult<ActiveTourDto>> GetActive()
     {
         return await _executingQueries.GetActiveAsync(User.GetUserId());
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<TourExecutionDto>> GetById(Guid id)
+    {
+        return await _executingQueries.GetByIdAsync(User.GetUserId(), id);
     }
 }

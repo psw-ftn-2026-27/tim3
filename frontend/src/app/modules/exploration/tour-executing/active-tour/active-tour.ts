@@ -1,11 +1,13 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ActiveTourDto } from '../../api/exploration-api-types';
 import { TourExecuting } from '../tour-executing';
+
+const CHECK_INTERVAL_MS = 10_000;
 
 @Component({
   imports: [LocationMap, RouterLink],
@@ -56,8 +58,45 @@ export class ActiveTour {
     return [position, nextKeyPoint.location];
   });
 
+  // What the page knew about the active tour just before the last check. The execution id
+  // outlives the active tour, so the page knows where to go once the tour is over.
+  private readonly executionId = signal<string | null>(null);
+  private readonly reachedCount = signal<number | null>(null);
+
+  // A key point reached by the last check: the reloaded tour has more reached points than before.
+  protected readonly reachedMessage = computed(() => {
+    const known = this.reachedCount();
+    if (known === null || !this.activeTour.hasValue()) {
+      return null;
+    }
+    const reached = this.activeTour.value().reachedKeyPoints;
+    if (reached.length <= known) {
+      return null;
+    }
+    return `Stigao si do ${reached[reached.length - 1].name}.`;
+  });
+
+  protected readonly checkError = signal<string | null>(null);
+
   protected readonly abandonPending = signal(false);
   protected readonly abandonError = signal<string | null>(null);
+
+  // Every 10 seconds the page asks the server whether the explorer has reached the next key
+  // point, then reads the active tour again. The timer stops when the explorer leaves the page.
+  constructor() {
+    const timer = setInterval(() => void this.check(), CHECK_INTERVAL_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+
+    // When the active tour is gone (the last key point was reached, or the tour was abandoned
+    // in another tab), the page moves to that execution's page. The answer arrives in the
+    // resource, not from the command, so effect() drives the router from it.
+    effect(() => {
+      const executionId = this.executionId();
+      if (this.activeTourErrorStatus() === 404 && executionId !== null) {
+        void this.router.navigate(['/exploration/executions', executionId]);
+      }
+    });
+  }
 
   // The pin moves only after the server saves the position and the page reads it again.
   protected async setPosition(position: MapLocation): Promise<void> {
@@ -81,6 +120,31 @@ export class ActiveTour {
       this.activeTour.reload();
     } finally {
       this.abandonPending.set(false);
+    }
+  }
+
+  protected reachedAt(iso: string): string {
+    return new Date(iso).toLocaleString('sr-RS');
+  }
+
+  // Only a page that shows an active tour checks; while the explorer abandons it, there is
+  // nothing left to check. A 404 means the tour is no longer active, which the reload shows.
+  private async check(): Promise<void> {
+    if (!this.activeTour.hasValue() || this.abandonPending()) {
+      return;
+    }
+    const active = this.activeTour.value();
+    this.executionId.set(active.executionId);
+    this.reachedCount.set(active.reachedKeyPoints.length);
+    try {
+      await this.tourExecuting.check();
+      this.checkError.set(null);
+    } catch (failure) {
+      if (!(failure instanceof HttpErrorResponse && failure.status === 404)) {
+        this.checkError.set(serverMessage(failure, 'Provera pozicije nije uspela.'));
+      }
+    } finally {
+      this.activeTour.reload();
     }
   }
 }

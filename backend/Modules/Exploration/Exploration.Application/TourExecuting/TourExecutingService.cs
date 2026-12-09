@@ -13,6 +13,7 @@ public sealed class TourExecutingService
     private readonly ITourExecutionRepository _tourExecutionRepository;
     private readonly ITourRepository _tourRepository;
     private readonly TourStart _tourStart;
+    private readonly TourProgress _tourProgress;
     private readonly IPaymentApi _paymentApi;
     private readonly IMapsApi _mapsApi;
     private readonly IUnitOfWork _unitOfWork;
@@ -21,6 +22,7 @@ public sealed class TourExecutingService
         ITourExecutionRepository tourExecutionRepository,
         ITourRepository tourRepository,
         TourStart tourStart,
+        TourProgress tourProgress,
         IPaymentApi paymentApi,
         IMapsApi mapsApi,
         IUnitOfWork unitOfWork)
@@ -28,6 +30,7 @@ public sealed class TourExecutingService
         _tourExecutionRepository = tourExecutionRepository;
         _tourRepository = tourRepository;
         _tourStart = tourStart;
+        _tourProgress = tourProgress;
         _paymentApi = paymentApi;
         _mapsApi = mapsApi;
         _unitOfWork = unitOfWork;
@@ -44,9 +47,9 @@ public sealed class TourExecutingService
             throw new NotFoundException("Purchased tour is unavailable.");
         }
         var position = await GetPositionAsync(touristId);
-        var touristExecutions = await _tourExecutionRepository.GetByTouristAsync(touristId);
+        var activeExecution = await _tourExecutionRepository.GetActiveAsync(touristId);
 
-        var execution = _tourStart.Start(touristId, tourId, position, touristExecutions);
+        var execution = _tourStart.Start(touristId, tourId, position, activeExecution);
         _tourExecutionRepository.Add(execution);
         await _unitOfWork.SaveChangesAsync();
 
@@ -59,6 +62,18 @@ public sealed class TourExecutingService
             ?? throw new NotFoundException("You have no active tour.");
 
         execution.Abandon();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task CheckAsync(Guid touristId)
+    {
+        var position = await GetPositionAsync(touristId);
+        var execution = await _tourExecutionRepository.GetActiveAsync(touristId)
+            ?? throw new NotFoundException("You have no active tour.");
+        var tour = await _tourRepository.GetByIdAsync(execution.TourId)
+            ?? throw new NotFoundException("Tour is unavailable.");
+
+        _tourProgress.Check(execution, tour, position);
         await _unitOfWork.SaveChangesAsync();
     }
 

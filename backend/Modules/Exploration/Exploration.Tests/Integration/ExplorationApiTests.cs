@@ -132,4 +132,35 @@ public class ExplorationApiTests : BaseIntegrationTest
         result.Items.Should().Equal(new TourName(published[1].Id, published[1].Name));
         result.TotalCount.Should().Be(published.Count);
     }
+
+    [Fact]
+    public async Task Another_module_learns_which_of_the_given_users_completed_a_tour()
+    {
+        var tour = TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint;
+        List<Guid> userIds =
+        [
+            TourExecutionSeed.SixthExplorerCompletedTheOldTown.TouristId,
+            TourExecutionSeed.ThirdExplorerActiveOnTheOldTown.TouristId,
+            TourExecutionSeed.FourthExplorerActiveOnTheOldTownPastTheMainSquare.TouristId,
+            WellKnownUsers.Explorer
+        ];
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var completers = await explorationApi.GetTourCompletersAsync(tour.Id, userIds);
+
+        completers.Should().Equal(TourExecutionSeed.SixthExplorerCompletedTheOldTown.TouristId);
+    }
+
+    [Fact]
+    public async Task Another_module_learns_that_nobody_completed_a_tour_they_did_not_complete()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var completers = await explorationApi.GetTourCompletersAsync(
+            TourSeed.PublishedVineyards.Id, [TourExecutionSeed.SixthExplorerCompletedTheOldTown.TouristId]);
+
+        completers.Should().BeEmpty();
+    }
 }
