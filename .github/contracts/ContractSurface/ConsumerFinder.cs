@@ -38,20 +38,20 @@ public sealed class ConsumerFinder
             ? Path.GetFileName(folder)
             : null;
 
-    private static bool References(string module, string contractProject) =>
-        Directory.GetFiles(module, "*.csproj", SearchOption.AllDirectories)
-            .Where(SourceFiles.IsSource)
-            .Any(file => File.ReadAllText(file).Contains($"{contractProject}.csproj"));
+    // The project name must start after a path separator, so Maps.Contracts does not match
+    // GoogleMaps.Contracts.
+    private static bool References(string module, string contractProject)
+    {
+        var reference = new Regex(@"[\\/]" + Regex.Escape(contractProject) + @"\.csproj");
+        return SourceFiles.In(module, "*.csproj").Any(file => reference.IsMatch(File.ReadAllText(file)));
+    }
 }
 
 public static class SourceFiles
 {
-    public static IEnumerable<string> In(string folder) =>
-        Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories).Where(IsSource);
-
-    public static bool IsSource(string path)
-    {
-        var parts = path.Split(Path.DirectorySeparatorChar);
-        return !parts.Contains("bin") && !parts.Contains("obj");
-    }
+    // bin and obj are looked for only below the folder, never in the path above it.
+    public static IEnumerable<string> In(string folder, string pattern = "*.cs") =>
+        Directory.GetFiles(folder, pattern, SearchOption.AllDirectories)
+            .Where(file => !Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar)
+                .Any(part => part is "bin" or "obj"));
 }

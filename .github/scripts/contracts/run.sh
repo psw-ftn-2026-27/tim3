@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Job contracts: poredi javnu površinu *.Contracts na osnovi (HEAD^1 merge ref-a, vrh ciljne
-# grane) i na vrhu (sam merge ref), pa upisuje contracts.json. Uvek završava uspešno, jer je
-# provera meka (P4); greška ide u contracts.json, pa red piše „nije proveren“.
+# grane) i na vrhu (sam merge ref), pa upisuje contracts.json. Pokreće se iz checkout-a merge
+# ref-a, a ovaj skript i alat dolaze sa osnove PR-a, pa se kod iz PR-a ne izvršava. Uvek
+# završava uspešno, jer je provera meka (P4); greška ide u contracts.json, pa red piše
+# „nije proveren“.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-contracts.json}"
@@ -24,7 +26,9 @@ BASE="$(mktemp -d)"
 git archive HEAD^1 backend | tar -x -C "$BASE" || error "osnova ne može da se raspakuje"
 git show HEAD^1:ownership.yml > "$BASE/ownership.yml" 2>/dev/null || true
 
-dotnet run --project .github/contracts/ContractSurface -c Release -- "$BASE" . > surface.json \
+TOOL="$HERE/../../contracts/ContractSurface"
+dotnet build "$TOOL" -c Release -nologo -v q || error "alat ContractSurface se ne prevodi"
+dotnet run --project "$TOOL" -c Release --no-build -- "$BASE" . surface.json \
   || error "alat ContractSurface nije uspeo"
 python3 "$HERE/contracts.py" enrich surface.json "$BASE/ownership.yml" "$OUT" \
   || error "rezultat alata ne može da se pročita"

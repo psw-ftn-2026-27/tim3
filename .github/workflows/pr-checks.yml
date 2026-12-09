@@ -27,7 +27,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  issues: write
 
 concurrency:
   group: pr-checks-${{ github.event.pull_request.number }}
@@ -279,18 +278,36 @@ jobs:
   contracts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       # Merge ref (podrazumevani checkout PR-a) je vrh, a njegov prvi roditelj vrh ciljne grane.
+      # To su samo podaci; alat i skripta dolaze sa osnove PR-a.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+
+      - name: Checkout contract tool from base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: _base
+          sparse-checkout: |
+            /.github/contracts/
+            /.github/scripts/
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
       - name: Compare contract surfaces
-        run: bash .github/scripts/contracts/run.sh contracts.json
+        run: |
+          if [ -f _base/.github/scripts/contracts/run.sh ]; then
+            bash _base/.github/scripts/contracts/run.sh contracts.json
+          else
+            echo '{"status": "error", "error": "osnova PR-a još nema alat za proveru kontrakta"}' > contracts.json
+          fi
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -304,6 +321,10 @@ jobs:
     timeout-minutes: 5
     needs: [build, template, description, coverage, maintainability, granice, contracts]
     if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     steps:
       - name: Checkout CI scripts
         uses: actions/checkout@v4
@@ -360,7 +381,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-        run: python3 "$SCRIPTS/contracts/contracts.py" notify parts/contracts.json
+        run: |
+          if [ -f _base/.github/scripts/contracts/contracts.py ]; then
+            python3 _base/.github/scripts/contracts/contracts.py notify parts/contracts.json
+          fi
 
       - name: Fail if a hard gate failed
         run: python3 "$SCRIPTS/common/require.py" verdict.txt --ok ok

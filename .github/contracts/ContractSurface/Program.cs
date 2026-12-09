@@ -2,11 +2,12 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using ContractSurface;
 
-// dotnet run --project .github/contracts/ContractSurface -- <base root> <head root>
+// dotnet run --project .github/contracts/ContractSurface -- <base root> <head root> <output.json>
 //
 // Compares the public surface of every *.Contracts project between two checkouts and, for each
 // change that breaks existing code, lists the modules of the base that use it. Always exits 0 and
-// writes JSON to stdout; an error goes into the JSON, because this check is soft (P4).
+// writes JSON to the output file, not stdout, so build warnings cannot mix with it; an error goes
+// into the JSON, because this check is soft (P4).
 
 var json = new JsonSerializerOptions
 {
@@ -15,9 +16,11 @@ var json = new JsonSerializerOptions
     Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
 };
 
+var output = args.Length == 3 ? args[2] : "contracts-surface.json";
+
 try
 {
-    if (args.Length != 2) throw new ArgumentException("upotreba: ContractSurface <osnova> <vrh>");
+    if (args.Length != 3) throw new ArgumentException("upotreba: ContractSurface <osnova> <vrh> <izlaz.json>");
     var (baseRoot, headRoot) = (args[0], args[1]);
 
     var changes = SurfaceComparer.Compare(SurfaceReader.ReadRepository(baseRoot), SurfaceReader.ReadRepository(headRoot));
@@ -31,7 +34,7 @@ try
         })
         .ToList();
 
-    Console.WriteLine(JsonSerializer.Serialize(new
+    File.WriteAllText(output, JsonSerializer.Serialize(new
     {
         Status = "ok",
         Added = changes.Count(c => !c.BreaksExistingCode),
@@ -40,5 +43,5 @@ try
 }
 catch (Exception e)
 {
-    Console.WriteLine(JsonSerializer.Serialize(new { Status = "error", Error = e.Message }, json));
+    File.WriteAllText(output, JsonSerializer.Serialize(new { Status = "error", Error = e.Message }, json));
 }

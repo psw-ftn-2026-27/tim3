@@ -20,7 +20,8 @@ public static class SurfaceReader
             foreach (var file in SourceFiles.In(projectFolder))
                 members.AddRange(ReadSource(project, File.ReadAllText(file)));
         }
-        return members;
+        // A partial type split across files gives the same key in each file.
+        return Merge(members);
     }
 
     public static List<ContractMember> ReadSource(string project, string source)
@@ -41,12 +42,19 @@ public static class SurfaceReader
             members.Add(new ContractMember(project, TypeName(del), null, shape));
         }
 
-        // Overloads with the same name and parameter count share a key, so their shapes are joined.
-        return members
-            .GroupBy(m => m.Key)
-            .Select(g => g.First() with { Shape = string.Join(" | ", g.Select(m => m.Shape).Order()) })
-            .ToList();
+        return Merge(members);
     }
+
+    // Overloads with the same name and parameter count share a key, so their shapes are kept
+    // together, each once; SurfaceComparer treats them as a set.
+    private static List<ContractMember> Merge(IEnumerable<ContractMember> members) =>
+        members
+            .GroupBy(m => m.Key)
+            .Select(g => g.First() with
+            {
+                Shape = string.Join(ContractMember.ShapeSeparator, g.SelectMany(m => m.Shapes).Distinct().Order())
+            })
+            .ToList();
 
     private static IEnumerable<(string Key, string Shape)> MembersOf(BaseTypeDeclarationSyntax type)
     {
@@ -94,11 +102,14 @@ public static class SurfaceReader
     {
         RecordDeclarationSyntax r => $"{RecordKind(r)}({Parameters(r.ParameterList, withNames: true)})",
         InterfaceDeclarationSyntax => "interface",
-        StructDeclarationSyntax => "struct",
-        ClassDeclarationSyntax => "class",
+        StructDeclarationSyntax s => $"struct{PrimaryConstructor(s)}",
+        ClassDeclarationSyntax c => $"class{PrimaryConstructor(c)}",
         EnumDeclarationSyntax => "enum",
         _ => type.Kind().ToString()
     };
+
+    private static string PrimaryConstructor(TypeDeclarationSyntax t) =>
+        t.ParameterList is null ? "" : $"({Parameters(t.ParameterList, withNames: true)})";
 
     private static string RecordKind(RecordDeclarationSyntax r) =>
         r.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) ? "record struct" : "record";

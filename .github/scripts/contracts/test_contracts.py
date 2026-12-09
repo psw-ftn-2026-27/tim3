@@ -59,6 +59,11 @@ class MentionTests(unittest.TestCase):
         self.assertEqual(mention(REMOVED, already), ([], None))
         self.assertIn(MENTION_MARKER, body)
 
+    def test_module_whose_team_has_no_members_is_not_marked_as_mentioned(self):
+        lonely = {**REMOVED, "changes": [{**REMOVED["changes"][0],
+                  "consumers": [{"module": "Games", "team": "games", "members": []}]}]}
+        self.assertEqual(mention(lonely, set()), ([], None))
+
 
 if __name__ == "__main__":
     unittest.main()

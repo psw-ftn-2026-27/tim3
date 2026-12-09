@@ -14,7 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "boundaries"))
-from ownership import OwnershipError, load, owner_of  # noqa: E402
+from ownership import OwnershipError, load  # noqa: E402
 
 LABEL = "menja-kontrakt"
 MENTION_MARKER = "psw-pomen-kontrakta"
@@ -24,6 +24,15 @@ KIND = {"removed": "uklonjen", "changed": "promenjen tip"}
 
 # ---------- pravila (bez GitHub-a) ----------
 
+def listed_team(module, teams):
+    """Tim koji modul izričito navodi u `delovi`, ili None (bez podrazumevane platforme)."""
+    folder = f"backend/Modules/{module}/"
+    for name, team in (teams or {}).items():
+        if folder in team["delovi"]:
+            return name
+    return None
+
+
 def enrich(surface, teams):
     """Dodaje svakom potrošaču tim i članove iz ownership.yml osnove."""
     if surface.get("status") != "ok":
@@ -31,7 +40,7 @@ def enrich(surface, teams):
     for change in surface["changes"]:
         consumers = []
         for module in change["consumers"]:
-            team = owner_of(f"backend/Modules/{module}/", teams) if teams else None
+            team = listed_team(module, teams)
             members = teams[team]["clanovi"] if team else []
             consumers.append({"module": module, "team": team, "members": members})
         change["consumers"] = consumers
@@ -74,10 +83,12 @@ def render_section(data):
         out.append(f"| {_name(c)} | {kind} | {', '.join(users) or 'nijedan'} |")
     out.append("")
     if lonely:
-        out += [f"> Moduli {', '.join(sorted(lonely))} nemaju tim sa članovima u `ownership.yml`, "
-                f"pa nema koga da se pomene.", ""]
-    out += ["> Preimenovan član se vidi kao uklonjen stari i dodat nov. Dogovori izmenu sa timovima "
-            "sa spiska pre spajanja; o odobrenju tuđeg kontrakta odlučuje red „Granice modula“.", ""]
+        out += [f"> Nema koga da se pomene za: {', '.join(sorted(lonely))} (modul nema tim, ili tim "
+                f"nema članove u `ownership.yml`).", ""]
+    out += ["> Preimenovan član se vidi kao uklonjen stari i dodat nov. Potrošač je modul koji "
+            "referencira kontrakt i u svom kodu navodi ime tipa; modul koji tip koristi samo preko "
+            "`var` se ne vidi, pa spisak nije konačan. Dogovori izmenu sa timovima sa spiska pre "
+            "spajanja; o odobrenju tuđeg kontrakta odlučuje red „Granice modula“.", ""]
     return out
 
 
@@ -94,16 +105,18 @@ def mention(data, already):
     """Novi moduli za pomen i tekst komentara (ili None kada nema novih)."""
     if data.get("status") != "ok":
         return [], None
+    # Modul bez članova se ne beleži kao pomenut, da bude pomenut kada tim dobije članove.
     modules = {}
     for c in data["changes"]:
         for u in c["consumers"]:
-            modules.setdefault(u["module"], u["members"])
+            if u["members"]:
+                modules.setdefault(u["module"], u["members"])
     new = sorted(m for m in modules if m not in already)
     if not new:
         return [], None
     logins = sorted({login for m in new for login in modules[m]})
     marker = json.dumps(sorted(already | set(new)), ensure_ascii=False)
-    who = " ".join(f"@{login}" for login in logins) or "(moduli nemaju članove u `ownership.yml`)"
+    who = " ".join(f"@{login}" for login in logins)
     body = (f"<!-- {MENTION_MARKER}: {marker} -->\n"
             f"{who}: ovaj PR menja kontrakt koji koristi vaš modul ({', '.join(new)}). "
             f"Spisak izmena je u komentaru „Stanje PR-a“, u odeljku „Promena kontrakta“.")

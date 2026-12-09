@@ -5,7 +5,12 @@ namespace ContractSurface;
 // property type, return type, parameter types, positional parameters of a record).
 public sealed record ContractMember(string Project, string Type, string? Member, string Shape)
 {
+    public const string ShapeSeparator = " | ";
+
     public string Key => Member is null ? $"{Project}|{Type}" : $"{Project}|{Type}|{Member}";
+
+    // Overloads with the same key carry one shape each.
+    public IReadOnlyList<string> Shapes => Shape.Split(ShapeSeparator);
 }
 
 public sealed record ContractChange(string Kind, string Project, string Type, string? Member,
