@@ -42,7 +42,7 @@ Ovaj proces je obavezno da ispratite pre formiranja pull request-a.
 
 ### 1. Provera pre otvaranja
 
-Prođite kroz sledeću listu:
+Prođite kroz sledeću listu. Veština `/psw-pre-push` većinu ovih koraka izvršava umesto vas (`brzi` način za brze provere, `pun` pre otvaranja PR-a), istim skriptama kao CI, i za svaku palu proveru vas pita šta mislite da je uzrok:
 
 1. `development` je povučen u granu i konflikti su rešeni (videti [Dnevna higijena](#dnevna-higijena)).
 2. `dotnet build` prolazi iz direktorijuma `backend` (upozorenja su greške).
@@ -119,7 +119,7 @@ Opis PR-a, tekst revizije i komentare pišete sami. Veštinu `/psw-pitaj` možet
 
 ## Kada CI padne
 
-CI izvršava isto što i vi lokalno, u tri odvojena posla. Posao `build-and-test` prevodi i testira serversku aplikaciju (restore, build, testovi sa PostgreSQL servisom), posao `frontend` izvršava `npm ci`, `npm run lint` i `npm run build`, a posao `migrations`, samo za pull request, ponavlja proveru migracija iz dnevne higijene. Sva tri moraju da prođu. Uz njih se na PR-u izvršavaju i [automatske provere](#3-automatske-provere); od njih spajanje blokiraju `Build i testovi`, ime grane i usklađenost `CODEOWNERS`-a iz `Granica modula` i odobrenje tuđeg `Contracts`-a, dok `Pokrivenost novog koda` i `Lakoća održavanja` u komentaru „Stanje PR-a” upozoravaju na mesta koja treba pogledati pri reviziji. Zato je prvi korak kod pada uvek reprodukcija lokalno:
+CI izvršava isto što i vi lokalno, u tri odvojena posla. Posao `build-and-test` prevodi i testira serversku aplikaciju (restore, build, provera da model nijednog modula nije izmenjen bez migracije, testovi sa PostgreSQL servisom), posao `frontend` izvršava `npm ci`, `npm run lint` i `npm run build`, a posao `migrations`, samo za pull request, ponavlja proveru migracija iz dnevne higijene. Sva tri moraju da prođu. Uz njih se na PR-u izvršavaju i [automatske provere](#3-automatske-provere); od njih spajanje blokiraju `Build i testovi`, ime grane i usklađenost `CODEOWNERS`-a iz `Granica modula` i odobrenje tuđeg `Contracts`-a, dok `Pokrivenost novog koda` i `Lakoća održavanja` u komentaru „Stanje PR-a” upozoravaju na mesta koja treba pogledati pri reviziji. Zato je prvi korak kod pada uvek reprodukcija lokalno:
 
 1. Otvorite u GitHub Actions posao koji je pao, pa log palog koraka, i pročitajte prvu grešku.
 2. Pokrenite isti korak lokalno: iz `backend` (`dotnet build`, pa `dotnet test`) ili iz `frontend` (`npm run lint`, pa `npm run build`). Ako lokalno prolazi, a na CI pada, najčešći uzrok je datoteka koja nije commit-ovana ili push-ovana, što proveravate sa `git status`. Pad posla `migrations` se ne reprodukuje: poruka greške imenuje vašu migraciju i migraciju iz ciljne grane koja joj nedostaje, a ispravka je protokol [Migracije: rešavanje konflikata](migracije-resavanje-konflikata.md).

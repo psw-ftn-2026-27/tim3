@@ -22,5 +22,8 @@ jobs:
       - name: Boundaries (Python unittest)
         run: python3 -m unittest discover -s .github/scripts/boundaries -v
 
+      - name: Migrations (Python unittest)
+        run: python3 -m unittest discover -s .github/scripts/migrations -v
+
       - name: CODEOWNERS matches ownership.yml
         run: python3 .github/scripts/boundaries/codeowners.py --check
