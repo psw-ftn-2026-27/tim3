@@ -15,26 +15,37 @@
 timovi:
   exploration:
     clanovi:
+      - nemanjae6
+      - Marko4Ristic
     delovi:
       - backend/Modules/Exploration/
       - frontend/src/app/modules/exploration/
   games:
     clanovi:
+      - rajnovacvukasin-bit
+      - zec03
     delovi:
       - backend/Modules/Games/
       - frontend/src/app/modules/games/
   social:
     clanovi:
+      - tamararikanovic04
+      - Lastav1ca
     delovi:
       - backend/Modules/Social/
       - frontend/src/app/modules/social/
   payment:
     clanovi:
+      - Branislav04
+      - rev333nge
     delovi:
       - backend/Modules/Payment/
       - frontend/src/app/modules/payment/
   platforma:
     clanovi:
+      - katarinaostojic
+      - davorfodora-code
+      - andreagvozdenovic
     delovi:
       - backend/Modules/Identity/
       - backend/Modules/Maps/

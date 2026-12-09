@@ -2,29 +2,29 @@
 # Posle izmene ownership.yml pokreni iz korena repozitorijuma: python3 .github/scripts/boundaries/codeowners.py
 # Poslednje pravilo koje odgovara putanji odlučuje, pa platforma (sve ostalo) ide prva.
 
-*
+* @katarinaostojic @davorfodora-code @andreagvozdenovic
 
 # exploration
-/backend/Modules/Exploration/
-/frontend/src/app/modules/exploration/
+/backend/Modules/Exploration/ @nemanjae6 @Marko4Ristic
+/frontend/src/app/modules/exploration/ @nemanjae6 @Marko4Ristic
 
 # games
-/backend/Modules/Games/
-/frontend/src/app/modules/games/
+/backend/Modules/Games/ @rajnovacvukasin-bit @zec03
+/frontend/src/app/modules/games/ @rajnovacvukasin-bit @zec03
 
 # social
-/backend/Modules/Social/
-/frontend/src/app/modules/social/
+/backend/Modules/Social/ @tamararikanovic04 @Lastav1ca
+/frontend/src/app/modules/social/ @tamararikanovic04 @Lastav1ca
 
 # payment
-/backend/Modules/Payment/
-/frontend/src/app/modules/payment/
+/backend/Modules/Payment/ @Branislav04 @rev333nge
+/frontend/src/app/modules/payment/ @Branislav04 @rev333nge
 
 # platforma
-/backend/Modules/Identity/
-/backend/Modules/Maps/
-/backend/Modules/Notifications/
-/backend/Modules/Media/
-/backend/Modules/Chats/
-/backend/Modules/Administration/
-/backend/Modules/Weather/
+/backend/Modules/Identity/ @katarinaostojic @davorfodora-code @andreagvozdenovic
+/backend/Modules/Maps/ @katarinaostojic @davorfodora-code @andreagvozdenovic
+/backend/Modules/Notifications/ @katarinaostojic @davorfodora-code @andreagvozdenovic
+/backend/Modules/Media/ @katarinaostojic @davorfodora-code @andreagvozdenovic
+/backend/Modules/Chats/ @katarinaostojic @davorfodora-code @andreagvozdenovic
+/backend/Modules/Administration/ @katarinaostojic @davorfodora-code @andreagvozdenovic
+/backend/Modules/Weather/ @katarinaostojic @davorfodora-code @andreagvozdenovic
