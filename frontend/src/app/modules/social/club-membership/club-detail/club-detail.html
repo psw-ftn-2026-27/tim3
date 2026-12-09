@@ -93,6 +93,58 @@
       </section>
 
       <section class="card stack">
+        <h2>Activity</h2>
+
+        @if (activity.isLoading()) {
+          <p class="loading">Loading activity...</p>
+        } @else if (activity.error()) {
+          <div class="empty-state" role="alert">
+            <h3>Could not load the activity</h3>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="activity.reload()">Try again</button>
+            </div>
+          </div>
+        } @else {
+          @if (activity.value(); as stats) {
+            <p><span class="badge">{{ ratingLabel(stats.rating) }}</span></p>
+
+            <dl class="stats">
+              <dt>Total outings</dt>
+              <dd>{{ stats.totalOutings }}</dd>
+              <dt>Outings in the last 3 months</dt>
+              <dd>{{ stats.outingsInLastThreeMonths }}</dd>
+              <dt>Average participants per outing</dt>
+              <dd>{{ average(stats.averageParticipants) }}</dd>
+            </dl>
+
+            @if (stats.totalOutings === 0) {
+              <p class="empty">
+                No outings recorded yet.
+                <a [routerLink]="['/social/clubs', details.id, 'chronicle']">Open the chronicle</a>
+              </p>
+            } @else {
+              <h3>Most active members</h3>
+              <ul class="users">
+                @for (member of stats.mostActiveMembers; track member.userId) {
+                  <li class="request">
+                    <span>{{ member.displayName }}</span>
+                    <span class="meta">{{ member.participations }} {{ member.participations === 1 ? 'outing' : 'outings' }}</span>
+                  </li>
+                } @empty {
+                  <li class="empty">No current member has taken part yet.</li>
+                }
+              </ul>
+
+              @if (stats.busiestMonth) {
+                <p>Busiest month: {{ month(stats.busiestMonth) }}</p>
+              }
+            }
+          }
+        }
+      </section>
+
+      <section class="card stack">
         <h2>Members</h2>
 
         @if (memberError()) {
