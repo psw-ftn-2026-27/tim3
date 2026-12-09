@@ -6,6 +6,7 @@ export interface LocationDto {
 export interface WalkingRouteDto {
   points: LocationDto[];
   lengthInKilometres: number;
+  isStale: boolean;
 }
 
 export interface SetUserPositionDto {

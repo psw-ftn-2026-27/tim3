@@ -48,7 +48,7 @@ Spoljni servis je javni Nominatim server `https://nominatim.openstreetmap.org`, 
 
 ## Krajnje tačke
 
-- `GET /api/maps/walking-routes?locations[0].latitude=45.2671&locations[0].longitude=19.8335&locations[1].latitude=45.2551&locations[1].longitude=19.8451` prima lokacije redom obilaska i vraća `{ "points": [{ "latitude": ..., "longitude": ... }], "lengthInKilometres": ... }`. Kada zahtev nosi manje od dve lokacije, vraća odgovor sa statusnim kodom 400. Kada servis ne nađe put, vraća odgovor sa statusnim kodom 404. Kada servis ne odgovori ili odbije zahtev, vraća odgovor sa statusnim kodom 503.
+- `GET /api/maps/walking-routes?locations[0].latitude=45.2671&locations[0].longitude=19.8335&locations[1].latitude=45.2551&locations[1].longitude=19.8451` prima lokacije redom obilaska i vraća `{ "points": [{ "latitude": ..., "longitude": ... }], "lengthInKilometres": ..., "isStale": ... }`. Kada zahtev nosi manje od dve lokacije, vraća odgovor sa statusnim kodom 400. Kada servis ne nađe put, vraća odgovor sa statusnim kodom 404. Kada servis ne odgovori ili odbije zahtev, vraća ranije pronađenu putanju sa `"isStale": true` (vidi „Poslednji poznati odgovor“), a kada takve nema, odgovor sa statusnim kodom 503.
 - `PUT /api/maps/user-positions/me` sa telom `{ "latitude": 45.2551, "longitude": 19.8451 }` postavlja poziciju prijavljenog korisnika i vraća odgovor sa statusnim kodom 204. Kada su koordinate van dozvoljenog opsega, vraća odgovor sa statusnim kodom 400.
 - `GET /api/maps/user-positions/me` vraća poziciju prijavljenog korisnika, `{ "latitude": ..., "longitude": ..., "setAt": "..." }`. Kada korisnik još nije postavio poziciju, vraća odgovor sa statusnim kodom 404, nikada podrazumevanu lokaciju.
 
@@ -80,6 +80,7 @@ Ista putanja se ne traži ponovo od OSRM-a, pa server ređe udara u ograničenje
 - Unos traje 24 sata, a keš čuva najviše 1000 putanja; kada je pun, izbacuje putanju koja najduže nije korišćena. Oba podešavanja su u `Host.Api/appsettings.json`, pod `Caching:WalkingRoutes`.
 - Keš je u memoriji jedne instance servera i prazni se pri ponovnom pokretanju. U integracionim testovima `Reseed` ga prazni pre svakog testa.
 - Odgovor iz keša je isti kao odgovor OSRM-a, pa se krajnja tačka i kontrakt ne menjaju.
+- Zahtevi za istu putanju koji stignu dok je poziv OSRM-u u toku ne prave svoj poziv, već čekaju taj i dobijaju njegov rezultat, pa i neuspeh. To radi zajednička klasa `SingleFlight` iz `Shared.Infrastructure`; pronađena putanja se upisuje u keš pre nego što čekajući zahtevi dobiju rezultat. Svaki zahtev i dalje prvo pita keš, pa se broji kao pogodak ili promašaj kao i do sada: pet istovremenih zahteva su pet promašaja i jedan poziv OSRM-u.
 
 ## Keš mesta
 
@@ -88,13 +89,24 @@ Isto mesto se ne traži ponovo od Nominatima, pa server ređe udara u ograničen
 - `MapsApi.FindPlaceAsync` prvo pogleda keš. Kada mesto postoji, vraća ga bez pitanja Nominatima; kada ne postoji, pita Nominatim i čuva samo pronađeno mesto. Odgovor „mesta nema“ i neuspeo zahtev se ne čuvaju.
 - Ključ su koordinate zaokružene na dve decimale, iste one za koje se pita servis.
 - Unos traje 7 dana, a keš čuva najviše 10000 mesta. Oba podešavanja su u `Host.Api/appsettings.json`, pod `Caching:Places`. Keš se, kao i svaki `NamedCache`, vidi i prazni u pregledu keševa administratora.
+- Pozivi za isto mesto koji stignu dok je poziv Nominatimu u toku čekaju taj poziv, kao kod putanje.
+
+## Poslednji poznati odgovor
+
+Turista dobija putanju, a drugi modul mesto, i kad spoljni servis kratko ne radi ili je potrošio dnevnu kvotu.
+
+- Svaka pronađena putanja i svako pronađeno mesto upisuju se i u zaseban keš poslednjeg poznatog odgovora: `WalkingRoutesLastKnown` (7 dana, najviše 1000 putanja) i `PlacesLastKnown` (30 dana, najviše 10000 mesta), pod `Caching` u `Host.Api/appsettings.json`. Unos u njemu traje duže od svežeg, a server ne pokreće ako nije tako.
+- Kada je ishod „nije dostupan“ sa razlogom `Unavailable` ili `QuotaExhausted`, vraća se poslednji poznati odgovor ako postoji. Za razlog `NotConfigured` se ne vraća, jer servis bez ključa nikad nije odgovorio.
+- Putanja iz ovog keša stiže sa `"isStale": true`. Mesto stiže kao običan `Found`, bez oznake: ime grada ne zastareva, a modul koji pita kroz kontrakt ne zna da keš postoji, pa se kontrakt ne menja.
+- Odgovor „nema rezultata“ se ne čuva ni ovde, pa se nikad ne vraća kao zastareo.
+- Oba keša se vide i prazne u pregledu keševa administratora zasebno: pražnjenje svežeg keša ne prazni keš poslednjeg poznatog odgovora.
 
 ## Odstupanje od strukture modula
 
 Kao i Identity, modul ima jedan projekat sa direktorijumima `Api`, `Core` i `Infrastructure`, umesto pet projekata, i poseban projekat `Maps.Contracts` za kontrakt. Putanja se ne čuva u bazi, već u kešu u memoriji servera (vidi „Keš pešačke putanje“). Pozicija se čuva u sopstvenoj šemi `maps`.
 
 - `Core` sadrži vrednosni objekat `RouteLocations`, koji u konstruktoru proverava da putanja ima bar dve lokacije, kopira listu lokacija i poredi se po lokacijama redom, grupu slučajeva korišćenja `WalkingRoutes` (klasa `WalkingRoutesQueries` i DTO strukture `LocationDto` i `WalkingRouteDto`), interfejs `IRoutingService` za spoljni servis za pronalaženje puta i interfejs `IWalkingRouteCache` za keš putanja.
-- `Infrastructure` sadrži adapter `OsrmRoutingService`, koji kroz `HttpClient` iz zajedničke podrške šalje sve lokacije OSRM serveru u jednom zahtevu i njegov odgovor prevodi u `WalkingRouteDto`, a metre u kilometre. `IRoutingService` vraća zajednički ishod `ExternalServiceResult`: samo OSRM-ov odgovor da puta nema (kod `NoRoute` ili `NoSegment`) postaje „nema rezultata“, a svaki drugi neuspeh servisa „nije dostupan“. `WalkingRoutesQueries` „nema rezultata“ prevodi u `NotFoundException`, a „nije dostupan“ u `ServiceUnavailableException`. Tu je i adapter `WalkingRouteCache`, koji `IWalkingRouteCache` implementira preko zajedničke klase `NamedCache` iz `Shared.Infrastructure`.
+- `Infrastructure` sadrži adapter `OsrmRoutingService`, koji kroz `HttpClient` iz zajedničke podrške šalje sve lokacije OSRM serveru u jednom zahtevu i njegov odgovor prevodi u `WalkingRouteDto`, a metre u kilometre. `IRoutingService` vraća zajednički ishod `ExternalServiceResult`: samo OSRM-ov odgovor da puta nema (kod `NoRoute` ili `NoSegment`) postaje „nema rezultata“, a svaki drugi neuspeh servisa „nije dostupan“. `WalkingRoutesQueries` „nema rezultata“ prevodi u `NotFoundException`, a „nije dostupan“ u `ServiceUnavailableException`. Tu je i adapter `WalkingRouteCache`, koji `IWalkingRouteCache` implementira preko dve instance zajedničke klase `NamedCache` iz `Shared.Infrastructure`: sveže i one sa poslednjim poznatim odgovorom.
 - `Core` sadrži i agregat `UserPosition` (jedan po korisniku, sa metodom `MoveTo` za novo postavljanje), vrednosni objekat `Coordinates`, koji u konstruktoru proverava opseg širine i dužine, interfejse `IUserPositionRepository`, `IUserPositionReadRepository` i `IUnitOfWork`, grupu slučajeva korišćenja `UserPositioning` (klase `UserPositioningService` i `UserPositioningQueries` i DTO strukture `SetUserPositionDto` i `UserPositionDto`) i klasu `MapsApi`, koja implementira `IMapsApi`: poziciju čita kroz repozitorijum za čitanje, a mesto traži kroz keš mesta i servis za obrnuto geokodiranje.
 - `Infrastructure/Persistence/` sadrži `MapsDbContext` na šemi `maps`, EF konfiguraciju i repozitorijume pozicije, migracije i `MapsModuleInitializer`, koji pri pokretanju primenjuje migracije. Migracije se dodaju komandom `dotnet ef migrations add <Ime> --project Modules/Maps/Maps --startup-project Host.Api --context MapsDbContext --output-dir Infrastructure/Persistence/Migrations`.
 - `Core` sadrži i interfejs `IReverseGeocodingService` za spoljni servis za obrnuto geokodiranje i interfejs `IPlaceCache` za keš mesta. Mesto traži `MapsApi`, jer ga dobijaju samo drugi moduli.

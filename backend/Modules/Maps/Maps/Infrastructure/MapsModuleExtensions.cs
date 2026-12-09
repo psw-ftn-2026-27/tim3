@@ -22,12 +22,17 @@ public static class MapsModuleExtensions
 
         services.AddExternalService<IRoutingService, OsrmRoutingService>(configuration, OsrmRoutingService.ServiceName);
         services.AddNamedCache<RouteLocations, WalkingRouteDto>(configuration, WalkingRouteCache.Name);
+        services.AddLastKnownCache<RouteLocations, WalkingRouteDto>(
+            configuration, WalkingRouteCache.LastKnownName, WalkingRouteCache.Name);
+        services.AddSingleton<SingleFlight<RouteLocations, ExternalServiceResult<WalkingRouteDto>>>();
         services.AddSingleton<IWalkingRouteCache, WalkingRouteCache>();
         services.AddScoped<WalkingRoutesQueries>();
 
         services.AddExternalService<IReverseGeocodingService, NominatimReverseGeocodingService>(
             configuration, NominatimReverseGeocodingService.ServiceName);
         services.AddNamedCache<Coordinates, Place>(configuration, PlaceCache.Name);
+        services.AddLastKnownCache<Coordinates, Place>(configuration, PlaceCache.LastKnownName, PlaceCache.Name);
+        services.AddSingleton<SingleFlight<Coordinates, ExternalServiceResult<Place>>>();
         services.AddSingleton<IPlaceCache, PlaceCache>();
 
         services.AddScoped<IUserPositionRepository, UserPositionRepository>();

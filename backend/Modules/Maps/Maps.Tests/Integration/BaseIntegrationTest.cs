@@ -44,5 +44,7 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<MapsDbContext>(MapsSeed.All);
+        ((FakeRoutingService)Factory.Services.GetRequiredService<IRoutingService>()).DownBecause = null;
+        ((FakeReverseGeocodingService)Factory.Services.GetRequiredService<IReverseGeocodingService>()).DownBecause = null;
     }
 }

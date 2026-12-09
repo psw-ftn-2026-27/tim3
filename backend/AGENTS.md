@@ -26,8 +26,9 @@ backend/
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history),
-                                   NamedCache with hit/miss counters (see
-                                   Caching), AddExternalService (see
+                                   NamedCache with hit/miss counters and
+                                   LastKnown (see Caching), SingleFlight and
+                                   AddExternalService (see
                                    External services)                        [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed incl. caches, test JWTs),
@@ -242,6 +243,20 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
   first lookup). Clearing removes the entries and keeps the counts. The platform's
   `Administration` module shows every registered `NamedCache` to the administrator and
   clears one by name, so a new cache appears there with no further code.
+- A cache in front of an external service may keep last known answers as well (Maps is
+  the reference): a second cache, registered with `AddLastKnownCache<TKey, TValue>(
+  configuration, "<Name>LastKnown", "<Name>")`, holds `LastKnown<TValue>` so its type
+  differs from the fresh cache's, and its lifetime must be longer (checked at startup).
+  The port's `Store` writes to both, and `FindLastKnown` is asked only when the outcome
+  is unavailable with the reason `Unavailable` or `QuotaExhausted`. On an HTTP path the
+  module's own DTO says the answer is stale; behind `Contracts` it is returned as a normal
+  answer, so the contract does not change. A no-result answer is not kept here either.
+- Concurrent requests for the same missing key share one call to the external service
+  through `SingleFlight<TKey, TResult>` from `Shared.Infrastructure.ExternalServices`, a
+  singleton registered in `AddXxxModule`. The class that answers the read wraps the call
+  and the `Store` in one private method and runs it with `RunOnceAsync`, so the entry is
+  in the cache before the waiting requests get the result. Every request still looks in
+  the cache first, so each counts as a hit or a miss as before.
 - `ExplorerApiFactory.Reseed` clears every named cache, so integration tests need nothing
   extra. The shared mechanism's expiry and eviction are already tested. A module tests its
   own cache at its public entry point: through HTTP, where a fake out-of-process service

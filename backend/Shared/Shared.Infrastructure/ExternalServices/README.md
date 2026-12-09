@@ -138,6 +138,11 @@ case. On an HTTP path, `NoResult` usually becomes `NotFoundException` (404) and
 outcome is returned as a value instead, so the calling module never fails because the
 service is down. Maps' `WalkingRoutesQueries` and `MapsApi` are the references.
 
+When the same answer may be asked for by several requests at once, the caller runs the call
+through `SingleFlight<TKey, TResult>`, so one call per key is in flight and the others wait
+for its result; when it may fall back on a last known answer, it keeps one in a second
+cache. Both are described under Caching in `backend/AGENTS.md`; Maps is the reference.
+
 **7. Tests.** Integration tests never reach the service: a hand-written fake implements the
 port and the module's factory swaps it in (Maps' `FakeRoutingService`). The adapter's own
 reading of the answer is unit tested through `AddExternalService` with a fake
