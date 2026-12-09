@@ -20,7 +20,9 @@ public class SocialChallengePlayingQueryTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var publishedIds = SocialChallengeSeed.All
             .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
-                && socialChallenge.ThematicChallengeId is null)
+                && (socialChallenge.ThematicChallengeId is null
+                    || SocialChallengeExecutionSeed.All.Any(execution => execution.ChallengeId == socialChallenge.Id
+                        && execution.Status == SocialChallengeExecutionStatus.Active)))
             .Select(socialChallenge => socialChallenge.Id);
         var noonOnTheSquare = SocialChallengeSeed.PublishedNoonOnTheSquare;
         var explorerSolvedCount = SocialChallengeExecutionSeed.All.Count(execution =>

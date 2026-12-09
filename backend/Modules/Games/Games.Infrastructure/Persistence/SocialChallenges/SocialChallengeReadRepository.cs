@@ -2,6 +2,7 @@ using Games.Application.SocialChallengeAuthoring;
 using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallenges;
 using Games.Application.ThematicChallengeAuthoring;
+using Games.Application.ThematicChallenges;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.SocialChallenges;
 using Microsoft.EntityFrameworkCore;
@@ -40,12 +41,15 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
             .FirstOrDefaultAsync();
     }
 
+    // P8 of thematic challenge solving: a challenge from a chain is listed while its execution runs, so anyone can join it.
     public async Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize)
     {
         var socialChallenges = _dbContext.SocialChallenges
             .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
                 && socialChallenge.Location != null
-                && socialChallenge.ThematicChallengeId == null)
+                && (socialChallenge.ThematicChallengeId == null
+                    || _dbContext.SocialChallengeExecutions.Any(execution => execution.ChallengeId == socialChallenge.Id
+                        && execution.Status == SocialChallengeExecutionStatus.Active)))
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id);
 

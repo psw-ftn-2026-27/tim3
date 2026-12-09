@@ -1,6 +1,7 @@
 using Games.Application.ExplorerExperiences;
 using Games.Application.SocialChallengeExecutions;
 using Games.Application.SocialChallenges;
+using Games.Application.ThematicChallengeParticipations;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallengeExecutions;
@@ -17,6 +18,7 @@ public sealed class SocialChallengePlayingService
     private readonly IMapsApi _mapsApi;
     private readonly SocialChallengePlay _socialChallengePlay;
     private readonly ExplorerExperienceLoader _explorerExperienceLoader;
+    private readonly ThematicChallengeChainLoader _chainLoader;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocialChallengePlayingService(
@@ -25,6 +27,7 @@ public sealed class SocialChallengePlayingService
         IMapsApi mapsApi,
         SocialChallengePlay socialChallengePlay,
         ExplorerExperienceLoader explorerExperienceLoader,
+        ThematicChallengeChainLoader chainLoader,
         IUnitOfWork unitOfWork)
     {
         _socialChallengeRepository = socialChallengeRepository;
@@ -32,6 +35,7 @@ public sealed class SocialChallengePlayingService
         _mapsApi = mapsApi;
         _socialChallengePlay = socialChallengePlay;
         _explorerExperienceLoader = explorerExperienceLoader;
+        _chainLoader = chainLoader;
         _unitOfWork = unitOfWork;
     }
 
@@ -40,13 +44,19 @@ public sealed class SocialChallengePlayingService
         var socialChallenge = await GetSocialChallengeAsync(socialChallengeId);
         var position = await GetPositionAsync(explorerId);
         var currentExecution = await _executionRepository.GetActiveAsync(socialChallengeId);
+        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(socialChallenge.ThematicChallengeId);
+        var existingThematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, socialChallenge.ThematicChallengeId);
+        var thematicParticipation = existingThematicParticipation
+            ?? _chainLoader.StartParticipation(explorerId, socialChallenge.ThematicChallengeId);
 
-        var execution = _socialChallengePlay.Activate(socialChallenge, currentExecution, explorerId,
+        var execution = _socialChallengePlay.Activate(socialChallenge, currentExecution, thematicChallenge,
+            thematicParticipation, explorerId,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
         if (execution != currentExecution)
         {
             _executionRepository.Add(execution);
         }
+        _chainLoader.StoreIfStarted(existingThematicParticipation, thematicParticipation);
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -68,10 +78,14 @@ public sealed class SocialChallengePlayingService
         {
             participantExperiences.Add(await _explorerExperienceLoader.LoadAsync(participant.ExplorerId));
         }
+        // P8 of thematic challenge solving: the chain progresses for the explorer who started the execution.
+        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(socialChallenge.ThematicChallengeId);
+        var starterParticipation = await _chainLoader.GetParticipationAsync(execution.StartedBy, socialChallenge.ThematicChallengeId);
+        var chainChallengeIds = await _chainLoader.GetChallengeIdsAsync(socialChallenge.ThematicChallengeId);
 
         _socialChallengePlay.Report(socialChallenge, execution, explorerId,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now, rewardedToday,
-            participantExperiences);
+            participantExperiences, thematicChallenge, starterParticipation, chainChallengeIds);
         await _unitOfWork.SaveChangesAsync();
     }
 

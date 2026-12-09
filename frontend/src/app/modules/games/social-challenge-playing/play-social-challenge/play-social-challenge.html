@@ -6,7 +6,9 @@
       @case (401) {
         <div class="empty-state" role="alert">
           <h2>Log in to play the challenge</h2>
-          <p>Social challenges are played by logged-in explorers, and your session may have expired.</p>
+          <p>
+            Social challenges are played by logged-in explorers, and your session may have expired.
+          </p>
           <div class="empty-state-actions">
             <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
@@ -45,7 +47,16 @@
       <h1>Social challenge</h1>
 
       <div class="page-actions">
-        <a class="button" routerLink="/games">Back to challenges</a>
+        @if (state.thematicChallengeId) {
+          <a
+            class="button"
+            [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
+          >
+            Back to thematic challenge
+          </a>
+        } @else {
+          <a class="button" routerLink="/games">Back to challenges</a>
+        }
       </div>
     </div>
 
@@ -53,9 +64,7 @@
       @case ('Active') {
         <div class="card stack">
           <h2>{{ state.activeCount }} / {{ state.peopleRequired }} active</h2>
-          <p class="meta">
-            Waiting for explorers, please stay in the gathering circle.
-          </p>
+          <p class="meta">Waiting for explorers, please stay in the gathering circle.</p>
         </div>
 
         <p class="meta">Click the map to move your position.</p>
@@ -76,16 +85,55 @@
           <p>{{ state.endMessage }}</p>
           <p>You gained {{ state.experienceGained }} XP.</p>
           <div>
-            <a class="button button--primary" routerLink="/games">Back to challenges</a>
+            @if (state.thematicChallengeId) {
+              <a
+                class="button button--primary"
+                [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
+              >
+                Back to thematic challenge
+              </a>
+            } @else {
+              <a class="button button--primary" routerLink="/games">Back to challenges</a>
+            }
           </div>
         </div>
       }
       @case ('Expired') {
         <div class="card stack">
           <h2>The execution has expired</h2>
-          <p>Nobody reported a position for 5 minutes. Activate the challenge again to start a new one.</p>
+          <p>
+            Nobody reported a position for 5 minutes. Activate the challenge again to start a new
+            one.
+          </p>
           <div>
-            <a class="button button--primary" routerLink="/games">Back to challenges</a>
+            @if (state.thematicChallengeId) {
+              <a
+                class="button button--primary"
+                [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
+              >
+                Back to thematic challenge
+              </a>
+            } @else {
+              <a class="button button--primary" routerLink="/games">Back to challenges</a>
+            }
+          </div>
+        </div>
+      }
+      @case ('Deactivated') {
+        <div class="card stack">
+          <h2>The execution was deactivated</h2>
+          <p>The explorer who started it deactivated it before enough explorers gathered.</p>
+          <div>
+            @if (state.thematicChallengeId) {
+              <a
+                class="button button--primary"
+                [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
+              >
+                Back to thematic challenge
+              </a>
+            } @else {
+              <a class="button button--primary" routerLink="/games">Back to challenges</a>
+            }
           </div>
         </div>
       }

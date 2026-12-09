@@ -13,6 +13,8 @@ public sealed class SocialChallengeExecution : AggregateRoot
     private readonly List<SocialChallengeParticipant> _participants = [];
 
     public Guid ChallengeId { get; private set; }
+    // P8 of thematic challenge solving: only the explorer who started the execution progresses in the chain.
+    public Guid StartedBy { get; private set; }
     public DateTime StartedAt { get; private set; }
     public SocialChallengeExecutionStatus Status { get; private set; }
     public DateTime? SolvedAt { get; private set; }
@@ -20,9 +22,10 @@ public sealed class SocialChallengeExecution : AggregateRoot
 
     private SocialChallengeExecution() { }
 
-    public SocialChallengeExecution(Guid challengeId, DateTime startedAt) : base(Guid.NewGuid())
+    public SocialChallengeExecution(Guid challengeId, Guid startedBy, DateTime startedAt) : base(Guid.NewGuid())
     {
         ChallengeId = challengeId;
+        StartedBy = startedBy;
         StartedAt = startedAt;
         Status = SocialChallengeExecutionStatus.Active;
     }
@@ -59,7 +62,7 @@ public sealed class SocialChallengeExecution : AggregateRoot
         {
             return true;
         }
-        if (Status == SocialChallengeExecutionStatus.Solved)
+        if (Status == SocialChallengeExecutionStatus.Solved || Status == SocialChallengeExecutionStatus.Deactivated)
         {
             return false;
         }
@@ -98,6 +101,26 @@ public sealed class SocialChallengeExecution : AggregateRoot
         SolvedAt = now;
     }
 
+    // P9 of thematic challenge solving: only the explorer who started the execution deactivates it, and only
+    // while fewer explorers than required are gathered; those who joined no longer wait for it.
+    public void Deactivate(Guid explorerId, int peopleRequired, DateTime now)
+    {
+        if (Status != SocialChallengeExecutionStatus.Active)
+        {
+            throw new DomainException("Only an active execution can be deactivated.");
+        }
+        if (StartedBy != explorerId)
+        {
+            throw new DomainException("Only the explorer who started this social challenge can deactivate it.");
+        }
+        if (ActiveCount(now) >= peopleRequired)
+        {
+            throw new DomainException("The required number of participants has already gathered.");
+        }
+
+        Status = SocialChallengeExecutionStatus.Deactivated;
+    }
+
     private static int ExperiencePercentFor(double activeShare)
     {
         if (activeShare >= 0.70)
@@ -116,6 +139,10 @@ public sealed class SocialChallengeExecution : AggregateRoot
         if (Status == SocialChallengeExecutionStatus.Solved)
         {
             throw new DomainException("This social challenge execution is already solved.");
+        }
+        if (Status == SocialChallengeExecutionStatus.Deactivated)
+        {
+            throw new DomainException("This social challenge execution has been deactivated.");
         }
         if (IsExpired(now))
         {

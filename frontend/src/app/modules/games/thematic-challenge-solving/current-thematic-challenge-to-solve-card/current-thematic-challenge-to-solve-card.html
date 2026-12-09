@@ -1,0 +1,22 @@
+<div class="column">
+  <h2>{{ heading() }}</h2>
+  @if (challenge(); as current) {
+    <a
+      class="card-face"
+      [class.card-face--solved]="current.isSolved"
+      [routerLink]="['/games/thematic-challenges', current.id, 'play']"
+    >
+      @if (current.image) {
+        <img [src]="current.image" alt="" />
+      }
+      <span class="label">
+        <span class="name">{{ current.name }}</span>
+        <span class="time">{{ timeLeft() }}</span>
+      </span>
+    </a>
+  } @else {
+    <div class="card-face card-face--none">
+      <p>There's none currently</p>
+    </div>
+  }
+</div>

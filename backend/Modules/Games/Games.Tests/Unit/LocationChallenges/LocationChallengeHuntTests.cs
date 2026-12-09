@@ -2,6 +2,8 @@ using FluentAssertions;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
+using Games.Domain.ThematicChallengeParticipations;
+using Games.Domain.ThematicChallenges;
 using Shared.Domain.Exceptions;
 using Xunit;
 
@@ -33,7 +35,7 @@ public class LocationChallengeHuntTests
     {
         var challenge = CreateChallenge();
 
-        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [], NorthOfStart(52), 0);
+        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [], null, null, NorthOfStart(52), 0, Now);
 
         activation.Should().Throw<DomainException>();
     }
@@ -46,7 +48,7 @@ public class LocationChallengeHuntTests
         solved.Discover(challenge.HiddenPoints[0].Id, 2, 300, Now);
         solved.Discover(challenge.HiddenPoints[1].Id, 2, 300, Now);
 
-        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [solved], Start, 0);
+        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [solved], null, null, Start, 0, Now);
 
         activation.Should().Throw<DomainException>();
     }
@@ -57,9 +59,20 @@ public class LocationChallengeHuntTests
         var challenge = CreateChallenge();
         var active = CreateParticipation(CreateChallenge());
 
-        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [active], Start, 0);
+        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [active], null, null, Start, 0, Now);
 
         activation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Activating_the_challenge_that_is_already_active_resumes_it()
+    {
+        var challenge = CreateChallenge();
+        var active = CreateParticipation(challenge);
+
+        var participation = new LocationChallengeHunt().Activate(ExplorerId, challenge, [active], null, null, NorthOfStart(500), 0, Now);
+
+        participation.Should().BeSameAs(active);
     }
 
     [Fact]
@@ -67,7 +80,7 @@ public class LocationChallengeHuntTests
     {
         var challenge = CreateChallenge();
 
-        var participation = new LocationChallengeHunt().Activate(ExplorerId, challenge, [], NorthOfStart(45), 37.5);
+        var participation = new LocationChallengeHunt().Activate(ExplorerId, challenge, [], null, null, NorthOfStart(45), 37.5, Now);
 
         participation.ExplorerId.Should().Be(ExplorerId);
         participation.LocationChallengeId.Should().Be(challenge.Id);
@@ -83,7 +96,7 @@ public class LocationChallengeHuntTests
     {
         var challenge = CreateChallenge();
 
-        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [], Start, extraMetres);
+        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [], null, null, Start, extraMetres, Now);
 
         activation.Should().Throw<DomainException>();
     }
@@ -94,7 +107,7 @@ public class LocationChallengeHuntTests
         var challenge = CreateChallenge();
         var participation = CreateParticipation(challenge);
 
-        new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), NorthOfStart(124), Now);
+        new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), null, null, [], NorthOfStart(124), Now);
 
         participation.DiscoveredPointIds.Should().Equal(challenge.HiddenPoints[0].Id);
         participation.Status.Should().Be(LocationChallengeParticipationStatus.Active);
@@ -106,7 +119,7 @@ public class LocationChallengeHuntTests
         var challenge = CreateChallenge();
         var participation = CreateParticipation(challenge);
 
-        var check = () => new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), NorthOfStart(126), Now);
+        var check = () => new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), null, null, [], NorthOfStart(126), Now);
 
         check.Should().Throw<DomainException>();
         participation.DiscoveredPointIds.Should().BeEmpty();
@@ -120,7 +133,7 @@ public class LocationChallengeHuntTests
         solved.Discover(challenge.HiddenPoints[0].Id, 2, 300, Now);
         solved.Discover(challenge.HiddenPoints[1].Id, 2, 300, Now);
 
-        var check = () => new LocationChallengeHunt().CheckLocation(challenge, solved, CreateExplorerExperience(), NorthOfStart(120), Now.AddMinutes(5));
+        var check = () => new LocationChallengeHunt().CheckLocation(challenge, solved, CreateExplorerExperience(), null, null, [], NorthOfStart(120), Now.AddMinutes(5));
 
         check.Should().Throw<DomainException>();
         solved.Status.Should().Be(LocationChallengeParticipationStatus.Solved);
@@ -135,7 +148,7 @@ public class LocationChallengeHuntTests
         var participation = CreateParticipation(challenge);
         participation.Discover(challenge.HiddenPoints[0].Id, 2, 300, Now.AddMinutes(-10));
 
-        new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), NorthOfStart(-60), Now);
+        new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), null, null, [], NorthOfStart(-60), Now);
 
         participation.Status.Should().Be(LocationChallengeParticipationStatus.Solved);
         participation.SolvedAt.Should().Be(Now);
@@ -150,8 +163,58 @@ public class LocationChallengeHuntTests
         participation.Discover(challenge.HiddenPoints[0].Id, 2, 300, Now.AddMinutes(-10));
         var explorerExperience = new ExplorerExperience(ExplorerId, 100);
 
-        new LocationChallengeHunt().CheckLocation(challenge, participation, explorerExperience, NorthOfStart(-60), Now);
+        new LocationChallengeHunt().CheckLocation(challenge, participation, explorerExperience, null, null, [], NorthOfStart(-60), Now);
 
         explorerExperience.TotalExperience.Should().Be(100 + challenge.ExperienceGained);
+    }
+
+    [Fact]
+    public void Location_challenge_from_a_chain_cannot_be_activated_while_another_challenge_in_its_chain_is_active()
+    {
+        var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
+        thematicChallenge.Publish(Now.AddDays(-1));
+        var challenge = new LocationChallenge("Tajne tvrđave", Start, 300,
+            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], thematicChallenge.Id);
+        var thematicParticipation = new ThematicChallengeParticipation(ExplorerId, thematicChallenge.Id);
+        thematicParticipation.Activate(Guid.NewGuid());
+
+        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [], thematicChallenge,
+            thematicParticipation, Start, 0, Now);
+
+        activation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Location_challenge_from_a_chain_activated_far_from_its_start_does_not_become_active_in_the_chain()
+    {
+        var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
+        thematicChallenge.Publish(Now.AddDays(-1));
+        var challenge = new LocationChallenge("Tajne tvrđave", Start, 300,
+            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], thematicChallenge.Id);
+        var thematicParticipation = new ThematicChallengeParticipation(ExplorerId, thematicChallenge.Id);
+
+        var activation = () => new LocationChallengeHunt().Activate(ExplorerId, challenge, [], thematicChallenge,
+            thematicParticipation, NorthOfStart(500), 0, Now);
+
+        activation.Should().Throw<DomainException>();
+        thematicParticipation.ActiveChallengeId.Should().BeNull();
+    }
+
+    [Fact]
+    public void Location_challenge_from_a_chain_cannot_be_solved_once_its_thematic_challenge_has_expired()
+    {
+        var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
+        thematicChallenge.Publish(Now.AddDays(-7));
+        var challenge = new LocationChallenge("Tajne tvrđave", Start, 300,
+            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], thematicChallenge.Id);
+        var thematicParticipation = new ThematicChallengeParticipation(ExplorerId, thematicChallenge.Id);
+        thematicParticipation.Activate(challenge.Id);
+        var participation = CreateParticipation(challenge);
+
+        var check = () => new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(),
+            thematicChallenge, thematicParticipation, [challenge.Id], NorthOfStart(120), Now);
+
+        check.Should().Throw<DomainException>();
+        participation.DiscoveredPointIds.Should().BeEmpty();
     }
 }

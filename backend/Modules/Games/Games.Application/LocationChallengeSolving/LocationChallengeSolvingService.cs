@@ -1,6 +1,7 @@
 using Games.Application.ExplorerExperiences;
 using Games.Application.LocationChallengeParticipations;
 using Games.Application.LocationChallenges;
+using Games.Application.ThematicChallengeParticipations;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Maps.Contracts;
@@ -15,6 +16,7 @@ public sealed class LocationChallengeSolvingService
     private readonly LocationChallengeHunt _hunt;
     private readonly IMapsApi _mapsApi;
     private readonly ExplorerExperienceLoader _explorerExperienceLoader;
+    private readonly ThematicChallengeChainLoader _chainLoader;
     private readonly IUnitOfWork _unitOfWork;
 
     public LocationChallengeSolvingService(
@@ -23,6 +25,7 @@ public sealed class LocationChallengeSolvingService
         LocationChallengeHunt hunt,
         IMapsApi mapsApi,
         ExplorerExperienceLoader explorerExperienceLoader,
+        ThematicChallengeChainLoader chainLoader,
         IUnitOfWork unitOfWork)
     {
         _locationChallengeRepository = locationChallengeRepository;
@@ -30,6 +33,7 @@ public sealed class LocationChallengeSolvingService
         _hunt = hunt;
         _mapsApi = mapsApi;
         _explorerExperienceLoader = explorerExperienceLoader;
+        _chainLoader = chainLoader;
         _unitOfWork = unitOfWork;
     }
 
@@ -39,10 +43,18 @@ public sealed class LocationChallengeSolvingService
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
         var explorerParticipations = await _participationRepository.GetByExplorerAsync(explorerId);
         var extraMetres = Random.Shared.NextDouble() * LocationChallengeHunt.MaximumExtraMetres;
+        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(locationChallenge.ThematicChallengeId);
+        var existingThematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, locationChallenge.ThematicChallengeId);
+        var thematicParticipation = existingThematicParticipation
+            ?? _chainLoader.StartParticipation(explorerId, locationChallenge.ThematicChallengeId);
 
         var participation = _hunt.Activate(explorerId, locationChallenge, explorerParticipations,
-            position, extraMetres);
-        _participationRepository.Add(participation);
+            thematicChallenge, thematicParticipation, position, extraMetres, DateTime.UtcNow);
+        if (!explorerParticipations.Contains(participation))
+        {
+            _participationRepository.Add(participation);
+        }
+        _chainLoader.StoreIfStarted(existingThematicParticipation, thematicParticipation);
         await _unitOfWork.SaveChangesAsync();
 
         return participation.Id;
@@ -58,8 +70,12 @@ public sealed class LocationChallengeSolvingService
             throw new NotFoundException($"You have not activated location challenge {locationChallengeId}.");
         }
         var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
+        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(locationChallenge.ThematicChallengeId);
+        var thematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, locationChallenge.ThematicChallengeId);
+        var chainChallengeIds = await _chainLoader.GetChallengeIdsAsync(locationChallenge.ThematicChallengeId);
 
-        _hunt.CheckLocation(locationChallenge, participation, explorerExperience, position, DateTime.UtcNow);
+        _hunt.CheckLocation(locationChallenge, participation, explorerExperience, thematicChallenge, thematicParticipation,
+            chainChallengeIds, position, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

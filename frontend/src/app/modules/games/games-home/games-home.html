@@ -11,6 +11,36 @@
     }
   </div>
 
+  @if (isExplorer()) {
+    @if (currentThematicChallenges.isLoading()) {
+      <p class="loading">Loading the current thematic challenges...</p>
+    } @else if (currentThematicChallenges.error()) {
+      <!-- A missing session (401) is already explained by the tabs below, so it gets no second card here. -->
+      @if (currentThematicChallengesErrorStatus() !== 401) {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the current thematic challenges</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="currentThematicChallenges.reload()">
+              Try again
+            </button>
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="current-thematic">
+        <app-current-thematic-challenge-to-solve-card
+          heading="Weekly challenge"
+          [challenge]="currentThematicChallenges.value()?.weekly ?? null"
+        />
+        <app-current-thematic-challenge-to-solve-card
+          heading="Monthly challenge"
+          [challenge]="currentThematicChallenges.value()?.monthly ?? null"
+        />
+      </div>
+    }
+  }
+
   <div class="tabs">
     <button
       class="tab"
@@ -36,14 +66,17 @@
     >
       Location challenges
     </button>
-    <button
-      class="tab"
-      type="button"
-      [class.tab--active]="tab() === 'thematic'"
-      (click)="tab.set('thematic')"
-    >
-      Thematic challenges
-    </button>
+    <!-- Explorers solve thematic challenges through the cards above, so only administrators get this tab. -->
+    @if (isAdministrator()) {
+      <button
+        class="tab"
+        type="button"
+        [class.tab--active]="tab() === 'thematic'"
+        (click)="tab.set('thematic')"
+      >
+        Thematic challenges
+      </button>
+    }
   </div>
 
   @switch (tab()) {
@@ -134,13 +167,17 @@
                 <div class="quiz-card-head">
                   <h2>{{ quiz.title }}</h2>
                   @if (quiz.isSolved) {
-                    <span class="badge">Solved · {{ quiz.correctAnswerCount }}/{{ quiz.questionCount }} correct</span>
+                    <span class="badge"
+                      >Solved · {{ quiz.correctAnswerCount }}/{{ quiz.questionCount }} correct</span
+                    >
                   } @else {
                     <span class="badge">Not solved</span>
                   }
                 </div>
                 <p>{{ quiz.description }}</p>
-                <p class="meta">{{ quiz.experiencePoints }} XP · {{ quiz.questionCount }} questions</p>
+                <p class="meta">
+                  {{ quiz.experiencePoints }} XP · {{ quiz.questionCount }} questions
+                </p>
                 <div class="quiz-card-actions stack">
                   @if (startError()?.quizId === quiz.id) {
                     <p class="error" role="alert">{{ startError()?.message }}</p>
@@ -169,7 +206,9 @@
           </a>
           <a class="card tile" routerLink="/games/challenges/create">
             <h2>New social challenge</h2>
-            <p class="meta">A challenge where players gather at the same place at the same time of day.</p>
+            <p class="meta">
+              A challenge where players gather at the same place at the same time of day.
+            </p>
           </a>
         </div>
       }
@@ -177,7 +216,8 @@
         <div class="map-bar">
           <p class="meta">
             @if (positionMissing()) {
-              Set your position on the map. A challenge activates when you are in its gathering circle during its time of day.
+              Set your position on the map. A challenge activates when you are in its gathering
+              circle during its time of day.
             } @else {
               A challenge activates when you are in its gathering circle during its time of day.
             }
@@ -213,7 +253,10 @@
             @case (401) {
               <div class="empty-state" role="alert">
                 <h2>Log in to play social challenges</h2>
-                <p>Social challenges are played by logged-in explorers, and your session may have expired.</p>
+                <p>
+                  Social challenges are played by logged-in explorers, and your session may have
+                  expired.
+                </p>
                 <div class="empty-state-actions">
                   <a class="button button--primary" routerLink="/login">Log in</a>
                 </div>
@@ -230,7 +273,9 @@
                 <h2>Could not load the social challenges</h2>
                 <p>Something went wrong on our side. Try again in a moment.</p>
                 <div class="empty-state-actions">
-                  <button class="button" type="button" (click)="socialChallenges.reload()">Try again</button>
+                  <button class="button" type="button" (click)="socialChallenges.reload()">
+                    Try again
+                  </button>
                 </div>
               </div>
             }
@@ -246,10 +291,14 @@
               <article class="card stack quiz-card">
                 <div class="quiz-card-head">
                   <h2>{{ challenge.name }}</h2>
-                  <span class="badge">Solved {{ challenge.solvedCount }} {{ challenge.solvedCount === 1 ? 'time' : 'times' }}</span>
+                  <span class="badge"
+                    >Solved {{ challenge.solvedCount }}
+                    {{ challenge.solvedCount === 1 ? 'time' : 'times' }}</span
+                  >
                 </div>
                 <p class="meta">
-                  {{ challenge.activePeriodStart.slice(0, 5) }} – {{ challenge.activePeriodEnd.slice(0, 5) }} ·
+                  {{ challenge.activePeriodStart.slice(0, 5) }} –
+                  {{ challenge.activePeriodEnd.slice(0, 5) }} ·
                   {{ challenge.peopleRequired }} people required
                 </p>
                 <div class="quiz-card-actions stack">
@@ -287,7 +336,9 @@
           </a>
           <a class="card tile" routerLink="/games/location-challenges/create">
             <h2>New location challenge</h2>
-            <p class="meta">A challenge where players look for the places the photos were taken from.</p>
+            <p class="meta">
+              A challenge where players look for the places the photos were taken from.
+            </p>
           </a>
         </div>
       } @else if (isExplorer()) {
@@ -314,14 +365,10 @@
           </a>
           <a class="card tile" routerLink="/games/thematic-challenges/create">
             <h2>New thematic challenge</h2>
-            <p class="meta">A chain of challenges in one city for a week or one country for a month.</p>
+            <p class="meta">
+              A chain of challenges in one city for a week or one country for a month.
+            </p>
           </a>
-        </div>
-      } @else {
-        <div class="empty-state empty-card">
-          <span class="rings" aria-hidden="true"></span>
-          <h2>No challenges to show</h2>
-          <p>Thematic challenges are managed by administrators.</p>
         </div>
       }
     }

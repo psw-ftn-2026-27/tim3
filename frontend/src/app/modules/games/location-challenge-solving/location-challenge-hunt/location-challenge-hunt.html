@@ -47,7 +47,16 @@
       <h1>{{ value.name }}</h1>
 
       <div class="page-actions">
-        <a class="button" routerLink="/games/location-challenges/play">All location challenges</a>
+        @if (value.thematicChallengeId) {
+          <a
+            class="button"
+            [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'play']"
+          >
+            Back to thematic challenge
+          </a>
+        } @else {
+          <a class="button" routerLink="/games/location-challenges/play">All location challenges</a>
+        }
       </div>
     </div>
 
@@ -73,7 +82,15 @@
           <p class="success" role="status">
             Challenge solved! You gained {{ value.experienceGained }} XP.
           </p>
-          <p><a routerLink="/games/location-challenges/play">Back to location challenges</a></p>
+          @if (value.thematicChallengeId) {
+            <p>
+              <a [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'play']"
+                >Back to thematic challenge</a
+              >
+            </p>
+          } @else {
+            <p><a routerLink="/games/location-challenges/play">Back to location challenges</a></p>
+          }
         } @else {
           @if (success()) {
             <p class="success" role="status">{{ success() }}</p>

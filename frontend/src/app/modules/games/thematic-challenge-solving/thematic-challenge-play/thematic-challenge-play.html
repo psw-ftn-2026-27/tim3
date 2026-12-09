@@ -1,0 +1,160 @@
+<div class="stack">
+  @if (play.isLoading() && !play.hasValue()) {
+    <p class="loading">Loading the thematic challenge...</p>
+  } @else if (play.error()) {
+    @switch (playErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to solve the thematic challenge</h2>
+          <p>
+            Thematic challenges are solved by logged-in explorers, and your session may have
+            expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only explorers can solve thematic challenges</h2>
+          <p>Explorers solve the challenges of a thematic challenge's chain.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This thematic challenge is not available</h2>
+          <p>Its deadline may have passed. Pick a current thematic challenge on the games page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the thematic challenge</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="play.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (play.value(); as value) {
+    <div class="page-head">
+      <h1>{{ value.name }}</h1>
+
+      <div class="page-actions">
+        <a class="button" routerLink="/games">Games</a>
+      </div>
+    </div>
+
+    <p class="meta">
+      {{ value.placeName }} ({{ value.placeKind }}) · {{ value.experienceGained }} XP bonus for the
+      whole chain
+    </p>
+
+    <div class="circle">
+      <div class="center card stack">
+        @if (value.isSolved) {
+          <p class="success" role="status">
+            Thematic challenge solved! You earned {{ value.experienceEarned }} XP, including the
+            {{ value.experienceGained }} XP bonus.
+          </p>
+          <p><a routerLink="/games">Back to games</a></p>
+        } @else {
+          <h2>{{ solvedCount() }} / {{ value.chain.length }} solved</h2>
+          <p class="meta">{{ timeLeft() }}</p>
+          <p>{{ value.experienceEarned }} XP earned</p>
+        }
+      </div>
+
+      <!-- Every challenge is joined to the centre by a line, in the same 0–100 coordinates as its place. -->
+      <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        @for (item of circle(); track item.challenge.id) {
+          <line x1="50" y1="50" [attr.x2]="item.left" [attr.y2]="item.top" />
+        }
+      </svg>
+
+      @for (item of circle(); track item.challenge.id) {
+        <div class="challenge" [style.left.%]="item.left" [style.top.%]="item.top">
+          <!-- The circle itself is the button: a click activates the challenge and leads to it. -->
+          <button
+            class="node"
+            type="button"
+            [class.node--available]="item.challenge.state === 'Available'"
+            [class.node--active]="item.challenge.state === 'Active'"
+            [class.node--locked]="item.challenge.state === 'Locked'"
+            [class.node--solved]="item.challenge.state === 'Solved'"
+            [disabled]="
+              pending() || item.challenge.state === 'Locked' || item.challenge.state === 'Solved'
+            "
+            [attr.title]="item.challenge.description"
+            [attr.aria-label]="
+              item.number + '. ' + item.challenge.name + ', ' + item.challenge.state
+            "
+            (click)="choose(item.challenge)"
+          >
+            {{ item.number }}
+          </button>
+          <p class="name">{{ item.challenge.name }}</p>
+          <p class="meta">
+            {{ typeName(item.challenge) }} · {{ item.challenge.experienceGained }} XP
+          </p>
+        </div>
+      }
+    </div>
+
+    <ul class="legend" aria-label="States">
+      <li><span class="dot node--available"></span> Available: click to start</li>
+      <li><span class="dot node--active"></span> Active: click to continue</li>
+      <li><span class="dot node--locked"></span> Locked</li>
+      <li><span class="dot node--solved"></span> Solved</li>
+    </ul>
+
+    @if (activeSocialChallenge(); as social) {
+      <div class="deactivate">
+        @if (confirmingDeactivate()) {
+          <p>Deactivate {{ social.name }}? The explorers who joined it stop waiting for it.</p>
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending()"
+            (click)="confirmDeactivate()"
+          >
+            Confirm deactivate
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="cancelDeactivate()">
+            Cancel
+          </button>
+        } @else {
+          <button class="button" type="button" [disabled]="pending()" (click)="askToDeactivate()">
+            Deactivate {{ social.name }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <app-location-map
+      [locations]="locations()"
+      [positionSettable]="true"
+      [settingPosition]="true"
+      [position]="position()"
+      [positionMissing]="positionMissing()"
+      (positionSet)="setPosition($event)"
+    />
+
+    <p class="meta">Click the map to set your position.</p>
+
+    @if (positionError()) {
+      <p class="error" role="alert">{{ positionError() }}</p>
+    }
+  }
+</div>

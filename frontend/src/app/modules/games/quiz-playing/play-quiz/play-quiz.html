@@ -45,12 +45,23 @@
       <h1>{{ state.title }}</h1>
 
       <div class="page-actions">
-        <a class="button" routerLink="/games">Back to quizzes</a>
+        @if (state.thematicChallengeId) {
+          <a
+            class="button"
+            [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
+          >
+            Back to thematic challenge
+          </a>
+        } @else {
+          <a class="button" routerLink="/games">Back to quizzes</a>
+        }
       </div>
     </div>
 
     @if (state.pass > 1) {
-      <p class="meta">Pass {{ state.pass }}: answer the questions you have not answered correctly yet.</p>
+      <p class="meta">
+        Pass {{ state.pass }}: answer the questions you have not answered correctly yet.
+      </p>
     }
 
     @if (error()) {
@@ -82,7 +93,9 @@
                     shown.chosenAnswerIndex === $index && (shown.kind === 'locked' || shown.correct)
                   "
                   [class.answer--incorrect]="
-                    shown.chosenAnswerIndex === $index && shown.kind === 'answered' && !shown.correct
+                    shown.chosenAnswerIndex === $index &&
+                    shown.kind === 'answered' &&
+                    !shown.correct
                   "
                 >
                   {{ answerText }}
@@ -101,12 +114,24 @@
     } @else if (finished()) {
       <div class="card stack">
         <h2>Quiz finished</h2>
-        <p>You answered {{ state.correctAnswerCount }} of {{ state.questionCount }} questions correctly.</p>
+        <p>
+          You answered {{ state.correctAnswerCount }} of {{ state.questionCount }} questions
+          correctly.
+        </p>
         @if (state.pass === 1 && state.experienceGained !== null) {
           <p>You gained {{ state.experienceGained }} XP.</p>
         }
         <div>
-          <a class="button button--primary" routerLink="/games">Back to quizzes</a>
+          @if (state.thematicChallengeId) {
+            <a
+              class="button button--primary"
+              [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
+            >
+              Back to thematic challenge
+            </a>
+          } @else {
+            <a class="button button--primary" routerLink="/games">Back to quizzes</a>
+          }
         </div>
       </div>
     }
