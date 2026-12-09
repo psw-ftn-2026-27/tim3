@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
 using Payment.Application.AdminWallet;
 using Payment.Application.BundleAuthoring;
+using Payment.Application.BundleCatalog;
 using Payment.Application.Bundles;
 using Payment.Application.CouponAuthoring;
 using Payment.Application.Coupons;
@@ -49,6 +50,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IBundleReadRepository, BundleReadRepository>();
         services.AddScoped<BundleAuthoringService>();
         services.AddScoped<BundleAuthoringQueries>();
+        services.AddScoped<BundleCatalogQueries>();
         services.AddScoped<IShoppingCartRepository, ShoppingCartRepository>();
         services.AddScoped<ITourPurchaseTokenRepository, TourPurchaseTokenRepository>();
         services.AddScoped<CouponAllocation>();

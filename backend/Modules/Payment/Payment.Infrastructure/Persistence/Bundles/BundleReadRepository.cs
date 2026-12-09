@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Payment.Application.BundleAuthoring;
 using Payment.Application.Bundles;
 using Payment.Domain.Bundles;
 using Shared.Domain;
@@ -25,30 +24,77 @@ internal sealed class BundleReadRepository : IBundleReadRepository
         return new PageResult<BundleSummaryDto>(summaries, totalCount);
     }
 
-    public async Task<BundleDetailsDto?> GetByIdAsync(Guid bundleId, Guid authorId)
+    public Task<BundleDetailsDto?> GetByIdAsync(Guid bundleId, Guid authorId)
     {
-        var query = _dbContext.Bundles.Where(bundle => bundle.Id == bundleId && bundle.AuthorId == authorId);
-        var stored = await query.Select(bundle => new
+        return ReadDetailsAsync(_dbContext.Bundles.Where(bundle => bundle.Id == bundleId && bundle.AuthorId == authorId));
+    }
+
+    public async Task<List<BundleCatalogCandidateDto>> GetPublishedCandidatesAsync(string name)
+    {
+        var normalizedName = name.ToUpperInvariant();
+        var bundles = await ProjectRows(PublishedOffers()
+            .Where(bundle => bundle.Name.ToUpper().Contains(normalizedName))).ToListAsync();
+        if (bundles.Count == 0)
         {
-            bundle.Id,
-            bundle.Name,
-            bundle.Description,
-            bundle.PriceInEc,
-            bundle.Status,
-            ProductIds = EF.Property<List<Guid>>(bundle, "_productIds")
-        }).SingleOrDefaultAsync();
-        if (stored is null)
+            return [];
+        }
+
+        var tours = await ReadToursAsync(bundles.SelectMany(bundle => bundle.ProductIds).Distinct().ToArray());
+        return bundles.Where(bundle => bundle.ProductIds.All(tours.ContainsKey))
+            .Select(bundle =>
+            {
+                var members = bundle.ProductIds.Select(id => tours[id]).ToList();
+                return new BundleCatalogCandidateDto(ToSummary(bundle, members), members.Select(tour => tour.TourId).ToList());
+            })
+            .ToList();
+    }
+
+    public Task<BundleDetailsDto?> GetPublishedDetailsAsync(Guid bundleId)
+    {
+        return ReadDetailsAsync(PublishedOffers().Where(bundle => bundle.Id == bundleId));
+    }
+
+    private IQueryable<Bundle> PublishedOffers()
+    {
+        return _dbContext.Bundles.Where(bundle => bundle.Status == BundleStatus.Published
+            && _dbContext.Products.Any(product => product.BundleId == bundle.Id && !product.IsWithdrawn));
+    }
+
+    private async Task<BundleDetailsDto?> ReadDetailsAsync(IQueryable<Bundle> query)
+    {
+        var bundle = await ProjectRows(query).SingleOrDefaultAsync();
+        if (bundle is null)
         {
             return null;
         }
 
-        var products = await _dbContext.Products.Where(product => stored.ProductIds.Contains(product.Id))
+        var products = await ReadToursAsync(bundle.ProductIds.ToArray());
+        if (products.Count != bundle.ProductIds.Count)
+        {
+            return null;
+        }
+
+        var tours = bundle.ProductIds.Select(id => products[id]).ToList();
+        return new BundleDetailsDto(ToSummary(bundle, tours), tours);
+    }
+
+    private Task<Dictionary<Guid, BundleTourDto>> ReadToursAsync(Guid[] productIds)
+    {
+        return _dbContext.Products.Where(product => product.BundleId == null && productIds.Contains(product.Id))
             .Select(product => new BundleTourDto(product.Id, product.TourId, product.Name, product.PriceInEc))
             .ToDictionaryAsync(product => product.ProductId);
-        var tours = stored.ProductIds.Select(id => products[id]).ToList();
-        var summary = new BundleSummaryDto(stored.Id, stored.Name, stored.Description, stored.PriceInEc,
-            stored.Status, tours.Count, tours.Sum(tour => (long)tour.PriceInEc));
-        return new BundleDetailsDto(summary, tours);
+    }
+
+    private static IQueryable<BundleRow> ProjectRows(IQueryable<Bundle> query)
+    {
+        return query.Select(bundle => new BundleRow(bundle.Id, bundle.Name, bundle.Description, bundle.PriceInEc,
+            bundle.Status, EF.Property<List<Guid>>(bundle, "_productIds")));
+    }
+
+    private static BundleSummaryDto ToSummary(BundleRow bundle, List<BundleTourDto> tours)
+    {
+        return new BundleSummaryDto(bundle.Id, bundle.Name, bundle.Description, bundle.PriceInEc, bundle.Status,
+            tours.Count, tours.Sum(tour => (long)tour.PriceInEc));
     }
 
     private IQueryable<BundleSummaryDto> ProjectSummaries(IQueryable<Bundle> query)
@@ -59,4 +105,7 @@ internal sealed class BundleReadRepository : IBundleReadRepository
             _dbContext.Products.Where(product => EF.Property<List<Guid>>(bundle, "_productIds").Contains(product.Id))
                 .Sum(product => (long)product.PriceInEc)));
     }
+
+    private sealed record BundleRow(
+        Guid Id, string Name, string Description, int PriceInEc, BundleStatus Status, List<Guid> ProductIds);
 }

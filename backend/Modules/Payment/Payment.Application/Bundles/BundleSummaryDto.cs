@@ -1,6 +1,6 @@
 using Payment.Domain.Bundles;
 
-namespace Payment.Application.BundleAuthoring;
+namespace Payment.Application.Bundles;
 
 public sealed record BundleSummaryDto(
     Guid Id, string Name, string Description, int PriceInEc, BundleStatus Status, int TourCount, long RegularPriceInEc)

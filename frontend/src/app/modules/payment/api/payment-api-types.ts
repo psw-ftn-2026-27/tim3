@@ -184,3 +184,20 @@ export interface SaveBundleDto {
   priceInEc: number;
   productIds: string[];
 }
+
+export interface BundleCatalogFilterDto {
+  name: string | null;
+  descending: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  radiusInMetres: number | null;
+  page: number;
+  pageSize: number;
+}
+
+export interface BundlePreviewDto {
+  bundle: BundleSummaryDto;
+  tours: BundleTourDto[];
+  ownedTourIds: string[];
+  personalizedPriceInEc: number;
+}
