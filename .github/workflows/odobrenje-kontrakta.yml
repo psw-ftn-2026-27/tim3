@@ -1,0 +1,57 @@
+name: odobrenje-kontrakta
+
+# PR koji menja tuđi Contracts ne može da se spoji dok ga ne odobri član tima vlasnika (P7).
+# Ne zavisi od imena grane (P9). Rezultat je commit status `odobrenje-kontrakta` na vrhu PR-a,
+# koji platformski tim u podešavanjima grane development označava kao obavezan; opcija
+# „Require review from Code Owners“ ostaje isključena, jer bi blokirala i tuđi modul i
+# platformske fajlove, za koje važi samo upozorenje.
+#
+# Pokreće se na svakom PR-u (bez filtera putanja, da obavezna provera uvek ima rezultat) i na
+# svaku recenziju, pa posle odobrenja autor ne radi ništa. Odobrenja se čitaju preko API-ja,
+# pa važe i posle novog commit-a. Skripte i ownership.yml se uzimaju sa osnove PR-a.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches-ignore: [main]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: odobrenje-kontrakta-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  odobrenje:
+    if: github.event.pull_request.base.ref != 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout boundary scripts and ownership from base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: _base
+          sparse-checkout: |
+            /.github/scripts/
+            /ownership.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Check approvals, update the row and set the status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -f _base/.github/scripts/boundaries/check.py ] && [ -f _base/ownership.yml ]; then
+            python3 _base/.github/scripts/boundaries/check.py _base/ownership.yml odobrenje.json --update-comment --status
+          else
+            gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=success \
+              -f context=odobrenje-kontrakta -f description="osnova PR-a još nema ownership.yml" > /dev/null
+          fi

@@ -1,0 +1,29 @@
+# GENERISANO iz ownership.yml, ne menjati ručno.
+# Posle izmene ownership.yml pokreni iz korena repozitorijuma: python3 .github/scripts/boundaries/codeowners.py
+# Poslednje pravilo koje odgovara putanji odlučuje, pa platforma (sve ostalo) ide prva.
+
+*
+
+# exploration
+/backend/Modules/Exploration/
+/frontend/src/app/modules/exploration/
+
+# games
+/backend/Modules/Games/
+/frontend/src/app/modules/games/
+
+# social
+/backend/Modules/Social/
+/frontend/src/app/modules/social/
+
+# payment
+/backend/Modules/Payment/
+/frontend/src/app/modules/payment/
+
+# platforma
+/backend/Modules/Identity/
+/backend/Modules/Maps/
+/backend/Modules/Notifications/
+/backend/Modules/Media/
+/backend/Modules/Chats/
+/backend/Modules/Administration/
