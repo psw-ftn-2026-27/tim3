@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -42,60 +43,57 @@ internal sealed class OpenMeteoForecastService : IForecastService
     {
         response.EnsureSuccessStatusCode();
 
-        // Odgovor bez nekog niza satnica, ili sa nizovima različite dužine, nije prognoza koju
-        // servis obećava, pa se računa kao nedostupan servis.
+        // Odgovor bez zone koju umemo da primenimo, ili bez potpunih nizova satnica, nije prognoza
+        // koju servis obećava, pa se računa kao nedostupan servis.
         var body = await response.Content.ReadFromJsonAsync<OpenMeteoResponse>();
-        var hourly = body?.Hourly;
-        if (body is null || hourly?.Time is null || hourly.Temperature is null || hourly.Precipitation is null
-            || hourly.WindSpeed is null || hourly.WeatherCode is null)
+        var zone = body is null ? null : ZoneOf(body);
+        var hours = body is null || zone is null ? null : HoursOf(body.Hourly, zone);
+        if (hours is null)
         {
             return ExternalServiceResult<Forecast>.Unavailable(ExternalServiceUnavailableReason.Unavailable);
-        }
-
-        var count = hourly.Time.Length;
-        if (hourly.Temperature.Length != count || hourly.Precipitation.Length != count
-            || hourly.WindSpeed.Length != count || hourly.WeatherCode.Length != count)
-        {
-            return ExternalServiceResult<Forecast>.Unavailable(ExternalServiceUnavailableReason.Unavailable);
-        }
-
-        var zone = ZoneOf(body.Timezone);
-        var fixedOffset = TimeSpan.FromSeconds(body.UtcOffsetSeconds);
-        // Pomak bez zone mora biti u celim minutima i najviše 14 sati, inače ga DateTimeOffset ne prima.
-        var offsetIsValid = fixedOffset.Seconds == 0 && Math.Abs(fixedOffset.TotalHours) <= 14;
-        if (zone is null && !offsetIsValid)
-        {
-            return ExternalServiceResult<Forecast>.Unavailable(ExternalServiceUnavailableReason.Unavailable);
-        }
-
-        // Open-Meteo vraća jedan niz po veličini, a i-ti element svakog niza pripada i-tom satu.
-        var hours = new List<HourlyForecast>();
-        for (var i = 0; i < count; i++)
-        {
-            var instant = DateTimeOffset.FromUnixTimeSeconds(hourly.Time[i]);
-            // Zona daje pomak koji važi baš u tom satu, pa prelazak na letnje ili zimsko vreme
-            // ne pomera sate; kada zona nije poznata, svaki sat dobija pomak koji je servis vratio.
-            var localTime = zone is null ? instant.ToOffset(fixedOffset) : TimeZoneInfo.ConvertTime(instant, zone);
-            hours.Add(new HourlyForecast(
-                localTime,
-                hourly.Temperature[i],
-                hourly.Precipitation[i],
-                hourly.WindSpeed[i],
-                ConditionOf(hourly.WeatherCode[i])));
         }
 
         return ExternalServiceResult<Forecast>.Success(new Forecast(Source, _time.GetUtcNow(), hours));
     }
 
-    // Open-Meteo vraća IANA naziv zone (Europe/Belgrade), koji .NET prepoznaje i na Windows-u.
-    private static TimeZoneInfo? ZoneOf(string? timezone)
+    // Zona tačke: Open-Meteo vraća IANA naziv (Europe/Belgrade), koji .NET prepoznaje i na Windows-u.
+    // Kada naziv nije poznat, zona sa stalnim pomakom koji je servis vratio; on mora biti u celim
+    // minutima i najviše 14 sati, inače ga DateTimeOffset ne prima.
+    private static TimeZoneInfo? ZoneOf(OpenMeteoResponse body)
     {
-        if (timezone is null)
+        if (body.Timezone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(body.Timezone, out var named))
+        {
+            return named;
+        }
+
+        var offset = TimeSpan.FromSeconds(body.UtcOffsetSeconds);
+        if (offset.Seconds != 0 || Math.Abs(offset.TotalHours) > 14)
+        {
+            return null;
+        }
+        return TimeZoneInfo.CreateCustomTimeZone(body.UtcOffsetSeconds.ToString(CultureInfo.InvariantCulture), offset, null, null);
+    }
+
+    // Open-Meteo vraća jedan niz po veličini, a i-ti element svakog niza pripada i-tom satu.
+    // Zona daje pomak koji važi baš u tom satu, pa prelazak na letnje ili zimsko vreme ne pomera sate.
+    private static List<HourlyForecast>? HoursOf(OpenMeteoHourly? hourly, TimeZoneInfo zone)
+    {
+        if (hourly is null || !hourly.IsComplete)
         {
             return null;
         }
 
-        return TimeZoneInfo.TryFindSystemTimeZoneById(timezone, out var zone) ? zone : null;
+        var hours = new List<HourlyForecast>();
+        for (var i = 0; i < hourly.Time.Length; i++)
+        {
+            hours.Add(new HourlyForecast(
+                TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(hourly.Time[i]), zone),
+                hourly.Temperature[i],
+                hourly.Precipitation[i],
+                hourly.WindSpeed[i],
+                ConditionOf(hourly.WeatherCode[i])));
+        }
+        return hours;
     }
 
     // Open-Meteo stanje vremena javlja WMO kodom; ugovor ga prima samo kao sopstveno stanje.
@@ -126,5 +124,14 @@ internal sealed class OpenMeteoForecastService : IForecastService
         [property: JsonPropertyName("temperature_2m")] double[]? Temperature,
         double[]? Precipitation,
         [property: JsonPropertyName("wind_speed_10m")] double[]? WindSpeed,
-        [property: JsonPropertyName("weather_code")] int[]? WeatherCode);
+        [property: JsonPropertyName("weather_code")] int[]? WeatherCode)
+    {
+        // Svi nizovi postoje i iste su dužine, pa svaki sat ima sve četiri vrednosti.
+        [MemberNotNullWhen(true, nameof(Time), nameof(Temperature), nameof(Precipitation), nameof(WindSpeed), nameof(WeatherCode))]
+        public bool IsComplete =>
+            Time is not null && Temperature is not null && Precipitation is not null
+            && WindSpeed is not null && WeatherCode is not null
+            && Temperature.Length == Time.Length && Precipitation.Length == Time.Length
+            && WindSpeed.Length == Time.Length && WeatherCode.Length == Time.Length;
+    }
 }
