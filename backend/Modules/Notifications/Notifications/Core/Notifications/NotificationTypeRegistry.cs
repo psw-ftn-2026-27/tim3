@@ -11,6 +11,9 @@ public static class NotificationTypeRegistry
         new("chats.moderation", "Chat moderation", "Chats")
     ];
 
+    // Every registered type, for the user's notification settings (P1).
+    public static IReadOnlyList<NotificationTypeRegistration> All => Registrations.AsReadOnly();
+
     // Returns a new NotificationType on every call: each notification owns its own value object,
     // which EF requires of an owned type.
     public static NotificationType Resolve(string key)

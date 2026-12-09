@@ -7,6 +7,7 @@ import { Images } from './images/images';
 import { MapPage } from './map/map';
 import { Caches } from './caches/caches';
 import { Notifications } from './notifications/notifications';
+import { NotificationPreferences } from './notifications/notification-settings/notification-preferences/notification-preferences';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -19,6 +20,7 @@ export const routes: Routes = [
   { path: 'chat/challenges/:challengeId', component: Chat },
   { path: 'chat/users/:firstUserId/:secondUserId', component: Chat },
   { path: 'notifications', component: Notifications },
+  { path: 'notifications/settings', component: NotificationPreferences },
   {
     path: 'exploration',
     loadChildren: () =>

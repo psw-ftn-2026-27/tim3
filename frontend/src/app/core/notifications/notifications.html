@@ -2,13 +2,14 @@
   <div class="page-head">
     <h1>Notifications</h1>
 
-    @if (items().length > 0) {
-      <div class="page-actions">
+    <div class="page-actions">
+      @if (items().length > 0) {
         <button class="button" type="button" [disabled]="pending()" (click)="markAllAsRead()">
           Mark all as read
         </button>
-      </div>
-    }
+      }
+      <a class="button" routerLink="/notifications/settings">Settings</a>
+    </div>
   </div>
 
   @if (error()) {
