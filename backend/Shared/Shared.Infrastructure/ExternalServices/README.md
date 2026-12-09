@@ -1,0 +1,144 @@
+# External services
+
+Shared support for calling a service outside the application (OSRM, Nominatim, a weather or
+AI API). A team that adds a service writes configuration and one adapter; it never changes
+this folder. Every call gets the same protection:
+
+- the key comes from configuration and never appears in a log, an exception message, or
+  `ToString`;
+- at most `Limits:RequestsPerSecond` requests leave per second; the rest wait in a queue of
+  `Limits:QueueLimit` (one more is refused as unavailable), and a retried attempt waits for
+  its turn too;
+- transient failures (network error, timeout, 5xx, 408, 429) of GET requests are retried
+  `Retry:Count` times with growing, jittered delays, honouring `Retry-After`; any other 4xx is
+  never retried; `Retry:Count` 0 turns retries off;
+- every attempt has `Timeouts:Attempt`, the whole call `Timeouts:Total`;
+- after `CircuitBreaker:Failures` failed attempts in a row the service is not called for
+  `CircuitBreaker:BreakDuration`;
+- an optional `Limits:DailyQuota` counts requests per UTC day; once spent, nothing is sent
+  until the next day;
+- `GET /health` shows, per service, whether it is configured, whether its circuit is open,
+  and whether today's quota is spent, without calling it.
+
+Every call ends in one `ExternalServiceResult<T>`: `Success` with a value, `NoResult` (the
+service answered that there is nothing), or `Unavailable` with a reason: `NotConfigured`,
+`Unavailable`, or `QuotaExhausted`. The adapter's caller never gets an exception from the
+service.
+
+The pipeline, outer to inner: key handler -> total timeout -> retry -> rate limiter ->
+circuit breaker -> attempt timeout -> daily quota -> network. Limits and quota live in the
+memory of one server instance.
+
+## Adding a service
+
+Example: a weather service that takes its key in a header.
+
+**1. Configuration** in `Host.Api/appsettings.json`, everything except the key:
+
+```json
+"ExternalServices": {
+  "Weather": {
+    "BaseUrl": "https://api.weather.example/v1/",
+    "UserAgent": "Explorer/1.0",
+    "Authentication": "Header",
+    "KeyName": "X-Api-Key",
+    "Required": false,
+    "Timeouts": {
+      "Attempt": "00:00:10",
+      "Total": "00:00:30"
+    },
+    "Limits": {
+      "RequestsPerSecond": 5,
+      "QueueLimit": 20,
+      "DailyQuota": 1000
+    },
+    "Retry": {
+      "Count": 2,
+      "BaseDelay": "00:00:01"
+    },
+    "CircuitBreaker": {
+      "Failures": 5,
+      "SamplingDuration": "00:00:30",
+      "BreakDuration": "00:00:30"
+    }
+  }
+}
+```
+
+`Authentication` is `None` (no key), `Header`, or `Query`; `KeyName` names the header or the
+query parameter. Leave `Limits:DailyQuota` out for no daily limit. Every value is checked when the
+server starts; a wrong one stops startup with a message naming the service and the setting.
+
+**2. The key**, never in a file under version control. Locally, with user-secrets on `Host.Api`:
+
+```
+dotnet user-secrets set "ExternalServices:Weather:ApiKey" "<key>" --project Host.Api
+```
+
+On a server, as the environment variable `ExternalServices__Weather__ApiKey`. A service with
+`"Required": true` and no key stops the server at startup. An optional one without a key
+answers `Unavailable` / `NotConfigured` on every call, without touching the network.
+
+**3. A port** where the module's other ports live, returning the shared outcome:
+
+```csharp
+public interface IWeatherService
+{
+    Task<ExternalServiceResult<ForecastDto>> FindForecastAsync(Coordinates coordinates);
+}
+```
+
+**4. The adapter** in the module's `Infrastructure`. It receives the protected `HttpClient`,
+calls through `ExternalServiceCall.GetAsync`, and only reads the answer. It never adds the
+key, a timeout, a retry, or a try/catch.
+
+```csharp
+internal sealed class WeatherService : IWeatherService
+{
+    public const string ServiceName = "Weather";
+
+    private readonly HttpClient _http;
+
+    public WeatherService(HttpClient http)
+    {
+        _http = http;
+    }
+
+    public Task<ExternalServiceResult<ForecastDto>> FindForecastAsync(Coordinates coordinates)
+    {
+        var address = string.Create(CultureInfo.InvariantCulture,
+            $"forecast?lat={coordinates.Latitude}&lon={coordinates.Longitude}");
+        return ExternalServiceCall.GetAsync(_http, address, ReadForecastAsync);
+    }
+
+    private static async Task<ExternalServiceResult<ForecastDto>> ReadForecastAsync(HttpResponseMessage response)
+    {
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return ExternalServiceResult<ForecastDto>.NoResult();
+        }
+
+        // Any other failed status ends as Unavailable.
+        response.EnsureSuccessStatusCode();
+        var forecast = await response.Content.ReadFromJsonAsync<ForecastDto>();
+        return ExternalServiceResult<ForecastDto>.Success(forecast!);
+    }
+}
+```
+
+**5. Registration** in the module's `AddXxxModule`:
+
+```csharp
+services.AddExternalService<IWeatherService, WeatherService>(configuration, WeatherService.ServiceName);
+```
+
+**6. The caller** (a queries or service class) decides what each outcome means for its use
+case. On an HTTP path, `NoResult` usually becomes `NotFoundException` (404) and
+`Unavailable` becomes `ServiceUnavailableException` (503); behind a `Contracts` method the
+outcome is returned as a value instead, so the calling module never fails because the
+service is down. Maps' `WalkingRoutesQueries` and `MapsApi` are the references.
+
+**7. Tests.** Integration tests never reach the service: a hand-written fake implements the
+port and the module's factory swaps it in (Maps' `FakeRoutingService`). The adapter's own
+reading of the answer is unit tested through `AddExternalService` with a fake
+`HttpMessageHandler` (Maps' `ExternalServiceTestHost` and `FakeHttpHandler`).

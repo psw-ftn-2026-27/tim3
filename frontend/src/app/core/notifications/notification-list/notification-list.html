@@ -1,0 +1,44 @@
+<ul class="notifications stack">
+  @for (notification of notifications(); track notification.id) {
+    <li>
+      <article class="card" [class.unread]="!notification.isRead">
+        <!-- The notification itself is a button: a click marks it read and follows its link. -->
+        <button
+          class="open"
+          type="button"
+          [disabled]="pending()"
+          (click)="openNotification.emit(notification)"
+        >
+          <span class="title">{{ notification.title }}</span>
+          <span class="text">{{ notification.text }}</span>
+        </button>
+        <p class="meta">
+          @if (!notification.isRead) {
+            <span class="badge">Unread</span>
+          }
+          {{ when(notification.createdAt) }}
+        </p>
+        <div class="actions">
+          @if (!notification.isRead) {
+            <button
+              class="button"
+              type="button"
+              [disabled]="pending()"
+              (click)="markAsRead.emit(notification.id)"
+            >
+              Mark as read
+            </button>
+          }
+          <button
+            class="button"
+            type="button"
+            [disabled]="pending()"
+            (click)="deleteNotification.emit(notification.id)"
+          >
+            Delete
+          </button>
+        </div>
+      </article>
+    </li>
+  }
+</ul>

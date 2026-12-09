@@ -1,0 +1,66 @@
+<div class="settings stack">
+  <div class="page-head">
+    <h1>Notification settings</h1>
+
+    <div class="page-actions">
+      <a class="button" routerLink="/notifications">Back to notifications</a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (modules.isLoading() && !modules.hasValue()) {
+    <p class="loading">Loading notification settings...</p>
+  } @else if (modules.error()) {
+    @switch (modulesErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to change your notification settings</h2>
+          <p>
+            Notification settings are shown to logged-in users, and your session may have expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load your notification settings</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="modules.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if ((modules.value() ?? []).length === 0) {
+    <div class="empty-state">
+      <h2>No notification types yet</h2>
+      <p>Types appear here when a part of the platform starts sending notifications.</p>
+    </div>
+  } @else {
+    @for (module of modules.value() ?? []; track module.module) {
+      <section class="card stack">
+        <h2>{{ module.module }}</h2>
+        <ul class="types stack">
+          @for (type of module.types; track type.key) {
+            <li>
+              <label class="type">
+                <input
+                  type="checkbox"
+                  [checked]="type.enabled"
+                  [disabled]="pending()"
+                  (click)="toggle($event, type)"
+                />
+                {{ type.displayName }}
+              </label>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

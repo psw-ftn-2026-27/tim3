@@ -8,6 +8,7 @@ using Social.Application.BlogReading;
 using Social.Application.BlogVoting;
 using Social.Application.Blogs;
 using Social.Application.ChronicleEntries;
+using Social.Application.ClubActivity;
 using Social.Application.ClubChronicle;
 using Social.Application.ClubManagement;
 using Social.Application.ClubMembership;
@@ -59,6 +60,7 @@ public static class SocialModuleExtensions
         services.AddScoped<ClubRolesService>();
         services.AddScoped<ClubChronicleService>();
         services.AddScoped<ClubChronicleQueries>();
+        services.AddScoped<ClubActivityQueries>();
         services.AddScoped<FollowRequestingService>();
         services.AddScoped<FollowRequestingQueries>();
         services.AddScoped<FollowManagementService>();
