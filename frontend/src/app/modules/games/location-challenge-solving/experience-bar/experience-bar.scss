@@ -1,4 +1,4 @@
-// The total XP sits in a glass track that is always full for now; levels may later fill it only partly.
+// The title and total XP sit in a glass track that links to the progress page.
 .xp-bar {
   backdrop-filter: var(--glass-blur);
   background: var(--glass);
@@ -11,11 +11,11 @@
   padding: var(--space-1);
 }
 
-// Green fill with the surface colour as text, which stays readable in both themes.
+// The accent fill of the primary button, with its text colour, which stays readable in both themes.
 .xp-fill {
-  background: var(--color-success);
+  background: var(--color-accent);
   border-radius: var(--radius-pill);
-  color: var(--color-surface);
+  color: var(--color-accent-text);
   font-size: var(--font-size-sm);
   font-weight: 600;
   padding: var(--space-2) var(--space-4);

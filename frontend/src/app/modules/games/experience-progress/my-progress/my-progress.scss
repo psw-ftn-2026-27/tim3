@@ -1,0 +1,36 @@
+// The title history and the XP history sit side by side, and one under the other on a narrow screen.
+.histories {
+  align-items: start;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.histories h2,
+.current h2 {
+  margin: 0;
+}
+
+// The bar to the next title spans the whole section and fills in the accent colour of the primary button.
+progress {
+  accent-color: var(--color-accent);
+  width: 100%;
+}
+
+.titles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.titles li {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+}
+
+.paging {
+  display: flex;
+  gap: var(--space-3);
+}

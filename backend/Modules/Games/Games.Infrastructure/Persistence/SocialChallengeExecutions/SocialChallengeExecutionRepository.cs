@@ -31,6 +31,13 @@ internal sealed class SocialChallengeExecutionRepository : ISocialChallengeExecu
             .FirstOrDefaultAsync();
     }
 
+    public Task<List<SocialChallengeExecution>> GetByExplorerAsync(Guid explorerId)
+    {
+        return _dbContext.SocialChallengeExecutions
+            .Where(execution => execution.Participants.Any(participant => participant.ExplorerId == explorerId))
+            .ToListAsync();
+    }
+
     public Task<List<Guid>> GetRewardedExplorerIdsAsync(Guid challengeId, DateTime from, DateTime to)
     {
         return _dbContext.SocialChallengeExecutions
