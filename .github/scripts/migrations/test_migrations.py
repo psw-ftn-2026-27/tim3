@@ -67,6 +67,12 @@ class MigrationOrderTests(unittest.TestCase):
         self.assertIn("⏭", out)
 
 
+class ModelChangesTests(unittest.TestCase):
+    def test_script_failure_is_not_checked_never_model_changed(self):
+        from model_changes import run
+        self.assertEqual(run(["--changed-since", "nepostojeci-sha"]), 2)
+
+
 class ModulesChangedTests(unittest.TestCase):
     def test_only_modules_whose_model_changed(self):
         paths = ["backend/Modules/Games/Games.Domain/Quiz.cs",

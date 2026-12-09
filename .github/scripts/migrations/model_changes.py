@@ -111,5 +111,15 @@ def main(argv):
     return worst
 
 
+def run(argv):
+    """Pad samog skripta (nema `dotnet`, pogrešan SHA) je „nije provereno“ (2), nikad „model
+    izmenjen“ (1)."""
+    try:
+        return main(argv)
+    except (OSError, subprocess.CalledProcessError, IndexError) as e:
+        print(f"⚠️ nije provereno: {e}")
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(run(sys.argv[1:]))
