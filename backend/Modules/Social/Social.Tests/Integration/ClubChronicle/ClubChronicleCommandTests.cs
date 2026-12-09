@@ -17,11 +17,11 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
     public ClubChronicleCommandTests(SocialApiFactory factory) : base(factory) { }
 
     private static RecordChronicleEntryDto CreateRecordRequest(List<Guid> participantIds) =>
-        new("Zimska šetnja", LastWeek, "Dunavski park", "Šetnja kroz zaleđeni park.", ["/api/media/images/zima.jpg"], participantIds);
+        new("Zimska šetnja", LastWeek, "Dunavski park", "Šetnja kroz zaleđeni park.", ["/api/media/images/zima.jpg"], participantIds, EntryKind.Outing, null);
 
     private static EditChronicleEntryDto CreateEditRequest() =>
         new("Jesenja šetnja podzemnim galerijama", new DateOnly(2026, 10, 13), "Podzemne galerije", "Obišli smo samo podzemne galerije.",
-            [], [WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer]);
+            [], [WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer], EntryKind.Outing, null);
 
     [Fact]
     public async Task Moderator_records_an_outing_and_the_entry_is_saved_with_them_as_the_author()
@@ -42,6 +42,24 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
         stored.AuthorId.Should().Be(WellKnownUsers.SecondExplorer);
         stored.Details.Title.Should().Be("Zimska šetnja");
         stored.Details.ParticipantIds.Should().Equal(WellKnownUsers.ThirdExplorer);
+    }
+
+    [Fact]
+    public async Task Moderator_records_a_competition_and_its_placement_is_saved_with_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
+        var request = new RecordChronicleEntryDto("Zimski orijentiring", LastWeek, "Dunavski park", "Ekipa kluba je pobedila.",
+            [], [WellKnownUsers.ThirdExplorer], EntryKind.Competition, Placement.FirstPlace);
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{club.Id}/chronicle", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.ChronicleEntries.Single(entry => entry.Id == createdId);
+        stored.Details.Kind.Should().Be(EntryKind.Competition);
+        stored.Details.Placement.Should().Be(Placement.FirstPlace);
     }
 
     [Fact]
@@ -128,6 +146,23 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
         stored.Details.Place.Should().Be("Podzemne galerije");
         stored.Details.Description.Should().Be("Obišli smo samo podzemne galerije.");
         stored.Details.Images.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Author_turns_a_competition_into_an_outing_and_it_is_saved_as_an_outing_without_a_placement()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var entry = ChronicleSeed.OrienteeringRaceInSecondPlaceByTheModerator;
+        var request = new EditChronicleEntryDto(entry.Details.Title, entry.Details.OutingDate, entry.Details.Place, entry.Details.Description,
+            entry.Details.Images, entry.Details.ParticipantIds, EntryKind.Outing, null);
+
+        var response = await client.PutAsJsonAsync($"/api/social/clubs/{entry.ClubId}/chronicle/{entry.Id}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.ChronicleEntries.Single(storedEntry => storedEntry.Id == entry.Id);
+        stored.Details.Kind.Should().Be(EntryKind.Outing);
+        stored.Details.Placement.Should().BeNull();
     }
 
     [Fact]

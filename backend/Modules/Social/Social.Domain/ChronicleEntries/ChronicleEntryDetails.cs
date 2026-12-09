@@ -3,7 +3,8 @@ using Shared.Domain.Exceptions;
 namespace Social.Domain.ChronicleEntries;
 
 // What an entry says about the outing: the title, the date, the place, a short description, the
-// photos and the participants. An entry is recorded and edited with the details as a whole.
+// photos, the participants, and whether it was an outing or a competition with the placement won.
+// An entry is recorded and edited with the details as a whole.
 public sealed record ChronicleEntryDetails
 {
     public const int MaxImages = 5;
@@ -17,6 +18,8 @@ public sealed record ChronicleEntryDetails
     public string Description { get; private init; }
     public List<string> Images { get; private init; }
     public List<Guid> ParticipantIds { get; private init; }
+    public EntryKind Kind { get; private init; }
+    public Placement? Placement { get; private init; }
 
     private ChronicleEntryDetails()
     {
@@ -28,7 +31,7 @@ public sealed record ChronicleEntryDetails
     }
 
     public ChronicleEntryDetails(string title, DateOnly outingDate, string place, string description,
-        List<string>? images, List<Guid>? participantIds)
+        List<string>? images, List<Guid>? participantIds, EntryKind kind, Placement? placement)
     {
         // P2: an entry has a title, an outing date, a place and a short description.
         if (string.IsNullOrWhiteSpace(title))
@@ -66,6 +69,24 @@ public sealed record ChronicleEntryDetails
         {
             throw new DomainException("A chronicle entry requires at least one participant.");
         }
+        // An entry is an outing or a competition. An enum accepts any number, so values outside it are rejected.
+        if (!Enum.IsDefined(kind))
+        {
+            throw new DomainException("A chronicle entry is either an outing or a competition.");
+        }
+        if (placement is not null && !Enum.IsDefined(placement.Value))
+        {
+            throw new DomainException("The placement is first, second or third place, or participation.");
+        }
+        // A competition is saved only with a placement, and an outing only without one.
+        if (kind == EntryKind.Competition && placement is null)
+        {
+            throw new DomainException("A competition requires a placement.");
+        }
+        if (kind == EntryKind.Outing && placement is not null)
+        {
+            throw new DomainException("An outing cannot have a placement.");
+        }
 
         Title = title;
         OutingDate = outingDate;
@@ -73,9 +94,11 @@ public sealed record ChronicleEntryDetails
         Description = description;
         Images = images;
         ParticipantIds = participantIds.Distinct().ToList();
+        Kind = kind;
+        Placement = placement;
     }
 
-    // P3: a copy made with "with" keeps every other field the same. The copy skips the constructor,
+    // P3: a copy made with "with" keeps every other field the same, the kind and the placement too. The copy skips the constructor,
     // so "at least one participant" is not checked: that rule holds when the author saves the entry,
     // not when a participant removes themselves, and the last participant may leave the entry empty.
     public ChronicleEntryDetails WithoutParticipant(Guid userId)

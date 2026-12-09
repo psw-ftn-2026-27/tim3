@@ -13,7 +13,7 @@ public class ChronicleEntryTests
     private static ChronicleEntry CreateEntry(List<Guid> participantIds) =>
         new(Guid.NewGuid(), WellKnownUsers.Explorer,
             new ChronicleEntryDetails("Prolećna šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.",
-                ["/api/media/images/strazilovo-1.jpg"], participantIds));
+                ["/api/media/images/strazilovo-1.jpg"], participantIds, EntryKind.Outing, null));
 
     [Fact]
     public void Participant_removes_themselves_and_the_rest_of_the_entry_stays_the_same()
@@ -49,5 +49,18 @@ public class ChronicleEntryTests
         entry.RemoveSelf(WellKnownUsers.ThirdExplorer);
 
         entry.Details.ParticipantIds.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Participant_who_removes_themselves_from_a_competition_leaves_its_kind_and_placement_unchanged()
+    {
+        var entry = new ChronicleEntry(Guid.NewGuid(), WellKnownUsers.Explorer,
+            new ChronicleEntryDetails("Orijentiring", LastWeek, "Iriški venac", "Trka orijentiringa.",
+                [], [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer], EntryKind.Competition, Placement.ThirdPlace));
+
+        entry.RemoveSelf(WellKnownUsers.ThirdExplorer);
+
+        entry.Details.Kind.Should().Be(EntryKind.Competition);
+        entry.Details.Placement.Should().Be(Placement.ThirdPlace);
     }
 }

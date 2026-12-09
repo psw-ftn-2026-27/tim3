@@ -1,3 +1,5 @@
+using Social.Domain.ChronicleEntries;
+
 namespace Social.Application.ClubChronicle;
 
 public sealed record EditChronicleEntryDto(
@@ -6,4 +8,6 @@ public sealed record EditChronicleEntryDto(
     string Place,
     string Description,
     List<string> Images,
-    List<Guid> ParticipantIds);
+    List<Guid> ParticipantIds,
+    EntryKind Kind,
+    Placement? Placement);

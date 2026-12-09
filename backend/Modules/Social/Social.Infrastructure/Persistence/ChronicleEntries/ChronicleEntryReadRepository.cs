@@ -15,10 +15,11 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
         _dbContext = dbContext;
     }
 
-    public async Task<PageResult<ChronicleEntryRowDto>> GetPageOfClubAsync(Guid clubId, int page, int pageSize)
+    public async Task<PageResult<ChronicleEntryRowDto>> GetPageOfClubAsync(Guid clubId, EntryKind? kind, int page, int pageSize)
     {
         var entries = _dbContext.ChronicleEntries
             .Where(entry => entry.ClubId == clubId)
+            .Where(entry => kind == null || entry.Details.Kind == kind)
             .OrderByDescending(entry => entry.Details.OutingDate)
             .ThenBy(entry => entry.Id);
 
@@ -49,6 +50,8 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
                 entry.Details.Place,
                 entry.Details.Description,
                 entry.Details.Images,
-                entry.Details.ParticipantIds));
+                entry.Details.ParticipantIds,
+                entry.Details.Kind,
+                entry.Details.Placement));
     }
 }
