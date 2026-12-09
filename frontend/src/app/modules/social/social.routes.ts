@@ -4,6 +4,7 @@ import { EditBlog } from './blog-authoring/edit-blog/edit-blog';
 import { MyBlogs } from './blog-authoring/my-blogs/my-blogs';
 import { BlogDetail } from './blog-reading/blog-detail/blog-detail';
 import { BlogList } from './blog-reading/blog-list/blog-list';
+import { TourBlogs } from './blog-reading/tour-blogs/tour-blogs';
 import { ChronicleTimeline } from './club-chronicle/chronicle-timeline/chronicle-timeline';
 import { EditEntry } from './club-chronicle/edit-entry/edit-entry';
 import { RecordEntry } from './club-chronicle/record-entry/record-entry';
@@ -29,6 +30,8 @@ export const socialRoutes: Routes = [
   { path: 'clubs/:id', component: ClubDetail },
   { path: 'users', component: UserSearch },
   { path: 'profile', component: Profile },
+  // Before ':id', so 'tours' is not read as a blog ID.
+  { path: 'tours/:tourId', component: TourBlogs },
   { path: ':id/edit', component: EditBlog },
   { path: ':id', component: BlogDetail },
 ];

@@ -25,6 +25,12 @@ public sealed class BlogReadingController : ControllerBase
         return await _readingQueries.GetPublishedAsync(page, pageSize);
     }
 
+    [HttpGet("by-tour/{tourId:guid}")]
+    public async Task<ActionResult<PageResult<BlogDto>>> GetByTour(Guid tourId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        return await _readingQueries.GetByTourAsync(tourId, page, pageSize);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<BlogDto>> GetById(Guid id)
     {

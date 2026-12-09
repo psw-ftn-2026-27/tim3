@@ -57,6 +57,9 @@ namespace Social.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("TourId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.ToTable("Blogs", "social");
@@ -101,31 +104,6 @@ namespace Social.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.PrimitiveCollection<List<string>>("Images")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.Property<DateOnly>("OutingDate")
-                        .HasColumnType("date");
-
-                    b.PrimitiveCollection<List<Guid>>("ParticipantIds")
-                        .IsRequired()
-                        .HasColumnType("uuid[]");
-
-                    b.Property<string>("Place")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
@@ -275,6 +253,56 @@ namespace Social.Infrastructure.Persistence.Migrations
                         .WithMany("Comments")
                         .HasForeignKey("BlogId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Social.Domain.ChronicleEntries.ChronicleEntry", b =>
+                {
+                    b.OwnsOne("Social.Domain.ChronicleEntries.ChronicleEntryDetails", "Details", b1 =>
+                        {
+                            b1.Property<Guid>("ChronicleEntryId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("Description");
+
+                            b1.PrimitiveCollection<List<string>>("Images")
+                                .IsRequired()
+                                .HasColumnType("text[]")
+                                .HasColumnName("Images");
+
+                            b1.Property<DateOnly>("OutingDate")
+                                .HasColumnType("date")
+                                .HasColumnName("OutingDate");
+
+                            b1.PrimitiveCollection<List<Guid>>("ParticipantIds")
+                                .IsRequired()
+                                .HasColumnType("uuid[]")
+                                .HasColumnName("ParticipantIds");
+
+                            b1.Property<string>("Place")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Place");
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Title");
+
+                            b1.HasKey("ChronicleEntryId");
+
+                            b1.ToTable("ChronicleEntries", "social");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ChronicleEntryId");
+                        });
+
+                    b.Navigation("Details")
                         .IsRequired();
                 });
 

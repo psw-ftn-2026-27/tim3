@@ -23,6 +23,45 @@
     </div>
 
     <div class="field">
+      <label for="tour-search">Tour (optional)</label>
+      <input
+        id="tour-search"
+        type="text"
+        placeholder="Search published tours by name"
+        [formField]="form.tourSearch"
+      />
+
+      @if (effectiveTour(); as tour) {
+        <div class="selected-tour">
+          <span>{{ tour.name }}</span>
+          <button class="button" type="button" (click)="removeTour()">Ukloni</button>
+        </div>
+      } @else if (tourSearch().length > 0) {
+        @if (tours.isLoading()) {
+          <p class="loading">Loading tours...</p>
+        } @else if (tours.error()) {
+          <p class="error">Could not load tours. Try a different name in a moment.</p>
+        } @else if ((tours.value()?.items ?? []).length === 0) {
+          <p class="empty">No published tours match that name.</p>
+        } @else {
+          <ul class="tour-results">
+            @for (tour of tours.value()?.items ?? []; track tour.tourId) {
+              <li>
+                <button class="button" type="button" (click)="selectTour(tour)">
+                  {{ tour.name }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @if (tourError()) {
+        <p class="error" role="alert">{{ tourError() }}</p>
+      }
+    </div>
+
+    <div class="field">
       <span class="field-label">Images</span>
       @for (image of images(); track $index) {
         <div class="image-row">

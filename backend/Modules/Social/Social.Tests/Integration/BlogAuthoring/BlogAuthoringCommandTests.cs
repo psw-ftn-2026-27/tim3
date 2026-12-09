@@ -224,4 +224,82 @@ public class BlogAuthoringCommandTests : BaseIntegrationTest
         var stored = assertContext.Blogs.Single(blog => blog.Id == BlogSeed.ArchivedFestival.Id);
         stored.Title.Should().Be("Dani festivala");
     }
+
+    [Fact]
+    public async Task Author_links_a_new_blog_to_a_published_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new CreateBlogDto("Novi blog", "Opis novog bloga.", [], TourStubSeed.PublishedFruskaGora.Id);
+
+        var response = await client.PostAsJsonAsync("/api/social/blogs", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<BlogDto>(JsonOptions);
+        created!.TourId.Should().Be(TourStubSeed.PublishedFruskaGora.Id);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        assertContext.Blogs.Single(blog => blog.Id == created.Id).TourId.Should().Be(TourStubSeed.PublishedFruskaGora.Id);
+    }
+
+    [Theory]
+    [MemberData(nameof(UnavailableTours))]
+    public async Task A_new_blog_is_not_linked_to_an_unavailable_tour(Guid tourId)
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new CreateBlogDto("Novi blog", "Opis novog bloga.", [], tourId);
+        using var arrangeContext = Factory.CreateContext<SocialDbContext>();
+        var blogCountBefore = arrangeContext.Blogs.Count();
+
+        var response = await client.PostAsJsonAsync("/api/social/blogs", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        assertContext.Blogs.Count().Should().Be(blogCountBefore);
+    }
+
+    [Fact]
+    public async Task Author_links_an_edited_blog_to_a_published_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new UpdateBlogDto("Izmenjen naslov", "Izmenjen opis obilaska.", [], TourStubSeed.PublishedFruskaGora.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/social/blogs/{BlogSeed.FortressImpressions.Id}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.Blogs.Single(blog => blog.Id == BlogSeed.FortressImpressions.Id);
+        stored.TourId.Should().Be(TourStubSeed.PublishedFruskaGora.Id);
+    }
+
+    [Theory]
+    [MemberData(nameof(UnavailableTours))]
+    public async Task An_edited_blog_is_not_linked_to_an_unavailable_tour(Guid tourId)
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new UpdateBlogDto("Izmenjen naslov", "Izmenjen opis obilaska.", [], tourId);
+
+        var response = await client.PutAsJsonAsync($"/api/social/blogs/{BlogSeed.FortressImpressions.Id}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.Blogs.Single(blog => blog.Id == BlogSeed.FortressImpressions.Id);
+        stored.TourId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Author_edits_a_blog_whose_linked_tour_is_no_longer_available()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new UpdateBlogDto("Izmenjen naslov", "Izmenjen opis obilaska.", [], TourStubSeed.UnpublishedDraft.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/social/blogs/{BlogSeed.StoryOnUnavailableTour.Id}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.Blogs.Single(blog => blog.Id == BlogSeed.StoryOnUnavailableTour.Id);
+        stored.Title.Should().Be("Izmenjen naslov");
+        stored.TourId.Should().Be(TourStubSeed.UnpublishedDraft.Id);
+    }
+
+    public static TheoryData<Guid> UnavailableTours =>
+        [TourStubSeed.UnpublishedDraft.Id, TourStubSeed.NonexistentTour];
 }
