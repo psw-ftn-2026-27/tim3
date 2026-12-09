@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.SocialChallenges;
@@ -36,6 +37,9 @@ public class SocialChallengePlayTests
     private SocialChallengeExecution ActivateAt(SocialChallenge challenge, SocialChallengeExecution? current,
         Guid explorerId, DateTime now) =>
         _play.Activate(challenge, current, explorerId, new Position(ChallengeLocation, now), now);
+
+    private static ExplorerExperience[] CreateExplorerExperiences() =>
+        [new ExplorerExperience(WellKnownUsers.Explorer, 0), new ExplorerExperience(WellKnownUsers.SecondExplorer, 0)];
 
     [Fact]
     public void Explorer_at_the_gathering_radius_activates_the_challenge()
@@ -127,7 +131,8 @@ public class SocialChallengePlayTests
         ActivateAt(challenge, execution, WellKnownUsers.SecondExplorer, Now.AddSeconds(5));
         var reportedAt = Now.AddSeconds(10);
 
-        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, []);
+        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, [],
+            CreateExplorerExperiences());
 
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Solved);
         execution.SolvedAt.Should().Be(reportedAt);
@@ -142,7 +147,8 @@ public class SocialChallengePlayTests
         ActivateAt(challenge, execution, WellKnownUsers.SecondExplorer, Now.AddSeconds(5));
         var reportedAt = Now.AddSeconds(10);
 
-        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, []);
+        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, [],
+            CreateExplorerExperiences());
 
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
         execution.SolvedAt.Should().BeNull();
@@ -158,9 +164,30 @@ public class SocialChallengePlayTests
         var reportedAt = Now.AddSeconds(10);
 
         var report = () => _play.Report(challenge, execution, WellKnownUsers.SecondExplorer,
-            new Position(ChallengeLocation, reportedAt), reportedAt, []);
+            new Position(ChallengeLocation, reportedAt), reportedAt, [],
+            CreateExplorerExperiences());
 
         report.Should().Throw<DomainException>();
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
     }
+
+    [Fact]
+    public void Solved_execution_increases_the_total_experience_of_each_participant_by_their_share()
+    {
+        var challenge = CreatePublishedChallenge(peopleRequired: 2);
+        var execution = ActivateAt(challenge, null, WellKnownUsers.Explorer, Now);
+        ActivateAt(challenge, execution, WellKnownUsers.SecondExplorer, Now.AddSeconds(5));
+        var reportedAt = Now.AddSeconds(10);
+        var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
+        var secondExplorerExperience = new ExplorerExperience(WellKnownUsers.SecondExplorer, 200);
+
+        _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, [],
+            [explorerExperience, secondExplorerExperience]);
+
+        explorerExperience.TotalExperience.Should().Be(100 + ExperienceOf(execution, WellKnownUsers.Explorer));
+        secondExplorerExperience.TotalExperience.Should().Be(200 + ExperienceOf(execution, WellKnownUsers.SecondExplorer));
+    }
+
+    private static int ExperienceOf(SocialChallengeExecution execution, Guid explorerId) =>
+        execution.Participants.Single(participant => participant.ExplorerId == explorerId).ExperienceGained!.Value;
 }

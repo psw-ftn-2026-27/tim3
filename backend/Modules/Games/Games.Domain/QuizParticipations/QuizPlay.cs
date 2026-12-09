@@ -1,3 +1,4 @@
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
 using Shared.Domain.Exceptions;
@@ -25,7 +26,8 @@ public sealed class QuizPlay
         participation.StartPass(quiz.Questions.Select(question => question.Id).ToList());
     }
 
-    public void Answer(Quiz quiz, QuizParticipation participation, Guid questionId, int answerIndex, DateTime now)
+    public void Answer(Quiz quiz, QuizParticipation participation, ExplorerExperience explorerExperience,
+        Guid questionId, int answerIndex, DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
         var question = quiz.Questions.FirstOrDefault(question => question.Id == questionId)
@@ -39,9 +41,12 @@ public sealed class QuizPlay
 
         // P4, P5: the end of the first pass solves the quiz with its XP times the share of correct
         // answers, rounded down. A later pass finds the quiz already solved, so it awards nothing (P6).
+        // The same XP is added to the explorer's total experience.
         if (participation.SolvedAt is null && participation.NextQuestionId() is null)
         {
-            participation.Solve(now, quiz.Details.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count);
+            var experienceGained = quiz.Details.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count;
+            participation.Solve(now, experienceGained);
+            explorerExperience.AddExperience(experienceGained);
         }
     }
 

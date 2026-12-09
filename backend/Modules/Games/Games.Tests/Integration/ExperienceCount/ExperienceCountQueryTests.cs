@@ -23,6 +23,17 @@ public class ExperienceCountQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_with_a_saved_total_experience_sees_that_value()
+    {
+        var explorerExperience = ExplorerExperienceSeed.SecondExplorerWithSavedTotal;
+        var client = Factory.CreateClientFor(explorerExperience.ExplorerId, "explorer");
+
+        var total = await client.GetFromJsonAsync<TotalExperienceDto>("/api/games/experience", JsonOptions);
+
+        total!.TotalExperience.Should().Be(explorerExperience.TotalExperience);
+    }
+
+    [Fact]
     public async Task Total_experience_does_not_include_experience_of_other_explorers()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");

@@ -3,6 +3,13 @@
     <h1>Location challenges</h1>
 
     <div class="page-actions">
+      @if (isExplorer()) {
+        <app-experience-bar
+          [totalExperience]="totalExperience()"
+          [loading]="experience.isLoading()"
+          [failed]="!!experience.error()"
+        />
+      }
       <a class="button" routerLink="/games">Games</a>
     </div>
   </div>

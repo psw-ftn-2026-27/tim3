@@ -1,5 +1,6 @@
 using Games.Application;
 using Games.Application.ExperienceCount;
+using Games.Application.ExplorerExperiences;
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallengeParticipations;
 using Games.Application.LocationChallenges;
@@ -22,6 +23,7 @@ using Games.Domain.QuizParticipations;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.ThematicChallenges;
 using Games.Infrastructure.Persistence;
+using Games.Infrastructure.Persistence.ExplorerExperiences;
 using Games.Infrastructure.Persistence.LocationChallengeParticipations;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.QuizParticipations;
@@ -50,6 +52,7 @@ public static class GamesModuleExtensions
         services.AddScoped<IQuizParticipationRepository, QuizParticipationRepository>();
         services.AddScoped<ISocialChallengeExecutionRepository, SocialChallengeExecutionRepository>();
         services.AddScoped<IThematicChallengeRepository, ThematicChallengeRepository>();
+        services.AddScoped<IExplorerExperienceRepository, ExplorerExperienceRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
         services.AddScoped<ISocialChallengeReadRepository, SocialChallengeReadRepository>();
@@ -58,8 +61,10 @@ public static class GamesModuleExtensions
         services.AddScoped<IThematicChallengeReadRepository, ThematicChallengeReadRepository>();
         services.AddScoped<IQuizParticipationReadRepository, QuizParticipationReadRepository>();
         services.AddScoped<ISocialChallengeExecutionReadRepository, SocialChallengeExecutionReadRepository>();
+        services.AddScoped<IExplorerExperienceReadRepository, ExplorerExperienceReadRepository>();
 
         services.AddScoped<ThematicChallengeChainGuard>();
+        services.AddScoped<ExplorerExperienceLoader>();
         services.AddScoped<QuizAuthoringService>();
         services.AddScoped<QuizAuthoringQueries>();
         services.AddScoped<QuizLifecycleService>();

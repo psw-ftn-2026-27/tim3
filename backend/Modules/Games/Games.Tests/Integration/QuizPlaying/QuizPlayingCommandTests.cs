@@ -32,6 +32,27 @@ public class QuizPlayingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_without_a_saved_total_who_solves_a_quiz_gets_it_as_the_sum_of_earlier_and_new_experience()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var participation = QuizParticipationSeed.SynagogueBeforeLastAnswerOfFirstPass;
+        var lastQuestion = QuizSeed.PublishedSynagogueQuiz.Questions[2];
+        var earlierExperience = QuizParticipationSeed.SolvedDanubeParkWithTwoCorrect.ExperienceGained!.Value
+            + LocationChallengeParticipationSeed.ExplorerSolvedTheOldTown.ExperienceGained!.Value
+            + SocialChallengeExecutionSeed.NoonOnTheSquareSolvedByExplorerAndSecondExplorer.Participants
+                .Single(participant => participant.ExplorerId == WellKnownUsers.Explorer).ExperienceGained!.Value;
+        var newExperience = QuizSeed.PublishedSynagogueQuiz.Details.ExperiencePoints * 2 / 3;
+
+        var response = await client.PostAsJsonAsync($"/api/games/quizzes/{participation.QuizId}/answers",
+            new SubmitAnswerDto(lastQuestion.Id, 0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.ExplorerExperiences.Single(stored => stored.ExplorerId == WellKnownUsers.Explorer);
+        stored.TotalExperience.Should().Be(earlierExperience + newExperience);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_answer_a_quiz_question()
     {
         var client = Factory.CreateClient();

@@ -10,11 +10,12 @@ import {
   PublishedSocialChallengeDto,
   TotalExperienceDto,
 } from '../api/games-api-types';
+import { ExperienceBar } from '../location-challenge-solving/experience-bar/experience-bar';
 import { commandFailure, QuizPlaying } from '../quiz-playing/quiz-playing';
 import { SocialChallengePlaying } from '../social-challenge-playing/social-challenge-playing';
 
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [ExperienceBar, LocationMap, RouterLink],
   selector: 'app-games-home',
   styleUrl: './games-home.scss',
   templateUrl: './games-home.html',

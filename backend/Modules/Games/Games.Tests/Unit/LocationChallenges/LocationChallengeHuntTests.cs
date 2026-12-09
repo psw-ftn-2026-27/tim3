@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
@@ -24,6 +25,8 @@ public class LocationChallengeHuntTests
 
     private static LocationChallengeParticipation CreateParticipation(LocationChallenge challenge) =>
         new(ExplorerId, challenge.Id, new SearchCircle(Start, 150));
+
+    private static ExplorerExperience CreateExplorerExperience() => new(ExplorerId, 0);
 
     [Fact]
     public void Activation_farther_than_fifty_metres_from_the_start_is_rejected()
@@ -91,7 +94,7 @@ public class LocationChallengeHuntTests
         var challenge = CreateChallenge();
         var participation = CreateParticipation(challenge);
 
-        new LocationChallengeHunt().CheckLocation(challenge, participation, NorthOfStart(124), Now);
+        new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), NorthOfStart(124), Now);
 
         participation.DiscoveredPointIds.Should().Equal(challenge.HiddenPoints[0].Id);
         participation.Status.Should().Be(LocationChallengeParticipationStatus.Active);
@@ -103,7 +106,7 @@ public class LocationChallengeHuntTests
         var challenge = CreateChallenge();
         var participation = CreateParticipation(challenge);
 
-        var check = () => new LocationChallengeHunt().CheckLocation(challenge, participation, NorthOfStart(126), Now);
+        var check = () => new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), NorthOfStart(126), Now);
 
         check.Should().Throw<DomainException>();
         participation.DiscoveredPointIds.Should().BeEmpty();
@@ -117,7 +120,7 @@ public class LocationChallengeHuntTests
         solved.Discover(challenge.HiddenPoints[0].Id, 2, 300, Now);
         solved.Discover(challenge.HiddenPoints[1].Id, 2, 300, Now);
 
-        var check = () => new LocationChallengeHunt().CheckLocation(challenge, solved, NorthOfStart(120), Now.AddMinutes(5));
+        var check = () => new LocationChallengeHunt().CheckLocation(challenge, solved, CreateExplorerExperience(), NorthOfStart(120), Now.AddMinutes(5));
 
         check.Should().Throw<DomainException>();
         solved.Status.Should().Be(LocationChallengeParticipationStatus.Solved);
@@ -132,10 +135,23 @@ public class LocationChallengeHuntTests
         var participation = CreateParticipation(challenge);
         participation.Discover(challenge.HiddenPoints[0].Id, 2, 300, Now.AddMinutes(-10));
 
-        new LocationChallengeHunt().CheckLocation(challenge, participation, NorthOfStart(-60), Now);
+        new LocationChallengeHunt().CheckLocation(challenge, participation, CreateExplorerExperience(), NorthOfStart(-60), Now);
 
         participation.Status.Should().Be(LocationChallengeParticipationStatus.Solved);
         participation.SolvedAt.Should().Be(Now);
         participation.ExperienceGained.Should().Be(300);
+    }
+
+    [Fact]
+    public void Discovering_the_last_point_increases_the_total_experience_by_the_experience_of_the_challenge()
+    {
+        var challenge = CreateChallenge();
+        var participation = CreateParticipation(challenge);
+        participation.Discover(challenge.HiddenPoints[0].Id, 2, 300, Now.AddMinutes(-10));
+        var explorerExperience = new ExplorerExperience(ExplorerId, 100);
+
+        new LocationChallengeHunt().CheckLocation(challenge, participation, explorerExperience, NorthOfStart(-60), Now);
+
+        explorerExperience.TotalExperience.Should().Be(100 + challenge.ExperienceGained);
     }
 }
