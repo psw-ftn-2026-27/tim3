@@ -176,3 +176,20 @@ export interface EditChronicleEntryDto {
   images: string[];
   participantIds: string[];
 }
+
+export type ActivityRating = 'Active' | 'ModeratelyActive' | 'Inactive';
+
+export interface ActiveMemberDto {
+  userId: string;
+  displayName: string;
+  participations: number;
+}
+
+export interface ClubActivityDto {
+  totalOutings: number;
+  outingsInLastThreeMonths: number;
+  averageParticipants: number;
+  mostActiveMembers: ActiveMemberDto[];
+  busiestMonth: string | null;
+  rating: ActivityRating;
+}
