@@ -26,7 +26,7 @@ public class ClubActivityAnalysisTests
 
     private static ChronicleEntry EntryOn(Club club, DateOnly outingDate, List<Guid> participantIds) =>
         new(club.Id, club.OwnerId,
-            new ChronicleEntryDetails("Šetnja", outingDate, "Stražilovo", "Šetnja do Stražilova.", [], participantIds));
+            new ChronicleEntryDetails("Šetnja", outingDate, "Stražilovo", "Šetnja do Stražilova.", [], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null)));
 
     [Fact]
     public void Club_without_entries_has_only_zeros_and_no_busiest_month()
@@ -145,5 +145,24 @@ public class ClubActivityAnalysisTests
         var report = ClubActivityAnalysis.Analyze(club, entries, Today);
 
         report.ParticipationShare.Should().Be(0.25);
+    }
+
+    [Fact]
+    public void Competition_counts_in_the_activity_like_an_outing()
+    {
+        var club = CreateClubWithThreeMembers();
+        List<ChronicleEntry> entries =
+        [
+            EntryOn(club, Today, [WellKnownUsers.Explorer]),
+            new(club.Id, club.OwnerId,
+                new ChronicleEntryDetails("Orijentiring", Today, "Iriški venac", "Trka orijentiringa.", [], [WellKnownUsers.Explorer],
+                    new EntryKindAndPlacement(EntryKind.Competition, Placement.FirstPlace)))
+        ];
+
+        var report = ClubActivityAnalysis.Analyze(club, entries, Today);
+
+        report.TotalOutings.Should().Be(2);
+        report.OutingsInLastThreeMonths.Should().Be(2);
+        report.MostActiveMembers.Should().BeEquivalentTo([new ActiveMember(WellKnownUsers.Explorer, 2)]);
     }
 }

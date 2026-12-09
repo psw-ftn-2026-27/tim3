@@ -1,4 +1,5 @@
 using Social.Application.Clubs;
+using Social.Domain.ChronicleEntries;
 
 namespace Social.Application.ClubChronicle;
 
@@ -12,4 +13,6 @@ public sealed record ChronicleEntryDto(
     string Place,
     string Description,
     List<string> Images,
-    List<ClubUserDto> Participants);
+    List<ClubUserDto> Participants,
+    EntryKind Kind,
+    Placement? Placement);

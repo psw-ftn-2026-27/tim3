@@ -58,6 +58,8 @@ export class EditEntry {
     const participantIds = entry.participants.map((participant) => participant.userId);
     const memberIds = club.members.map((member) => member.userId);
     return {
+      kind: entry.kind,
+      placement: entry.placement ?? '',
       title: entry.title,
       outingDate: entry.outingDate,
       place: entry.place,

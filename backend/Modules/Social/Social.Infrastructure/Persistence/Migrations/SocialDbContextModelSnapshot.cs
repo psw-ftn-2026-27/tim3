@@ -273,6 +273,13 @@ namespace Social.Infrastructure.Persistence.Migrations
                                 .HasColumnType("text[]")
                                 .HasColumnName("Images");
 
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("Kind")
+                                .HasDefaultValueSql("'Outing'");
+
                             b1.Property<DateOnly>("OutingDate")
                                 .HasColumnType("date")
                                 .HasColumnName("OutingDate");
@@ -287,6 +294,11 @@ namespace Social.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(200)
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("Place");
+
+                            b1.Property<string>("Placement")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("Placement");
 
                             b1.Property<string>("Title")
                                 .IsRequired()

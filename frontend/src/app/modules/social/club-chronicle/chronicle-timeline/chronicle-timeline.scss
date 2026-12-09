@@ -1,6 +1,7 @@
 .images,
 .paging,
-.actions {
+.actions,
+.filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -11,4 +12,10 @@
   height: 6rem;
   object-fit: cover;
   width: 6rem;
+}
+
+.placement {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  margin: 0;
 }
