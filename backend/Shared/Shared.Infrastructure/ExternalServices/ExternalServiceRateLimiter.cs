@@ -56,42 +56,75 @@ internal sealed class ExternalServiceRateLimiter : RateLimiter
     // timeout ends the wait through it (backend/AGENTS.md, Conventions).
     protected override async ValueTask<RateLimitLease> AcquireAsyncCore(int permitCount, CancellationToken cancellationToken)
     {
-        TimeSpan wait;
+        if (TakeTurn() is not { } turn)
+        {
+            return Refused;
+        }
+
+        if (turn.Wait <= TimeSpan.Zero)
+        {
+            return Granted;
+        }
+
+        try
+        {
+            await Task.Delay(turn.Wait, _time, cancellationToken);
+            return Granted;
+        }
+        catch (OperationCanceledException)
+        {
+            GiveBack(turn.At);
+            throw;
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _waiting--;
+            }
+        }
+    }
+
+    // Takes the next free turn, so requests leave in the order they arrived, or null when the
+    // request would have to wait and the queue is already full. A request that waits counts
+    // as waiting until its turn comes or its wait is cancelled.
+    private Turn? TakeTurn()
+    {
         lock (_lock)
         {
             var now = _time.GetUtcNow();
-            var turn = _nextTurn > now ? _nextTurn : now;
-            wait = turn - now;
+            var at = _nextTurn > now ? _nextTurn : now;
+            var wait = at - now;
             if (wait > TimeSpan.Zero && _waiting >= _queueLimit)
             {
-                return Refused;
+                return null;
             }
 
-            // The turn is taken now, so requests leave in the order they arrived.
-            _nextTurn = turn + _spacing;
+            _nextTurn = at + _spacing;
             if (wait > TimeSpan.Zero)
             {
                 _waiting++;
             }
+            return new Turn(at, wait);
         }
-
-        if (wait > TimeSpan.Zero)
-        {
-            try
-            {
-                await Task.Delay(wait, _time, cancellationToken);
-            }
-            finally
-            {
-                lock (_lock)
-                {
-                    _waiting--;
-                }
-            }
-        }
-
-        return Granted;
     }
+
+    // A wait ended by a timeout frees its turn when no later request took the turn after it,
+    // so the next request does not wait for a request that never left. A turn in the middle
+    // of the queue stays taken, because the requests behind it already hold their own times.
+    private void GiveBack(DateTimeOffset turn)
+    {
+        lock (_lock)
+        {
+            if (_nextTurn == turn + _spacing)
+            {
+                _nextTurn = turn;
+            }
+        }
+    }
+
+    // When a request's turn comes and how long it waits for it, both measured at the same moment.
+    private readonly record struct Turn(DateTimeOffset At, TimeSpan Wait);
 
     private sealed class Lease : RateLimitLease
     {

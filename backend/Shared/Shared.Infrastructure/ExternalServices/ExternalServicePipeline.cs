@@ -18,22 +18,27 @@ internal static class ExternalServicePipeline
         var options = state.Options;
         pipeline.TimeProvider = time;
 
+        pipeline.AddTimeout(options.Timeouts.Total);
+        // With Retry:Count 0 the service is never asked twice; the library itself does not
+        // accept a retry strategy with zero retries, so the strategy is left out.
+        if (options.Retry.Count > 0)
+        {
+            pipeline.AddRetry(Retry(options.Retry));
+        }
         pipeline
-            .AddTimeout(options.TotalTimeout)
-            .AddRetry(Retry(options))
             .AddRateLimiter(state.RateLimiter)
-            .AddCircuitBreaker(CircuitBreaker(options, state))
-            .AddTimeout(options.AttemptTimeout);
+            .AddCircuitBreaker(CircuitBreaker(options.CircuitBreaker, state))
+            .AddTimeout(options.Timeouts.Attempt);
     }
 
-    private static HttpRetryStrategyOptions Retry(ExternalServiceOptions options)
+    private static HttpRetryStrategyOptions Retry(ExternalServiceRetry settings)
     {
         // The default predicate retries only transient failures: a network error, a timeout,
         // 5xx, 408 and 429. Any other 4xx is never retried.
         var retry = new HttpRetryStrategyOptions
         {
-            MaxRetryAttempts = options.RetryCount,
-            Delay = options.RetryBaseDelay,
+            MaxRetryAttempts = settings.Count,
+            Delay = settings.BaseDelay,
             BackoffType = DelayBackoffType.Exponential,
             UseJitter = true,
             ShouldRetryAfterHeader = true,
@@ -43,14 +48,14 @@ internal static class ExternalServicePipeline
         return retry;
     }
 
-    private static HttpCircuitBreakerStrategyOptions CircuitBreaker(ExternalServiceOptions options, ExternalServiceState state)
+    private static HttpCircuitBreakerStrategyOptions CircuitBreaker(ExternalServiceCircuitBreaker settings, ExternalServiceState state)
     {
         return new HttpCircuitBreakerStrategyOptions
         {
             FailureRatio = AllAttemptsFailed,
-            MinimumThroughput = options.CircuitBreakerFailures,
-            SamplingDuration = options.CircuitBreakerSamplingDuration,
-            BreakDuration = options.CircuitBreakerBreakDuration,
+            MinimumThroughput = settings.Failures,
+            SamplingDuration = settings.SamplingDuration,
+            BreakDuration = settings.BreakDuration,
             StateProvider = state.CircuitBreaker,
         };
     }

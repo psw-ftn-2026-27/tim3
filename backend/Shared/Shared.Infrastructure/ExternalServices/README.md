@@ -6,16 +6,17 @@ this folder. Every call gets the same protection:
 
 - the key comes from configuration and never appears in a log, an exception message, or
   `ToString`;
-- at most `RequestsPerSecond` requests leave per second; the rest wait in a queue, and a
-  retried attempt waits for its turn too;
+- at most `Limits:RequestsPerSecond` requests leave per second; the rest wait in a queue of
+  `Limits:QueueLimit` (one more is refused as unavailable), and a retried attempt waits for
+  its turn too;
 - transient failures (network error, timeout, 5xx, 408, 429) of GET requests are retried
-  `RetryCount` times with growing, jittered delays, honouring `Retry-After`; any other 4xx is
-  never retried;
-- every attempt has `AttemptTimeout`, the whole call `TotalTimeout`;
-- after `CircuitBreakerFailures` failed attempts in a row the service is not called for
-  `CircuitBreakerBreakDuration`;
-- an optional `DailyQuota` counts requests per UTC day; once spent, nothing is sent until the
-  next day;
+  `Retry:Count` times with growing, jittered delays, honouring `Retry-After`; any other 4xx is
+  never retried; `Retry:Count` 0 turns retries off;
+- every attempt has `Timeouts:Attempt`, the whole call `Timeouts:Total`;
+- after `CircuitBreaker:Failures` failed attempts in a row the service is not called for
+  `CircuitBreaker:BreakDuration`;
+- an optional `Limits:DailyQuota` counts requests per UTC day; once spent, nothing is sent
+  until the next day;
 - `GET /health` shows, per service, whether it is configured, whether its circuit is open,
   and whether today's quota is spent, without calling it.
 
@@ -42,22 +43,30 @@ Example: a weather service that takes its key in a header.
     "Authentication": "Header",
     "KeyName": "X-Api-Key",
     "Required": false,
-    "AttemptTimeout": "00:00:10",
-    "TotalTimeout": "00:00:30",
-    "RequestsPerSecond": 5,
-    "QueueLimit": 20,
-    "DailyQuota": 1000,
-    "RetryCount": 2,
-    "RetryBaseDelay": "00:00:01",
-    "CircuitBreakerFailures": 5,
-    "CircuitBreakerSamplingDuration": "00:00:30",
-    "CircuitBreakerBreakDuration": "00:00:30"
+    "Timeouts": {
+      "Attempt": "00:00:10",
+      "Total": "00:00:30"
+    },
+    "Limits": {
+      "RequestsPerSecond": 5,
+      "QueueLimit": 20,
+      "DailyQuota": 1000
+    },
+    "Retry": {
+      "Count": 2,
+      "BaseDelay": "00:00:01"
+    },
+    "CircuitBreaker": {
+      "Failures": 5,
+      "SamplingDuration": "00:00:30",
+      "BreakDuration": "00:00:30"
+    }
   }
 }
 ```
 
 `Authentication` is `None` (no key), `Header`, or `Query`; `KeyName` names the header or the
-query parameter. Leave `DailyQuota` out for no daily limit. Every value is checked when the
+query parameter. Leave `Limits:DailyQuota` out for no daily limit. Every value is checked when the
 server starts; a wrong one stops startup with a message naming the service and the setting.
 
 **2. The key**, never in a file under version control. Locally, with user-secrets on `Host.Api`:

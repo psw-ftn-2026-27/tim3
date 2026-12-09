@@ -20,16 +20,22 @@ public static class ExternalServiceTestHost
             [$"{prefix}:BaseUrl"] = "https://service.test/",
             [$"{prefix}:UserAgent"] = "Explorer/1.0",
             [$"{prefix}:Authentication"] = "None",
-            [$"{prefix}:AttemptTimeout"] = "00:00:10",
-            [$"{prefix}:TotalTimeout"] = "00:00:30",
-            [$"{prefix}:RequestsPerSecond"] = "100",
-            [$"{prefix}:QueueLimit"] = "10",
-            [$"{prefix}:RetryCount"] = "2",
-            [$"{prefix}:RetryBaseDelay"] = "00:00:00",
-            [$"{prefix}:CircuitBreakerFailures"] = "5",
-            [$"{prefix}:CircuitBreakerSamplingDuration"] = "00:00:30",
-            [$"{prefix}:CircuitBreakerBreakDuration"] = "00:00:30",
+            [$"{prefix}:Timeouts:Attempt"] = "00:00:10",
+            [$"{prefix}:Timeouts:Total"] = "00:00:30",
+            [$"{prefix}:Limits:RequestsPerSecond"] = "100",
+            [$"{prefix}:Limits:QueueLimit"] = "10",
+            [$"{prefix}:Retry:Count"] = "2",
+            [$"{prefix}:Retry:BaseDelay"] = "00:00:00",
+            [$"{prefix}:CircuitBreaker:Failures"] = "5",
+            [$"{prefix}:CircuitBreaker:SamplingDuration"] = "00:00:30",
+            [$"{prefix}:CircuitBreaker:BreakDuration"] = "00:00:30",
         };
+    }
+
+    // The shared state of the one registered service, the same object the health check reads.
+    public static ExternalServiceState State(IServiceProvider services)
+    {
+        return services.GetServices<ExternalServiceState>().Single();
     }
 
     public static void Register<TClient, TImplementation>(
@@ -48,6 +54,16 @@ public static class ExternalServiceTestHost
         where TClient : class
         where TImplementation : class, TClient
     {
+        return Services<TClient, TImplementation>(name, settings, network, time, logs).GetRequiredService<TClient>();
+    }
+
+    // The whole container, for a test that also looks at the service's shared state.
+    public static IServiceProvider Services<TClient, TImplementation>(
+        string name, IDictionary<string, string?> settings, HttpMessageHandler network,
+        TimeProvider? time = null, ILoggerProvider? logs = null)
+        where TClient : class
+        where TImplementation : class, TClient
+    {
         var services = new ServiceCollection();
         services.AddLogging(logging =>
         {
@@ -59,6 +75,6 @@ public static class ExternalServiceTestHost
         });
         services.AddSingleton(time ?? TimeProvider.System);
         Register<TClient, TImplementation>(services, name, settings, network);
-        return services.BuildServiceProvider().GetRequiredService<TClient>();
+        return services.BuildServiceProvider();
     }
 }

@@ -13,8 +13,8 @@ public sealed class ExternalServiceState
     {
         Name = name;
         Options = options;
-        RateLimiter = new ExternalServiceRateLimiter(options.RequestsPerSecond, options.QueueLimit, time);
-        Quota = new DailyQuota(options.DailyQuota, time);
+        RateLimiter = new ExternalServiceRateLimiter(options.Limits.RequestsPerSecond, options.Limits.QueueLimit, time);
+        Quota = new DailyQuota(options.Limits.DailyQuota, time);
         CircuitBreaker = new CircuitBreakerStateProvider();
     }
 

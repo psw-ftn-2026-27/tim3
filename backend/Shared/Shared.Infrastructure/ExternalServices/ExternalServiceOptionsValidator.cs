@@ -25,7 +25,18 @@ internal sealed class ExternalServiceOptionsValidator : IValidateOptions<Externa
         }
 
         var failures = new List<string>();
+        ValidateConnection(options, failures);
+        ValidateLimits(options.Limits, failures);
+        ValidateResilience(options, failures);
 
+        return failures.Count == 0
+            ? ValidateOptionsResult.Success
+            : ValidateOptionsResult.Fail(failures.Select(failure => $"External service {_name}: {failure}"));
+    }
+
+    // Where the service is and how the application introduces itself and its key.
+    private void ValidateConnection(ExternalServiceOptions options, List<string> failures)
+    {
         if (!Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out _))
         {
             failures.Add("BaseUrl must be an absolute address.");
@@ -42,46 +53,52 @@ internal sealed class ExternalServiceOptionsValidator : IValidateOptions<Externa
         {
             failures.Add($"the service is required but has no API key; set it in user-secrets or in the environment variable ExternalServices__{_name}__ApiKey.");
         }
-        if (options.AttemptTimeout <= TimeSpan.Zero)
-        {
-            failures.Add("AttemptTimeout must be positive.");
-        }
-        if (options.TotalTimeout < options.AttemptTimeout)
-        {
-            failures.Add("TotalTimeout must be at least AttemptTimeout.");
-        }
-        if (options.RequestsPerSecond <= 0)
-        {
-            failures.Add("RequestsPerSecond must be positive.");
-        }
-        if (options.QueueLimit <= 0)
-        {
-            failures.Add("QueueLimit must be positive, so requests over the limit wait instead of failing.");
-        }
-        if (options.DailyQuota <= 0)
-        {
-            failures.Add("DailyQuota must be positive when it is set.");
-        }
-        if (options.RetryCount <= 0)
-        {
-            failures.Add("RetryCount must be positive.");
-        }
-        if (options.RetryBaseDelay < TimeSpan.Zero)
-        {
-            failures.Add("RetryBaseDelay must not be negative.");
-        }
-        if (options.CircuitBreakerFailures < MinimumCircuitBreakerFailures)
-        {
-            failures.Add($"CircuitBreakerFailures must be at least {MinimumCircuitBreakerFailures}.");
-        }
-        if (options.CircuitBreakerSamplingDuration < MinimumCircuitBreakerDuration
-            || options.CircuitBreakerBreakDuration < MinimumCircuitBreakerDuration)
-        {
-            failures.Add($"CircuitBreakerSamplingDuration and CircuitBreakerBreakDuration must be at least {MinimumCircuitBreakerDuration}.");
-        }
+    }
 
-        return failures.Count == 0
-            ? ValidateOptionsResult.Success
-            : ValidateOptionsResult.Fail(failures.Select(failure => $"External service {_name}: {failure}"));
+    // How many requests may leave, wait, and be spent in a day.
+    private static void ValidateLimits(ExternalServiceLimits limits, List<string> failures)
+    {
+        if (limits.RequestsPerSecond <= 0)
+        {
+            failures.Add("Limits:RequestsPerSecond must be positive.");
+        }
+        if (limits.QueueLimit <= 0)
+        {
+            failures.Add("Limits:QueueLimit must be positive, so requests over the limit wait instead of failing.");
+        }
+        if (limits.DailyQuota <= 0)
+        {
+            failures.Add("Limits:DailyQuota must be positive when it is set.");
+        }
+    }
+
+    // How long a call may take, how it is repeated, and when the service is left alone.
+    private static void ValidateResilience(ExternalServiceOptions options, List<string> failures)
+    {
+        if (options.Timeouts.Attempt <= TimeSpan.Zero)
+        {
+            failures.Add("Timeouts:Attempt must be positive.");
+        }
+        if (options.Timeouts.Total < options.Timeouts.Attempt)
+        {
+            failures.Add("Timeouts:Total must be at least Timeouts:Attempt.");
+        }
+        if (options.Retry.Count < 0)
+        {
+            failures.Add("Retry:Count must not be negative.");
+        }
+        if (options.Retry.BaseDelay < TimeSpan.Zero)
+        {
+            failures.Add("Retry:BaseDelay must not be negative.");
+        }
+        if (options.CircuitBreaker.Failures < MinimumCircuitBreakerFailures)
+        {
+            failures.Add($"CircuitBreaker:Failures must be at least {MinimumCircuitBreakerFailures}.");
+        }
+        if (options.CircuitBreaker.SamplingDuration < MinimumCircuitBreakerDuration
+            || options.CircuitBreaker.BreakDuration < MinimumCircuitBreakerDuration)
+        {
+            failures.Add($"CircuitBreaker:SamplingDuration and CircuitBreaker:BreakDuration must be at least {MinimumCircuitBreakerDuration}.");
+        }
     }
 }
