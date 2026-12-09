@@ -39,7 +39,8 @@ def evaluate(branch, author, files, reviews, teams, head_ownership, head_codeown
     codeowners_error = None
     try:
         if head_ownership is None:
-            codeowners_error = "ownership.yml ne postoji"
+            codeowners_error = ("grana još nema `ownership.yml`; spoji `development` u granu "
+                                "(vidi „Dnevna higijena“ u rad-sa-granama.md)")
         elif differs(parse(head_ownership), head_codeowners):
             codeowners_error = "`.github/CODEOWNERS` se razilazi sa `ownership.yml`"
     except OwnershipError as e:
@@ -56,6 +57,7 @@ def evaluate(branch, author, files, reviews, teams, head_ownership, head_codeown
         "branch": branch,
         "branchError": branch_error,
         "codeownersError": codeowners_error,
+        "ownershipMissing": head_ownership is None,
         "author": author,
         "authorTeam": author_team,
         "platformBranch": platform_branch,
@@ -99,7 +101,9 @@ def render_section(r):
         out += [f"- ❌ **Ime grane**: {r['branchError']}. Grana se ne preimenuje: napravi novu granu "
                 f"po obrascu od svežeg `development`-a, prenesi izmene i otvori nov PR "
                 f"(vidi `{PROTOCOL}`)."]
-    if r["codeownersError"]:
+    if r["ownershipMissing"]:
+        out += [f"- ❌ **CODEOWNERS**: {r['codeownersError']}."]
+    elif r["codeownersError"]:
         out += [f"- ❌ **CODEOWNERS**: {r['codeownersError']}. Iz korena repozitorijuma pokreni "
                 f"`{COMMAND}` i commit-uj `.github/CODEOWNERS`."]
     for a in waiting(r["approvals"]):

@@ -9,10 +9,17 @@ name: odobrenje-kontrakta
 # Pokreće se na svakom PR-u (bez filtera putanja, da obavezna provera uvek ima rezultat) i na
 # svaku recenziju, pa posle odobrenja autor ne radi ništa. Odobrenja se čitaju preko API-ja,
 # pa važe i posle novog commit-a. Skripte i ownership.yml se uzimaju sa osnove PR-a.
+# `edited` je tu zbog promene ciljne grane PR-a, posle koje se skup izmenjenih datoteka menja.
+#
+# Granica ove zaštite: na događajima pull_request i pull_request_review GitHub izvršava workflow
+# iz samog PR-a, pa PR koji izmeni ovaj fajl, ili doda workflow sa `statuses: write`, može sam da
+# postavi status `odobrenje-kontrakta`. Takva izmena je platformski fajl i vidi se u redu
+# „Granice modula“. Potpuna zaštita traži podešavanje na GitHub-u (obavezan workflow vezan za
+# ref, ili pravilo grane za recenzente po putanji), a ne izmenu ovog fajla.
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
     branches-ignore: [main]
   pull_request_review:
     types: [submitted, dismissed]
