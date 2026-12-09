@@ -1,0 +1,77 @@
+<div class="stack">
+  <header class="page-head">
+    <h1>Bundle details</h1>
+    <div class="page-actions">
+      <a class="button" routerLink="/payment/bundles/manage">My Bundles</a>
+    </div>
+  </header>
+
+  @if (details.isLoading()) {
+    <p class="loading">Loading the bundle...</p>
+  } @else if (details.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to see this bundle</h2>
+          <p>Sign in as an explorer to see your bundle details.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        }
+        @case (403) {
+          <h2>Only explorers can manage bundles</h2>
+          <p>Sign in as an explorer to view your own bundles.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @case (404) {
+          <h2>Bundle not found</h2>
+          <p>It may have been deleted or belong to another author.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment/bundles/manage">My Bundles</a>
+          </div>
+        }
+        @default {
+          <h2>Could not load the bundle</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="details.reload()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (details.value(); as result) {
+    <section class="card stack">
+      <header class="bundle-heading">
+        <h2>{{ result.bundle.name }}</h2>
+        <span class="badge">{{ result.bundle.status }}</span>
+      </header>
+      <p>{{ result.bundle.description }}</p>
+      <dl class="bundle-prices">
+        <div>
+          <dt class="meta">Regular price</dt>
+          <dd>{{ result.bundle.regularPriceInEc | number }} EC</dd>
+        </div>
+        <div>
+          <dt class="meta">Bundle price</dt>
+          <dd>{{ result.bundle.priceInEc | number }} EC</dd>
+        </div>
+        <div>
+          <dt class="meta">Savings</dt>
+          <dd>
+            {{ result.bundle.savingsInEc | number }} EC ({{
+              result.bundle.savingsPercent | number: '1.0-2'
+            }}%)
+          </dd>
+        </div>
+      </dl>
+      <h3>Included tours</h3>
+      <ul>
+        @for (tour of result.tours; track tour.productId) {
+          <li>{{ tour.name }} · {{ tour.priceInEc | number }} EC</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

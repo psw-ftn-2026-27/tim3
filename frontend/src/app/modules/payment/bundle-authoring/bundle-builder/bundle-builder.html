@@ -1,0 +1,61 @@
+<div class="stack">
+  <header class="page-head">
+    <h1>{{ bundleId() ? 'Edit bundle' : 'Create bundle' }}</h1>
+    <div class="page-actions">
+      <a class="button" routerLink="/payment/bundles/manage">My Bundles</a>
+    </div>
+  </header>
+
+  @if (details.isLoading() || tours.isLoading()) {
+    <p class="loading">Loading bundle information...</p>
+  } @else if (loadError()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to manage your bundles</h2>
+          <p>Sign in as an explorer to create or edit a bundle.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        }
+        @case (403) {
+          <h2>Only explorers can manage bundles</h2>
+          <p>Sign in as an explorer to create bundles from your own tours.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @case (404) {
+          <h2>Bundle not found</h2>
+          <p>It may have been deleted or belong to another author.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment/bundles/manage">My Bundles</a>
+          </div>
+        }
+        @default {
+          <h2>Could not open the bundle editor</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="retry()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (isReadOnly()) {
+    <div class="empty-state">
+      <h2>Only draft bundles can be edited</h2>
+      <p>You can open this bundle from your list to see its current details.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/payment/bundles/manage">My Bundles</a>
+      </div>
+    </div>
+  } @else if ((!bundleId() || details.hasValue()) && tours.value(); as eligibleTours) {
+    <app-bundle-form
+      [initial]="details.value()"
+      [tours]="eligibleTours"
+      [pending]="pending()"
+      [error]="saveError()"
+      (save)="save($event)"
+    />
+  }
+</div>

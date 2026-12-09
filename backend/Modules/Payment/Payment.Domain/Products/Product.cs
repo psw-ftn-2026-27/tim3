@@ -6,17 +6,27 @@ namespace Payment.Domain.Products;
 public sealed class Product : AggregateRoot
 {
     public Guid TourId { get; private set; }
+    public Guid? BundleId { get; private set; }
+    public bool IsWithdrawn { get; private set; }
     public string Name { get; private set; } = null!;
     public Guid AuthorId { get; private set; }
     public int PriceInEc { get; private set; }
 
     private Product() { }
 
-    public Product(Guid tourId, string name, Guid authorId, int priceInEc) : base(Guid.NewGuid())
+    public Product(Guid tourId, string name, Guid authorId, int priceInEc)
+        : this(tourId, null, name, authorId, priceInEc) { }
+
+    public static Product ForBundle(Guid bundleId, string name, Guid authorId, int priceInEc)
     {
-        if (tourId == Guid.Empty || authorId == Guid.Empty)
+        return new Product(Guid.Empty, bundleId, name, authorId, priceInEc);
+    }
+
+    private Product(Guid tourId, Guid? bundleId, string name, Guid authorId, int priceInEc) : base(Guid.NewGuid())
+    {
+        if ((bundleId ?? tourId) == Guid.Empty || authorId == Guid.Empty)
         {
-            throw new DomainException("A product must have a tour and an owner.");
+            throw new DomainException("A product must have a source and an owner.");
         }
 
         if (string.IsNullOrWhiteSpace(name))
@@ -30,9 +40,20 @@ public sealed class Product : AggregateRoot
         }
 
         TourId = tourId;
+        BundleId = bundleId;
         Name = name;
         AuthorId = authorId;
         PriceInEc = priceInEc;
+    }
+
+    public void WithdrawFromSale()
+    {
+        if (BundleId is null)
+        {
+            throw new DomainException("Only a bundle product can be withdrawn here.");
+        }
+
+        IsWithdrawn = true;
     }
 
     public void EnsureSameOffer(string name, Guid authorId, int priceInEc)

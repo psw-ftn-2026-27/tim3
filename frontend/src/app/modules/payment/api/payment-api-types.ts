@@ -143,3 +143,44 @@ export interface ProductForCouponDto {
   name: string;
   priceInEc: number;
 }
+
+export type BundleStatus = 'Draft' | 'Published' | 'Archived';
+
+export interface BundleSummaryDto {
+  id: string;
+  name: string;
+  description: string;
+  priceInEc: number;
+  status: BundleStatus;
+  tourCount: number;
+  regularPriceInEc: number;
+  savingsInEc: number;
+  savingsPercent: number;
+}
+
+export interface BundleTourDto {
+  productId: string;
+  tourId: string;
+  name: string;
+  priceInEc: number;
+}
+
+export interface EligibleBundleTourDto {
+  productId: string;
+  tourId: string;
+  name: string;
+  priceInEc: number;
+  isAvailable: boolean;
+}
+
+export interface BundleDetailsDto {
+  bundle: BundleSummaryDto;
+  tours: BundleTourDto[];
+}
+
+export interface SaveBundleDto {
+  name: string;
+  description: string;
+  priceInEc: number;
+  productIds: string[];
+}

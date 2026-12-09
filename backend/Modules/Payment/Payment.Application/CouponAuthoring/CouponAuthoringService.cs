@@ -28,7 +28,7 @@ public sealed class CouponAuthoringService
 
     public async Task CreateAsync(Guid authorId, CreateCouponDto dto)
     {
-        var products = await _products.GetByAuthorIdAsync(authorId);
+        var products = await _products.GetToursByAuthorIdAsync(authorId);
         var availableTourIds = await _availability.GetAvailableTourIdsAsync(products.Select(product => product.TourId));
         var request = new CouponRequest(dto.ProductId, dto.DiscountPercent, dto.ValidUntil);
 

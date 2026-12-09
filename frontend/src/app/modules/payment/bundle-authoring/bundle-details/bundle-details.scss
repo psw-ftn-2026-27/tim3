@@ -1,0 +1,20 @@
+.card {
+  overflow-wrap: anywhere;
+}
+
+.bundle-heading,
+.bundle-prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.bundle-heading {
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bundle-heading h2,
+.bundle-prices dd {
+  margin: 0;
+}
