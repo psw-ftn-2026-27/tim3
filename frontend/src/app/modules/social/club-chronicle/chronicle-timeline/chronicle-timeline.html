@@ -70,11 +70,68 @@
         </div>
       </div>
 
+      <div class="filters">
+        <button
+          class="button"
+          type="button"
+          [class.button--primary]="filter().kind === null"
+          [attr.aria-pressed]="filter().kind === null"
+          (click)="setFilter(null)"
+        >
+          All
+        </button>
+        <button
+          class="button"
+          type="button"
+          [class.button--primary]="filter().kind === 'Outing'"
+          [attr.aria-pressed]="filter().kind === 'Outing'"
+          (click)="setFilter('Outing')"
+        >
+          Outings
+        </button>
+        <button
+          class="button"
+          type="button"
+          [class.button--primary]="filter().kind === 'Competition'"
+          [attr.aria-pressed]="filter().kind === 'Competition'"
+          (click)="setFilter('Competition')"
+        >
+          Competitions
+        </button>
+      </div>
+
       @if (commandError()) {
         <p class="error" role="alert">{{ commandError() }}</p>
       }
 
-      @if (years().length === 0) {
+      @if (years().length === 0 && filter().kind !== null) {
+        <div class="empty-state">
+          <h2>
+            @if (filter().kind === 'Competition') {
+              No competitions recorded yet.
+            } @else {
+              No outings recorded yet.
+            }
+          </h2>
+          <p>
+            Pick All to see every entry of the chronicle.
+            @if (canModerate()) {
+              You can also add an entry of this kind.
+            }
+          </p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="setFilter(null)">Clear filters</button>
+            @if (canModerate()) {
+              <a
+                class="button button--primary"
+                [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
+              >
+                Add entry
+              </a>
+            }
+          </div>
+        </div>
+      } @else if (years().length === 0) {
         <div class="empty-state">
           <h2>No outings yet</h2>
           <p>
@@ -107,6 +164,24 @@
                 @for (entry of month.entries; track entry.id) {
                   <article class="card stack">
                     <h4>{{ entry.title }}</h4>
+                    @if (entry.kind === 'Competition') {
+                      <p class="placement">
+                        @switch (entry.placement) {
+                          @case ('FirstPlace') {
+                            <span role="img" aria-label="Gold medal">🥇</span> 1st place
+                          }
+                          @case ('SecondPlace') {
+                            <span role="img" aria-label="Silver medal">🥈</span> 2nd place
+                          }
+                          @case ('ThirdPlace') {
+                            <span role="img" aria-label="Bronze medal">🥉</span> 3rd place
+                          }
+                          @case ('Participation') {
+                            Participation
+                          }
+                        }
+                      </p>
+                    }
                     <p class="meta">{{ date(entry.outingDate) }} · {{ entry.place }}</p>
                     <p>{{ entry.description }}</p>
 
@@ -218,7 +293,7 @@
             [disabled]="page() === 1 || pending()"
             (click)="previousPage()"
           >
-            Newer outings
+            Newer entries
           </button>
           <button
             class="button"
@@ -226,7 +301,7 @@
             [disabled]="!hasNextPage() || pending()"
             (click)="nextPage()"
           >
-            Older outings
+            Older entries
           </button>
         </div>
       }

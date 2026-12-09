@@ -2,9 +2,12 @@ import { Component, effect, input, output, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { ImageAddressDto } from '../../../../shared/api/image-address-dto';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
-import { RecordChronicleEntryDto } from '../../api/social-api-types';
+import { EntryKind, Placement, RecordChronicleEntryDto } from '../../api/social-api-types';
 
 export interface ChronicleEntryFormValue {
+  kind: EntryKind;
+  // An empty placement means none is picked; an outing never has one.
+  placement: Placement | '';
   title: string;
   outingDate: string;
   place: string;
@@ -36,6 +39,8 @@ export class ChronicleEntryForm {
 
   protected readonly form = form(
     signal<ChronicleEntryFormValue>({
+      kind: 'Outing',
+      placement: '',
       title: '',
       outingDate: '',
       place: '',
@@ -44,6 +49,10 @@ export class ChronicleEntryForm {
       participants: [],
     }),
     (path) => {
+      required(path.placement, {
+        message: 'Placement is required for a competition.',
+        when: ({ valueOf }) => valueOf(path.kind) === 'Competition',
+      });
       required(path.title, { message: 'Title is required.' });
       required(path.outingDate, { message: 'Date is required.' });
       required(path.place, { message: 'Place is required.' });
@@ -94,9 +103,17 @@ export class ChronicleEntryForm {
     this.form.images().value.update((images) => images.filter((_, i) => i !== index));
   }
 
+  // Going back to an outing drops the picked placement, so it is never sent with an outing.
+  protected clearPlacement(): void {
+    this.form.placement().value.set('');
+  }
+
   protected submitForm(event: Event): void {
     event.preventDefault();
+    const placement = this.form.placement().value();
     this.save.emit({
+      kind: this.form.kind().value(),
+      placement: placement === '' ? null : placement,
       title: this.form.title().value(),
       outingDate: this.form.outingDate().value(),
       place: this.form.place().value(),

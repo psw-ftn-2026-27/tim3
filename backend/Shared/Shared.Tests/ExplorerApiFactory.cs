@@ -40,9 +40,8 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
 
     /// <summary>
     /// Restores the database to the seeded baseline: truncates every table mapped by
-    /// <typeparamref name="TContext"/> and inserts the given entities. Also clears every
-    /// named cache, so no test sees an entry stored by another. Called from the module's
-    /// test base class before every test.
+    /// <typeparamref name="TContext"/> and inserts the given entities, then calls
+    /// <see cref="ClearCaches"/>. Called from the module's test base class before every test.
     /// </summary>
     public void Reseed<TContext>(IEnumerable<object> entities) where TContext : DbContext
     {
@@ -61,6 +60,15 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
         context.AddRange(entities);
         context.SaveChanges();
 
+        ClearCaches();
+    }
+
+    /// <summary>
+    /// Clears every named cache, so no test sees an entry stored by another. Reseed calls it;
+    /// a module without a database (Weather) calls it from its test base class instead.
+    /// </summary>
+    public void ClearCaches()
+    {
         foreach (var cache in Services.GetServices<NamedCache>())
         {
             cache.Clear();

@@ -7,6 +7,9 @@ namespace Social.Tests.Integration.Seeds;
 // profile and requests to SecondExplorer that live in their senders' profiles.
 // ThirdExplorer and FourthExplorer follow each other, and each also follows a user who does
 // not follow back, so ThirdExplorer has one follower and two followed users.
+// FifthExplorer follows Explorer (author of FruskaGoraStory) but not SecondExplorer (author
+// of SecondFruskaGoraStory on the same tour), so highlighting can be shown to exclude a
+// non-followed author who wrote about the tour.
 internal static class ProfileSeed
 {
     public static readonly Profile ExplorerPendingToSecondExplorer;
@@ -14,6 +17,7 @@ internal static class ProfileSeed
     public static readonly Profile ThirdExplorerFollowingFourthExplorerAndAnotherUser;
     public static readonly Profile FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack;
     public static readonly Profile FollowingAUserWithoutAProfile;
+    public static readonly Profile FifthExplorerFollowingExplorer;
 
     static ProfileSeed()
     {
@@ -36,6 +40,9 @@ internal static class ProfileSeed
 
         FollowingAUserWithoutAProfile = new(Guid.NewGuid());
         FollowingAUserWithoutAProfile.SendFollowRequest(Guid.NewGuid(), true, DateTime.UtcNow);
+
+        FifthExplorerFollowingExplorer = new(WellKnownUsers.FifthExplorer);
+        FifthExplorerFollowingExplorer.SendFollowRequest(WellKnownUsers.Explorer, true, DateTime.UtcNow);
     }
 
     public static Profile[] All =>
@@ -44,6 +51,7 @@ internal static class ProfileSeed
         AdministratorRejectedBySecondExplorerPendingToExplorer,
         ThirdExplorerFollowingFourthExplorerAndAnotherUser,
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack,
-        FollowingAUserWithoutAProfile
+        FollowingAUserWithoutAProfile,
+        FifthExplorerFollowingExplorer
     ];
 }

@@ -1,6 +1,6 @@
 # External services
 
-Shared support for calling a service outside the application (OSRM, Nominatim, a weather or
+Shared support for calling a service outside the application (OSRM, Nominatim, Open-Meteo, an
 AI API). A team that adds a service writes configuration and one adapter; it never changes
 this folder. Every call gets the same protection:
 
@@ -48,14 +48,14 @@ reason a failure while reading the body (the connection drops halfway) ends as
 
 ## Adding a service
 
-Example: a weather service that takes its key in a header.
+Example: a currency-exchange service that takes its key in a header.
 
 **1. Configuration** in `Host.Api/appsettings.json`, everything except the key:
 
 ```json
 "ExternalServices": {
-  "Weather": {
-    "BaseUrl": "https://api.weather.example/v1/",
+  "ExchangeRates": {
+    "BaseUrl": "https://api.rates.example/v1/",
     "UserAgent": "Explorer/1.0",
     "Authentication": "Header",
     "KeyName": "X-Api-Key",
@@ -89,19 +89,19 @@ server starts; a wrong one stops startup with a message naming the service and t
 **2. The key**, never in a file under version control. Locally, with user-secrets on `Host.Api`:
 
 ```
-dotnet user-secrets set "ExternalServices:Weather:ApiKey" "<key>" --project Host.Api
+dotnet user-secrets set "ExternalServices:ExchangeRates:ApiKey" "<key>" --project Host.Api
 ```
 
-On a server, as the environment variable `ExternalServices__Weather__ApiKey`. A service with
+On a server, as the environment variable `ExternalServices__ExchangeRates__ApiKey`. A service with
 `"Required": true` and no key stops the server at startup. An optional one without a key
 answers `Unavailable` / `NotConfigured` on every call, without touching the network.
 
 **3. A port** where the module's other ports live, returning the shared outcome:
 
 ```csharp
-public interface IWeatherService
+public interface IExchangeRateService
 {
-    Task<ExternalServiceResult<ForecastDto>> FindForecastAsync(Coordinates coordinates);
+    Task<ExternalServiceResult<ExchangeRateDto>> FindRateAsync(Currency from, Currency to);
 }
 ```
 
@@ -110,35 +110,34 @@ calls through `ExternalServiceCall.GetAsync`, and only reads the answer. It neve
 key, a timeout, a retry, or a try/catch.
 
 ```csharp
-internal sealed class WeatherService : IWeatherService
+internal sealed class ExchangeRateService : IExchangeRateService
 {
-    public const string ServiceName = "Weather";
+    public const string ServiceName = "ExchangeRates";
 
     private readonly HttpClient _http;
 
-    public WeatherService(HttpClient http)
+    public ExchangeRateService(HttpClient http)
     {
         _http = http;
     }
 
-    public Task<ExternalServiceResult<ForecastDto>> FindForecastAsync(Coordinates coordinates)
+    public Task<ExternalServiceResult<ExchangeRateDto>> FindRateAsync(Currency from, Currency to)
     {
-        var address = string.Create(CultureInfo.InvariantCulture,
-            $"forecast?lat={coordinates.Latitude}&lon={coordinates.Longitude}");
-        return ExternalServiceCall.GetAsync(_http, address, ReadForecastAsync);
+        var address = string.Create(CultureInfo.InvariantCulture, $"rates?from={from.Code}&to={to.Code}");
+        return ExternalServiceCall.GetAsync(_http, address, ReadRateAsync);
     }
 
-    private static async Task<ExternalServiceResult<ForecastDto>> ReadForecastAsync(HttpResponseMessage response)
+    private static async Task<ExternalServiceResult<ExchangeRateDto>> ReadRateAsync(HttpResponseMessage response)
     {
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
-            return ExternalServiceResult<ForecastDto>.NoResult();
+            return ExternalServiceResult<ExchangeRateDto>.NoResult();
         }
 
         // Any other failed status ends as Unavailable.
         response.EnsureSuccessStatusCode();
-        var forecast = await response.Content.ReadFromJsonAsync<ForecastDto>();
-        return ExternalServiceResult<ForecastDto>.Success(forecast!);
+        var rate = await response.Content.ReadFromJsonAsync<ExchangeRateDto>();
+        return ExternalServiceResult<ExchangeRateDto>.Success(rate!);
     }
 }
 ```
@@ -146,21 +145,24 @@ internal sealed class WeatherService : IWeatherService
 **5. Registration** in the module's `AddXxxModule`:
 
 ```csharp
-services.AddExternalService<IWeatherService, WeatherService>(configuration, WeatherService.ServiceName);
+services.AddExternalService<IExchangeRateService, ExchangeRateService>(configuration, ExchangeRateService.ServiceName);
 ```
 
 **6. The caller** (a queries or service class) decides what each outcome means for its use
 case. On an HTTP path, `NoResult` usually becomes `NotFoundException` (404) and
 `Unavailable` becomes `ServiceUnavailableException` (503); behind a `Contracts` method the
 outcome is returned as a value instead, so the calling module never fails because the
-service is down. Maps' `WalkingRoutesQueries` and `MapsApi` are the references.
+service is down. Maps' `WalkingRoutesQueries` (HTTP path) and `MapsApi` and Weather's
+`WeatherApi` (contract) are the references.
 
 When the same answer may be asked for by several requests at once, the caller runs the call
 through `SingleFlight<TKey, TResult>`, so one call per key is in flight and the others wait
 for its result; when it may fall back on a last known answer, it keeps one in a second
-cache. Both are described under Caching in `backend/AGENTS.md`; Maps is the reference.
+cache. Both are described under Caching in `backend/AGENTS.md`; Maps and Weather are the
+references.
 
 **7. Tests.** Integration tests never reach the service: a hand-written fake implements the
-port and the module's factory swaps it in (Maps' `FakeRoutingService`). The adapter's own
-reading of the answer is unit tested through `AddExternalService` with a fake
-`HttpMessageHandler` (Maps' `ExternalServiceTestHost` and `FakeHttpHandler`).
+port and the module's factory swaps it in (Maps' `FakeRoutingService`, Weather's
+`FakeForecastService`). The adapter's own reading of the answer is unit tested through
+`AddExternalService` with a fake `HttpMessageHandler` (`ExternalServiceTestHost` and
+`FakeHttpHandler` in Maps and in Weather).

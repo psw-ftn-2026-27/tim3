@@ -22,7 +22,9 @@ public sealed class ClubChronicleQueries
         _identityApi = identityApi;
     }
 
-    public async Task<PageResult<ChronicleEntryDto>> GetChronicleAsync(Guid clubId, int page, int pageSize)
+    // Without a kind the chronicle shows every entry. The filter is applied before paging, so the
+    // total count and the pages hold only entries of the chosen kind.
+    public async Task<PageResult<ChronicleEntryDto>> GetChronicleAsync(Guid clubId, ChronicleFilterDto filter, int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -32,7 +34,7 @@ public sealed class ClubChronicleQueries
             throw new NotFoundException($"Club {clubId} does not exist.");
         }
 
-        var rows = await _chronicleEntryReadRepository.GetPageOfClubAsync(clubId, page, pageSize);
+        var rows = await _chronicleEntryReadRepository.GetPageOfClubAsync(clubId, filter.Kind, page, pageSize);
         var names = await GetDisplayNamesAsync(rows.Items.SelectMany(row => row.ParticipantIds).Distinct().ToList());
 
         return new PageResult<ChronicleEntryDto>(rows.Items.Select(row => ToDto(row, names)).ToList(), rows.TotalCount);
@@ -63,7 +65,9 @@ public sealed class ClubChronicleQueries
             row.Images,
             row.ParticipantIds
                 .Select(participantId => new ClubUserDto(participantId, names.GetValueOrDefault(participantId, "")))
-                .ToList());
+                .ToList(),
+            row.Kind,
+            row.Placement);
     }
 
     private async Task<Dictionary<Guid, string>> GetDisplayNamesAsync(List<Guid> userIds)

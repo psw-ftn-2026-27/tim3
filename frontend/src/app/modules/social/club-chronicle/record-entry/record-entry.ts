@@ -32,13 +32,15 @@ export class RecordEntry {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  // A new entry starts empty, with one unchecked box per member.
+  // A new entry starts as an outing with empty fields, with one unchecked box per member.
   protected readonly formValue = computed<ChronicleEntryFormValue | null>(() => {
     const club = this.club.value();
     if (!club) {
       return null;
     }
     return {
+      kind: 'Outing',
+      placement: '',
       title: '',
       outingDate: '',
       place: '',

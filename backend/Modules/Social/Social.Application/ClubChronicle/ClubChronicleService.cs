@@ -28,7 +28,7 @@ public sealed class ClubChronicleService
         var club = await GetClubAsync(clubId);
 
         var details = new ChronicleEntryDetails(dto.Title, dto.OutingDate, dto.Place, dto.Description,
-            dto.Images, dto.ParticipantIds);
+            dto.Images, dto.ParticipantIds, new EntryKindAndPlacement(dto.Kind, dto.Placement));
         var entry = ChronicleRecording.Record(club, userId, details);
         _chronicleEntryRepository.Add(entry);
         await _unitOfWork.SaveChangesAsync();
@@ -42,7 +42,7 @@ public sealed class ClubChronicleService
         var entry = await GetEntryAsync(clubId, entryId);
 
         var details = new ChronicleEntryDetails(dto.Title, dto.OutingDate, dto.Place, dto.Description,
-            dto.Images, dto.ParticipantIds);
+            dto.Images, dto.ParticipantIds, new EntryKindAndPlacement(dto.Kind, dto.Placement));
         ChronicleRecording.Edit(club, entry, userId, details);
         await _unitOfWork.SaveChangesAsync();
     }

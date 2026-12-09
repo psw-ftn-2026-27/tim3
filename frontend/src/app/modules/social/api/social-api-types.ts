@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export type BlogStatus = 'Draft' | 'Published' | 'Closed';
 
 export type VoteType = 'Up' | 'Down';
@@ -26,6 +28,12 @@ export interface BlogDto {
   score: number;
   tourId: string | null;
   tourName: string | null;
+}
+
+export interface TourBlogsDto {
+  tourName: string | null;
+  highlighted: BlogDto[];
+  blogs: PageResult<BlogDto>;
 }
 
 export interface AvailableTourDto {
@@ -156,6 +164,14 @@ export interface ReceivedInvitationDto {
   clubName: string;
 }
 
+export type EntryKind = 'Outing' | 'Competition';
+
+export type Placement = 'FirstPlace' | 'SecondPlace' | 'ThirdPlace' | 'Participation';
+
+export interface ChronicleFilterDto {
+  kind: EntryKind | null;
+}
+
 export interface ChronicleEntryDto {
   id: string;
   clubId: string;
@@ -166,6 +182,8 @@ export interface ChronicleEntryDto {
   description: string;
   images: string[];
   participants: ClubUserDto[];
+  kind: EntryKind;
+  placement: Placement | null;
 }
 
 export interface RecordChronicleEntryDto {
@@ -175,6 +193,8 @@ export interface RecordChronicleEntryDto {
   description: string;
   images: string[];
   participantIds: string[];
+  kind: EntryKind;
+  placement: Placement | null;
 }
 
 export interface EditChronicleEntryDto {
@@ -184,6 +204,8 @@ export interface EditChronicleEntryDto {
   description: string;
   images: string[];
   participantIds: string[];
+  kind: EntryKind;
+  placement: Placement | null;
 }
 
 export type ActivityRating = 'Active' | 'ModeratelyActive' | 'Inactive';

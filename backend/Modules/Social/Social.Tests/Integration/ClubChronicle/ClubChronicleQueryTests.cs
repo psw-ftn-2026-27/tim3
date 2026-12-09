@@ -4,6 +4,7 @@ using FluentAssertions;
 using Shared.Domain;
 using Shared.Tests;
 using Social.Application.ClubChronicle;
+using Social.Domain.ChronicleEntries;
 using Social.Tests.Integration.Seeds;
 using Xunit;
 
@@ -44,6 +45,27 @@ public class ClubChronicleQueryTests : BaseIntegrationTest
         chronicle!.Items.Select(entry => entry.Id).Should().Equal(expectedIds);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(EntryKind.Outing)]
+    [InlineData(EntryKind.Competition)]
+    public async Task Chronicle_filtered_by_kind_shows_and_counts_only_entries_of_that_kind_and_without_a_filter_all_entries(EntryKind? kind)
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
+        var expectedIds = ChronicleSeed.All
+            .Where(entry => entry.ClubId == club.Id && (kind == null || entry.Details.KindAndPlacement.Kind == kind))
+            .OrderByDescending(entry => entry.Details.OutingDate)
+            .Select(entry => entry.Id)
+            .ToList();
+        var filter = kind == null ? "" : $"?kind={kind}";
+
+        var chronicle = await client.GetFromJsonAsync<PageResult<ChronicleEntryDto>>($"/api/social/clubs/{club.Id}/chronicle{filter}", JsonOptions);
+
+        chronicle!.Items.Select(entry => entry.Id).Should().Equal(expectedIds);
+        chronicle.TotalCount.Should().Be(expectedIds.Count);
+    }
+
     [Fact]
     public async Task Chronicle_of_a_club_that_does_not_exist_is_not_found()
     {
@@ -76,5 +98,17 @@ public class ClubChronicleQueryTests : BaseIntegrationTest
         entry!.Participants.Select(participant => participant.UserId).Should().BeEquivalentTo(seeded.Details.ParticipantIds);
         entry.Participants.Should().Contain(participant => participant.UserId == WellKnownUsers.FourthExplorer
             && participant.DisplayName == "fourth.explorer");
+    }
+
+    [Fact]
+    public async Task Entry_for_editing_carries_its_kind_and_placement()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var seeded = ChronicleSeed.OrienteeringRaceInSecondPlaceByTheModerator;
+
+        var entry = await client.GetFromJsonAsync<ChronicleEntryDto>($"/api/social/clubs/{seeded.ClubId}/chronicle/{seeded.Id}", JsonOptions);
+
+        entry!.Kind.Should().Be(EntryKind.Competition);
+        entry.Placement.Should().Be(Placement.SecondPlace);
     }
 }

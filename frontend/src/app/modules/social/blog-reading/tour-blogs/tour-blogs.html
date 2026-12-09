@@ -8,10 +8,10 @@
     </div>
   </div>
 
-  @if (blogs.isLoading()) {
+  @if (tourBlogs.isLoading()) {
     <p class="loading">Loading blogs...</p>
-  } @else if (blogs.error()) {
-    @switch (blogsErrorStatus()) {
+  } @else if (tourBlogs.error()) {
+    @switch (tourBlogsErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
           <h2>Log in to read these blogs</h2>
@@ -26,12 +26,12 @@
           <h2>Could not load blogs</h2>
           <p>Something went wrong on our side. Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="blogs.reload()">Try again</button>
+            <button class="button" type="button" (click)="tourBlogs.reload()">Try again</button>
           </div>
         </div>
       }
     }
-  } @else if ((blogs.value()?.items ?? []).length === 0) {
+  } @else if (blogs().length === 0) {
     <div class="empty-state">
       <h2>No blogs for this tour yet</h2>
       <p>Blogs appear here when their authors link them to this tour.</p>
@@ -40,10 +40,26 @@
       </div>
     </div>
   } @else {
-    <div class="grid">
-      @for (blog of blogs.value()?.items ?? []; track blog.id) {
-        <app-blog-card [blog]="blog" />
+    @if (highlighted().length > 0) {
+      <section class="stack">
+        <h2>From people you follow</h2>
+        <div class="grid">
+          @for (blog of highlighted(); track blog.id) {
+            <app-blog-card [blog]="blog" />
+          }
+        </div>
+      </section>
+    }
+
+    <section class="stack">
+      @if (highlighted().length > 0) {
+        <h2>All stories</h2>
       }
-    </div>
+      <div class="grid">
+        @for (blog of blogs(); track blog.id) {
+          <app-blog-card [blog]="blog" />
+        }
+      </div>
+    </section>
   }
 </div>
