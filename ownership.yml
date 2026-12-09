@@ -42,3 +42,4 @@ timovi:
       - backend/Modules/Media/
       - backend/Modules/Chats/
       - backend/Modules/Administration/
+      - backend/Modules/Weather/
