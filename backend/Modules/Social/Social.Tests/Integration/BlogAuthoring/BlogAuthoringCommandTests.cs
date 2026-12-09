@@ -285,6 +285,21 @@ public class BlogAuthoringCommandTests : BaseIntegrationTest
         stored.TourId.Should().BeNull();
     }
 
+    [Fact]
+    public async Task Author_edits_a_blog_whose_linked_tour_is_no_longer_available()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new UpdateBlogDto("Izmenjen naslov", "Izmenjen opis obilaska.", [], TourStubSeed.UnpublishedDraft.Id);
+
+        var response = await client.PutAsJsonAsync($"/api/social/blogs/{BlogSeed.StoryOnUnavailableTour.Id}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.Blogs.Single(blog => blog.Id == BlogSeed.StoryOnUnavailableTour.Id);
+        stored.Title.Should().Be("Izmenjen naslov");
+        stored.TourId.Should().Be(TourStubSeed.UnpublishedDraft.Id);
+    }
+
     public static TheoryData<Guid> UnavailableTours =>
         [TourStubSeed.UnpublishedDraft.Id, TourStubSeed.NonexistentTour];
 }

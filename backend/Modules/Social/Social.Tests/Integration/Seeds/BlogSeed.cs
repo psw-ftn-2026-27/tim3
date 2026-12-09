@@ -19,6 +19,7 @@ internal static class BlogSeed
     public static readonly Blog FruskaGoraStory;
     public static readonly Blog SecondFruskaGoraStory;
     public static readonly Blog DunavStory;
+    public static readonly Blog StoryOnUnavailableTour;
 
     static BlogSeed()
     {
@@ -64,7 +65,12 @@ internal static class BlogSeed
 
         DunavStory = new(WellKnownUsers.Explorer, "Priča sa Dunava", "Utisci sa dunavske ture.", [], TourStubSeed.PublishedDunav.Id);
         DunavStory.Publish();
+
+        // Linked while its tour was published; the tour is unpublished now, so editing the blog
+        // without changing the tour must still work.
+        StoryOnUnavailableTour = new(WellKnownUsers.Explorer, "Priča sa povučene ture", "Blog vezan za turu koja je kasnije povučena iz objave.", [], TourStubSeed.UnpublishedDraft.Id);
+        StoryOnUnavailableTour.Publish();
     }
 
-    public static Blog[] All => [FortressImpressions, CityNotes, SecondExplorersDiary, PublishedRiverbank, CommentedMuseumVisit, CommentedByExplorer, ArchivedFestival, VotedCoastline, HighlyRatedViewpoint, UnratedTrail, PoorlyRatedDetour, FruskaGoraStory, SecondFruskaGoraStory, DunavStory];
+    public static Blog[] All => [FortressImpressions, CityNotes, SecondExplorersDiary, PublishedRiverbank, CommentedMuseumVisit, CommentedByExplorer, ArchivedFestival, VotedCoastline, HighlyRatedViewpoint, UnratedTrail, PoorlyRatedDetour, FruskaGoraStory, SecondFruskaGoraStory, DunavStory, StoryOnUnavailableTour];
 }

@@ -23,9 +23,9 @@ public sealed class BlogAuthoringService
 
     public async Task<BlogDto> CreateAsync(Guid authorId, CreateBlogDto dto)
     {
-        await EnsureTourIsAvailableAsync(dto.TourId);
+        var tourAvailable = await IsTourAvailableAsync(dto.TourId);
 
-        var blog = new Blog(authorId, dto.Title, dto.Description, dto.Images, dto.TourId);
+        var blog = new Blog(authorId, dto.Title, dto.Description, dto.Images, dto.TourId, tourAvailable);
 
         _blogRepository.Add(blog);
         await _unitOfWork.SaveChangesAsync();
@@ -35,22 +35,21 @@ public sealed class BlogAuthoringService
 
     public async Task UpdateAsync(Guid blogId, Guid authorId, UpdateBlogDto dto)
     {
-        await EnsureTourIsAvailableAsync(dto.TourId);
-
         var blog = await GetOwnedBlogAsync(blogId, authorId);
 
-        blog.Update(dto.Title, dto.Description, dto.Images, dto.TourId);
+        // Ask Exploration only when the link changes to a tour; keeping or clearing it needs no
+        // check, so a blog whose tour later became unavailable stays editable. The aggregate enforces P2.
+        var tourAvailable = dto.TourId == blog.TourId || await IsTourAvailableAsync(dto.TourId);
+
+        blog.Update(dto.Title, dto.Description, dto.Images, dto.TourId, tourAvailable);
         await _unitOfWork.SaveChangesAsync();
     }
 
-    // P2 is not an aggregate invariant: only published tours may be linked, and the aggregate
-    // cannot ask Exploration. The check runs here, before the blog is constructed or updated.
-    private async Task EnsureTourIsAvailableAsync(Guid? tourId)
+    // Exploration owns tour availability (P2); the aggregate cannot ask it, so the service fetches
+    // the answer and passes it on. A blog with no tour is always allowed.
+    private async Task<bool> IsTourAvailableAsync(Guid? tourId)
     {
-        if (tourId is not null && !await _explorationApi.GetTourAvailabilityAsync(tourId.Value))
-        {
-            throw new DomainException("A blog can only be linked to a published tour.");
-        }
+        return tourId is null || await _explorationApi.GetTourAvailabilityAsync(tourId.Value);
     }
 
     public async Task PublishAsync(Guid blogId, Guid authorId)

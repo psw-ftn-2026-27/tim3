@@ -56,11 +56,6 @@ export class EditBlog {
     return `/api/social/tour-linking/available-tours?text=${encodeURIComponent(text)}&page=1&pageSize=${TOUR_PAGE_SIZE}`;
   });
 
-  protected readonly toursErrorStatus = computed(() => {
-    const failure = this.tours.error();
-    return failure instanceof HttpErrorResponse ? failure.status : null;
-  });
-
   protected selectTour(tour: AvailableTourDto): void {
     this.selectedTour.set(tour);
     this.form.tourSearch().value.set(tour.name);
