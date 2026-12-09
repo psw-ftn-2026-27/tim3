@@ -13,13 +13,17 @@ public class ExperienceCountQueryTests : BaseIntegrationTest
     public ExperienceCountQueryTests(GamesApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Total_experience_is_the_sum_of_experience_from_quizzes_location_and_social_challenges()
+    public async Task Total_experience_is_the_sum_of_solved_quizzes_location_and_social_challenges_and_unfinished_ones_add_nothing()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var expected = QuizParticipationSeed.SolvedDanubeParkWithTwoCorrect.ExperienceGained!.Value
+            + LocationChallengeParticipationSeed.ExplorerSolvedTheOldTown.ExperienceGained!.Value
+            + SocialChallengeExecutionSeed.NoonOnTheSquareSolvedByExplorerAndSecondExplorer.Participants
+                .Single(participant => participant.ExplorerId == WellKnownUsers.Explorer).ExperienceGained!.Value;
 
         var total = await client.GetFromJsonAsync<TotalExperienceDto>("/api/games/experience", JsonOptions);
 
-        total!.TotalExperience.Should().Be(SeededExperienceOf(WellKnownUsers.Explorer));
+        total!.TotalExperience.Should().Be(expected);
     }
 
     [Fact]
@@ -37,10 +41,12 @@ public class ExperienceCountQueryTests : BaseIntegrationTest
     public async Task Total_experience_does_not_include_experience_of_other_explorers()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var expected = SocialChallengeExecutionSeed.NoonOnTheSquareSolvedBySecondAndThirdExplorer.Participants
+            .Single(participant => participant.ExplorerId == WellKnownUsers.ThirdExplorer).ExperienceGained!.Value;
 
         var total = await client.GetFromJsonAsync<TotalExperienceDto>("/api/games/experience", JsonOptions);
 
-        total!.TotalExperience.Should().Be(SeededExperienceOf(WellKnownUsers.ThirdExplorer));
+        total!.TotalExperience.Should().Be(expected);
     }
 
     [Fact]
@@ -71,21 +77,5 @@ public class ExperienceCountQueryTests : BaseIntegrationTest
         var response = await client.GetAsync("/api/games/experience");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-
-    private static int SeededExperienceOf(Guid explorerId)
-    {
-        var quizExperience = QuizParticipationSeed.All
-            .Where(participation => participation.ExplorerId == explorerId)
-            .Sum(participation => participation.ExperienceGained ?? 0);
-        var locationChallengeExperience = LocationChallengeParticipationSeed.All
-            .Where(participation => participation.ExplorerId == explorerId)
-            .Sum(participation => participation.ExperienceGained ?? 0);
-        var socialChallengeExperience = SocialChallengeExecutionSeed.All
-            .SelectMany(execution => execution.Participants)
-            .Where(participant => participant.ExplorerId == explorerId)
-            .Sum(participant => participant.ExperienceGained ?? 0);
-
-        return quizExperience + locationChallengeExperience + socialChallengeExperience;
     }
 }
