@@ -53,6 +53,16 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Walking_route_is_refused_as_unavailable_instead_of_failing_as_a_server_error_when_the_routing_service_is_down()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync(AddressFor(Start, FakeRoutingService.OutOfService, Finish));
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
     public async Task Walking_route_asked_for_again_arrives_without_asking_the_routing_service_again()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

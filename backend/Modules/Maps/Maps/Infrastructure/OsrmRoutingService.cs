@@ -3,33 +3,34 @@ using System.Net;
 using System.Net.Http.Json;
 using Maps.Core;
 using Maps.Core.WalkingRoutes;
+using Shared.Infrastructure.ExternalServices;
 
 namespace Maps.Infrastructure;
 
+// The address, User-Agent, timeouts and the limit of one request per second live in
+// ExternalServices:Osrm in Host.Api/appsettings.json; the protected HttpClient comes from the
+// shared support (AddExternalService).
 internal sealed class OsrmRoutingService : IRoutingService
 {
-    private const string BaseAddress = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/";
+    public const string ServiceName = "Osrm";
+
     private const double MetresPerKilometre = 1000;
 
     private readonly HttpClient _http;
 
-    public OsrmRoutingService()
-        : this(new HttpClientHandler())
+    public OsrmRoutingService(HttpClient http)
     {
+        _http = http;
     }
 
-    // Jedinični testovi predaju lažni handler sa unapred zadatim odgovorom OSRM-a, pa ne idu na mrežu.
-    internal OsrmRoutingService(HttpMessageHandler handler)
-    {
-        _http = new HttpClient(handler) { BaseAddress = new Uri(BaseAddress), Timeout = TimeSpan.FromSeconds(10) };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Explorer/1.0");
-    }
-
-    public async Task<WalkingRouteDto?> FindWalkingRouteAsync(RouteLocations route)
+    public Task<ExternalServiceResult<WalkingRouteDto>> FindWalkingRouteAsync(RouteLocations route)
     {
         var coordinates = string.Join(";", route.Locations.Select(ToOsrmCoordinate));
+        return ExternalServiceCall.GetAsync(_http, $"{coordinates}?overview=full&geometries=geojson", ReadRouteAsync);
+    }
 
-        using var response = await _http.GetAsync($"{coordinates}?overview=full&geometries=geojson");
+    private static async Task<ExternalServiceResult<WalkingRouteDto>> ReadRouteAsync(HttpResponseMessage response)
+    {
         if (response.StatusCode == HttpStatusCode.BadRequest)
         {
             // OSRM javlja da puta nema statusom 400 i kodom NoRoute (nema puta) ili NoSegment
@@ -37,7 +38,7 @@ internal sealed class OsrmRoutingService : IRoutingService
             var error = await response.Content.ReadFromJsonAsync<OsrmResponse>();
             if (error?.Code is "NoRoute" or "NoSegment")
             {
-                return null;
+                return ExternalServiceResult<WalkingRouteDto>.NoResult();
             }
         }
         response.EnsureSuccessStatusCode();
@@ -46,13 +47,13 @@ internal sealed class OsrmRoutingService : IRoutingService
         var found = body?.Routes?.FirstOrDefault();
         if (body?.Code != "Ok" || found is null)
         {
-            return null;
+            return ExternalServiceResult<WalkingRouteDto>.NoResult();
         }
 
         var points = found.Geometry.Coordinates
             .Select(coordinate => new LocationDto(coordinate[1], coordinate[0]))
             .ToList();
-        return new WalkingRouteDto(points, found.Distance / MetresPerKilometre);
+        return ExternalServiceResult<WalkingRouteDto>.Success(new WalkingRouteDto(points, found.Distance / MetresPerKilometre));
     }
 
     private static string ToOsrmCoordinate(LocationDto location) =>

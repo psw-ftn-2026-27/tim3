@@ -7,5 +7,5 @@ public interface IMapsApi
 {
     Task<CurrentPosition?> GetCurrentPositionAsync(Guid userId);
 
-    Task<Place?> FindPlaceAsync(double latitude, double longitude);
+    Task<PlaceLookup> FindPlaceAsync(double latitude, double longitude);
 }

@@ -49,7 +49,7 @@ public class MapsApiTests : BaseIntegrationTest
 
         var place = await mapsApi.FindPlaceAsync(45.2551, 19.8451);
 
-        place.Should().Be(FakeReverseGeocodingService.NoviSad);
+        place.Should().Be(PlaceLookup.Found(FakeReverseGeocodingService.NoviSad));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class MapsApiTests : BaseIntegrationTest
 
         var place = await mapsApi.FindPlaceAsync(45.2560, 19.8460);
 
-        place.Should().Be(FakeReverseGeocodingService.NoviSad);
+        place.Should().Be(PlaceLookup.Found(FakeReverseGeocodingService.NoviSad));
         Geocoding().Calls.Should().Be(callsBefore);
     }
 
@@ -88,8 +88,20 @@ public class MapsApiTests : BaseIntegrationTest
 
         var place = await mapsApi.FindPlaceAsync(sea.Latitude, sea.Longitude);
 
-        place.Should().BeNull();
+        place.Should().Be(PlaceLookup.NoPlace());
         Geocoding().Calls.Should().Be(callsBefore + 1);
+    }
+
+    [Fact]
+    public async Task Another_module_hears_that_the_place_is_unavailable_instead_of_getting_an_error_when_the_geocoding_service_is_down()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var mapsApi = scope.ServiceProvider.GetRequiredService<IMapsApi>();
+        var down = FakeReverseGeocodingService.OutOfService;
+
+        var place = await mapsApi.FindPlaceAsync(down.Latitude, down.Longitude);
+
+        place.Should().Be(PlaceLookup.Unavailable());
     }
 
     [Fact]
