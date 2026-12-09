@@ -37,6 +37,12 @@ jobs:
         run: dotnet build --no-restore --configuration Release
         working-directory: backend
 
+      # Model bilo kog modula sa bazom izmenjen bez migracije obara CI (isti skript zove /psw-pre-push).
+      - name: Model without migration
+        run: |
+          dotnet tool restore
+          python3 .github/scripts/migrations/model_changes.py --all --no-build --configuration Release
+
       - name: Test
         run: dotnet test --no-build --configuration Release
         working-directory: backend
@@ -51,25 +57,11 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
+      # Isti skript zove /psw-pre-push.
       - name: Check migration order
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          base="origin/$BASE_REF"
-          git rev-parse --verify --quiet "$base" > /dev/null || { echo "::error::Grana $base nije dostupna."; exit 1; }
-          failed=0
-          for dir in $(git ls-tree -r --name-only HEAD backend/Modules | grep '/Migrations/' | xargs -r -n1 dirname | sort -u); do
-            for added in $(git diff --name-only --diff-filter=A "$base"...HEAD -- "$dir" | grep -E '/[0-9]{14}_[^/]+\.cs$' | grep -v '\.Designer\.cs$'); do
-              commit=$(git log --diff-filter=A --format=%H -1 HEAD -- "$added")
-              for existing in $(git ls-tree --name-only "$base" -- "$dir/" | grep -E '/[0-9]{14}_[^/]+\.cs$' | grep -v '\.Designer\.cs$'); do
-                if ! git cat-file -e "$commit:$existing" 2>/dev/null; then
-                  echo "::error file=$added::Migracija ${added##*/} je generisana bez migracije ${existing##*/}, koja je u međuvremenu stigla u granu $BASE_REF. Pratite protokol docs/protocols/migracije-resavanje-konflikata.md."
-                  failed=1
-                fi
-              done
-            done
-          done
-          exit $failed
+        run: python3 .github/scripts/migrations/migration_order.py "origin/$BASE_REF"
 
   frontend:
     runs-on: ubuntu-latest
