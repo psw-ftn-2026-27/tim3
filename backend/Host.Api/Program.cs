@@ -15,6 +15,7 @@ using Maps.Api;
 using Maps.Infrastructure;
 using Media.Api;
 using Media.Infrastructure;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Notifications.Api;
@@ -72,6 +73,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
+builder.Services.AddHealthChecks().AddCheck<ExternalServicesHealthCheck>("external-services");
 
 builder.Services
     .AddIdentityModule(builder.Configuration)
@@ -100,6 +102,9 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<NotificationsHub>(NotificationsHubPath);
+// Anonymous: it shows only whether each external service can be used, never a key or user data.
+app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthReportWriter.WriteAsync })
+    .AllowAnonymous();
 
 app.Run();
 

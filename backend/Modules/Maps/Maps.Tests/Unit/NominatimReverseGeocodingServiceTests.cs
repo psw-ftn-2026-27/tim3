@@ -3,7 +3,9 @@ using System.Net;
 using FluentAssertions;
 using Maps.Contracts;
 using Maps.Core.UserPositions;
+using Maps.Core;
 using Maps.Infrastructure;
+using Shared.Infrastructure.ExternalServices;
 using Xunit;
 
 namespace Maps.Tests.Unit;
@@ -18,7 +20,7 @@ public class NominatimReverseGeocodingServiceTests
 
         var place = await geocoding.FindPlaceAsync(new Coordinates(45.26, 19.83));
 
-        place.Should().Be(new Place("Novi Sad", "Srbija"));
+        place.Should().Be(ExternalServiceResult<Place>.Success(new Place("Novi Sad", "Srbija")));
     }
 
     [Theory]
@@ -32,7 +34,7 @@ public class NominatimReverseGeocodingServiceTests
 
         var place = await geocoding.FindPlaceAsync(new Coordinates(45.20, 19.93));
 
-        place.Should().Be(new Place(city, "Srbija"));
+        place.Should().Be(ExternalServiceResult<Place>.Success(new Place(city, "Srbija")));
     }
 
     [Fact]
@@ -42,27 +44,27 @@ public class NominatimReverseGeocodingServiceTests
 
         var place = await geocoding.FindPlaceAsync(new Coordinates(43.00, 16.00));
 
-        place.Should().BeNull();
+        place.Should().Be(ExternalServiceResult<Place>.NoResult());
     }
 
     [Theory]
     [InlineData(HttpStatusCode.Forbidden)]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task Any_service_failure_remains_an_error(HttpStatusCode status)
+    public async Task Any_service_failure_makes_the_service_unavailable(HttpStatusCode status)
     {
         var geocoding = Geocoding(status, "");
 
-        var finding = () => geocoding.FindPlaceAsync(new Coordinates(45.26, 19.83));
+        var place = await geocoding.FindPlaceAsync(new Coordinates(45.26, 19.83));
 
-        await finding.Should().ThrowAsync<HttpRequestException>();
+        place.Should().Be(ExternalServiceResult<Place>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
     }
 
     [Fact]
     public async Task Service_is_asked_for_a_settlement_named_in_serbian_latin_with_the_coordinates_written_with_a_decimal_point()
     {
         var handler = new FakeHttpHandler(HttpStatusCode.OK, """{ "address": { "city": "Novi Sad", "country": "Srbija" } }""");
-        var geocoding = new NominatimReverseGeocodingService(handler);
+        var geocoding = Geocoding(handler);
         var previousCulture = CultureInfo.CurrentCulture;
         // Srpska kultura piše decimalni zarez, a Nominatim razume samo decimalnu tačku.
         CultureInfo.CurrentCulture = new CultureInfo("sr-Latn-RS");
@@ -81,8 +83,16 @@ public class NominatimReverseGeocodingServiceTests
         request.Headers.UserAgent.ToString().Should().Be("Explorer/1.0");
     }
 
-    private static NominatimReverseGeocodingService Geocoding(HttpStatusCode status, string body)
+    private static IReverseGeocodingService Geocoding(HttpStatusCode status, string body)
     {
-        return new NominatimReverseGeocodingService(new FakeHttpHandler(status, body));
+        return Geocoding(new FakeHttpHandler(status, body));
+    }
+
+    private static IReverseGeocodingService Geocoding(FakeHttpHandler handler)
+    {
+        var name = NominatimReverseGeocodingService.ServiceName;
+        var settings = ExternalServiceTestHost.Settings(name);
+        settings[$"ExternalServices:{name}:BaseUrl"] = "https://nominatim.openstreetmap.org/";
+        return ExternalServiceTestHost.Client<IReverseGeocodingService, NominatimReverseGeocodingService>(name, settings, handler);
     }
 }

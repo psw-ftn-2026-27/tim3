@@ -3,36 +3,36 @@ using System.Net.Http.Json;
 using Maps.Contracts;
 using Maps.Core;
 using Maps.Core.UserPositions;
+using Shared.Infrastructure.ExternalServices;
 
 namespace Maps.Infrastructure;
 
+// The address, the User-Agent naming the application (Nominatim refuses requests without one),
+// timeouts and the limit of one request per second live in ExternalServices:Nominatim in
+// Host.Api/appsettings.json; the protected HttpClient comes from the shared support.
 internal sealed class NominatimReverseGeocodingService : IReverseGeocodingService
 {
-    private const string BaseAddress = "https://nominatim.openstreetmap.org/";
+    public const string ServiceName = "Nominatim";
 
     private readonly HttpClient _http;
 
-    public NominatimReverseGeocodingService()
-        : this(new HttpClientHandler())
+    public NominatimReverseGeocodingService(HttpClient http)
     {
+        _http = http;
     }
 
-    // Jedinični testovi predaju lažni handler sa unapred zadatim odgovorom Nominatima, pa ne idu na mrežu.
-    internal NominatimReverseGeocodingService(HttpMessageHandler handler)
-    {
-        _http = new HttpClient(handler) { BaseAddress = new Uri(BaseAddress), Timeout = TimeSpan.FromSeconds(10) };
-        // Nominatim odbija zahteve bez User-Agent zaglavlja koje imenuje aplikaciju.
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Explorer/1.0");
-    }
-
-    public async Task<Place?> FindPlaceAsync(Coordinates coordinates)
+    public Task<ExternalServiceResult<Place>> FindPlaceAsync(Coordinates coordinates)
     {
         // zoom=12 traži odgovor na nivou naselja, a ne kućnu adresu. Na nivou 10 Nominatim za Novi Sad
         // vraća samo opštinu, bez grada.
         var query = string.Create(CultureInfo.InvariantCulture,
             $"reverse?lat={coordinates.Latitude}&lon={coordinates.Longitude}&format=jsonv2&zoom=12&accept-language=sr-Latn");
 
-        using var response = await _http.GetAsync(query);
+        return ExternalServiceCall.GetAsync(_http, query, ReadPlaceAsync);
+    }
+
+    private static async Task<ExternalServiceResult<Place>> ReadPlaceAsync(HttpResponseMessage response)
+    {
         response.EnsureSuccessStatusCode();
 
         // Kada na tački nema mesta (na primer na moru), Nominatim vraća status 200 i polje error, bez adrese.
@@ -40,12 +40,12 @@ internal sealed class NominatimReverseGeocodingService : IReverseGeocodingServic
         var address = body?.Address;
         if (address?.Country is null)
         {
-            return null;
+            return ExternalServiceResult<Place>.NoResult();
         }
 
         // Nominatim naselje upisuje u jedno od tri polja, zavisno od njegove veličine.
         var city = address.City ?? address.Town ?? address.Village;
-        return new Place(city, address.Country);
+        return ExternalServiceResult<Place>.Success(new Place(city, address.Country));
     }
 
     private sealed record NominatimResponse(NominatimAddress? Address);

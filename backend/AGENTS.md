@@ -16,16 +16,19 @@ backend/
   Directory.Build.props            net10.0, Nullable, TreatWarningsAsErrors  [platform]
   Directory.Packages.props         central package versions                  [platform]
   Host.Api/                        composition root: program, JWT validation,
-                                   exception middleware, OpenAPI + Scalar    [platform]
+                                   exception middleware, OpenAPI + Scalar,
+                                   GET /health                               [platform]
   Host.Tests/                      ArchUnitNET architecture tests            [platform]
   Shared/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
-                                   DomainException, NotFoundException       [platform]
+                                   DomainException, NotFoundException,
+                                   ServiceUnavailableException              [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history),
                                    NamedCache with hit/miss counters (see
-                                   Caching)                                  [platform]
+                                   Caching), AddExternalService (see
+                                   External services)                        [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed incl. caches, test JWTs),
                                    WellKnownUsers                            [platform]
@@ -246,14 +249,38 @@ Caching is the exception, not a default: introduce a cache only when a spec asks
   with and without cached entries (Identity, see Testing). Database queries are not
   counted.
 
+## External services
+
+Every call to a service outside the application goes through the shared support in
+`Shared.Infrastructure/ExternalServices/`; its README is the how-to. Never `new HttpClient`,
+never a hard-coded address, timeout, User-Agent, or key.
+
+- Settings under `ExternalServices:<Name>` in `Host.Api/appsettings.json`: address,
+  User-Agent, authentication (`None`, `Header`, `Query`), timeouts, requests per second,
+  optional daily quota, retries, circuit breaker. The key is bound from user-secrets or
+  `ExternalServices__<Name>__ApiKey`, never read by hand and never written to a log or a
+  message. Settings are checked at startup; a required service without a key stops it.
+- A port returning `ExternalServiceResult<T>` (success, no result, or unavailable with a
+  reason), an adapter in `Infrastructure` that takes the `HttpClient` and calls through
+  `ExternalServiceCall.GetAsync`, and `AddExternalService<TPort, TAdapter>(configuration,
+  "<Name>")` in `AddXxxModule`. The adapter only reads the answer; limits, retries,
+  timeouts, quota, and turning failures into outcomes belong to the shared support.
+- The class that uses the port decides what each outcome means: on an HTTP path no result
+  is usually `NotFoundException` and unavailable is `ServiceUnavailableException`; behind
+  a `Contracts` method the outcome is returned as a contract value, never thrown.
+- `GET /health` in `Host.Api` reports each registered service's known state without
+  calling it.
+- Tests follow "Test doubles": integration tests swap in a hand-written fake of the port.
+
 ## Validation and errors
 
 There is no validation layer at the API. Request binding does type-shape checking and
 nothing more; the domain is the sole authority on what valid means. Invariants are
 enforced in aggregate constructors and methods, which throw `DomainException` (or
 `NotFoundException` where a referenced thing does not exist). One platform-owned
-middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 404, and
-anything else to a logged 500, all as ProblemDetails. Services and controllers contain no
+middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 404,
+`ServiceUnavailableException` (an external service cannot answer now) to 503, and anything
+else to a logged 500, all as ProblemDetails. Services and controllers contain no
 try/catch and no validation code.
 
 ## Events
@@ -419,7 +446,10 @@ is added.
   prior knowledge students arrive with.
 - No `CancellationToken` parameters in our own code, and tokens are not forwarded to
   framework calls. They appear only where a framework interface forces them into a
-  signature (e.g. `IHostedService`), where they are accepted and ignored.
+  signature (e.g. `IHostedService`), where they are accepted and ignored. The one
+  exception: a `DelegatingHandler` (and the shared rate limiter) must pass the token it
+  receives on to `base.SendAsync` (or the wait it starts), because the resilience timeouts
+  of an external service end a call by cancelling that token.
 
 ## Migrations
 

@@ -1,5 +1,6 @@
 using Maps.Contracts;
 using Maps.Core.UserPositions;
+using Shared.Infrastructure.ExternalServices;
 
 namespace Maps.Core;
 
@@ -30,7 +31,7 @@ internal sealed class MapsApi : IMapsApi
             : new CurrentPosition(position.Latitude, position.Longitude, position.SetAt);
     }
 
-    public async Task<Place?> FindPlaceAsync(double latitude, double longitude)
+    public async Task<PlaceLookup> FindPlaceAsync(double latitude, double longitude)
     {
         // Opseg se proverava na koordinatama kako su poslate, pre zaokruživanja, pa 90.004 ne prolazi kao 90.
         var asked = new Coordinates(latitude, longitude);
@@ -42,17 +43,23 @@ internal sealed class MapsApi : IMapsApi
         var cached = _placeCache.Find(coordinates);
         if (cached is not null)
         {
-            return cached;
+            return PlaceLookup.Found(cached);
         }
 
-        // Čuva se samo pronađeno mesto; posle odgovora „mesta nema“ ili neuspelog zahteva
+        // Čuva se samo pronađeno mesto; posle odgovora „mesta nema“ ili nedostupnog servisa
         // sledeći poziv ponovo pita servis.
-        var found = await _reverseGeocoding.FindPlaceAsync(coordinates);
-        if (found is not null)
+        var result = await _reverseGeocoding.FindPlaceAsync(coordinates);
+        if (result.Outcome == ExternalServiceOutcome.NoResult)
         {
-            _placeCache.Store(coordinates, found);
+            return PlaceLookup.NoPlace();
+        }
+        if (result.Outcome == ExternalServiceOutcome.Unavailable)
+        {
+            return PlaceLookup.Unavailable();
         }
 
-        return found;
+        var found = result.Value!;
+        _placeCache.Store(coordinates, found);
+        return PlaceLookup.Found(found);
     }
 }
