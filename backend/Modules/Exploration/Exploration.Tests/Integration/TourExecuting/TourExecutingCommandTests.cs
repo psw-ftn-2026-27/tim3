@@ -275,6 +275,22 @@ public class TourExecutingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_who_bought_the_tour_during_the_trial_reaches_the_next_key_point_on_the_same_execution()
+    {
+        var execution = TourExecutionSeed.LimanPastTheFreeKeyPointsBoughtDuringTheTrial;
+        var client = Factory.CreateClientFor(execution.TouristId, "explorer");
+        var third = TourSeed.PublishedPaidLiman.KeyPoints.Single(keyPoint => keyPoint.Order == 3);
+
+        var response = await client.PostAsync(CheckUrl, null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(row => row.Id == execution.Id);
+        stored.Completions.Select(completion => completion.KeyPointId)
+            .Should().Equal([.. execution.Completions.Select(completion => completion.KeyPointId), third.Id]);
+    }
+
+    [Fact]
     public async Task Tourist_without_an_active_tour_cannot_check_their_progress()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");

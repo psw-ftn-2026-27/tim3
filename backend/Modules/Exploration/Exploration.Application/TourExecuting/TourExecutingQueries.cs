@@ -21,13 +21,14 @@ public sealed class TourExecutingQueries
     {
         var activeTour = await _tourExecutionReadRepository.GetActiveAsync(touristId)
             ?? throw new NotFoundException("You have no active tour.");
+        var access = TourAccessTranslation.ToTourAccess(
+            await _paymentApi.GetTourAccessAsync(touristId, activeTour.TourId));
+        activeTour = activeTour with { IsPurchased = access.IsFull };
         if (activeTour.NextKeyPoint is null)
         {
             return activeTour;
         }
 
-        var access = TourAccessTranslation.ToTourAccess(
-            await _paymentApi.GetTourAccessAsync(touristId, activeTour.TourId));
         var isLocked = !access.Covers(activeTour.ReachedKeyPoints.Count + 1);
         return activeTour with { NextKeyPoint = activeTour.NextKeyPoint with { IsLocked = isLocked } };
     }

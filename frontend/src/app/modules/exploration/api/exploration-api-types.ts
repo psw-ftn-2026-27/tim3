@@ -152,6 +152,7 @@ export interface ActiveTourDto {
   tourName: string;
   reachedKeyPoints: ReachedKeyPointDto[];
   nextKeyPoint: NextKeyPointDto | null;
+  isPurchased: boolean;
 }
 
 export type TourExecutionStatus = 'Active' | 'Abandoned' | 'Completed';

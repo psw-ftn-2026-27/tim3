@@ -73,10 +73,6 @@
 
       @if (checkError()) {
         <p class="error" role="alert">{{ checkError() }}</p>
-        <p>
-          Proba je istekla? Kupi turu u
-          <a routerLink="/payment/cart" [queryParams]="{ tourId: active.tourId }">korpi</a>.
-        </p>
       }
 
       @if (active.nextKeyPoint; as nextKeyPoint) {
@@ -128,7 +124,7 @@
           class="button"
           type="button"
           [disabled]="abandonPending()"
-          (click)="abandon(active.tourId)"
+          (click)="abandon(active)"
         >
           Napusti turu
         </button>

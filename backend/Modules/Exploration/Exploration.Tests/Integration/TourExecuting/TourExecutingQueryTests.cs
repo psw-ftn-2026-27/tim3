@@ -31,7 +31,7 @@ public class TourExecutingQueryTests : BaseIntegrationTest
 
         var activeTour = JsonSerializer.Deserialize<ActiveTourDto>(body, JsonOptions);
         activeTour.Should().BeEquivalentTo(new ActiveTourDto(execution.Id, tour.Id, tour.Name, [], new NextKeyPointDto(
-            firstKeyPoint.Name, new GeoLocationDto(firstKeyPoint.Location.Latitude, firstKeyPoint.Location.Longitude))));
+            firstKeyPoint.Name, new GeoLocationDto(firstKeyPoint.Location.Latitude, firstKeyPoint.Location.Longitude)), true));
         Regex.Unescape(body).Should().NotContain(firstKeyPoint.Secret);
     }
 
@@ -68,6 +68,7 @@ public class TourExecutingQueryTests : BaseIntegrationTest
         var activeTour = await client.GetFromJsonAsync<ActiveTourDto>(ActiveTourUrl, JsonOptions);
 
         activeTour!.ExecutionId.Should().Be(execution.Id);
+        activeTour.IsPurchased.Should().BeFalse();
         activeTour.NextKeyPoint.Should().BeEquivalentTo(new NextKeyPointDto(
             third.Name, new GeoLocationDto(third.Location.Latitude, third.Location.Longitude), true));
     }
