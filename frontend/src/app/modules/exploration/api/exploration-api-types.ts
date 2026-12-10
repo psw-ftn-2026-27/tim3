@@ -145,3 +145,27 @@ export interface TourExecutionDto {
   endedAt: string | null;
   reachedKeyPoints: ReachedKeyPointDto[];
 }
+
+export interface RatingCountDto {
+  rating: number;
+  count: number;
+}
+
+export interface ReviewDto {
+  id: string;
+  touristId: string;
+  touristName: string;
+  rating: number;
+  comment: string;
+  images: string[];
+  createdAt: string;
+  lastEditedAt: string | null;
+  completionPercentage: number;
+}
+
+export interface TourReviewsDto {
+  averageRating: number | null;
+  reviewCount: number;
+  ratingCounts: RatingCountDto[];
+  reviews: ReviewDto[];
+}

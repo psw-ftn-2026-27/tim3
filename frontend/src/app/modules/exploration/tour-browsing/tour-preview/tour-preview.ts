@@ -3,10 +3,11 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
-import { TourPreviewDto } from '../../api/exploration-api-types';
+import { TourPreviewDto, TourReviewsDto } from '../../api/exploration-api-types';
+import { TourReviews } from '../tour-reviews/tour-reviews';
 
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [LocationMap, RouterLink, TourReviews],
   selector: 'app-tour-preview',
   styleUrl: './tour-preview.scss',
   templateUrl: './tour-preview.html',
@@ -21,6 +22,11 @@ export class TourPreview {
 
   protected readonly tour = httpResource<TourPreviewDto>(
     () => `/api/exploration/tours/${this.id()}`,
+  );
+
+  // A failure here shows only inside the Reviews card; the rest of the page still works.
+  protected readonly reviews = httpResource<TourReviewsDto>(
+    () => `/api/exploration/tours/${this.id()}/reviews`,
   );
 
   protected readonly tourErrorStatus = computed(() => {

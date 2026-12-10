@@ -1,12 +1,15 @@
 using Exploration.Application;
+using Exploration.Application.Reviews;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecuting;
 using Exploration.Application.TourExecutions;
+using Exploration.Application.TourReviewing;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
 using Exploration.Domain.TourExecutions;
 using Exploration.Infrastructure.Persistence;
+using Exploration.Infrastructure.Persistence.Reviews;
 using Exploration.Infrastructure.Persistence.TourExecutions;
 using Exploration.Infrastructure.Persistence.Tours;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +31,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ExplorationDbContext>());
         services.AddScoped<ITourReadRepository, TourReadRepository>();
         services.AddScoped<ITourExecutionReadRepository, TourExecutionReadRepository>();
+        services.AddScoped<IReviewReadRepository, ReviewReadRepository>();
 
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourAuthoringQueries>();
@@ -36,6 +40,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourProgress>();
         services.AddScoped<TourExecutingService>();
         services.AddScoped<TourExecutingQueries>();
+        services.AddScoped<TourReviewingQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 

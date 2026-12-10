@@ -1,0 +1,62 @@
+@if (reviews().reviewCount === 0) {
+  <p class="empty">No reviews yet.</p>
+} @else {
+  <div class="summary">
+    <div>
+      <p class="average">{{ averageText() }}</p>
+      <p class="meta">{{ reviews().reviewCount }} reviews</p>
+    </div>
+
+    <ul class="distribution">
+      @for (row of distribution(); track row.rating) {
+        <li>
+          <span>{{ row.rating }} ★</span>
+          <span class="track"><span class="fill" [style.width.%]="row.percent"></span></span>
+          <span class="meta">{{ row.count }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div class="field sort">
+    <label for="review-sort">Sort by</label>
+    <select id="review-sort" [formField]="form.sort">
+      <option value="newest">Newest</option>
+      <option value="oldest">Oldest</option>
+      <option value="highest">Highest rating</option>
+      <option value="lowest">Lowest rating</option>
+    </select>
+  </div>
+
+  <ul class="reviews">
+    @for (review of sortedReviews(); track review.id) {
+      <li class="stack">
+        <div>
+          <h3>{{ review.touristName }}</h3>
+          <p class="stars" [attr.aria-label]="'Rating: ' + review.rating + ' of 5'">
+            @for (star of [1, 2, 3, 4, 5]; track star) {
+              <span aria-hidden="true">{{ star <= review.rating ? '★' : '☆' }}</span>
+            }
+          </p>
+          <p class="meta">
+            {{ when(review.createdAt) }}
+            @if (review.lastEditedAt; as edited) {
+              · edited {{ when(edited) }}
+            }
+            · completed {{ percent(review.completionPercentage) }} of the tour
+          </p>
+        </div>
+
+        <p>{{ review.comment }}</p>
+
+        @if (review.images.length > 0) {
+          <div class="images">
+            @for (image of review.images; track $index) {
+              <img [src]="image" [alt]="'Photo ' + ($index + 1) + ' from ' + review.touristName" />
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}
