@@ -1,8 +1,9 @@
-// The five overall figures stand in one row and wrap on a narrow screen.
+// The five overall figures stand in one row and wrap on a narrow screen. A figure never breaks
+// inside itself, so a column is wide enough for the longest one, "manje od 1 h".
 .figures {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   margin: 0;
 }
 
@@ -10,4 +11,5 @@
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: 700;
+  white-space: nowrap;
 }
