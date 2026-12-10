@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Games.Domain.SocialChallengeExecutions;
+using Shared.Domain.Exceptions;
 using Shared.Tests;
 using Xunit;
 
@@ -12,7 +13,7 @@ public class SocialChallengeExecutionTests
 
     private static SocialChallengeExecution CreateExecutionJoinedBy(params Guid[] explorerIds)
     {
-        var execution = new SocialChallengeExecution(Guid.NewGuid(), StartedAt);
+        var execution = new SocialChallengeExecution(Guid.NewGuid(), explorerIds.FirstOrDefault(), StartedAt);
         foreach (var explorerId in explorerIds)
         {
             execution.Join(explorerId, StartedAt);
@@ -71,5 +72,27 @@ public class SocialChallengeExecutionTests
             .ExperienceGained.Should().Be(0);
         execution.Participants.Single(participant => participant.ExplorerId == WellKnownUsers.SecondExplorer)
             .ExperienceGained.Should().Be(ChallengeExperience);
+    }
+
+    [Fact]
+    public void Execution_cannot_be_deactivated_by_an_explorer_who_did_not_start_it()
+    {
+        var execution = CreateExecutionJoinedBy(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer);
+
+        var deactivation = () => execution.Deactivate(WellKnownUsers.SecondExplorer, 3, StartedAt.AddSeconds(5));
+
+        deactivation.Should().Throw<DomainException>();
+        execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
+    }
+
+    [Fact]
+    public void Execution_cannot_be_deactivated_once_the_required_number_of_participants_has_gathered()
+    {
+        var execution = CreateExecutionJoinedBy(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer);
+
+        var deactivation = () => execution.Deactivate(WellKnownUsers.Explorer, 2, StartedAt.AddSeconds(5));
+
+        deactivation.Should().Throw<DomainException>();
+        execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
     }
 }

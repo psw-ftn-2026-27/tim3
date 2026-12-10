@@ -145,4 +145,30 @@ public sealed class Tour : AggregateRoot
         Status = TourStatus.Published;
         ArchivedAt = null;
     }
+
+    public void EnsureTrialFits(int freeKeyPoints)
+    {
+        if (Status != TourStatus.Published)
+        {
+            throw new DomainException("A trial can be offered only for a published tour.");
+        }
+        if (freeKeyPoints >= _keyPoints.Count)
+        {
+            throw new DomainException("A trial must leave at least one key point locked.");
+        }
+    }
+
+    // Distance in metres from each key point to the next one; the last key point has none.
+    public Dictionary<Guid, double?> DistancesToNextKeyPoint()
+    {
+        var ordered = _keyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
+        var distances = new Dictionary<Guid, double?>();
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            distances[ordered[index].Id] = index + 1 < ordered.Count
+                ? ordered[index].Location.DistanceTo(ordered[index + 1].Location)
+                : null;
+        }
+        return distances;
+    }
 }

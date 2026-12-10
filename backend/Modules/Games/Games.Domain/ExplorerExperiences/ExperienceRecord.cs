@@ -1,10 +1,11 @@
 using Games.Domain.LocationChallenges;
 using Games.Domain.QuizParticipations;
 using Games.Domain.SocialChallengeExecutions;
+using Games.Domain.ThematicChallengeParticipations;
 
 namespace Games.Domain.ExplorerExperiences;
 
-// The explorer's XP history and title history are both derived from the solved participations of three
+// The explorer's XP history and title history are both derived from the solved participations of four
 // kinds of aggregates, so the rules that span them live here.
 public sealed class ExperienceRecord
 {
@@ -13,12 +14,14 @@ public sealed class ExperienceRecord
         Guid explorerId,
         IEnumerable<QuizParticipation> quizParticipations,
         IEnumerable<LocationChallengeParticipation> locationChallengeParticipations,
-        IEnumerable<SocialChallengeExecution> socialChallengeExecutions)
+        IEnumerable<SocialChallengeExecution> socialChallengeExecutions,
+        IEnumerable<ThematicChallengeParticipation> thematicChallengeParticipations)
     {
         var gains = new List<ExperienceGain>();
         AddQuizGains(gains, explorerId, quizParticipations);
         AddLocationChallengeGains(gains, explorerId, locationChallengeParticipations);
         AddSocialChallengeGains(gains, explorerId, socialChallengeExecutions);
+        AddThematicChallengeGains(gains, explorerId, thematicChallengeParticipations);
 
         return gains.OrderBy(gain => gain.GainedAt).ToList();
     }
@@ -89,6 +92,21 @@ public sealed class ExperienceRecord
                 {
                     gains.Add(new ExperienceGain(ExperienceSource.SocialChallenge, experience, solvedAt));
                 }
+            }
+        }
+    }
+
+    // A solved thematic challenge brings the bonus for its whole chain, at the moment its last challenge was solved.
+    private static void AddThematicChallengeGains(List<ExperienceGain> gains, Guid explorerId,
+        IEnumerable<ThematicChallengeParticipation> participations)
+    {
+        foreach (var participation in participations)
+        {
+            if (participation.ExplorerId == explorerId
+                && participation.SolvedAt is { } solvedAt
+                && participation.ExperienceGained is { } experience)
+            {
+                gains.Add(new ExperienceGain(ExperienceSource.ThematicChallenge, experience, solvedAt));
             }
         }
     }

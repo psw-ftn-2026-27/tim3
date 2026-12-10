@@ -2,6 +2,7 @@ using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Payment.Domain.TourPurchases;
+using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
 
@@ -61,6 +62,7 @@ public sealed class CartPurchasing
         IReadOnlyCollection<Coupon> coupons,
         GiftCard? giftCard,
         BuyerHistory history,
+        IReadOnlyCollection<Trial> trials,
         IReadOnlySet<Guid> availableTourIds,
         long seenTotalInEc,
         DateTime purchasedAt)
@@ -92,8 +94,21 @@ public sealed class CartPurchasing
             giftCard!.Redeem(cart.UserId, purchasedAt);
         }
 
+        ConvertActiveTrials(cart, trials, purchasedAt);
         cart.ClearAfterPurchase();
         return tokens;
+    }
+
+    // P1: the buyer's trial of a bought tour that is still active becomes converted.
+    // P4: an expired trial stays expired, and a tour without a trial has nothing to convert.
+    private static void ConvertActiveTrials(ShoppingCart cart, IReadOnlyCollection<Trial> trials, DateTime purchasedAt)
+    {
+        var boughtTrials = trials.Where(trial =>
+            trial.BuyerId == cart.UserId && cart.Items.Any(item => item.TourId == trial.TourId));
+        foreach (var trial in boughtTrials.Where(trial => trial.IsActiveAt(purchasedAt)))
+        {
+            trial.Convert(purchasedAt);
+        }
     }
 
     private static void ValidateCheckout(

@@ -45,4 +45,12 @@ public sealed class ExplorationApi : IExplorationApi
     {
         return _tourExecutionReadRepository.GetCompleterIdsAsync(tourId, userIds);
     }
+
+    public async Task<List<TourStartLocation>> GetTourStartLocationsAsync(List<Guid> tourIds)
+    {
+        var locations = await _tourReadRepository.GetPublicStartLocationsAsync(tourIds);
+        return locations
+            .Select(location => new TourStartLocation(location.Id, location.Latitude, location.Longitude))
+            .ToList();
+    }
 }

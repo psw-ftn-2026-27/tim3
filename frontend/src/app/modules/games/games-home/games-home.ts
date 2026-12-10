@@ -5,7 +5,9 @@ import { Auth } from '../../../core/auth/auth';
 import { UserPositionDto } from '../../../shared/api/maps';
 import { PageResult } from '../../../shared/api/page-result';
 import { LocationMap, MapLocation } from '../../../shared/map/location-map/location-map';
+import { TabTransition } from '../../../shared/util/tab-transition';
 import {
+  CurrentThematicChallengesToSolveDto,
   PublishedQuizDto,
   PublishedSocialChallengeDto,
   TotalExperienceDto,
@@ -13,9 +15,10 @@ import {
 import { ExperienceBar } from '../location-challenge-solving/experience-bar/experience-bar';
 import { commandFailure, QuizPlaying } from '../quiz-playing/quiz-playing';
 import { SocialChallengePlaying } from '../social-challenge-playing/social-challenge-playing';
+import { CurrentThematicChallengeToSolveCard } from '../thematic-challenge-solving/current-thematic-challenge-to-solve-card/current-thematic-challenge-to-solve-card';
 
 @Component({
-  imports: [ExperienceBar, LocationMap, RouterLink],
+  imports: [CurrentThematicChallengeToSolveCard, ExperienceBar, LocationMap, RouterLink],
   selector: 'app-games-home',
   styleUrl: './games-home.scss',
   templateUrl: './games-home.html',
@@ -25,9 +28,15 @@ export class GamesHome {
   private readonly quizPlaying = inject(QuizPlaying);
   private readonly socialChallengePlaying = inject(SocialChallengePlaying);
   private readonly router = inject(Router);
+  private readonly tabTransition = inject(TabTransition);
 
   // The tab the user is looking at; it starts on quizzes on every visit.
   protected readonly tab = signal<'quizzes' | 'social' | 'location' | 'thematic'>('quizzes');
+
+  // The open tab's pill slides to the chosen tab (shared/util/tab-transition.ts).
+  protected open(tab: 'quizzes' | 'social' | 'location' | 'thematic'): void {
+    this.tabTransition.run(() => this.tab.set(tab));
+  }
 
   protected readonly isAdministrator = computed(
     () => this.auth.user()?.roles.includes('administrator') ?? false,
@@ -43,7 +52,19 @@ export class GamesHome {
     this.isExplorer() ? '/api/games/experience' : undefined,
   );
 
-  protected readonly totalExperience = computed(() => this.experience.value()?.totalExperience ?? 0);
+  protected readonly totalExperience = computed(
+    () => this.experience.value()?.totalExperience ?? 0,
+  );
+
+  // Only explorers solve thematic challenges, so the current weekly and monthly ones are read only for them.
+  protected readonly currentThematicChallenges = httpResource<CurrentThematicChallengesToSolveDto>(
+    () => (this.isExplorer() ? '/api/games/thematic-challenges/solving/current' : undefined),
+  );
+
+  protected readonly currentThematicChallengesErrorStatus = computed(() => {
+    const failure = this.currentThematicChallenges.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
 
   protected readonly currentTitle = computed(() => this.experience.value()?.currentTitle ?? '');
 
@@ -76,7 +97,9 @@ export class GamesHome {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  protected readonly socialChallengeList = computed(() => this.socialChallenges.value()?.items ?? []);
+  protected readonly socialChallengeList = computed(
+    () => this.socialChallenges.value()?.items ?? [],
+  );
 
   protected readonly socialChallengeLocations = computed<MapLocation[]>(() =>
     this.socialChallengeList().map((challenge) => ({

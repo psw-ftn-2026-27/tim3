@@ -5,10 +5,12 @@ using Payment.Domain.Coupons;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
+using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
+using Payment.Infrastructure.Persistence.Trials;
 using Payment.Domain.GiftCards;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.GiftCards;
@@ -29,6 +31,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<TourPurchaseToken> TourPurchaseTokens => Set<TourPurchaseToken>();
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
+    public DbSet<Trial> Trials => Set<Trial>();
 
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -74,6 +77,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
             "IX_ShoppingCarts_UserId" => "The cart changed. Refresh and try again.",
             "PK_OrderItems" => "The tour is already in the cart.",
             "IX_TourPurchaseTokens_BuyerId_TourId" => "You already own this tour.",
+            "IX_Trials_BuyerId_TourId" => "You have already tried this tour.",
             _ => null
         };
     }
@@ -107,5 +111,6 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureTourPurchaseTokens();
         builder.ConfigureGiftCards();
         builder.ConfigureCoupons();
+        builder.ConfigureTrials();
     }
 }

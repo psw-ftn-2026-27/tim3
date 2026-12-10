@@ -4,7 +4,11 @@ import { FormField, form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
-import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
+import {
+  LocationMap,
+  MapCircle,
+  MapLocation,
+} from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { KeyPointInputDto, TourKeyPointsDto } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
@@ -95,6 +99,68 @@ export class KeyPoints {
 
   // While the form is open or the list is being saved, the list itself does not change.
   protected readonly listLocked = computed(() => this.formOpen() || this.pending());
+
+  // A trial can be turned on only for a published tour that costs more than 0 EC.
+  protected readonly trialAvailable = computed(() => {
+    const current = this.tour.value();
+    return current?.status === 'Published' && (current.priceInEc ?? 0) > 0;
+  });
+
+  // The counts the author may choose: from 1 to 3, and fewer than the tour's key points,
+  // so the tour cannot be finished on the trial.
+  protected readonly allowedFreeKeyPoints = computed(() => {
+    const total = this.tour.value()?.keyPoints.length ?? 0;
+    const counts: number[] = [];
+    for (let count = 1; count <= Math.min(MAX_FREE_KEY_POINTS, total - 1); count++) {
+      counts.push(count);
+    }
+    return counts;
+  });
+
+  // A select gives its value as text, so the model holds the chosen count as text.
+  protected readonly trialForm = form(signal({ freeKeyPoints: '1' }));
+
+  protected readonly trialFormOpen = signal(false);
+  protected readonly trialPending = signal(false);
+  protected readonly trialError = signal<string | null>(null);
+  protected readonly trialSuccess = signal<string | null>(null);
+
+  // The saved trial as text, or null while the trial is off.
+  protected readonly savedTrialText = computed(() => {
+    const saved = this.tour.value()?.freeKeyPoints ?? null;
+    return saved === null ? null : freeKeyPointsText(saved);
+  });
+
+  // While the trial form is open, the list and the map show the author's choice before it is
+  // saved; otherwise they show the saved trial. Null while there is no trial to show.
+  protected readonly freeKeyPoints = computed(() => {
+    if (!this.trialAvailable()) {
+      return null;
+    }
+    if (this.trialFormOpen()) {
+      return Number(this.trialForm.freeKeyPoints().value());
+    }
+    return this.tour.value()?.freeKeyPoints ?? null;
+  });
+
+  // The trial's border: the circle around the first locked key point, within which a visitor
+  // would reach it.
+  protected readonly trialCircle = computed<MapCircle | null>(() => {
+    const free = this.freeKeyPoints();
+    const firstLocked = free === null ? undefined : this.tour.value()?.keyPoints[free];
+    return firstLocked === undefined
+      ? null
+      : { center: firstLocked.location, radiusInMetres: KEY_POINT_REACH_IN_METRES };
+  });
+
+  // The server measures the distance from every key point to the next one; the page picks
+  // the one from the last free key point.
+  protected readonly distanceText = computed(() => {
+    const free = this.freeKeyPoints();
+    const lastFree = free === null ? undefined : this.tour.value()?.keyPoints[free - 1];
+    const metres = lastFree?.distanceToNextInMetres ?? null;
+    return metres === null ? null : `${Math.round(metres)} m`;
+  });
 
   protected openAdd(): void {
     this.clearMessages();
@@ -216,6 +282,49 @@ export class KeyPoints {
     }
   }
 
+  // Opens the trial form with the saved count, or with 1 while the trial is off.
+  protected openTrialForm(): void {
+    this.clearTrialMessages();
+    this.trialForm().reset({ freeKeyPoints: String(this.tour.value()?.freeKeyPoints ?? 1) });
+    this.trialFormOpen.set(true);
+  }
+
+  // A failed save keeps the form open with the chosen count, so the author can save again.
+  protected async saveTrial(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.trialPending()) {
+      return;
+    }
+    const freeKeyPoints = Number(this.trialForm.freeKeyPoints().value());
+    this.trialPending.set(true);
+    this.clearTrialMessages();
+    try {
+      await this.tourAuthoring.offerTrial(this.id(), { freeKeyPoints });
+      this.trialFormOpen.set(false);
+      this.tour.reload();
+      this.trialSuccess.set(`Trial saved: ${freeKeyPointsText(freeKeyPoints)}.`);
+    } catch (failure) {
+      this.trialError.set(serverMessage(failure, 'Could not save the trial.'));
+    } finally {
+      this.trialPending.set(false);
+    }
+  }
+
+  // The section itself then says that the trial is off, so no success message is needed.
+  protected async withdrawTrial(): Promise<void> {
+    this.trialPending.set(true);
+    this.clearTrialMessages();
+    try {
+      await this.tourAuthoring.withdrawTrial(this.id());
+      this.trialFormOpen.set(false);
+      this.tour.reload();
+    } catch (failure) {
+      this.trialError.set(serverMessage(failure, 'Could not turn off the trial.'));
+    } finally {
+      this.trialPending.set(false);
+    }
+  }
+
   // A changed list gets a new route, so the old length and its straight-line mark no longer
   // apply until the overview map reports the new ones.
   private changeList(list: KeyPointInputDto[]): void {
@@ -239,6 +348,21 @@ export class KeyPoints {
     this.saveError.set(null);
     this.success.set(null);
   }
+
+  // The next trial command, or opening the trial form, clears the previous trial messages.
+  private clearTrialMessages(): void {
+    this.trialError.set(null);
+    this.trialSuccess.set(null);
+  }
+}
+
+// A key point is reached within 50 metres, so the circle shows where the trial ends.
+const KEY_POINT_REACH_IN_METRES = 50;
+
+const MAX_FREE_KEY_POINTS = 3;
+
+function freeKeyPointsText(count: number): string {
+  return count === 1 ? '1 free key point' : `${count} free key points`;
 }
 
 // A new key point is not visible without purchase until the author marks it.

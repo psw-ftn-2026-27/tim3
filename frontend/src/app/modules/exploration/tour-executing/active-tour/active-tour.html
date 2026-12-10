@@ -76,7 +76,22 @@
       }
 
       @if (active.nextKeyPoint; as nextKeyPoint) {
-        <p>Sledeća ključna tačka: {{ nextKeyPoint.name }}</p>
+        @if (nextKeyPoint.isLocked) {
+          <p>
+            Sledeća na redu je {{ nextKeyPoint.name }}, ali je zaključana. Besplatni deo ture je
+            završen, a put do nje i dalje vidiš na mapi.
+          </p>
+          <div>
+            <a
+              class="button button--primary"
+              routerLink="/payment/cart"
+              [queryParams]="{ tourId: active.tourId }"
+              >Kupi turu da nastaviš</a
+            >
+          </div>
+        } @else {
+          <p>Sledeća ključna tačka: {{ nextKeyPoint.name }}</p>
+        }
       } @else {
         <p class="meta">Nema sledeće ključne tačke.</p>
       }
@@ -109,7 +124,7 @@
           class="button"
           type="button"
           [disabled]="abandonPending()"
-          (click)="abandon(active.tourId)"
+          (click)="abandon(active)"
         >
           Napusti turu
         </button>

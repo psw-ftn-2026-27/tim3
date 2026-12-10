@@ -31,19 +31,19 @@ public class TourExecutingQueryTests : BaseIntegrationTest
 
         var activeTour = JsonSerializer.Deserialize<ActiveTourDto>(body, JsonOptions);
         activeTour.Should().BeEquivalentTo(new ActiveTourDto(execution.Id, tour.Id, tour.Name, [], new NextKeyPointDto(
-            firstKeyPoint.Name, new GeoLocationDto(firstKeyPoint.Location.Latitude, firstKeyPoint.Location.Longitude))));
+            firstKeyPoint.Name, new GeoLocationDto(firstKeyPoint.Location.Latitude, firstKeyPoint.Location.Longitude)), true));
         Regex.Unescape(body).Should().NotContain(firstKeyPoint.Secret);
     }
 
     [Fact]
     public async Task Active_tour_reveals_the_secrets_of_reached_key_points_only_and_shows_the_next_one_without_its_secret()
     {
-        var execution = TourExecutionSeed.FourthExplorerActiveOnTheOldTownPastTheMainSquare;
+        var execution = TourExecutionSeed.EighthExplorerActiveOnTheOldTownPastTheMainSquare;
         var tour = TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint;
         var reached = tour.KeyPoints.Single(keyPoint => keyPoint.Order == 1);
         var next = tour.KeyPoints.Single(keyPoint => keyPoint.Order == 2);
         var last = tour.KeyPoints.Single(keyPoint => keyPoint.Order == 3);
-        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var client = Factory.CreateClientFor(WellKnownUsers.EighthExplorer, "explorer");
 
         var body = await client.GetStringAsync(ActiveTourUrl);
 
@@ -56,6 +56,21 @@ public class TourExecutingQueryTests : BaseIntegrationTest
         activeTour.NextKeyPoint.Should().BeEquivalentTo(new NextKeyPointDto(
             next.Name, new GeoLocationDto(next.Location.Latitude, next.Location.Longitude)));
         Regex.Unescape(body).Should().NotContain(next.Secret).And.NotContain(last.Secret);
+    }
+
+    [Fact]
+    public async Task Active_tour_on_a_trial_shows_the_next_key_point_past_the_free_ones_as_locked()
+    {
+        var execution = TourExecutionSeed.NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman;
+        var third = TourSeed.PublishedPaidLiman.KeyPoints.Single(keyPoint => keyPoint.Order == 3);
+        var client = Factory.CreateClientFor(WellKnownUsers.NinthExplorer, "explorer");
+
+        var activeTour = await client.GetFromJsonAsync<ActiveTourDto>(ActiveTourUrl, JsonOptions);
+
+        activeTour!.ExecutionId.Should().Be(execution.Id);
+        activeTour.IsPurchased.Should().BeFalse();
+        activeTour.NextKeyPoint.Should().BeEquivalentTo(new NextKeyPointDto(
+            third.Name, new GeoLocationDto(third.Location.Latitude, third.Location.Longitude), true));
     }
 
     [Fact]

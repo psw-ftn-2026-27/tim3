@@ -141,7 +141,7 @@ public class ExplorationApiTests : BaseIntegrationTest
         [
             TourExecutionSeed.SixthExplorerCompletedTheOldTown.TouristId,
             TourExecutionSeed.ThirdExplorerActiveOnTheOldTown.TouristId,
-            TourExecutionSeed.FourthExplorerActiveOnTheOldTownPastTheMainSquare.TouristId,
+            TourExecutionSeed.EighthExplorerActiveOnTheOldTownPastTheMainSquare.TouristId,
             WellKnownUsers.Explorer
         ];
         using var scope = Factory.Services.CreateScope();
@@ -162,5 +162,55 @@ public class ExplorationApiTests : BaseIntegrationTest
             TourSeed.PublishedVineyards.Id, [TourExecutionSeed.SixthExplorerCompletedTheOldTown.TouristId]);
 
         completers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Another_module_learns_where_published_tours_start()
+    {
+        Tour[] tours = [TourSeed.PublishedVineyards, TourSeed.PublishedMonasteries, TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint];
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var locations = await explorationApi.GetTourStartLocationsAsync(tours.Select(tour => tour.Id).ToList());
+
+        locations.Should().BeEquivalentTo(tours.Select(tour => new TourStartLocation(
+            tour.Id, tour.KeyPoints[0].Location.Latitude, tour.KeyPoints[0].Location.Longitude)));
+    }
+
+    [Fact]
+    public async Task Another_module_gets_no_start_for_a_tour_whose_first_key_point_is_hidden_before_purchase()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var locations = await explorationApi.GetTourStartLocationsAsync([TourSeed.PublishedLakesWithHiddenStart.Id]);
+
+        locations.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(TourStatus.Draft)]
+    [InlineData(TourStatus.Archived)]
+    public async Task Another_module_gets_no_start_for_a_tour_that_is_not_published(TourStatus status)
+    {
+        var tour = TourSeed.All.First(tour => tour.Status == status && tour.KeyPoints.Count > 0 && tour.KeyPoints[0].VisibleWithoutPurchase);
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var locations = await explorationApi.GetTourStartLocationsAsync([tour.Id]);
+
+        locations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Another_module_gets_no_start_for_a_tour_that_does_not_exist()
+    {
+        var tour = TourSeed.PublishedVineyards;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var locations = await explorationApi.GetTourStartLocationsAsync([tour.Id, Guid.NewGuid()]);
+
+        locations.Should().Equal(new TourStartLocation(tour.Id, tour.KeyPoints[0].Location.Latitude, tour.KeyPoints[0].Location.Longitude));
     }
 }

@@ -13,5 +13,20 @@ internal static class ProductSeed
     public static readonly Product ArchivedHomesteads = new(
         TourSeed.ArchivedHomesteads.Id, TourSeed.ArchivedHomesteads.Name, TourSeed.ArchivedHomesteads.AuthorId, 0);
 
-    public static Product[] All => [SavedDuringPublication, PublishedVineyards, ArchivedHomesteads];
+    public static readonly Product PaidFortressGalleriesWithoutTrial = new(
+        TourSeed.PublishedPaidFortressGalleries.Id, TourSeed.PublishedPaidFortressGalleries.Name, TourSeed.PublishedPaidFortressGalleries.AuthorId, 40);
+
+    public static readonly Product PaidLimanWithTwoFreeKeyPoints = new(
+        TourSeed.PublishedPaidLiman.Id, TourSeed.PublishedPaidLiman.Name, TourSeed.PublishedPaidLiman.AuthorId, 50);
+
+    public static readonly Product FreeStrand = new(
+        TourSeed.PublishedFreeStrand.Id, TourSeed.PublishedFreeStrand.Name, TourSeed.PublishedFreeStrand.AuthorId, 0);
+
+    static ProductSeed()
+    {
+        PaidLimanWithTwoFreeKeyPoints.OfferTrial(TourSeed.PublishedPaidLiman.AuthorId, 2);
+    }
+
+    public static Product[] All =>
+        [SavedDuringPublication, PublishedVineyards, ArchivedHomesteads, PaidFortressGalleriesWithoutTrial, PaidLimanWithTwoFreeKeyPoints, FreeStrand];
 }

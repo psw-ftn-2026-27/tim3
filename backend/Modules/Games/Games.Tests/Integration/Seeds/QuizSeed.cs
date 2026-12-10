@@ -18,6 +18,7 @@ internal static class QuizSeed
     public static readonly Quiz ArchivedMarketQuiz;
     public static readonly Quiz DraftNoviSadWeekChainQuiz;
     public static readonly Quiz DraftSuboticaWeekChainQuiz;
+    public static readonly Quiz PublishedHungaryMonthChainDanubeQuiz;
 
     static QuizSeed()
     {
@@ -75,7 +76,14 @@ internal static class QuizSeed
         DraftSuboticaWeekChainQuiz.AddQuestion("Koliko je visoka kula?", [new Answer("76 m", true), new Answer("30 m", false)]);
         DraftSuboticaWeekChainQuiz.AddQuestion("Kada je završena?", [new Answer("1912. godine", true), new Answer("1850. godine", false)]);
         DraftSuboticaWeekChainQuiz.UpdateDetails(new QuizDetails("Gradska kuća", "Odgovori na tri pitanja o Gradskoj kući.", 30), new Location(46.1003, 19.6656));
+
+        PublishedHungaryMonthChainDanubeQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Dunav u Budimpešti", "Odgovori na tri pitanja o Dunavu.", 45), ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+        PublishedHungaryMonthChainDanubeQuiz.AddQuestion("Koliko mostova ima Budimpešta?", [new Answer("Devet", true), new Answer("Tri", false)]);
+        PublishedHungaryMonthChainDanubeQuiz.AddQuestion("Koji most je najstariji?", [new Answer("Lančani", true), new Answer("Elizabetin", false)]);
+        PublishedHungaryMonthChainDanubeQuiz.AddQuestion("Koje ostrvo je između Budima i Pešte?", [new Answer("Margitino", true), new Answer("Čepel", false)]);
+        PublishedHungaryMonthChainDanubeQuiz.UpdateDetails(new QuizDetails("Dunav u Budimpešti", "Odgovori na tri pitanja o Dunavu.", 45), new Location(47.4980, 19.0403));
+        PublishedHungaryMonthChainDanubeQuiz.PublishWithThematicChallenge();
     }
 
-    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz];
+    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz, PublishedHungaryMonthChainDanubeQuiz];
 }

@@ -167,6 +167,7 @@ export interface LocationChallengeHuntDto {
   state: LocationChallengeState;
   searchCircle: SearchCircleDto | null;
   hiddenPoints: HiddenPointClueDto[];
+  thematicChallengeId: string | null;
 }
 
 export interface PublishedQuizDto {
@@ -205,6 +206,7 @@ export interface QuizPlayDto {
   lockedQuestions: LockedQuestionDto[];
   correctAnswerCount: number;
   experienceGained: number | null;
+  thematicChallengeId: string | null;
 }
 
 export interface SubmitAnswerDto {
@@ -223,7 +225,7 @@ export interface PublishedSocialChallengeDto {
   solvedCount: number;
 }
 
-export type SocialChallengeExecutionStatus = 'Active' | 'Solved' | 'Expired';
+export type SocialChallengeExecutionStatus = 'Active' | 'Solved' | 'Expired' | 'Deactivated';
 
 export interface SocialChallengeExecutionDto {
   status: SocialChallengeExecutionStatus;
@@ -231,6 +233,7 @@ export interface SocialChallengeExecutionDto {
   peopleRequired: number;
   endMessage: string | null;
   experienceGained: number | null;
+  thematicChallengeId: string | null;
 }
 
 export type PlaceKind = 'City' | 'Country';
@@ -308,7 +311,7 @@ export interface TotalExperienceDto {
   currentTitle: string;
 }
 
-export type ExperienceSource = 'Quiz' | 'LocationChallenge' | 'SocialChallenge';
+export type ExperienceSource = 'Quiz' | 'LocationChallenge' | 'SocialChallenge' | 'ThematicChallenge';
 
 export interface TitleDto {
   name: string;
@@ -371,4 +374,41 @@ export interface CreateGoalDto {
   challengeType: ExperienceSource | null;
   targetValue: number;
   deadline: string;
+}
+
+export type ChainChallengeState = 'Available' | 'Active' | 'Locked' | 'Solved';
+
+export interface CurrentThematicChallengeToSolveDto {
+  id: string;
+  name: string;
+  image: string | null;
+  deadline: string;
+  isSolved: boolean;
+}
+
+export interface CurrentThematicChallengesToSolveDto {
+  weekly: CurrentThematicChallengeToSolveDto | null;
+  monthly: CurrentThematicChallengeToSolveDto | null;
+}
+
+export interface ChainChallengeToSolveDto {
+  id: string;
+  type: ChainChallengeType;
+  name: string;
+  experienceGained: number;
+  state: ChainChallengeState;
+  description: string | null;
+  location: LocationDto | null;
+}
+
+export interface ThematicChallengePlayDto {
+  id: string;
+  name: string;
+  placeKind: PlaceKind;
+  placeName: string;
+  experienceGained: number;
+  deadline: string;
+  isSolved: boolean;
+  experienceEarned: number;
+  chain: ChainChallengeToSolveDto[];
 }

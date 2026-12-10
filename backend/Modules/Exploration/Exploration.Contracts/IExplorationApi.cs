@@ -19,4 +19,8 @@ public interface IExplorationApi
 
     // Those of the given users who have completed the tour, each once. Users who have not are omitted.
     Task<List<Guid>> GetTourCompletersAsync(Guid tourId, List<Guid> userIds);
+
+    // Where the published tours with these IDs start: the location of their first key point. A tour
+    // whose first key point is hidden before purchase is omitted, as are unpublished and missing tours.
+    Task<List<TourStartLocation>> GetTourStartLocationsAsync(List<Guid> tourIds);
 }

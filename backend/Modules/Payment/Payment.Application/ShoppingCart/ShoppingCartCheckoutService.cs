@@ -1,6 +1,7 @@
 using Payment.Application.Coupons;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
+using Payment.Application.Trials;
 using Payment.Application.Wallets;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
@@ -15,6 +16,7 @@ public sealed class ShoppingCartCheckoutService
     private readonly ICouponRepository _coupons;
     private readonly IGiftCardRepository _giftCards;
     private readonly ITourPurchaseTokenRepository _purchases;
+    private readonly ITrialRepository _trials;
     private readonly ITourAvailability _availability;
     private readonly CartPurchasing _purchasing;
     private readonly IUnitOfWork _unitOfWork;
@@ -25,6 +27,7 @@ public sealed class ShoppingCartCheckoutService
         ICouponRepository coupons,
         IGiftCardRepository giftCards,
         ITourPurchaseTokenRepository purchases,
+        ITrialRepository trials,
         ITourAvailability availability,
         CartPurchasing purchasing,
         IUnitOfWork unitOfWork)
@@ -34,6 +37,7 @@ public sealed class ShoppingCartCheckoutService
         _coupons = coupons;
         _giftCards = giftCards;
         _purchases = purchases;
+        _trials = trials;
         _availability = availability;
         _purchasing = purchasing;
         _unitOfWork = unitOfWork;
@@ -49,10 +53,11 @@ public sealed class ShoppingCartCheckoutService
             (await _purchases.GetUsedCouponIdsAsync(userId)).ToHashSet());
         var coupons = await _coupons.GetByIdsAsync(cart.CouponIds);
         var giftCard = cart.GiftCardId is null ? null : await _giftCards.GetByIdAsync(cart.GiftCardId.Value);
+        var trials = await _trials.GetByBuyerAsync(userId, cart.Items.Select(item => item.TourId).ToList());
         var existingWallet = await _wallets.GetByUserIdAsync(userId);
         var wallet = existingWallet ?? new Wallet(userId);
         var tokens = _purchasing.Checkout(
-            cart, wallet, coupons, giftCard, history, availableTourIds, dto.SeenTotalInEc, DateTime.UtcNow);
+            cart, wallet, coupons, giftCard, history, trials, availableTourIds, dto.SeenTotalInEc, DateTime.UtcNow);
         if (existingWallet is null)
         {
             _wallets.Add(wallet);

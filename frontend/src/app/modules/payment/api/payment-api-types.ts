@@ -143,3 +143,31 @@ export interface ProductForCouponDto {
   name: string;
   priceInEc: number;
 }
+
+export interface TrialOfferDto {
+  tourId: string;
+  name: string;
+  priceInEc: number;
+  freeParts: number;
+  durationInDays: number;
+}
+
+export interface TrialConversionDto {
+  started: number;
+  converted: number;
+  expired: number;
+  active: number;
+  conversionRate: number | null;
+  averageHoursToPurchase: number | null;
+}
+
+export interface TourTrialAnalyticsDto {
+  tourId: string;
+  name: string;
+  conversion: TrialConversionDto;
+}
+
+export interface TrialAnalyticsDto {
+  overall: TrialConversionDto;
+  tours: TourTrialAnalyticsDto[];
+}

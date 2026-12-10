@@ -32,13 +32,23 @@ public class TourProgressTests
 
     private static TourExecution CreateExecution(Tour tour) => new(WellKnownUsers.Explorer, tour.Id, First);
 
+    private static TourExecution CreateExecutionPast(Tour tour, int reachedKeyPoints)
+    {
+        var execution = CreateExecution(tour);
+        foreach (var keyPoint in tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).Take(reachedKeyPoints))
+        {
+            execution.ReachKeyPoint(keyPoint.Id, false);
+        }
+        return execution;
+    }
+
     [Fact]
     public void Position_near_a_key_point_that_is_not_the_next_one_reaches_nothing()
     {
         var tour = CreateTour();
         var execution = CreateExecution(tour);
 
-        new TourProgress().Check(execution, tour, Second);
+        new TourProgress().Check(execution, tour, Second, TourAccess.Full());
 
         execution.Completions.Should().BeEmpty();
         execution.Status.Should().Be(TourExecutionStatus.Active);
@@ -55,7 +65,7 @@ public class TourProgressTests
         var execution = CreateExecution(tour);
         var next = tour.KeyPoints.Single(keyPoint => keyPoint.Order == 1);
 
-        new TourProgress().Check(execution, tour, NorthOf(First, metres));
+        new TourProgress().Check(execution, tour, NorthOf(First, metres), TourAccess.Full());
 
         execution.Completions.Any(completion => completion.KeyPointId == next.Id).Should().Be(reached);
     }
@@ -66,10 +76,10 @@ public class TourProgressTests
         var tour = CreateTour();
         var execution = CreateExecution(tour);
         var progress = new TourProgress();
-        progress.Check(execution, tour, First);
-        progress.Check(execution, tour, Second);
+        progress.Check(execution, tour, First, TourAccess.Full());
+        progress.Check(execution, tour, Second, TourAccess.Full());
 
-        progress.Check(execution, tour, Last);
+        progress.Check(execution, tour, Last, TourAccess.Full());
 
         execution.Status.Should().Be(TourExecutionStatus.Completed);
         execution.EndedAt.Should().NotBeNull();
@@ -84,7 +94,48 @@ public class TourProgressTests
         var execution = CreateExecution(tour);
         execution.Abandon();
 
-        var checking = () => new TourProgress().Check(execution, tour, First);
+        var checking = () => new TourProgress().Check(execution, tour, First, TourAccess.Full());
+
+        checking.Should().Throw<DomainException>();
+        execution.Completions.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void On_a_trial_with_two_free_key_points_the_second_is_reached_but_not_the_third_even_when_standing_on_it(
+        int reachedBefore, bool reached)
+    {
+        var tour = CreateTour();
+        var execution = CreateExecutionPast(tour, reachedBefore);
+        var standingOn = tour.KeyPoints.Single(keyPoint => keyPoint.Order == reachedBefore + 1);
+
+        new TourProgress().Check(execution, tour, standingOn.Location, TourAccess.Trial(2));
+
+        execution.Completions.Any(completion => completion.KeyPointId == standingOn.Id).Should().Be(reached);
+        execution.Status.Should().Be(TourExecutionStatus.Active);
+    }
+
+    [Fact]
+    public void With_full_access_after_a_trial_the_tourist_reaches_the_third_key_point_without_repeating_the_first_two()
+    {
+        var tour = CreateTour();
+        var execution = CreateExecutionPast(tour, 2);
+
+        new TourProgress().Check(execution, tour, Last, TourAccess.Full());
+
+        execution.Completions.Select(completion => completion.KeyPointId)
+            .Should().Equal(tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).Select(keyPoint => keyPoint.Id));
+        execution.Status.Should().Be(TourExecutionStatus.Completed);
+    }
+
+    [Fact]
+    public void Tourist_without_access_cannot_check_their_progress()
+    {
+        var tour = CreateTour();
+        var execution = CreateExecution(tour);
+
+        var checking = () => new TourProgress().Check(execution, tour, First, TourAccess.None());
 
         checking.Should().Throw<DomainException>();
         execution.Completions.Should().BeEmpty();

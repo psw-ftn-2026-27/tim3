@@ -160,6 +160,19 @@ internal sealed class TourReadRepository : ITourReadRepository
         return new PageResult<TourDto>(items, totalCount);
     }
 
+    public Task<List<TourStartLocationDto>> GetPublicStartLocationsAsync(List<Guid> tourIds)
+    {
+        return PublishedTours()
+            .Where(tour => tourIds.Contains(tour.Id))
+            .Select(tour => new { tour.Id, FirstKeyPoint = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).First() })
+            .Where(start => start.FirstKeyPoint.VisibleWithoutPurchase)
+            .Select(start => new TourStartLocationDto(
+                start.Id,
+                start.FirstKeyPoint.Location.Latitude,
+                start.FirstKeyPoint.Location.Longitude))
+            .ToListAsync();
+    }
+
     private IQueryable<Tour> PublishedTours()
     {
         return _dbContext.Tours.Where(tour => tour.Status == TourStatus.Published);

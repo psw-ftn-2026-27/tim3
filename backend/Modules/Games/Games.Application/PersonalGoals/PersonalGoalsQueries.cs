@@ -1,6 +1,7 @@
 using Games.Application.LocationChallengeParticipations;
 using Games.Application.QuizParticipations;
 using Games.Application.SocialChallengeExecutions;
+using Games.Application.ThematicChallengeParticipations;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.PersonalGoals;
 
@@ -12,6 +13,7 @@ public sealed class PersonalGoalsQueries
     private readonly IQuizParticipationRepository _quizParticipationRepository;
     private readonly ILocationChallengeParticipationRepository _locationChallengeParticipationRepository;
     private readonly ISocialChallengeExecutionRepository _socialChallengeExecutionRepository;
+    private readonly IThematicChallengeParticipationRepository _thematicChallengeParticipationRepository;
     private readonly ExperienceRecord _experienceRecord;
     private readonly GoalStatistics _goalStatistics;
 
@@ -20,6 +22,7 @@ public sealed class PersonalGoalsQueries
         IQuizParticipationRepository quizParticipationRepository,
         ILocationChallengeParticipationRepository locationChallengeParticipationRepository,
         ISocialChallengeExecutionRepository socialChallengeExecutionRepository,
+        IThematicChallengeParticipationRepository thematicChallengeParticipationRepository,
         ExperienceRecord experienceRecord,
         GoalStatistics goalStatistics)
     {
@@ -27,6 +30,7 @@ public sealed class PersonalGoalsQueries
         _quizParticipationRepository = quizParticipationRepository;
         _locationChallengeParticipationRepository = locationChallengeParticipationRepository;
         _socialChallengeExecutionRepository = socialChallengeExecutionRepository;
+        _thematicChallengeParticipationRepository = thematicChallengeParticipationRepository;
         _experienceRecord = experienceRecord;
         _goalStatistics = goalStatistics;
     }
@@ -65,7 +69,9 @@ public sealed class PersonalGoalsQueries
         var quizParticipations = await _quizParticipationRepository.GetByExplorerAsync(explorerId);
         var locationChallengeParticipations = await _locationChallengeParticipationRepository.GetByExplorerAsync(explorerId);
         var socialChallengeExecutions = await _socialChallengeExecutionRepository.GetByExplorerAsync(explorerId);
+        var thematicChallengeParticipations = await _thematicChallengeParticipationRepository.GetByExplorerAsync(explorerId);
 
-        return _experienceRecord.Gains(explorerId, quizParticipations, locationChallengeParticipations, socialChallengeExecutions);
+        return _experienceRecord.Gains(explorerId, quizParticipations, locationChallengeParticipations, socialChallengeExecutions,
+            thematicChallengeParticipations);
     }
 }

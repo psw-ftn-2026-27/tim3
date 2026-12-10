@@ -47,9 +47,17 @@ public sealed class FakeExplorationApi : IExplorationApi
         return Task.FromResult(new TourNameSearchResult(items, matches.Count));
     }
 
-    // No Social test relies on completers yet, so nobody has completed any tour.
     public Task<List<Guid>> GetTourCompletersAsync(Guid tourId, List<Guid> userIds)
     {
-        return Task.FromResult(new List<Guid>());
+        var completers = TourCompletionStubSeed.All
+            .Where(completion => completion.TourId == tourId && userIds.Contains(completion.UserId))
+            .Select(completion => completion.UserId)
+            .ToList();
+        return Task.FromResult(completers);
+    }
+
+    public Task<List<TourStartLocation>> GetTourStartLocationsAsync(List<Guid> tourIds)
+    {
+        return Task.FromResult(new List<TourStartLocation>());
     }
 }

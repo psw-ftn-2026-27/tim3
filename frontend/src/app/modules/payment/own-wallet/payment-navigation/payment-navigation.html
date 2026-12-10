@@ -1,26 +1,17 @@
-<nav class="page-actions" aria-label="Payments">
-  <a
-    class="button"
-    routerLink="/payment"
-    [attr.aria-current]="current() === 'wallet' ? 'page' : null"
-    >My wallet</a
-  >
-  <a
-    class="button"
-    routerLink="/payment/cart"
-    [attr.aria-current]="current() === 'cart' ? 'page' : null"
-    >Cart</a
-  >
-  <a
-    class="button"
-    routerLink="/payment/gift-cards"
-    [attr.aria-current]="current() === 'gift-cards' ? 'page' : null"
-    >Gift cards</a
-  >
-  <a
-    class="button"
-    routerLink="/payment/coupons"
-    [attr.aria-current]="current() === 'coupons' ? 'page' : null"
-    >My coupons</a
-  >
+<nav class="tabs" aria-label="Payments">
+  @for (item of pages; track item.page) {
+    <a
+      class="tab"
+      [class.tab--active]="current() === item.page"
+      [routerLink]="item.link"
+      [attr.aria-current]="current() === item.page ? 'page' : null"
+    >
+      @if (current() === item.page) {
+        <span class="tab-pill" aria-hidden="true"></span>
+      }
+      <span class="tab-label" [style.view-transition-name]="'payment-tab-' + item.page">{{
+        item.label
+      }}</span>
+    </a>
+  }
 </nav>
