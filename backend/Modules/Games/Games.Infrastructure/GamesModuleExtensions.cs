@@ -80,6 +80,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ThematicChallengeChainLoader>();
         services.AddScoped<EarlierExperienceSum>();
         services.AddScoped<ExplorerExperienceLoader>();
+        services.AddScoped<ExperienceGainsLoader>();
         services.AddScoped<QuizAuthoringService>();
         services.AddScoped<QuizAuthoringQueries>();
         services.AddScoped<QuizLifecycleService>();

@@ -116,14 +116,17 @@ public class PersonalGoalTests
         goal.StatusAt(gains, Deadline.AddDays(1)).Should().Be(PersonalGoalStatus.Fulfilled);
     }
 
-    [Fact]
-    public void Goal_not_fulfilled_by_its_deadline_has_expired()
+    [Theory]
+    [InlineData(0, PersonalGoalStatus.Active)]
+    [InlineData(1, PersonalGoalStatus.Expired)]
+    public void Goal_not_fulfilled_is_still_active_at_its_deadline_and_expired_after_it(int minutesAfterDeadline,
+        PersonalGoalStatus expectedStatus)
     {
         var goal = CreateGoal(PersonalGoalType.SolveChallenges, ExperienceSource.Quiz, 2);
         List<ExperienceGain> gains = [new(ExperienceSource.Quiz, 40, CreatedAt.AddDays(1))];
 
-        var status = goal.StatusAt(gains, Deadline.AddMinutes(1));
+        var status = goal.StatusAt(gains, Deadline.AddMinutes(minutesAfterDeadline));
 
-        status.Should().Be(PersonalGoalStatus.Expired);
+        status.Should().Be(expectedStatus);
     }
 }

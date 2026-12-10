@@ -21,16 +21,15 @@ public class GoalSettingTests
     private static PersonalGoal CreateFulfilledGoal() =>
         new(WellKnownUsers.Explorer, PersonalGoalType.SolveChallenges, ExperienceSource.Quiz, 1, Now.AddDays(30), SetAt);
 
-    private static PersonalGoal SetNewGoal(List<PersonalGoal> explorerGoals, List<ExperienceGain> gains) =>
-        new GoalSetting().Set(WellKnownUsers.Explorer, PersonalGoalType.CollectExperience, null, 500, Now.AddDays(7),
-            explorerGoals, gains, Now);
+    private static void EnsureCanSet(List<PersonalGoal> explorerGoals, List<ExperienceGain> gains) =>
+        new GoalSetting().EnsureCanSet(explorerGoals, gains, Now);
 
     [Fact]
     public void Explorer_with_five_active_goals_cannot_set_a_sixth()
     {
         List<PersonalGoal> explorerGoals = [CreateActiveGoal(), CreateActiveGoal(), CreateActiveGoal(), CreateActiveGoal(), CreateActiveGoal()];
 
-        var setting = () => SetNewGoal(explorerGoals, []);
+        var setting = () => EnsureCanSet(explorerGoals, []);
 
         setting.Should().Throw<DomainException>();
     }
@@ -42,10 +41,8 @@ public class GoalSettingTests
             [CreateActiveGoal(), CreateActiveGoal(), CreateActiveGoal(), CreateActiveGoal(), CreateExpiredGoal(), CreateFulfilledGoal()];
         List<ExperienceGain> gains = [new(ExperienceSource.Quiz, 40, SetAt.AddDays(1))];
 
-        var goal = SetNewGoal(explorerGoals, gains);
+        var setting = () => EnsureCanSet(explorerGoals, gains);
 
-        goal.ExplorerId.Should().Be(WellKnownUsers.Explorer);
-        goal.CreatedAt.Should().Be(Now);
-        goal.TargetValue.Should().Be(500);
+        setting.Should().NotThrow();
     }
 }

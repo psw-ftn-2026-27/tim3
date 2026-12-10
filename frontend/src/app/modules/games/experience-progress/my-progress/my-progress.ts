@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
+import { TabTransition } from '../../../../shared/util/tab-transition';
 import {
   CreateGoalDto,
   ExperienceGainDto,
@@ -27,9 +28,15 @@ const MAX_ACTIVE_GOALS = 5;
 })
 export class MyProgress {
   private readonly experienceProgress = inject(ExperienceProgress);
+  private readonly tabTransition = inject(TabTransition);
 
   // The tab the explorer is looking at; it starts on XP and titles on every visit.
   protected readonly tab = signal<'experience' | 'goals'>('experience');
+
+  // The open tab's pill slides to the chosen tab (shared/util/tab-transition.ts).
+  protected open(tab: 'experience' | 'goals'): void {
+    this.tabTransition.run(() => this.tab.set(tab));
+  }
 
   // The total XP, the current and next title and the title history. It is read once per visit.
   protected readonly progress = httpResource<ExperienceProgressDto>(

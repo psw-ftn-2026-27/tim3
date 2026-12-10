@@ -12,17 +12,25 @@
       class="tab"
       type="button"
       [class.tab--active]="tab() === 'experience'"
-      (click)="tab.set('experience')"
+      (click)="open('experience')"
     >
-      XP &amp; Titles
+      @if (tab() === 'experience') {
+        <span class="tab-pill" aria-hidden="true"></span>
+      }
+      <span class="tab-label" style="view-transition-name: progress-tab-experience"
+        >XP &amp; Titles</span
+      >
     </button>
     <button
       class="tab"
       type="button"
       [class.tab--active]="tab() === 'goals'"
-      (click)="tab.set('goals')"
+      (click)="open('goals')"
     >
-      Personal Goals
+      @if (tab() === 'goals') {
+        <span class="tab-pill" aria-hidden="true"></span>
+      }
+      <span class="tab-label" style="view-transition-name: progress-tab-goals">Personal Goals</span>
     </button>
   </div>
 

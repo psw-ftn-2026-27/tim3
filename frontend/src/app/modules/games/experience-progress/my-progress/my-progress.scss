@@ -59,6 +59,7 @@ progress {
   box-shadow: var(--shadow), var(--highlight);
   display: flex;
   gap: var(--space-1);
+  isolation: isolate;
   padding: var(--space-1);
   width: fit-content;
 }
@@ -73,9 +74,8 @@ progress {
   font-size: var(--font-size-sm);
   font-weight: 600;
   padding: var(--space-2) var(--space-4);
-  transition:
-    background-color 200ms ease,
-    color 200ms ease;
+  position: relative;
+  transition: color 200ms ease;
 }
 
 .tab:hover {
@@ -83,10 +83,28 @@ progress {
 }
 
 .tab--active {
-  background: var(--color-games);
-  border-color: var(--glass-border);
-  box-shadow: var(--highlight);
   color: var(--color-games-ink);
+}
+
+// The bright pill is its own element behind the label, with a view-transition-name, so the
+// browser slides it to the chosen tab (shared/util/tab-transition.ts). Its name differs from the
+// Games page's pill, so navigating between the two pages does not slide one pill into the other.
+.tab-pill {
+  background: var(--color-games);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--highlight);
+  inset: -1px;
+  position: absolute;
+  view-transition-name: progress-tab;
+  z-index: 0;
+}
+
+// Each label has a view-transition-name of its own (in the template) and stands above the pill,
+// so during the slide the pill passes behind the text.
+.tab-label {
+  position: relative;
+  z-index: 1;
 }
 
 // The note about the goal limit sits beside New Goal; on a narrow screen the button wraps below it.
