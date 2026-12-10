@@ -34,15 +34,25 @@ export class BundleList {
   protected readonly page = signal(1);
   protected readonly pageSize = 20;
 
-  protected readonly bundles = httpResource<PageResult<BundleSummaryDto>>(() => ({
-    url: '/api/payment/bundles',
-    params: {
-      name: this.name(),
-      descending: this.filterModel().priceOrder === 'descending',
-      page: this.page(),
-      pageSize: this.pageSize,
-    },
-  }));
+  protected readonly appliedLocation = signal<MapCircle | null>(null);
+
+  protected readonly bundles = httpResource<PageResult<BundleSummaryDto>>(() => {
+    const area = this.appliedLocation();
+    return {
+      url: '/api/payment/bundles',
+      params: {
+        name: this.name(),
+        descending: this.filterModel().priceOrder === 'descending',
+        page: this.page(),
+        pageSize: this.pageSize,
+        ...(area && {
+          latitude: area.center.latitude,
+          longitude: area.center.longitude,
+          radiusInMetres: area.radiusInMetres,
+        }),
+      },
+    };
+  });
 
   protected readonly errorStatus = computed(() => {
     const failure = this.bundles.error();
@@ -66,7 +76,16 @@ export class BundleList {
       : null;
   });
 
+  protected applyLocation(): void {
+    const area = this.circle();
+    if (!area) return;
+    this.page.set(1);
+    this.appliedLocation.set(area);
+    this.showLocation.set(false);
+  }
+
   protected clearFilters(): void {
+    this.appliedLocation.set(null);
     this.filters().reset({ name: '', priceOrder: 'ascending' });
     this.location().reset({ radiusInMetres: 5000 });
     this.centre.set(null);

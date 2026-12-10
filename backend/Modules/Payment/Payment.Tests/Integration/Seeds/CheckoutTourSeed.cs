@@ -30,7 +30,7 @@ internal static class CheckoutTourSeed
         FreeWalk.AddTransportTime(TransportMode.Walking, 60);
         FreeWalk.DefineKeyPoints(
         [
-            new KeyPoint("Start", "Meeting point", "/api/media/images/start.png", new GeoLocation(45.24, 19.85), null, true),
+            new KeyPoint("Start", "Meeting point", "/api/media/images/start.png", new GeoLocation(46.24, 20.85), null, true),
             new KeyPoint("Finish", "End of the walk", "/api/media/images/finish.png", new GeoLocation(45.25, 19.86), null, false)
         ], new TourLength(2, false));
         FreeWalk.Publish(TourPrice.Free());
@@ -39,8 +39,8 @@ internal static class CheckoutTourSeed
         MuseumWalk.AddTransportTime(TransportMode.Walking, 60);
         MuseumWalk.DefineKeyPoints(
         [
-            new KeyPoint("Start", "Meeting point", "/api/media/images/start.png", new GeoLocation(45.24, 19.85), null, true),
-            new KeyPoint("Finish", "End of the walk", "/api/media/images/finish.png", new GeoLocation(45.25, 19.86), null, false)
+            new KeyPoint("Start", "Meeting point", "/api/media/images/start.png", new GeoLocation(45.24, 19.85), null, false),
+            new KeyPoint("Finish", "End of the walk", "/api/media/images/finish.png", new GeoLocation(45.24, 19.85), null, true)
         ], new TourLength(2, false));
         MuseumWalk.Publish(TourPrice.Paid(15));
 

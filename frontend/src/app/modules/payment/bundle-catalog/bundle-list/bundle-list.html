@@ -30,7 +30,7 @@
           [attr.aria-expanded]="showLocation()"
           (click)="showLocation.set(!showLocation())"
         >
-          Search by Location
+          {{ appliedLocation() ? 'Edit Location Filter' : 'Search by Location' }}
         </button>
         <button class="button" type="button" (click)="clearFilters()">Clear Filters</button>
       </div>
@@ -39,19 +39,25 @@
     <section id="bundle-location-search" [hidden]="!showLocation()">
       @if (showLocation()) {
         <div class="stack">
-          <p class="meta">Location search is currently unavailable.</p>
           <div class="field location-radius">
-            <label for="bundle-catalog-radius">Preview radius in metres</label>
+            <label for="bundle-catalog-radius">Radius in metres</label>
             <input id="bundle-catalog-radius" type="number" [formField]="location.radiusInMetres" />
           </div>
-          <p class="meta">Select a centre on the map to preview the search area.</p>
+          <p class="meta">Select a centre on the map, then apply the search area.</p>
           <app-location-map
             [pickingCircle]="true"
             [circle]="circle()"
             (circleCenterSet)="centre.set($event)"
           />
           <div class="page-actions">
-            <button class="button button--primary" type="button" disabled>Apply</button>
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="!circle()"
+              (click)="applyLocation()"
+            >
+              Apply
+            </button>
           </div>
         </div>
       }
@@ -91,10 +97,10 @@
           <button class="button" type="button" (click)="page.set(page() - 1)">Previous page</button>
         </div>
       </div>
-    } @else if (name()) {
+    } @else if (name() || appliedLocation()) {
       <div class="empty-state">
         <h2>No bundles match your filters</h2>
-        <p>Try another name or clear your filters.</p>
+        <p>Try another name, adjust the search area, or clear your filters.</p>
         <div class="empty-state-actions">
           <button class="button" type="button" (click)="clearFilters()">Clear Filters</button>
         </div>

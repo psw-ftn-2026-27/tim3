@@ -32,20 +32,25 @@ public sealed class BundleCatalogQueries
 
     public async Task<PageResult<BundleSummaryDto>> GetPublishedBundlesAsync(BundleCatalogFilterDto filter)
     {
-        if (BundleSearchArea.FromOptionalFilter(filter.Latitude, filter.Longitude, filter.RadiusInMetres) is not null)
-        {
-            throw new ServiceUnavailableException("Location search is currently unavailable.");
-        }
+        var area = BundleSearchArea.FromOptionalFilter(filter.Latitude, filter.Longitude, filter.RadiusInMetres);
 
         var candidates = await _bundles.GetPublishedCandidatesAsync(filter.Name?.Trim() ?? "");
         var availableTourIds = await _tourAvailability.GetAvailableTourIdsAsync(
             candidates.SelectMany(candidate => candidate.TourIds).Distinct());
-        var available = candidates.Where(candidate => candidate.TourIds.All(availableTourIds.Contains))
-            .Select(candidate => candidate.Bundle)
-            .ToList();
+        var available = candidates.Where(candidate => candidate.TourIds.All(availableTourIds.Contains)).ToList();
+
+        if (area is not null && available.Count > 0)
+        {
+            var tourIds = available.SelectMany(candidate => candidate.TourIds).Distinct().ToList();
+            var starts = await _tourAvailability.GetPublicStartLocationsAsync(tourIds);
+            available = available.Where(candidate => area.ContainsAny(candidate.TourIds
+                .Where(starts.ContainsKey).Select(tourId => starts[tourId]))).ToList();
+        }
+
+        var bundles = available.Select(candidate => candidate.Bundle);
         var sorted = filter.Descending
-            ? available.OrderByDescending(bundle => bundle.PriceInEc)
-            : available.OrderBy(bundle => bundle.PriceInEc);
+            ? bundles.OrderByDescending(bundle => bundle.PriceInEc)
+            : bundles.OrderBy(bundle => bundle.PriceInEc);
 
         var page = Math.Max(1, filter.Page);
         var pageSize = Math.Clamp(filter.PageSize, 1, 100);

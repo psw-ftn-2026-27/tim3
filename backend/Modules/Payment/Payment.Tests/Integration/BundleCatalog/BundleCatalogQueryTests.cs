@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.BundleCatalog;
 using Payment.Application.Bundles;
@@ -95,16 +94,54 @@ public class BundleCatalogQueryTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task The_catalog_explicitly_rejects_a_location_filter_until_tour_coordinates_are_available()
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public async Task A_public_start_inside_the_area_combines_with_name_sorting_and_pagination(bool descending, int page)
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var matches = new[] { BundleSeed.PublishedCityAndMuseum, BundleSeed.PublishedCityAndFree, BundleCatalogSeed.TiedPrice };
+        var sorted = descending ? matches.OrderByDescending(bundle => bundle.PriceInEc) : matches.OrderBy(bundle => bundle.PriceInEc);
+        var expected = sorted.ThenBy(bundle => bundle.Id).ElementAt(page - 1);
+
+        var response = await client.GetFromJsonAsync<PageResult<BundleSummaryDto>>(
+            $"{BundlesUrl}?name=cItY&latitude=45.24&longitude=19.85&radiusInMetres=1000&descending={descending}&page={page}&pageSize=1",
+            JsonOptions);
+
+        response!.TotalCount.Should().Be(matches.Length);
+        response.Items.Should().ContainSingle().Which.Id.Should().Be(expected.Id);
+    }
+
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 0)]
+    public async Task An_archived_tour_and_a_hidden_start_do_not_make_a_bundle_match(bool smallerRadius, int expectedCount)
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        // The city start is one degree due north of the search centre.
+        var radius = 2 * 6_371_000 * Math.Asin(Math.Sin(Math.PI / 360));
+        if (smallerRadius)
+        {
+            radius -= 0.01;
+        }
+
+        var response = await client.GetFromJsonAsync<PageResult<BundleSummaryDto>>(FormattableString.Invariant(
+            $"{BundlesUrl}?latitude=44.24&longitude=19.85&radiusInMetres={radius}"), JsonOptions);
+
+        response!.TotalCount.Should().Be(expectedCount);
+        response.Items.Should().NotContain(bundle => bundle.Id == BundleSeed.PublishedMuseumAndFree.Id);
+    }
+
+    [Theory]
+    [InlineData("latitude=45.24&longitude=19.85")]
+    [InlineData("latitude=91&longitude=19.85&radiusInMetres=1000")]
+    [InlineData("latitude=45.24&longitude=19.85&radiusInMetres=0")]
+    public async Task An_invalid_location_filter_is_rejected(string query)
     {
         using var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
 
-        using var response = await client.GetAsync(
-            $"{BundlesUrl}?name=city&latitude=45.24&longitude=19.85&radiusInMetres=1000");
+        using var response = await client.GetAsync($"{BundlesUrl}?{query}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(JsonOptions);
-        problem!.Title.Should().Be("Location search is currently unavailable.");
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }
