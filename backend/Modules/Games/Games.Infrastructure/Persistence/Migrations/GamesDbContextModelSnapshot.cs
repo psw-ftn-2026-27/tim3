@@ -119,6 +119,39 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("LocationChallengeParticipations", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.PersonalGoals.PersonalGoal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChallengeType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ExplorerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TargetValue")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExplorerId");
+
+                    b.ToTable("PersonalGoals", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.QuizParticipations.QuizParticipation", b =>
                 {
                     b.Property<Guid>("Id")

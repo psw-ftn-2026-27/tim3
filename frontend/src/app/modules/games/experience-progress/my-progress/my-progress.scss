@@ -49,3 +49,69 @@ progress {
   display: flex;
   gap: var(--space-3);
 }
+
+// The tabs are one glass pill; the open tab is a brighter pill inside it, as on the Games page.
+.tabs {
+  backdrop-filter: var(--glass-blur);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow), var(--highlight);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  width: fit-content;
+}
+
+.tab {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab--active {
+  background: var(--color-games);
+  border-color: var(--glass-border);
+  box-shadow: var(--highlight);
+  color: var(--color-games-ink);
+}
+
+// The note about the goal limit sits beside New Goal; on a narrow screen the button wraps below it.
+.goals-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+.goals-head p {
+  margin: 0;
+}
+
+section h2 {
+  margin: 0;
+}
+
+// The goal cards use the shared grid's even columns, not the 35/65 split of the XP tab above,
+// and a single goal card keeps its column width.
+.goal-grid {
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.goal-grid > :only-child {
+  grid-column: auto;
+}
