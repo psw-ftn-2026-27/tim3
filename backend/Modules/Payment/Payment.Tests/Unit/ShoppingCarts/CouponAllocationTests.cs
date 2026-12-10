@@ -26,7 +26,7 @@ public class CouponAllocationTests
 
         var result = new CouponAllocation().Allocate(cart, [coupon], new HashSet<Guid>(), Today);
 
-        result.Coupons.Should().ContainSingle().Which.TourId.Should().Be(mostExpensive.TourId);
+        result.Coupons.Should().ContainSingle().Which.ProductId.Should().Be(mostExpensive.Id);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class CouponAllocationTests
 
         var result = new CouponAllocation().Allocate(cart, [coupon], new HashSet<Guid>(), Today);
 
-        result.Coupons.Should().ContainSingle().Which.TourId.Should().Be(addedFirst.TourId);
+        result.Coupons.Should().ContainSingle().Which.ProductId.Should().Be(addedFirst.Id);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class CouponAllocationTests
 
         var result = new CouponAllocation().Allocate(cart, [coupon], new HashSet<Guid>(), Today);
 
-        result.Coupons.Should().ContainSingle().Which.TourId.Should().Be(product.TourId);
+        result.Coupons.Should().ContainSingle().Which.ProductId.Should().Be(product.Id);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class CouponAllocationTests
 
         var result = new CouponAllocation().Allocate(cart, [firstCoupon, secondCoupon], new HashSet<Guid>(), Today);
 
-        result.Coupons.Select(coupon => coupon.TourId).Should().Equal(first.TourId, second.TourId);
+        result.Coupons.Select(coupon => coupon.ProductId).Should().Equal(first.Id, second.Id);
         result.TotalInEc.Should().Be(60 - 2 - 20);
     }
 
@@ -91,7 +91,7 @@ public class CouponAllocationTests
 
         var result = new CouponAllocation().Allocate(cart, [smaller, larger], new HashSet<Guid>(), Today);
 
-        result.Coupons.Single(coupon => coupon.CouponId == larger.Id).TourId.Should().Be(product.TourId);
+        result.Coupons.Single(coupon => coupon.CouponId == larger.Id).ProductId.Should().Be(product.Id);
         result.Coupons.Single(coupon => coupon.CouponId == smaller.Id).Reason
             .Should().Be(CouponNotAppliedReason.BetterCouponApplied);
         result.TotalInEc.Should().Be(30);

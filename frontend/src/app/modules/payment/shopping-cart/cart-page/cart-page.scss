@@ -44,6 +44,26 @@
   padding-bottom: var(--space-3);
 }
 
+.bundle-breakdown {
+  border-top: var(--border);
+  padding-top: var(--space-3);
+}
+
+.bundle-tours {
+  list-style: none;
+  padding: 0;
+}
+
+.bundle-tours li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-top: var(--border);
+}
+
 .discount-entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

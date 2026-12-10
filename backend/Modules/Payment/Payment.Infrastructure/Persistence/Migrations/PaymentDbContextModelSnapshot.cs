@@ -24,6 +24,34 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Payment.Domain.BundlePurchases.BundlePurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BundleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CouponId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PriceInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId", "BundleId")
+                        .IsUnique();
+
+                    b.ToTable("BundlePurchases", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Bundles.Bundle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -255,6 +283,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<int>("Amount")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("BundleId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("DiscountInEc")
                         .HasColumnType("integer");
 
@@ -320,10 +351,13 @@ namespace Payment.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("ShoppingCartId")
                                 .HasColumnType("uuid");
 
-                            b1.Property<Guid>("TourId")
+                            b1.Property<Guid>("ProductId")
                                 .HasColumnType("uuid");
 
                             b1.Property<Guid>("AuthorId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid?>("BundleId")
                                 .HasColumnType("uuid");
 
                             b1.Property<string>("Name")
@@ -333,13 +367,13 @@ namespace Payment.Infrastructure.Persistence.Migrations
                             b1.Property<int>("PriceInEc")
                                 .HasColumnType("integer");
 
-                            b1.Property<Guid>("ProductId")
-                                .HasColumnType("uuid");
-
                             b1.Property<long>("Sequence")
                                 .HasColumnType("bigint");
 
-                            b1.HasKey("ShoppingCartId", "TourId");
+                            b1.Property<Guid?>("TourId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("ShoppingCartId", "ProductId");
 
                             b1.ToTable("OrderItems", "payment");
 

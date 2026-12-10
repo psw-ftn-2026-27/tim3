@@ -47,8 +47,8 @@ public class ShoppingCartQueryTests : BaseIntegrationTest
         cart.TotalInEc.Should().Be(seed.TotalInEc);
         cart.DiscountedTotalInEc.Should().Be(seed.TotalInEc - discount);
         cart.Coupons.Should().Equal(
-            new CartCouponDto(loser.Id, loser.Code.Value, false, null, null, 0, CouponNotAppliedReason.BetterCouponApplied),
-            new CartCouponDto(winner.Id, winner.Code.Value, true, tour.TourId, tour.Name, discount, null));
+            new CartCouponDto(loser.Id, loser.Code.Value, false, null, null, 0, CouponNotAppliedReason.BetterCouponApplied, null),
+            new CartCouponDto(winner.Id, winner.Code.Value, true, tour.TourId, tour.Name, discount, null, tour.Id));
     }
 
     [Fact]

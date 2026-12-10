@@ -26,7 +26,7 @@
         <tbody>
           @for (transaction of transactions(); track transaction.id) {
             <tr>
-              <td>{{ kindLabel(transaction.kind) }}</td>
+              <td>{{ kindLabel(transaction) }}</td>
               <td class="amount" [class.incoming]="transaction.amount > 0">
                 {{ transaction.amount > 0 ? '+' : '' }}{{ transaction.amount }} EC
                 @if (transaction.kind === 'Purchase' && transaction.discountInEc > 0) {

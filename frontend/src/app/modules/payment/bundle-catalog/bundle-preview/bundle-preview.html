@@ -62,15 +62,44 @@
             }}%)
           </dd>
         </div>
-        @if (details.ownedTourIds.length > 0) {
+        @if (details.bundle.priceInEc > details.personalizedPriceInEc) {
           <div>
-            <dt class="meta">Your price</dt>
-            <dd>
-              <strong>{{ details.personalizedPriceInEc | number }} EC</strong>
-            </dd>
+            <dt class="meta">Owned tours discount</dt>
+            <dd>−{{ details.bundle.priceInEc - details.personalizedPriceInEc | number }} EC</dd>
           </div>
         }
+        <div>
+          <dt class="meta">Your price</dt>
+          <dd><strong>{{ details.personalizedPriceInEc | number }} EC</strong></dd>
+        </div>
       </dl>
+      @if (details.isPurchased) {
+        <p class="success" role="status">You already purchased this bundle.</p>
+      } @else {
+        @if (details.tours.length > 0 && ownedTourIds().size === details.tours.length) {
+          <p>You already own every tour in this bundle. Buying it for 0 EC adds no new tours.</p>
+        }
+        @if (addError()?.productId === details.productId) {
+          <p class="error" role="alert">{{ addError()?.message }}</p>
+        }
+        @if (addedProductId() === details.productId) {
+          <p class="success" role="status">Bundle added to your cart.</p>
+          <div class="page-actions">
+            <a class="button button--primary" routerLink="/payment/cart">View Cart</a>
+          </div>
+        } @else if (canBuy()) {
+          <div class="page-actions">
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="adding()"
+              (click)="addToCart(details)"
+            >
+              {{ adding() ? 'Adding…' : 'Add to Cart' }}
+            </button>
+          </div>
+        }
+      }
     </article>
     <section class="card stack" aria-labelledby="bundle-included-tours">
       <h2 id="bundle-included-tours">Included tours</h2>
@@ -80,8 +109,10 @@
             <strong>{{ tour.name }}</strong>
             <div class="tour-price">
               <span>{{ tour.priceInEc | number }} EC</span>
-              @if (details.ownedTourIds.includes(tour.tourId)) {
+              @if (ownedTourIds().has(tour.tourId)) {
                 <span class="badge">Already owned</span>
+              } @else {
+                <span class="badge">Included in purchase</span>
               }
             </div>
           </li>

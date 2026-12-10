@@ -42,7 +42,8 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                             transaction.Kind,
                             transaction.TourId,
                             transaction.DiscountInEc,
-                            transaction.GiftCardInEc))
+                            transaction.GiftCardInEc,
+                            transaction.BundleId))
                         .ToList(),
                     wallet.Transactions.Count)))
             .SingleOrDefaultAsync();

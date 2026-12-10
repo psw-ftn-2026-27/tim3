@@ -1,28 +1,42 @@
 namespace Payment.Domain.ShoppingCarts;
 
-// The gift card chosen in the cart: applied for AppliedInEc, spread over the tours in AppliedPerTour,
-// with UnusedInEc of its amount lost, or not applied for Reason.
 public sealed record PricedGiftCard(
     Guid GiftCardId,
     int AmountInEc,
     int AppliedInEc,
     int UnusedInEc,
-    IReadOnlyDictionary<Guid, int> AppliedPerTour,
+    IReadOnlyDictionary<Guid, int> AppliedPerProduct,
     GiftCardNotAppliedReason? Reason)
 {
     public bool IsApplied => Reason is null;
 }
 
 public sealed record CartPrice(
-    CouponAllocationResult Coupons, PricedGiftCard? GiftCard, long TotalAfterCouponsInEc, long TotalFromWalletInEc)
+    CouponAllocationResult Coupons,
+    PricedGiftCard? GiftCard,
+    IReadOnlyDictionary<Guid, int> PersonalizedPrices,
+    long TotalAfterCouponsInEc,
+    long TotalFromWalletInEc)
 {
-    public int DiscountOn(Guid tourId)
-    {
-        return Coupons.AppliedTo(tourId)?.DiscountInEc ?? 0;
-    }
+    public int DiscountOn(Guid productId) => Coupons.AppliedTo(productId)?.DiscountInEc ?? 0;
 
-    public int GiftCardOn(Guid tourId)
+    public int GiftCardOn(Guid productId) => GiftCard?.AppliedPerProduct.GetValueOrDefault(productId) ?? 0;
+
+    public CartConfirmation Confirmation(ShoppingCart cart, CartContents contents)
     {
-        return GiftCard?.AppliedPerTour.GetValueOrDefault(tourId) ?? 0;
+        var lines = cart.Items.OrderBy(item => item.Sequence)
+            .Select(item => new CartConfirmationLine(
+                item.ProductId,
+                item.PriceInEc,
+                item.PriceInEc - PersonalizedPrices[item.ProductId],
+                Coupons.AppliedTo(item.ProductId)?.CouponId,
+                DiscountOn(item.ProductId),
+                GiftCardOn(item.ProductId),
+                contents.UnownedToursFor(item).Select(tour => tour.TourId).ToArray()))
+            .ToArray();
+        return new CartConfirmation(
+            GiftCard is { IsApplied: true } ? GiftCard.GiftCardId : null,
+            GiftCard?.UnusedInEc ?? 0,
+            lines);
     }
 }

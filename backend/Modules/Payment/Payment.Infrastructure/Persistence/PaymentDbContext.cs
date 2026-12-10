@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Payment.Application;
+using Payment.Domain.BundlePurchases;
 using Payment.Domain.Bundles;
 using Payment.Domain.Coupons;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
 using Payment.Domain.Wallets;
+using Payment.Infrastructure.Persistence.BundlePurchases;
 using Payment.Infrastructure.Persistence.Bundles;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
@@ -28,6 +30,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<Wallet> Wallets => Set<Wallet>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Bundle> Bundles => Set<Bundle>();
+    public DbSet<BundlePurchase> BundlePurchases => Set<BundlePurchase>();
     public DbSet<ShoppingCart> ShoppingCarts => Set<ShoppingCart>();
     public DbSet<TourPurchaseToken> TourPurchaseTokens => Set<TourPurchaseToken>();
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
@@ -80,7 +83,8 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         {
             "IX_Wallets_UserId" => ConcurrentWalletChangeMessage,
             "IX_ShoppingCarts_UserId" => "The cart changed. Refresh and try again.",
-            "PK_OrderItems" => "The tour is already in the cart.",
+            "PK_OrderItems" => "The product is already in the cart.",
+            "IX_BundlePurchases_BuyerId_BundleId" => "You already own this bundle.",
             "IX_TourPurchaseTokens_BuyerId_TourId" => "You already own this tour.",
             _ => null
         };
@@ -112,6 +116,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureWallets();
         builder.ConfigureProducts();
         builder.ConfigureBundles();
+        builder.ConfigureBundlePurchases();
         builder.ConfigureShoppingCarts();
         builder.ConfigureTourPurchaseTokens();
         builder.ConfigureGiftCards();

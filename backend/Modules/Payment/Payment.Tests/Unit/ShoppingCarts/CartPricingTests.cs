@@ -129,7 +129,7 @@ public class CartPricingTests
 
         var price = CreatePricing().Price(cart, [coupon], new HashSet<Guid>(), giftCard, Now);
 
-        new[] { free, coveredByCoupon, first, second }.Select(product => price.GiftCardOn(product.TourId))
+        new[] { free, coveredByCoupon, first, second }.Select(product => price.GiftCardOn(product.Id))
             .Should().Equal(0, 0, 15, 10);
     }
 

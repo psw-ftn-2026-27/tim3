@@ -9,6 +9,7 @@ import {
   CouponNotAppliedReason,
   GiftCardForCartDto,
   GiftCardNotAppliedReason,
+  OrderItemDto,
   ProductForCartDto,
   ShoppingCartDto,
   WalletDto,
@@ -63,7 +64,7 @@ export class CartPage {
   });
   protected readonly pending = signal(false);
   protected readonly adding = signal(false);
-  protected readonly removingTourId = signal<string | null>(null);
+  protected readonly removingProductId = signal<string | null>(null);
   protected readonly cartNotice = signal<string | null>(null);
   protected readonly awaitingSelectedTour = computed(() => {
     const selectedId = this.tourId();
@@ -100,9 +101,9 @@ export class CartPage {
       this.missingEc() > 0,
   );
   protected readonly addError = signal<{ tourId: string; message: string } | null>(null);
-  protected readonly removeError = signal<{ tourId: string; message: string } | null>(null);
+  protected readonly removeError = signal<{ productId: string; message: string } | null>(null);
   protected readonly checkoutError = signal<string | null>(null);
-  protected readonly purchasedTotal = signal<number | null>(null);
+  protected readonly receipt = signal<{ paidFromWallet: number; hasBundles: boolean } | null>(null);
   protected readonly showCouponOptions = signal(false);
   protected readonly showGiftCardOptions = signal(false);
   protected readonly applyingCoupon = signal(false);
@@ -148,28 +149,28 @@ export class CartPage {
     }
   }
 
-  protected async remove(tourId: string, name: string): Promise<void> {
+  protected async remove(item: OrderItemDto): Promise<void> {
     if (this.pending() || this.cart.isLoading() || !this.cart.hasValue()) {
       return;
     }
     this.pending.set(true);
-    this.removingTourId.set(tourId);
+    this.removingProductId.set(item.productId);
     this.cartNotice.set(null);
     this.removeError.set(null);
     this.checkoutError.set(null);
     try {
-      await this.shoppingCart.remove(tourId);
+      await this.shoppingCart.removeProduct(item.productId);
       this.focusCartTitle();
-      this.cartNotice.set(`“${name}” was removed from your cart.`);
+      this.cartNotice.set(`“${item.name}” was removed from your cart.`);
       this.cart.reload();
-      this.clearTourSelection(tourId);
+      this.clearTourSelection(item.tourId ?? undefined);
     } catch (error) {
       this.removeError.set({
-        tourId,
-        message: serverMessage(error, 'Could not remove the tour from your cart.'),
+        productId: item.productId,
+        message: serverMessage(error, 'Could not remove the item from your cart.'),
       });
     } finally {
-      this.removingTourId.set(null);
+      this.removingProductId.set(null);
       this.pending.set(false);
     }
   }
@@ -233,9 +234,9 @@ export class CartPage {
       case 'AlreadyUsed':
         return 'You have already used this coupon.';
       case 'NoMatchingItem':
-        return 'This coupon does not match any tour in your cart.';
+        return 'This coupon does not match any item in your cart.';
       case 'BetterCouponApplied':
-        return 'A better coupon is already applied to this tour.';
+        return 'A better coupon is already applied to this item.';
       case 'DiscountTooSmall':
         return 'The discount is less than 1 EC.';
     }
@@ -303,6 +304,10 @@ export class CartPage {
     }
   }
 
+  protected ownsAllBundleTours(item: OrderItemDto): boolean {
+    return item.tours.length > 0 && item.tours.every((tour) => tour.isOwned);
+  }
+
   protected date(iso: string): string {
     return new Date(iso).toLocaleDateString('en-GB');
   }
@@ -319,17 +324,28 @@ export class CartPage {
     this.cartNotice.set(null);
     this.checkoutError.set(null);
     try {
-      await this.shoppingCart.checkout({ seenTotalInEc });
+      await this.shoppingCart.checkout({ seenTotalInEc, confirmation: contents.confirmation });
       this.analytics.record('cart_purchased', {
-        tour_count: contents.items.length,
+        tour_count: contents.confirmation.items.reduce(
+          (count, item) => count + item.tourIdsToAcquire.length,
+          0,
+        ),
         total_in_ec: seenTotalInEc,
-        discount_in_ec: contents.totalInEc - contents.discountedTotalInEc,
+        discount_in_ec: contents.totalInEc - contents.ownershipDiscountInEc - contents.discountedTotalInEc,
       });
-      this.purchasedTotal.set(seenTotalInEc);
+      this.receipt.set({
+        paidFromWallet: seenTotalInEc,
+        hasBundles: contents.items.some((item) => item.bundleId !== null),
+      });
       this.focusCartTitle();
       this.clearTourSelection(selectedTourId);
     } catch (error) {
-      this.checkoutError.set(serverMessage(error, 'Could not complete the purchase.'));
+      const message = serverMessage(error, 'Could not complete the purchase.');
+      this.checkoutError.set(
+        message === 'The cart total has changed. Review the cart and confirm the purchase again.'
+          ? 'Your order total has changed. Please review and confirm again.'
+          : message,
+      );
     } finally {
       this.cart.reload();
       this.wallet.reload();

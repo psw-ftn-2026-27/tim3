@@ -1,3 +1,4 @@
+using Payment.Application.BundlePurchases;
 using Payment.Application.Bundles;
 using Payment.Application.Products;
 using Payment.Application.ShoppingCart;
@@ -12,13 +13,21 @@ public sealed class BundleCatalogQueries
     private readonly IBundleReadRepository _bundles;
     private readonly ITourAvailability _tourAvailability;
     private readonly ITourPurchaseTokenRepository _tokens;
+    private readonly IProductReadRepository _products;
+    private readonly IBundlePurchaseRepository _purchases;
 
     public BundleCatalogQueries(
-        IBundleReadRepository bundles, ITourAvailability tourAvailability, ITourPurchaseTokenRepository tokens)
+        IBundleReadRepository bundles,
+        ITourAvailability tourAvailability,
+        ITourPurchaseTokenRepository tokens,
+        IProductReadRepository products,
+        IBundlePurchaseRepository purchases)
     {
         _bundles = bundles;
         _tourAvailability = tourAvailability;
         _tokens = tokens;
+        _products = products;
+        _purchases = purchases;
     }
 
     public async Task<PageResult<BundleSummaryDto>> GetPublishedBundlesAsync(BundleCatalogFilterDto filter)
@@ -55,10 +64,12 @@ public sealed class BundleCatalogQueries
             throw new NotFoundException("The bundle is not available.");
         }
 
+        var productId = await _products.GetBundleProductIdAsync(bundleId)
+            ?? throw new NotFoundException("The bundle is not available.");
         var purchasedTourIds = (await _tokens.GetPurchasedTourIdsAsync(buyerId)).ToHashSet();
         var ownedTours = details.Tours.Where(tour => purchasedTourIds.Contains(tour.TourId)).ToList();
         var personalizedPrice = BundlePricing.Personalize(details.Bundle.PriceInEc, ownedTours.Select(tour => tour.PriceInEc));
         return new BundlePreviewDto(details.Bundle, details.Tours, ownedTours.Select(tour => tour.TourId).ToList(),
-            personalizedPrice);
+            personalizedPrice, productId, await _purchases.ExistsAsync(buyerId, bundleId));
     }
 }

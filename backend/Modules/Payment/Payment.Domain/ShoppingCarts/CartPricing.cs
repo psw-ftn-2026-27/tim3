@@ -1,3 +1,4 @@
+using Payment.Domain.Bundles;
 using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 
@@ -18,26 +19,27 @@ public sealed class CartPricing
         IReadOnlyCollection<Coupon> coupons,
         IReadOnlySet<Guid> usedCouponIds,
         GiftCard? giftCard,
-        DateTime moment)
+        DateTime moment, CartContents? contents = null)
     {
-        var allocation = _allocation.Allocate(cart, coupons, usedCouponIds, DateOnly.FromDateTime(moment));
+        var prices = PricesFor(cart, contents);
+        var allocation = _allocation.Allocate(cart, coupons, usedCouponIds, DateOnly.FromDateTime(moment), prices);
         if (giftCard is null)
         {
-            return new CartPrice(allocation, null, allocation.TotalInEc, allocation.TotalInEc);
+            return new CartPrice(allocation, null, prices, allocation.TotalInEc, allocation.TotalInEc);
         }
 
         var reason = NotAppliedReason(cart, giftCard, allocation.TotalInEc, moment);
         if (reason is not null)
         {
             var notApplied = new PricedGiftCard(giftCard.Id, giftCard.Amount, 0, 0, new Dictionary<Guid, int>(), reason);
-            return new CartPrice(allocation, notApplied, allocation.TotalInEc, allocation.TotalInEc);
+            return new CartPrice(allocation, notApplied, prices, allocation.TotalInEc, allocation.TotalInEc);
         }
 
         // P2: the card is spent in full, the total never drops below 0 and the rest of the card is lost.
         var applied = (int)Math.Min(giftCard.Amount, allocation.TotalInEc);
         var priced = new PricedGiftCard(
-            giftCard.Id, giftCard.Amount, applied, giftCard.Amount - applied, SpreadOverTours(cart, allocation, applied), null);
-        return new CartPrice(allocation, priced, allocation.TotalInEc, allocation.TotalInEc - applied);
+            giftCard.Id, giftCard.Amount, applied, giftCard.Amount - applied, SpreadOverProducts(cart, allocation, prices, applied), null);
+        return new CartPrice(allocation, priced, prices, allocation.TotalInEc, allocation.TotalInEc - applied);
     }
 
     private static GiftCardNotAppliedReason? NotAppliedReason(
@@ -57,21 +59,38 @@ public sealed class CartPricing
         return totalAfterCoupons == 0 ? GiftCardNotAppliedReason.TotalIsZero : null;
     }
 
-    // Each tour, in the order it was added, takes at most its price after the coupon.
-    private static Dictionary<Guid, int> SpreadOverTours(ShoppingCart cart, CouponAllocationResult allocation, int applied)
+    internal static Dictionary<Guid, int> PricesFor(ShoppingCart cart, CartContents? contents)
     {
-        var perTour = new Dictionary<Guid, int>();
+        return cart.Items.ToDictionary(item => item.ProductId, item => PersonalizedPrice(contents, item));
+    }
+
+    private static int PersonalizedPrice(CartContents? contents, OrderItem item)
+    {
+        if (item.BundleId is null || contents is null)
+        {
+            return item.PriceInEc;
+        }
+
+        return BundlePricing.Personalize(item.PriceInEc,
+            contents.ToursFor(item).Where(tour => contents.OwnsTour(tour.TourId)).Select(tour => tour.PriceInEc));
+    }
+
+    // Each product, in the order it was added, takes at most its price after the coupon.
+    private static Dictionary<Guid, int> SpreadOverProducts(
+        ShoppingCart cart, CouponAllocationResult allocation, IReadOnlyDictionary<Guid, int> prices, int applied)
+    {
+        var perProduct = new Dictionary<Guid, int>();
         var left = applied;
         foreach (var item in cart.Items.OrderBy(item => item.Sequence))
         {
-            var part = Math.Min(left, item.PriceInEc - (allocation.AppliedTo(item.TourId)?.DiscountInEc ?? 0));
+            var part = Math.Min(left, prices[item.ProductId] - (allocation.AppliedTo(item.ProductId)?.DiscountInEc ?? 0));
             if (part > 0)
             {
-                perTour[item.TourId] = part;
+                perProduct[item.ProductId] = part;
                 left -= part;
             }
         }
 
-        return perTour;
+        return perProduct;
     }
 }

@@ -10,6 +10,7 @@ public sealed class WalletTransaction : Entity
     public Guid? AdministratorId { get; private set; }
     public Guid? OriginalDepositId { get; private set; }
     public Guid? TourId { get; private set; }
+    public Guid? BundleId { get; private set; }
     public int DiscountInEc { get; private set; }
     public int GiftCardInEc { get; private set; }
 
@@ -26,13 +27,14 @@ public sealed class WalletTransaction : Entity
         OriginalDepositId = originalDepositId;
     }
 
-    internal WalletTransaction(TourCharge charge, DateTime occurredAt) : base(Guid.NewGuid())
+    internal WalletTransaction(PurchaseCharge charge, DateTime occurredAt) : base(Guid.NewGuid())
     {
         Amount = -charge.FromWalletInEc;
         OccurredAt = occurredAt;
         Kind = WalletTransactionKind.Purchase;
         AdministratorId = Guid.Empty;
         TourId = charge.TourId;
+        BundleId = charge.BundleId;
         DiscountInEc = charge.DiscountInEc;
         GiftCardInEc = charge.GiftCardInEc;
     }

@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Payment.Application;
+using Payment.Domain.BundlePurchases;
 using Payment.Domain.TourPurchases;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Domain.Exceptions;
+using Shared.Tests;
 using Xunit;
 
 namespace Payment.Tests.Integration.Persistence;
@@ -38,5 +40,27 @@ public sealed class PurchaseConstraintsTests : BaseIntegrationTest
         Func<Task> save = () => ((IUnitOfWork)context).SaveChangesAsync();
 
         await save.Should().ThrowExactlyAsync<DomainException>();
+    }
+    [Fact]
+    public async Task A_duplicate_bundle_purchase_rolls_back_the_payment_unit_of_work()
+    {
+        var existing = BundleCheckoutSeed.PriorPurchase;
+        Factory.Reseed<PaymentDbContext>([.. PaymentSeed.All, existing]);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var wallet = await context.Wallets.Include(row => row.Transactions).SingleAsync(row => row.UserId == existing.BuyerId);
+        var balanceBefore = wallet.Balance;
+        var transactionCountBefore = wallet.Transactions.Count;
+        wallet.Deposit(7, WellKnownUsers.Administrator, existing.PurchasedAt);
+        context.BundlePurchases.Add(new BundlePurchase(existing.BuyerId, existing.BundleId, 0, existing.PurchasedAt, null));
+        Func<Task> save = () => ((IUnitOfWork)context).SaveChangesAsync();
+
+        await save.Should().ThrowExactlyAsync<DomainException>().WithMessage("*already own this bundle*");
+
+        using var observed = Factory.CreateContext<PaymentDbContext>();
+        var saved = await observed.Wallets.Include(row => row.Transactions).SingleAsync(row => row.UserId == existing.BuyerId);
+        saved.Balance.Should().Be(balanceBefore);
+        saved.Transactions.Should().HaveCount(transactionCountBefore);
+        (await observed.BundlePurchases.Where(row => row.BuyerId == existing.BuyerId).ToListAsync())
+            .Should().ContainSingle().Which.Id.Should().Be(existing.Id);
     }
 }

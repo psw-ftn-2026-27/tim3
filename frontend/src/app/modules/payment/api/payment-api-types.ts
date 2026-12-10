@@ -10,6 +10,7 @@ export interface WalletTransactionDto {
   tourId: string | null;
   discountInEc: number;
   giftCardInEc: number;
+  bundleId: string | null;
 }
 
 export interface WalletDto {
@@ -27,12 +28,24 @@ export interface DepositEcDto {
   amount: number;
 }
 
-export interface OrderItemDto {
-  productId: string;
+export interface CartTourDto {
   tourId: string;
   name: string;
   priceInEc: number;
+  isOwned: boolean;
+}
+
+export interface OrderItemDto {
+  productId: string;
+  tourId: string | null;
+  name: string;
+  priceInEc: number;
   discountedPriceInEc: number;
+  bundleId: string | null;
+  ownershipDiscountInEc: number;
+  personalizedPriceInEc: number;
+  giftCardInEc: number;
+  tours: CartTourDto[];
 }
 
 export type CouponNotAppliedReason =
@@ -46,6 +59,7 @@ export interface CartCouponDto {
   tourName: string | null;
   discountInEc: number;
   notAppliedReason: CouponNotAppliedReason | null;
+  productId: string | null;
 }
 
 export type GiftCardNotAppliedReason = 'Expired' | 'Redeemed' | 'NotRecipient' | 'TotalIsZero';
@@ -66,6 +80,8 @@ export interface ShoppingCartDto {
   totalInEc: number;
   discountedTotalInEc: number;
   totalFromWalletInEc: number;
+  ownershipDiscountInEc: number;
+  confirmation: CartConfirmationDto;
 }
 
 export interface EnterCouponDto {
@@ -74,6 +90,23 @@ export interface EnterCouponDto {
 
 export interface CheckoutDto {
   seenTotalInEc: number;
+  confirmation: CartConfirmationDto | null;
+}
+
+export interface CartConfirmationDto {
+  appliedGiftCardId: string | null;
+  unusedGiftCardInEc: number;
+  items: CartConfirmationLineDto[];
+}
+
+export interface CartConfirmationLineDto {
+  productId: string;
+  priceInEc: number;
+  ownershipDiscountInEc: number;
+  couponId: string | null;
+  couponDiscountInEc: number;
+  giftCardInEc: number;
+  tourIdsToAcquire: string[];
 }
 
 export interface GiftCardForCartDto {
@@ -200,4 +233,6 @@ export interface BundlePreviewDto {
   tours: BundleTourDto[];
   ownedTourIds: string[];
   personalizedPriceInEc: number;
+  productId: string;
+  isPurchased: boolean;
 }

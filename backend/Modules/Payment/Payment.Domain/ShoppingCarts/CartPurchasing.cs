@@ -1,3 +1,4 @@
+using Payment.Domain.BundlePurchases;
 using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
@@ -16,15 +17,17 @@ public sealed class CartPurchasing
         _pricing = pricing;
     }
 
-    public void AddToCart(ShoppingCart cart, Product product, bool alreadyPurchased)
+    public void AddToCart(
+        ShoppingCart cart, Product product, CartContents contents, IReadOnlySet<Guid> availableTours,
+        IReadOnlySet<Guid> purchasedBundleIds)
     {
-        EnsureNotPurchased(alreadyPurchased);
-
-        cart.AddItem(product);
+        EnsureAvailable(new OrderItem(product, 0), contents, availableTours, purchasedBundleIds);
+        cart.AddItem(product, contents);
     }
 
-    // A coupon that loses to a better one on its item (P3) is still accepted and shown as not applied.
-    public void EnterCoupon(ShoppingCart cart, Coupon coupon, IReadOnlySet<Guid> usedCouponIds, DateOnly today)
+    // Accept a valid coupon even if it loses to another coupon on the same product.
+    public void EnterCoupon(
+        ShoppingCart cart, Coupon coupon, IReadOnlySet<Guid> usedCouponIds, DateOnly today, CartContents? contents = null)
     {
         if (coupon.IsExpiredOn(today))
         {
@@ -36,7 +39,7 @@ public sealed class CartPurchasing
             throw new DomainException("You have already used this coupon.");
         }
 
-        if (CouponAllocation.FindTargetItem(cart, coupon) is null)
+        if (CouponAllocation.FindTargetItem(cart, coupon, CartPricing.PricesFor(cart, contents)) is null)
         {
             throw new DomainException("The cart has no product this coupon applies to.");
         }
@@ -44,7 +47,6 @@ public sealed class CartPurchasing
         cart.EnterCoupon(coupon.Id);
     }
 
-    // P1 when choosing: only the recipient's valid card can be chosen.
     public void EnterGiftCard(ShoppingCart cart, GiftCard giftCard, DateTime moment)
     {
         if (!giftCard.CanBeUsedBy(cart.UserId, moment))
@@ -55,52 +57,64 @@ public sealed class CartPurchasing
         cart.EnterGiftCard(giftCard.Id);
     }
 
-    public IReadOnlyList<TourPurchaseToken> Checkout(
+    public CartPurchase Checkout(
         ShoppingCart cart,
         Wallet wallet,
         IReadOnlyCollection<Coupon> coupons,
         GiftCard? giftCard,
         BuyerHistory history,
+        CartContents contents,
         IReadOnlySet<Guid> availableTourIds,
         long seenTotalInEc,
+        CartConfirmation? confirmation,
         DateTime purchasedAt)
     {
-        ValidateCheckout(cart, wallet, availableTourIds, history.PurchasedTourIds);
-
-        var price = _pricing.Price(cart, coupons, history.UsedCouponIds, giftCard, purchasedAt);
-        if (price.TotalFromWalletInEc != seenTotalInEc)
+        ValidateCheckout(cart, wallet, history, contents, availableTourIds);
+        var price = _pricing.Price(cart, coupons, history.UsedCouponIds, giftCard, purchasedAt, contents);
+        if (price.TotalFromWalletInEc != seenTotalInEc || confirmation is null
+            || !price.Confirmation(cart, contents).Matches(confirmation))
         {
             throw new DomainException("The cart total has changed. Review the cart and confirm the purchase again.");
         }
 
-        var tokens = cart.Items
-            .Select(item => new TourPurchaseToken(
-                cart.UserId,
-                item.TourId,
-                purchasedAt,
-                price.Coupons.AppliedTo(item.TourId)?.CouponId,
-                price.DiscountOn(item.TourId)))
-            .ToList();
-        var charges = cart.Items
-            .Select(item => new TourCharge(
-                item.TourId, item.PriceInEc, price.DiscountOn(item.TourId), price.GiftCardOn(item.TourId)))
-            .ToList();
-        wallet.ChargeForTours(charges, purchasedAt);
-        // P5: only a card that was applied is spent; one left in the cart unapplied stays as it is.
+        var tokens = new List<TourPurchaseToken>();
+        var bundles = new List<BundlePurchase>();
+        var charges = new List<PurchaseCharge>();
+        foreach (var item in cart.Items)
+        {
+            var allocation = price.Coupons.AppliedTo(item.ProductId);
+            var discount = allocation?.DiscountInEc ?? 0;
+            var personalized = price.PersonalizedPrices[item.ProductId];
+            charges.Add(new PurchaseCharge(
+                item.TourId, item.BundleId, personalized, discount, price.GiftCardOn(item.ProductId)));
+            if (item.BundleId is Guid bundleId)
+            {
+                bundles.Add(new BundlePurchase(cart.UserId, bundleId, personalized - discount, purchasedAt, allocation?.CouponId));
+                tokens.AddRange(contents.UnownedToursFor(item)
+                    .Select(tour => new TourPurchaseToken(cart.UserId, tour.TourId, purchasedAt)));
+            }
+            else if (item.TourId is Guid tourId)
+            {
+                tokens.Add(new TourPurchaseToken(cart.UserId, tourId, purchasedAt, allocation?.CouponId, discount));
+            }
+        }
+
+        wallet.ChargeForPurchases(charges, purchasedAt);
         if (price.GiftCard is { IsApplied: true })
         {
             giftCard!.Redeem(cart.UserId, purchasedAt);
         }
 
         cart.ClearAfterPurchase();
-        return tokens;
+        return new CartPurchase(tokens, bundles);
     }
 
     private static void ValidateCheckout(
         ShoppingCart cart,
         Wallet wallet,
-        IReadOnlySet<Guid> availableTourIds,
-        IReadOnlySet<Guid> purchasedTourIds)
+        BuyerHistory history,
+        CartContents contents,
+        IReadOnlySet<Guid> availableTourIds)
     {
         if (cart.Items.Count == 0)
         {
@@ -114,20 +128,43 @@ public sealed class CartPurchasing
 
         foreach (var item in cart.Items)
         {
-            if (!availableTourIds.Contains(item.TourId))
+            EnsureAvailable(item, contents, availableTourIds, history.PurchasedBundleIds);
+        }
+
+        cart.EnsureNoOverlappingTours(contents);
+    }
+
+    private static void EnsureAvailable(
+        OrderItem item, CartContents contents, IReadOnlySet<Guid> availableTours, IReadOnlySet<Guid> purchasedBundleIds)
+    {
+        if (item.BundleId is Guid bundleId)
+        {
+            if (purchasedBundleIds.Contains(bundleId))
+            {
+                throw new DomainException("You already own this bundle.");
+            }
+
+            var tours = contents.ToursFor(item);
+            if (!contents.IsBundleOnOffer(bundleId) || tours.Count == 0 || tours.Any(tour => !availableTours.Contains(tour.TourId)))
+            {
+                throw new DomainException($"The bundle '{item.Name}' is no longer available.");
+            }
+        }
+        else if (item.TourId is Guid tourId)
+        {
+            if (!availableTours.Contains(tourId))
             {
                 throw new DomainException($"The tour '{item.Name}' is no longer available.");
             }
 
-            EnsureNotPurchased(purchasedTourIds.Contains(item.TourId));
+            if (contents.OwnsTour(tourId))
+            {
+                throw new DomainException("You already own this tour.");
+            }
         }
-    }
-
-    private static void EnsureNotPurchased(bool alreadyPurchased)
-    {
-        if (alreadyPurchased)
+        else
         {
-            throw new DomainException("You already own this tour.");
+            throw new DomainException($"The product '{item.Name}' is no longer available.");
         }
     }
 }

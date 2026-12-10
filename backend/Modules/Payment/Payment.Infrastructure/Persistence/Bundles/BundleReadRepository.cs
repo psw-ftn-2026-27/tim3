@@ -49,6 +49,11 @@ internal sealed class BundleReadRepository : IBundleReadRepository
             .ToList();
     }
 
+    public Task<BundleDetailsDto?> GetDetailsAsync(Guid bundleId)
+    {
+        return ReadDetailsAsync(_dbContext.Bundles.Where(bundle => bundle.Id == bundleId));
+    }
+
     public Task<BundleDetailsDto?> GetPublishedDetailsAsync(Guid bundleId)
     {
         return ReadDetailsAsync(PublishedOffers().Where(bundle => bundle.Id == bundleId));

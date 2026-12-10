@@ -1,3 +1,4 @@
+using Payment.Application.BundlePurchases;
 using Payment.Application.Coupons;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
@@ -14,8 +15,10 @@ public sealed class ShoppingCartCheckoutService
     private readonly IWalletRepository _wallets;
     private readonly ICouponRepository _coupons;
     private readonly IGiftCardRepository _giftCards;
-    private readonly ITourPurchaseTokenRepository _purchases;
+    private readonly ITourPurchaseTokenRepository _tokens;
+    private readonly IBundlePurchaseRepository _purchases;
     private readonly ITourAvailability _availability;
+    private readonly CartContentsReader _contents;
     private readonly CartPurchasing _purchasing;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -24,8 +27,10 @@ public sealed class ShoppingCartCheckoutService
         IWalletRepository wallets,
         ICouponRepository coupons,
         IGiftCardRepository giftCards,
-        ITourPurchaseTokenRepository purchases,
+        ITourPurchaseTokenRepository tokens,
+        IBundlePurchaseRepository purchases,
         ITourAvailability availability,
+        CartContentsReader contents,
         CartPurchasing purchasing,
         IUnitOfWork unitOfWork)
     {
@@ -33,8 +38,10 @@ public sealed class ShoppingCartCheckoutService
         _wallets = wallets;
         _coupons = coupons;
         _giftCards = giftCards;
+        _tokens = tokens;
         _purchases = purchases;
         _availability = availability;
+        _contents = contents;
         _purchasing = purchasing;
         _unitOfWork = unitOfWork;
     }
@@ -43,39 +50,45 @@ public sealed class ShoppingCartCheckoutService
     {
         var cart = await _carts.GetByUserIdAsync(userId)
             ?? throw new DomainException("The cart is empty.");
-        var availableTourIds = await GetAvailableTourIdsAsync(cart.Items);
-        var history = new BuyerHistory(
-            (await _purchases.GetPurchasedTourIdsAsync(userId)).ToHashSet(),
-            (await _purchases.GetUsedCouponIdsAsync(userId)).ToHashSet());
+        var contents = await _contents.ReadAsync(userId, cart.Items.Select(item => item.BundleId));
+        var available = await _availability.GetAvailableTourIdsAsync(cart.Items.SelectMany(contents.ToursFor)
+            .Select(tour => tour.TourId).Distinct());
+        var history = await _contents.ReadHistoryAsync(userId);
         var coupons = await _coupons.GetByIdsAsync(cart.CouponIds);
         var giftCard = cart.GiftCardId is null ? null : await _giftCards.GetByIdAsync(cart.GiftCardId.Value);
         var existingWallet = await _wallets.GetByUserIdAsync(userId);
         var wallet = existingWallet ?? new Wallet(userId);
-        var tokens = _purchasing.Checkout(
-            cart, wallet, coupons, giftCard, history, availableTourIds, dto.SeenTotalInEc, DateTime.UtcNow);
+
+        var purchase = _purchasing.Checkout(
+            cart, wallet, coupons, giftCard, history, contents, available, dto.SeenTotalInEc,
+            ToConfirmation(dto.Confirmation), DateTime.UtcNow);
         if (existingWallet is null)
         {
             _wallets.Add(wallet);
         }
 
-        foreach (var token in tokens)
+        foreach (var token in purchase.Tokens)
         {
-            _purchases.Add(token);
+            _tokens.Add(token);
+        }
+
+        foreach (var bundle in purchase.Bundles)
+        {
+            _purchases.Add(bundle);
         }
 
         await _unitOfWork.SaveChangesAsync();
     }
 
-    private async Task<HashSet<Guid>> GetAvailableTourIdsAsync(IReadOnlyCollection<OrderItem> items)
+    private static CartConfirmation? ToConfirmation(CartConfirmationDto? dto)
     {
-        var available = new HashSet<Guid>();
-        foreach (var item in items)
+        if (dto?.Items is null || dto.Items.Any(item => item?.TourIdsToAcquire is null))
         {
-            if (await _availability.IsAvailableAsync(item.TourId))
-            {
-                available.Add(item.TourId);
-            }
+            return null;
         }
-        return available;
+
+        return new CartConfirmation(dto.AppliedGiftCardId, dto.UnusedGiftCardInEc, dto.Items.Select(item =>
+            new CartConfirmationLine(item.ProductId, item.PriceInEc, item.OwnershipDiscountInEc, item.CouponId,
+                item.CouponDiscountInEc, item.GiftCardInEc, item.TourIdsToAcquire)).ToArray());
     }
 }

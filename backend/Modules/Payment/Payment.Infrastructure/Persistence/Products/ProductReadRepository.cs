@@ -24,6 +24,12 @@ internal sealed class ProductReadRepository : IProductReadRepository
             .ToDictionaryAsync(product => product.TourId, product => product.PriceInEc);
     }
 
+    public Task<Guid?> GetBundleProductIdAsync(Guid bundleId)
+    {
+        return _dbContext.Products.Where(product => product.BundleId == bundleId && !product.IsWithdrawn)
+            .Select(product => (Guid?)product.Id).SingleOrDefaultAsync();
+    }
+
     public Task<ProductForCartDto?> GetProductForCartAsync(Guid tourId)
     {
         return _dbContext.Products
