@@ -11,6 +11,7 @@ internal static class CheckoutTourSeed
     public static readonly Tour ArchivedWalk;
     public static readonly Tour PublishableWalk;
     public static readonly Tour OtherAuthorRiverWalk;
+    public static readonly Tour OtherAuthorLakeWalk;
 
     static CheckoutTourSeed()
     {
@@ -71,7 +72,17 @@ internal static class CheckoutTourSeed
             new KeyPoint("Finish", "End of the walk", "/api/media/images/finish.png", new GeoLocation(45.25, 19.86), null, false)
         ], new TourLength(2, false));
         OtherAuthorRiverWalk.Publish(TourPrice.Paid(20));
+
+        OtherAuthorLakeWalk = new Tour(
+            WellKnownUsers.FourthExplorer, "Lake walk", description, TourDifficulty.Easy, ["walking"], new GroupSize(2, 10));
+        OtherAuthorLakeWalk.AddTransportTime(TransportMode.Walking, 60);
+        OtherAuthorLakeWalk.DefineKeyPoints(
+        [
+            new KeyPoint("Start", "Meeting point", "/api/media/images/start.png", new GeoLocation(45.24, 19.85), null, true),
+            new KeyPoint("Finish", "End of the walk", "/api/media/images/finish.png", new GeoLocation(45.25, 19.86), null, false)
+        ], new TourLength(2, false));
+        OtherAuthorLakeWalk.Publish(TourPrice.Paid(30));
     }
 
-    public static Tour[] All => [CityWalk, FreeWalk, MuseumWalk, ArchivedWalk, PublishableWalk, OtherAuthorRiverWalk];
+    public static Tour[] All => [CityWalk, FreeWalk, MuseumWalk, ArchivedWalk, PublishableWalk, OtherAuthorRiverWalk, OtherAuthorLakeWalk];
 }

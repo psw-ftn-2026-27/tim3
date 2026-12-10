@@ -1,0 +1,85 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Proba ture</h1>
+    @if (tourId(); as tourId) {
+      <div class="page-actions">
+        <a class="button" [routerLink]="['/exploration/tours', tourId]">Nazad na turu</a>
+      </div>
+    }
+  </div>
+
+  @if (!tourId()) {
+    <div class="empty-state" role="alert">
+      <h2>Tura nije izabrana</h2>
+      <p>Probu započinješ sa stranice ture. Izaberi jednu od objavljenih tura.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/exploration">Sve ture</a>
+      </div>
+    </div>
+  } @else if (offer.isLoading()) {
+    <p class="loading">Učitavanje probe…</p>
+  } @else if (offer.error()) {
+    @switch (offerErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Prijavi se da probaš turu</h2>
+          <p>Probu započinje prijavljeni turista, a tvoja sesija je možda istekla.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Ture probaju turisti</h2>
+          <p>Probu može da započne samo turistički nalog. Možeš da pregledaš objavljene ture.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/exploration">Sve ture</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>Tura nema probu</h2>
+          <p>Ova tura ne nudi probu. Vrati se na turu, a možeš i da je dodaš u korpu.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" [routerLink]="['/exploration/tours', tourId()]"
+              >Nazad na turu</a
+            >
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Proba nije mogla da se učita</h2>
+          <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za koji trenutak.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="offer.reload()">Pokušaj ponovo</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (offer.value(); as current) {
+    <section class="card stack">
+      <h2>{{ current.name }}</h2>
+      <p class="meta">Cena ture: {{ current.priceInEc }} EC</p>
+      <p>Besplatnih ključnih tačaka od početka ture: {{ current.freeParts }}</p>
+      <p>Proba traje {{ current.durationInDays }} dana od početka. Posle toga turu možeš da kupiš.</p>
+
+      <div>
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="startPending()"
+          (click)="start(current.tourId)"
+        >
+          Započni probu
+        </button>
+      </div>
+
+      @if (startError()) {
+        <p class="error" role="alert">{{ startError() }}</p>
+      }
+    </section>
+  }
+</div>

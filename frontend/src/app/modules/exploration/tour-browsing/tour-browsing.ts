@@ -7,8 +7,9 @@ import { StartTourDto } from '../api/exploration-api-types';
 export class TourBrowsing {
   private readonly http = inject(HttpClient);
 
-  // The button lives on the purchased tour details, so the command is this group's, although
-  // the server serves it from the TourExecuting group. It answers with the new execution's id.
+  // The button lives on the purchased tour details and, for a tour on trial, on the tour page, so
+  // the command is this group's, although the server serves it from the TourExecuting group. It
+  // answers with the new execution's id.
   async startTour(dto: StartTourDto): Promise<string> {
     return firstValueFrom(this.http.post<string>('/api/exploration/tour-executions', dto));
   }

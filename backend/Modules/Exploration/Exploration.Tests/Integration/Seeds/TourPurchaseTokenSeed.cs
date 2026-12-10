@@ -13,14 +13,26 @@ internal static class TourPurchaseTokenSeed
         WellKnownUsers.ThirdExplorer, TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint.Id,
         new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
 
+    public static readonly TourPurchaseToken PublishedOldTownForEighthExplorer = new(
+        WellKnownUsers.EighthExplorer, TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint.Id,
+        new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
+
     public static readonly TourPurchaseToken PublishedVineyardsForFifthExplorer = new(
         WellKnownUsers.FifthExplorer, TourSeed.PublishedVineyards.Id,
         new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
+
+    public static readonly TourPurchaseToken PublishedLimanForThirdExplorer = new(
+        WellKnownUsers.ThirdExplorer, TourSeed.PublishedPaidLiman.Id,
+        new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc));
 
     public static readonly TourPurchaseToken MissingTourForSecondExplorer = new(
         WellKnownUsers.SecondExplorer, Guid.Parse("90000000-0000-0000-0000-000000000021"),
         new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
 
+    public static readonly TourPurchaseToken PublishedLimanBoughtDuringTheTrial = new(
+        TrialSeed.TouristWhoBoughtLimanDuringTheTrialId, TourSeed.PublishedPaidLiman.Id, DateTime.UtcNow.AddDays(-1));
+
     public static TourPurchaseToken[] All =>
-        [ArchivedFreeTourForSecondExplorer, PublishedOldTownForThirdExplorer, PublishedVineyardsForFifthExplorer, MissingTourForSecondExplorer];
+        [ArchivedFreeTourForSecondExplorer, PublishedOldTownForThirdExplorer, PublishedOldTownForEighthExplorer, PublishedVineyardsForFifthExplorer, PublishedLimanForThirdExplorer, MissingTourForSecondExplorer,
+            PublishedLimanBoughtDuringTheTrial];
 }

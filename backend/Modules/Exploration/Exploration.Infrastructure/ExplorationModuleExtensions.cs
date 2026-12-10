@@ -6,6 +6,7 @@ using Exploration.Application.TourExecuting;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.TourReviewing;
 using Exploration.Application.Tours;
+using Exploration.Application.TrialOffering;
 using Exploration.Contracts;
 using Exploration.Domain.TourExecutions;
 using Exploration.Infrastructure.Persistence;
@@ -41,6 +42,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourExecutingService>();
         services.AddScoped<TourExecutingQueries>();
         services.AddScoped<TourReviewingQueries>();
+        services.AddScoped<TrialOfferingService>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 
