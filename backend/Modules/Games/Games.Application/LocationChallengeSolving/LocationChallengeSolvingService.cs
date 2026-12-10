@@ -41,7 +41,9 @@ public sealed class LocationChallengeSolvingService
     {
         var position = await GetPositionAsync(explorerId);
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
-        var explorerParticipations = await _participationRepository.GetByExplorerAsync(explorerId);
+        // P3 holds within one thematic challenge, and separately outside chains.
+        var explorerParticipations = await _participationRepository.GetByExplorerInThematicChallengeAsync(explorerId,
+            locationChallenge.ThematicChallengeId);
         var extraMetres = Random.Shared.NextDouble() * LocationChallengeHunt.MaximumExtraMetres;
         var chain = await _chainLoader.LoadAsync(explorerId, locationChallenge.ThematicChallengeId);
 

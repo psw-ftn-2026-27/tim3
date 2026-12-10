@@ -18,7 +18,9 @@ public sealed class LocationChallengeHunt
         _thematicChallengePlay = thematicChallengePlay;
     }
 
-    // The thematic challenge and the explorer's participation in it are null for a challenge outside a chain.
+    // The explorer's participations are those in location challenges of the same thematic challenge, or outside
+    // chains for a challenge outside a chain, so at most one location challenge is active in each of them (P3).
+    // The chain is null for a challenge outside a chain.
     // Returns the explorer's participation: a new one, or the active one of this challenge when it is resumed.
     public LocationChallengeParticipation Activate(Guid explorerId, LocationChallenge challenge,
         IReadOnlyList<LocationChallengeParticipation> explorerParticipations, ThematicChallengeChain? chain,
@@ -83,7 +85,7 @@ public sealed class LocationChallengeHunt
         }
         if (explorerParticipations.Any(participation => participation.Status == LocationChallengeParticipationStatus.Active))
         {
-            throw new DomainException("Only one location challenge can be active at a time.");
+            throw new DomainException("Only one location challenge can be active at a time in a thematic challenge, and one outside them.");
         }
         if (extraMetres < 0 || extraMetres > MaximumExtraMetres)
         {

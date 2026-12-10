@@ -98,6 +98,24 @@ public class LocationChallengeSolvingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_with_an_active_challenge_outside_chains_activates_a_chain_challenge_as_well()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var activeOutsideChains = LocationChallengeParticipationSeed.FourthExplorerStartedTheFortress;
+        var budapestBridges = LocationChallengeSeed.HungaryMonthChainBudapestBridges;
+
+        var response = await client.PostAsync($"/api/games/location-challenges/solving/{budapestBridges.Id}/activation", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.LocationChallengeParticipations.Should().Contain(participation =>
+            participation.ExplorerId == WellKnownUsers.FourthExplorer && participation.LocationChallengeId == budapestBridges.Id
+            && participation.Status == LocationChallengeParticipationStatus.Active);
+        assertContext.LocationChallengeParticipations.Single(participation => participation.Id == activeOutsideChains.Id)
+            .Status.Should().Be(LocationChallengeParticipationStatus.Active);
+    }
+
+    [Fact]
     public async Task Chain_challenge_activated_far_from_its_start_is_rejected_and_nothing_is_stored_in_the_thematic_challenge()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
