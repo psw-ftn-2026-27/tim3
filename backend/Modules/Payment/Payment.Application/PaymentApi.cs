@@ -26,6 +26,11 @@ public sealed class PaymentApi : IPaymentApi
         return _tourOfferingService.CreateProductAsync(tourId, name, authorId, priceInEc);
     }
 
+    public Task ArchiveBundlesContainingTourAsync(Guid tourId)
+    {
+        return _tourOfferingService.ArchiveBundlesContainingTourAsync(tourId);
+    }
+
     public Task<Dictionary<Guid, int>> GetPricesByTourIdsAsync(List<Guid> tourIds)
     {
         return _productReadRepository.GetPricesByTourIdsAsync(tourIds);
