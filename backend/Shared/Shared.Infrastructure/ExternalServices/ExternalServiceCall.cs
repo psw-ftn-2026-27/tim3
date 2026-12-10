@@ -43,6 +43,7 @@ public static class ExternalServiceCall
             or TimeoutRejectedException                // attempt or total timeout
             or BrokenCircuitException                  // circuit open
             or RateLimiterRejectedException            // the waiting queue is full
-            or JsonException;                          // an answer that is not what the service promises
+            or JsonException                           // an answer that is not what the service promises
+            or TaskCanceledException { InnerException: TimeoutException }; // HttpClient's timeout, e.g. a stalled body
     }
 }

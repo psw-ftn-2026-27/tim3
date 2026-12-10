@@ -3,6 +3,7 @@ using Identity.Contracts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 using Social.Application.Blogs;
+using Social.Application.Profiles;
 using Social.Domain.Blogs;
 
 namespace Social.Application.BlogReading;
@@ -10,12 +11,14 @@ namespace Social.Application.BlogReading;
 public sealed class BlogReadingQueries
 {
     private readonly IBlogReadRepository _blogReadRepository;
+    private readonly IProfileReadRepository _profileReadRepository;
     private readonly IIdentityApi _identityApi;
     private readonly IExplorationApi _explorationApi;
 
-    public BlogReadingQueries(IBlogReadRepository blogReadRepository, IIdentityApi identityApi, IExplorationApi explorationApi)
+    public BlogReadingQueries(IBlogReadRepository blogReadRepository, IProfileReadRepository profileReadRepository, IIdentityApi identityApi, IExplorationApi explorationApi)
     {
         _blogReadRepository = blogReadRepository;
+        _profileReadRepository = profileReadRepository;
         _identityApi = identityApi;
         _explorationApi = explorationApi;
     }
@@ -76,12 +79,24 @@ public sealed class BlogReadingQueries
         return result with { Items = await WithTourNamesAsync(result.Items) };
     }
 
-    public async Task<PageResult<BlogDto>> GetByTourAsync(Guid tourId, int page, int pageSize)
+    // Highlighted (P1/P2, interim scope): the tour's published blogs whose author the current
+    // user follows. Tour-completion filtering is deferred until Exploration exposes it (see spec).
+    public async Task<TourBlogsDto> GetByTourAsync(Guid tourId, Guid currentUserId, int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var result = await _blogReadRepository.GetByTourAsync(tourId, page, pageSize);
-        return result with { Items = await WithTourNamesAsync(result.Items) };
+        var blogs = result with { Items = await WithTourNamesAsync(result.Items) };
+
+        var followingIds = await _profileReadRepository.GetFollowingIdsAsync(currentUserId);
+        var highlighted = followingIds.Count == 0
+            ? []
+            : await WithTourNamesAsync(await _blogReadRepository.GetPublishedByTourAndAuthorsAsync(tourId, followingIds));
+
+        var tourNames = await _explorationApi.GetTourNamesAsync([tourId]);
+        var tourName = tourNames.FirstOrDefault(name => name.TourId == tourId)?.Name;
+
+        return new TourBlogsDto(tourName, highlighted, blogs);
     }
 }

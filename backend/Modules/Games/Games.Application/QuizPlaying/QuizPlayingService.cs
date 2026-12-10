@@ -1,3 +1,4 @@
+using Games.Application.ExplorerExperiences;
 using Games.Application.QuizParticipations;
 using Games.Application.Quizzes;
 using Games.Domain.Locations;
@@ -14,6 +15,7 @@ public sealed class QuizPlayingService
     private readonly IQuizParticipationRepository _participationRepository;
     private readonly IMapsApi _mapsApi;
     private readonly QuizPlay _quizPlay;
+    private readonly ExplorerExperienceLoader _explorerExperienceLoader;
     private readonly IUnitOfWork _unitOfWork;
 
     public QuizPlayingService(
@@ -21,12 +23,14 @@ public sealed class QuizPlayingService
         IQuizParticipationRepository participationRepository,
         IMapsApi mapsApi,
         QuizPlay quizPlay,
+        ExplorerExperienceLoader explorerExperienceLoader,
         IUnitOfWork unitOfWork)
     {
         _quizRepository = quizRepository;
         _participationRepository = participationRepository;
         _mapsApi = mapsApi;
         _quizPlay = quizPlay;
+        _explorerExperienceLoader = explorerExperienceLoader;
         _unitOfWork = unitOfWork;
     }
 
@@ -53,8 +57,9 @@ public sealed class QuizPlayingService
         var quiz = await GetQuizAsync(quizId);
         var participation = await _participationRepository.GetAsync(quizId, explorerId)
             ?? throw new NotFoundException($"You have not started quiz {quizId}.");
+        var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
 
-        _quizPlay.Answer(quiz, participation, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
+        _quizPlay.Answer(quiz, participation, explorerExperience, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

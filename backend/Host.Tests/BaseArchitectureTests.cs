@@ -21,6 +21,8 @@ public abstract class BaseArchitectureTests
             .Append(Assembly.Load("Media"))
             .Append(Assembly.Load("Maps"))
             .Append(Assembly.Load("Maps.Contracts"))
+            .Append(Assembly.Load("Weather"))
+            .Append(Assembly.Load("Weather.Contracts"))
             .Append(Assembly.Load("Notifications"))
             .Append(Assembly.Load("Notifications.Contracts"))
             .Append(Assembly.Load("Chats"))

@@ -75,6 +75,13 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
             participation?.SearchCircle, hiddenPoints);
     }
 
+    public Task<int> GetExperienceSumAsync(Guid explorerId)
+    {
+        return _dbContext.LocationChallengeParticipations
+            .Where(participation => participation.ExplorerId == explorerId)
+            .SumAsync(participation => participation.ExperienceGained ?? 0);
+    }
+
     // The status of each listed challenge for this explorer; a challenge without a participation is missing.
     private async Task<Dictionary<Guid, LocationChallengeParticipationStatus>> GetStatusesAsync(Guid explorerId,
         List<Guid> locationChallengeIds)

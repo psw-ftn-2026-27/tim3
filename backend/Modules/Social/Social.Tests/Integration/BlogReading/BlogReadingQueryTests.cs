@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Shared.Domain;
 using Shared.Tests;
+using Social.Application.BlogReading;
 using Social.Application.Blogs;
 using Social.Domain.Blogs;
 using Social.Tests.Integration.Seeds;
@@ -134,13 +135,13 @@ public class BlogReadingQueryTests : BaseIntegrationTest
             .Where(blog => blog.TourId == TourStubSeed.PublishedFruskaGora.Id && blog.Status != BlogStatus.Draft)
             .Select(blog => blog.Id);
 
-        var blogs = await client.GetFromJsonAsync<PageResult<BlogDto>>(
+        var result = await client.GetFromJsonAsync<TourBlogsDto>(
             $"/api/social/blogs/by-tour/{TourStubSeed.PublishedFruskaGora.Id}", JsonOptions);
 
-        blogs!.Items.Select(blog => blog.Id).Should().BeEquivalentTo(expectedIds);
-        blogs.Items.Should().OnlyContain(blog => blog.TourId == TourStubSeed.PublishedFruskaGora.Id);
-        blogs.Items.Should().NotContain(blog => blog.Id == BlogSeed.DunavStory.Id);
-        blogs.Items.Should().NotContain(blog => blog.Id == BlogSeed.PublishedRiverbank.Id);
+        result!.Blogs.Items.Select(blog => blog.Id).Should().BeEquivalentTo(expectedIds);
+        result.Blogs.Items.Should().OnlyContain(blog => blog.TourId == TourStubSeed.PublishedFruskaGora.Id);
+        result.Blogs.Items.Should().NotContain(blog => blog.Id == BlogSeed.DunavStory.Id);
+        result.Blogs.Items.Should().NotContain(blog => blog.Id == BlogSeed.PublishedRiverbank.Id);
     }
 
     [Fact]
@@ -148,9 +149,50 @@ public class BlogReadingQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
-        var blogs = await client.GetFromJsonAsync<PageResult<BlogDto>>(
+        var result = await client.GetFromJsonAsync<TourBlogsDto>(
             $"/api/social/blogs/by-tour/{TourStubSeed.PublishedFruskaGora.Id}", JsonOptions);
 
-        blogs!.Items.Should().OnlyContain(blog => blog.TourName == TourStubSeed.PublishedFruskaGora.Name);
+        result!.TourName.Should().Be(TourStubSeed.PublishedFruskaGora.Name);
+    }
+
+    [Fact]
+    public async Task A_followed_authors_tour_blog_is_highlighted_while_a_non_followed_authors_is_not()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
+        var expectedIds = BlogSeed.All
+            .Where(blog => blog.TourId == TourStubSeed.PublishedFruskaGora.Id && blog.Status != BlogStatus.Draft)
+            .Select(blog => blog.Id);
+
+        var result = await client.GetFromJsonAsync<TourBlogsDto>(
+            $"/api/social/blogs/by-tour/{TourStubSeed.PublishedFruskaGora.Id}", JsonOptions);
+
+        result!.Highlighted.Select(blog => blog.Id).Should().BeEquivalentTo([BlogSeed.FruskaGoraStory.Id]);
+        result.Highlighted.Should().NotContain(blog => blog.Id == BlogSeed.SecondFruskaGoraStory.Id);
+        result.Blogs.Items.Select(blog => blog.Id).Should().BeEquivalentTo(expectedIds);
+    }
+
+    [Fact]
+    public async Task No_tour_blog_is_highlighted_when_the_reader_follows_none_of_their_authors()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var expectedIds = BlogSeed.All
+            .Where(blog => blog.TourId == TourStubSeed.PublishedFruskaGora.Id && blog.Status != BlogStatus.Draft)
+            .Select(blog => blog.Id);
+
+        var result = await client.GetFromJsonAsync<TourBlogsDto>(
+            $"/api/social/blogs/by-tour/{TourStubSeed.PublishedFruskaGora.Id}", JsonOptions);
+
+        result!.Highlighted.Should().BeEmpty();
+        result.Blogs.Items.Select(blog => blog.Id).Should().BeEquivalentTo(expectedIds);
+    }
+
+    [Fact]
+    public async Task The_per_tour_view_rejects_an_anonymous_reader()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/social/blogs/by-tour/{TourStubSeed.PublishedFruskaGora.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

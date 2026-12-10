@@ -1,4 +1,38 @@
 <form class="stack" (submit)="submitForm($event)">
+  <fieldset class="choices">
+    <legend>Kind</legend>
+    <label>
+      <input type="radio" value="Outing" [formField]="form.kind" (change)="clearPlacement()" />
+      Outing
+    </label>
+    <label>
+      <input type="radio" value="Competition" [formField]="form.kind" />
+      Competition
+    </label>
+  </fieldset>
+
+  @if (form.kind().value() === 'Competition') {
+    <fieldset class="choices">
+      <legend>Placement</legend>
+      <label>
+        <input type="radio" value="FirstPlace" [formField]="form.placement" />
+        1st place
+      </label>
+      <label>
+        <input type="radio" value="SecondPlace" [formField]="form.placement" />
+        2nd place
+      </label>
+      <label>
+        <input type="radio" value="ThirdPlace" [formField]="form.placement" />
+        3rd place
+      </label>
+      <label>
+        <input type="radio" value="Participation" [formField]="form.placement" />
+        Participation
+      </label>
+    </fieldset>
+  }
+
   <div class="field">
     <label for="title">Title</label>
     <input id="title" type="text" [formField]="form.title" />

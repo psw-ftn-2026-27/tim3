@@ -1,5 +1,15 @@
 <div class="stack">
-  <h1>Games</h1>
+  <div class="page-head">
+    <h1>Games</h1>
+
+    @if (isExplorer()) {
+      <app-experience-bar
+        [totalExperience]="totalExperience()"
+        [loading]="experience.isLoading()"
+        [failed]="!!experience.error()"
+      />
+    }
+  </div>
 
   <div class="tabs">
     <button

@@ -1,3 +1,5 @@
+using Social.Domain.ChronicleEntries;
+
 namespace Social.Application.ClubChronicle;
 
 // What the read repository knows about an entry: participant IDs only. The display names come
@@ -11,4 +13,6 @@ public sealed record ChronicleEntryRowDto(
     string Place,
     string Description,
     List<string> Images,
-    List<Guid> ParticipantIds);
+    List<Guid> ParticipantIds,
+    EntryKind Kind,
+    Placement? Placement);

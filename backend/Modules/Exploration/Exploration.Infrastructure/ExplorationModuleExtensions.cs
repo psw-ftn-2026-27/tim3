@@ -1,9 +1,13 @@
 using Exploration.Application;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
+using Exploration.Application.TourExecuting;
+using Exploration.Application.TourExecutions;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
+using Exploration.Domain.TourExecutions;
 using Exploration.Infrastructure.Persistence;
+using Exploration.Infrastructure.Persistence.TourExecutions;
 using Exploration.Infrastructure.Persistence.Tours;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,12 +24,18 @@ public static class ExplorationModuleExtensions
         services.AddAutoMapper(mapper => mapper.AddProfile<ExplorationMapperProfile>());
 
         services.AddScoped<ITourRepository, TourRepository>();
+        services.AddScoped<ITourExecutionRepository, TourExecutionRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ExplorationDbContext>());
         services.AddScoped<ITourReadRepository, TourReadRepository>();
+        services.AddScoped<ITourExecutionReadRepository, TourExecutionReadRepository>();
 
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourAuthoringQueries>();
         services.AddScoped<TourBrowsingQueries>();
+        services.AddScoped<TourStart>();
+        services.AddScoped<TourProgress>();
+        services.AddScoped<TourExecutingService>();
+        services.AddScoped<TourExecutingQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 

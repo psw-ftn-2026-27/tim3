@@ -1,0 +1,31 @@
+// A key point is one row: a small picture on the left, its name and description beside it.
+.key-point {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-3);
+}
+
+.key-point + .key-point {
+  border-top: var(--border);
+}
+
+.key-point img {
+  flex-shrink: 0;
+  width: 80px;
+  height: 60px;
+  object-fit: cover;
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.key-point-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.key-point-text h3,
+.key-point-text p {
+  margin: 0;
+}

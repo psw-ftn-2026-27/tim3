@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Maps.Core;
+using Maps.Core.UserPositions;
 using Maps.Core.WalkingRoutes;
 using Shared.Infrastructure.ExternalServices;
 
@@ -50,18 +51,39 @@ internal sealed class OsrmRoutingService : IRoutingService
             return ExternalServiceResult<WalkingRouteDto>.NoResult();
         }
 
-        var points = found.Geometry.Coordinates
-            .Select(coordinate => new LocationDto(coordinate[1], coordinate[0]))
-            .ToList();
+        // An answer that says Ok but lacks the line is broken the same way as one that is not
+        // JSON, so the service counts as unavailable.
+        var points = PointsOf(found);
+        if (points is null)
+        {
+            return ExternalServiceResult<WalkingRouteDto>.Unavailable(ExternalServiceUnavailableReason.Unavailable);
+        }
+
         return ExternalServiceResult<WalkingRouteDto>.Success(new WalkingRouteDto(points, found.Distance / MetresPerKilometre));
     }
 
-    private static string ToOsrmCoordinate(LocationDto location) =>
+    // OSRM sends each point as [longitude, latitude]. Null when the line is missing, empty, or
+    // has a point without both coordinates.
+    private static List<LocationDto>? PointsOf(OsrmRoute route)
+    {
+        var coordinates = route.Geometry?.Coordinates;
+        if (coordinates is null || coordinates.Count == 0
+            || coordinates.Any(coordinate => coordinate is not { Length: >= 2 }))
+        {
+            return null;
+        }
+
+        return coordinates
+            .Select(coordinate => new LocationDto(coordinate[1], coordinate[0]))
+            .ToList();
+    }
+
+    private static string ToOsrmCoordinate(Coordinates location) =>
         string.Create(CultureInfo.InvariantCulture, $"{location.Longitude},{location.Latitude}");
 
     private sealed record OsrmResponse(string Code, List<OsrmRoute>? Routes);
 
-    private sealed record OsrmRoute(double Distance, OsrmGeometry Geometry);
+    private sealed record OsrmRoute(double Distance, OsrmGeometry? Geometry);
 
-    private sealed record OsrmGeometry(List<double[]> Coordinates);
+    private sealed record OsrmGeometry(List<double[]>? Coordinates);
 }

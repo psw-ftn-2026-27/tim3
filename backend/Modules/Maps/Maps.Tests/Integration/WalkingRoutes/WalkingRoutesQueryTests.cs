@@ -70,6 +70,18 @@ public class WalkingRoutesQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Walking_route_through_a_location_outside_the_allowed_range_is_rejected_without_asking_the_routing_service()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var callsBefore = Routing().Calls;
+
+        var response = await client.GetAsync(AddressFor(Start, new LocationDto(91, 19.8451)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Routing().Calls.Should().Be(callsBefore);
+    }
+
+    [Fact]
     public async Task Walking_route_asked_for_again_arrives_without_asking_the_routing_service_again()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

@@ -113,3 +113,35 @@ export interface PurchasedTourDetailsDto {
   tour: TourDto;
   keyPoints: PreviewKeyPointDto[];
 }
+
+export interface StartTourDto {
+  tourId: string;
+}
+
+export interface NextKeyPointDto {
+  name: string;
+  location: GeoLocationDto;
+}
+
+export interface ReachedKeyPointDto {
+  name: string;
+  secret: string | null;
+  reachedAt: string;
+}
+
+export interface ActiveTourDto {
+  executionId: string;
+  tourId: string;
+  tourName: string;
+  reachedKeyPoints: ReachedKeyPointDto[];
+  nextKeyPoint: NextKeyPointDto | null;
+}
+
+export type TourExecutionStatus = 'Active' | 'Abandoned' | 'Completed';
+
+export interface TourExecutionDto {
+  tourName: string;
+  status: TourExecutionStatus;
+  endedAt: string | null;
+  reachedKeyPoints: ReachedKeyPointDto[];
+}

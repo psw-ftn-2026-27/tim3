@@ -16,4 +16,7 @@ public interface IExplorationApi
     // Published tours whose name contains the text, ignoring case, ordered by name. An empty
     // text matches every published tour.
     Task<TourNameSearchResult> SearchPublishedToursAsync(string text, int page, int pageSize);
+
+    // Those of the given users who have completed the tour, each once. Users who have not are omitted.
+    Task<List<Guid>> GetTourCompletersAsync(Guid tourId, List<Guid> userIds);
 }

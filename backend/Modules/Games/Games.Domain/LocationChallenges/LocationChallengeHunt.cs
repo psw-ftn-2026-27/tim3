@@ -1,3 +1,4 @@
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
 
@@ -38,7 +39,7 @@ public sealed class LocationChallengeHunt
     }
 
     public void CheckLocation(LocationChallenge challenge, LocationChallengeParticipation participation,
-        Location position, DateTime time)
+        ExplorerExperience explorerExperience, Location position, DateTime time)
     {
         if (participation.LocationChallengeId != challenge.Id)
         {
@@ -56,5 +57,11 @@ public sealed class LocationChallengeHunt
 
         participation.Discover(discoveredPoint.Id, challenge.HiddenPoints.Count,
             challenge.ExperienceGained, time);
+
+        // Discovering the last point solves the challenge, and its XP is added to the explorer's total experience.
+        if (participation.Status == LocationChallengeParticipationStatus.Solved)
+        {
+            explorerExperience.AddExperience(challenge.ExperienceGained);
+        }
     }
 }

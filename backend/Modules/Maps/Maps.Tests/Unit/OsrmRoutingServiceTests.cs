@@ -60,6 +60,21 @@ public class OsrmRoutingServiceTests
         route.Should().Be(ExternalServiceResult<WalkingRouteDto>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
     }
 
+    [Theory]
+    [InlineData("""{ "code": "Ok", "routes": [{ "distance": 2490 }] }""")]
+    [InlineData("""{ "code": "Ok", "routes": [{ "distance": 2490, "geometry": {} }] }""")]
+    [InlineData("""{ "code": "Ok", "routes": [{ "distance": 2490, "geometry": { "coordinates": [] } }] }""")]
+    [InlineData("""{ "code": "Ok", "routes": [{ "distance": 2490, "geometry": { "coordinates": [[19.8451, 45.2551], [19.8490]] } }] }""")]
+    [InlineData("""{ "code": "Ok", "routes": [{ "distance": 2490, "geometry": { "coordinates": [[19.8451, 45.2551], null] } }] }""")]
+    public async Task Found_route_without_a_complete_line_makes_the_service_unavailable(string body)
+    {
+        var routing = Routing(HttpStatusCode.OK, body);
+
+        var route = await routing.FindWalkingRouteAsync(TwoLocations());
+
+        route.Should().Be(ExternalServiceResult<WalkingRouteDto>.Unavailable(ExternalServiceUnavailableReason.Unavailable));
+    }
+
     private static IRoutingService Routing(HttpStatusCode status, string body)
     {
         return ExternalServiceTestHost.Client<IRoutingService, OsrmRoutingService>(

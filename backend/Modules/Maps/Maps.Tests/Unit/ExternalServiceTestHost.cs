@@ -7,7 +7,9 @@ namespace Maps.Tests.Unit;
 
 // Registers an adapter through the shared AddExternalService, exactly as a module does, but with
 // a fake handler in place of the network. Time is the system clock unless a test hands in a
-// ManualTimeProvider to move time by hand.
+// ManualTimeProvider to move time by hand. Even then, Timeouts:Total is measured by two clocks:
+// the pipeline's by the test's TimeProvider, and HttpClient's own timeout by real time. Keep
+// Total well above what a test really waits, or the test fails at random on a slow machine.
 public static class ExternalServiceTestHost
 {
     // Settings of a well-behaved service; a test overrides only what it is about. The rate is high

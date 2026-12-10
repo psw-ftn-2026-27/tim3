@@ -1,15 +1,24 @@
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.Http.Resilience;
 using Polly;
+using Polly.CircuitBreaker;
+using Polly.RateLimiting;
 
 namespace Shared.Infrastructure.ExternalServices;
 
 // The resilience pipeline of one service, from the outside in:
 //   total timeout -> retry -> rate limiter -> circuit breaker -> attempt timeout.
 // The rate limiter sits inside the retry, so a retried attempt also waits for its turn.
+// Before an attempt takes a turn, it is refused at once when the circuit is open and its break
+// is not over, or when today's quota is spent: such an attempt would be refused after its
+// turn anyway, and waiting would only delay it and the requests behind it, or, once the queue
+// is full, refuse it for the wrong reason. The circuit breaker and the quota handler stay
+// where they are, so the breaker still counts only attempts that reached the service, and the
+// quota is still taken by each attempt right before the network.
 internal static class ExternalServicePipeline
 {
-    // The circuit opens only when every attempt in the sampling window failed, which with a
-    // minimum number of attempts means that many failures in a row.
+    // The circuit opens only when every attempt in the sampling window failed, and there were
+    // at least CircuitBreaker:Failures of them.
     private const double AllAttemptsFailed = 1.0;
 
     public static void Configure(
@@ -26,9 +35,26 @@ internal static class ExternalServicePipeline
             pipeline.AddRetry(Retry(options.Retry));
         }
         pipeline
-            .AddRateLimiter(state.RateLimiter)
+            .AddRateLimiter(new RateLimiterStrategyOptions { RateLimiter = arguments => TakeTurnAsync(state, arguments) })
             .AddCircuitBreaker(CircuitBreaker(options.CircuitBreaker, state))
             .AddTimeout(options.Timeouts.Attempt);
+    }
+
+    // Refuses an attempt the service would refuse anyway, before it waits in the queue;
+    // otherwise waits for the attempt's turn.
+    private static ValueTask<RateLimitLease> TakeTurnAsync(ExternalServiceState state, RateLimiterArguments arguments)
+    {
+        if (state.IsInBreak)
+        {
+            throw new BrokenCircuitException();
+        }
+        if (state.Quota.IsExhausted)
+        {
+            throw new DailyQuotaExhaustedException();
+        }
+
+        // The pipeline's token, so the total timeout can end the wait (backend/AGENTS.md, Conventions).
+        return state.RateLimiter.AcquireAsync(1, arguments.Context.CancellationToken);
     }
 
     private static HttpRetryStrategyOptions Retry(ExternalServiceRetry settings)
@@ -57,6 +83,11 @@ internal static class ExternalServicePipeline
             SamplingDuration = settings.SamplingDuration,
             BreakDuration = settings.BreakDuration,
             StateProvider = state.CircuitBreaker,
+            OnOpened = arguments =>
+            {
+                state.CircuitOpenedFor(arguments.BreakDuration);
+                return default;
+            },
         };
     }
 }

@@ -28,11 +28,11 @@ public class ChronicleRecordingTests
 
     private static ChronicleEntry RecordBy(Club club, Guid authorId, List<Guid> participantIds) =>
         ChronicleRecording.Record(club, authorId,
-            new ChronicleEntryDetails("Prolećna šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds));
+            new ChronicleEntryDetails("Prolećna šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null)));
 
     private static void EditBy(Club club, ChronicleEntry entry, Guid userId, List<Guid> participantIds) =>
         ChronicleRecording.Edit(club, entry, userId,
-            new ChronicleEntryDetails("Izmenjena šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds));
+            new ChronicleEntryDetails("Izmenjena šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null)));
 
     [Fact]
     public void Member_who_is_neither_owner_nor_moderator_cannot_record_an_outing()

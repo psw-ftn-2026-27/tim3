@@ -4,7 +4,12 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ChronicleEntryDto, ClubDetailsDto } from '../../api/social-api-types';
+import {
+  ChronicleEntryDto,
+  ChronicleFilterDto,
+  ClubDetailsDto,
+  EntryKind,
+} from '../../api/social-api-types';
 import { ClubChronicle } from '../club-chronicle';
 
 const PAGE_SIZE = 20;
@@ -28,9 +33,15 @@ export class ChronicleTimeline {
   // month, and the timeline groups only the entries it has loaded.
   protected readonly page = signal(1);
 
-  protected readonly chronicle = httpResource<PageResult<ChronicleEntryDto>>(
-    () => `/api/social/clubs/${this.id()}/chronicle?page=${this.page()}&pageSize=${PAGE_SIZE}`,
-  );
+  // The server filters before it splits the chronicle into pages, so every page holds only the
+  // picked kind. The filter is page state: it starts at all entries on every visit.
+  protected readonly filter = signal<ChronicleFilterDto>({ kind: null });
+
+  protected readonly chronicle = httpResource<PageResult<ChronicleEntryDto>>(() => {
+    const kind = this.filter().kind;
+    const kindQuery = kind === null ? '' : `&kind=${kind}`;
+    return `/api/social/clubs/${this.id()}/chronicle?page=${this.page()}&pageSize=${PAGE_SIZE}${kindQuery}`;
+  });
 
   protected readonly clubErrorStatus = computed(() => {
     const failure = this.club.error();
@@ -149,6 +160,13 @@ export class ChronicleTimeline {
     } finally {
       this.pending.set(false);
     }
+  }
+
+  // A new filter starts from the newest entries of that kind.
+  protected setFilter(kind: EntryKind | null): void {
+    this.commandError.set(null);
+    this.page.set(1);
+    this.filter.set({ kind });
   }
 
   protected hasNextPage(): boolean {

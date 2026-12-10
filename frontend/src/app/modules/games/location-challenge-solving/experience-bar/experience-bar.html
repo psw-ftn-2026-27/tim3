@@ -1,0 +1,9 @@
+@if (loading()) {
+  <p class="loading">Loading XP...</p>
+} @else if (failed()) {
+  <p class="meta" role="alert">Could not load your XP.</p>
+} @else {
+  <p class="xp-bar">
+    <span class="xp-fill">{{ totalExperience() }} XP</span>
+  </p>
+}

@@ -54,6 +54,17 @@ internal sealed class BlogReadRepository : IBlogReadRepository
         return new PageResult<BlogDto>(items, totalCount);
     }
 
+    public Task<List<BlogDto>> GetPublishedByTourAndAuthorsAsync(Guid tourId, List<Guid> authorIds)
+    {
+        var highlighted = _dbContext.Blogs
+            .Where(blog => blog.TourId == tourId
+                && (blog.Status == BlogStatus.Published || blog.Status == BlogStatus.Closed)
+                && authorIds.Contains(blog.AuthorId))
+            .OrderByDescending(blog => blog.CreatedAt);
+
+        return ProjectToDtos(highlighted, Guid.Empty).ToListAsync();
+    }
+
     private static IQueryable<BlogDto> ProjectToDtos(IQueryable<Blog> blogs, Guid currentUserId)
     {
         return blogs

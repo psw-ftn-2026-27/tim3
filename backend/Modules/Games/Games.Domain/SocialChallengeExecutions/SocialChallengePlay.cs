@@ -1,3 +1,4 @@
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
 using Shared.Domain.Exceptions;
@@ -33,8 +34,10 @@ public sealed class SocialChallengePlay
 
     // P2, P4, P6: records the report and solves the execution once enough explorers are active.
     // The active period is checked on activation only, so a gathering that started in time may finish after it.
+    // On a solve, each participant's XP is added to that participant's total experience, one per participant.
     public void Report(SocialChallenge challenge, SocialChallengeExecution execution, Guid explorerId,
-        Position position, DateTime now, IReadOnlyCollection<Guid> rewardedToday)
+        Position position, DateTime now, IReadOnlyCollection<Guid> rewardedToday,
+        IReadOnlyCollection<ExplorerExperience> participantExperiences)
     {
         EnsureSameChallenge(challenge, execution);
         var location = PlayableLocationOf(challenge);
@@ -46,6 +49,11 @@ public sealed class SocialChallengePlay
         if (execution.ActiveCount(now) >= challenge.Gathering.PeopleRequired)
         {
             execution.Solve(now, challenge.Completion.ExperienceGained, rewardedToday);
+            foreach (var participant in execution.Participants)
+            {
+                participantExperiences.Single(experience => experience.ExplorerId == participant.ExplorerId)
+                    .AddExperience(participant.ExperienceGained ?? 0);
+            }
         }
     }
 
