@@ -46,12 +46,15 @@
 
     <!-- A quiz in a chain is published, retired and archived only together with its thematic challenge. -->
     @if (current.thematicChallengeId) {
-      <p>
-        This quiz is in the chain of a thematic challenge.
-        <a [routerLink]="['/games/thematic-challenges', current.thematicChallengeId, 'edit']">
-          Back to the thematic challenge
+      <p>This quiz is in the chain of a thematic challenge.</p>
+      <div>
+        <a
+          class="button"
+          [routerLink]="['/games/thematic-challenges', current.thematicChallengeId, 'edit']"
+        >
+          ← Back to the thematic challenge
         </a>
-      </p>
+      </div>
     }
 
     <div class="actions">

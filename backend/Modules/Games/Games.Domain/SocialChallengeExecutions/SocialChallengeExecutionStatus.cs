@@ -4,5 +4,6 @@ public enum SocialChallengeExecutionStatus
 {
     Active,
     Solved,
-    Expired
+    Expired,
+    Deactivated
 }

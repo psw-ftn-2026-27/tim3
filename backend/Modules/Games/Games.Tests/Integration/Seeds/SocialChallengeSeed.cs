@@ -13,6 +13,7 @@ internal static class SocialChallengeSeed
     public static readonly SocialChallenge ArchivedPicnicInThePark;
     public static readonly SocialChallenge DraftNoviSadWeekChainGatheringOnTheQuay;
     public static readonly SocialChallenge DraftSuboticaWeekChainGatheringWithoutLocation;
+    public static readonly SocialChallenge PublishedHungaryMonthChainGatheringOnTheChainBridge;
 
     static SocialChallengeSeed()
     {
@@ -29,8 +30,11 @@ internal static class SocialChallengeSeed
 
         DraftNoviSadWeekChainGatheringOnTheQuay = new("Okupljanje na keju", new ActivePeriod(new TimeOnly(17, 0), new TimeOnly(19, 0)), new Gathering(3, 5), new Completion(120, "Kej je vaš!"), new Location(45.2530, 19.8600), ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
 
+        PublishedHungaryMonthChainGatheringOnTheChainBridge = new("Okupljanje kod Lančanog mosta", new ActivePeriod(new TimeOnly(10, 0), new TimeOnly(12, 0)), new Gathering(3, 10), new Completion(180, "Most je vaš!"), new Location(47.4990, 19.0430), ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+        PublishedHungaryMonthChainGatheringOnTheChainBridge.PublishWithThematicChallenge();
+
         DraftSuboticaWeekChainGatheringWithoutLocation = new("Okupljanje na Paliću", new ActivePeriod(new TimeOnly(16, 0), new TimeOnly(18, 0)), new Gathering(3, 10), new Completion(100, "Palić je vaš!"), null, ThematicChallengeSeed.DraftSuboticaWeekWithUnpublishableChain.Id);
     }
 
-    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation];
+    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation, PublishedHungaryMonthChainGatheringOnTheChainBridge];
 }
