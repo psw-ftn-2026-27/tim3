@@ -51,6 +51,9 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TourId", "TouristId")
+                        .IsUnique();
+
                     b.ToTable("Reviews", "exploration");
                 });
 

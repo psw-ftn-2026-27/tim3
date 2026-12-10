@@ -13,11 +13,11 @@ public class TourReviewingQueryTests : BaseIntegrationTest
     public TourReviewingQueryTests(ExplorationApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Tourist_sees_the_average_count_distribution_and_reviews_of_a_published_tour()
+    public async Task Tourist_sees_the_average_count_distribution_and_reviews_of_a_published_tour_with_only_their_own_marked_as_theirs()
     {
         var tour = TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint;
         var seeded = ReviewSeed.All.Where(review => review.TourId == tour.Id).ToList();
-        using var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
+        using var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
 
         var reviews = await client.GetFromJsonAsync<TourReviewsDto>(ReviewsUrl(tour.Id), JsonOptions);
 
@@ -34,7 +34,8 @@ public class TourReviewingQueryTests : BaseIntegrationTest
             Images = review.Images.Select(image => image.Address),
             review.CreatedAt,
             review.LastEditedAt,
-            review.CompletionPercentage
+            review.CompletionPercentage,
+            IsMine = review.TouristId == WellKnownUsers.ThirdExplorer
         }));
         reviews.Reviews.Should().OnlyContain(review => review.TouristName == "Unknown user");
     }

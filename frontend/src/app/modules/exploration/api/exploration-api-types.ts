@@ -179,6 +179,13 @@ export interface ReviewDto {
   createdAt: string;
   lastEditedAt: string | null;
   completionPercentage: number;
+  isMine: boolean;
+}
+
+export interface ReviewInputDto {
+  rating: number;
+  comment: string;
+  images: string[];
 }
 
 export interface TourReviewsDto {

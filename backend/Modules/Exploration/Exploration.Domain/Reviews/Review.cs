@@ -1,4 +1,5 @@
 using Shared.Domain;
+using Shared.Domain.Exceptions;
 
 namespace Exploration.Domain.Reviews;
 
@@ -25,6 +26,8 @@ public sealed class Review : AggregateRoot
     public Review(Guid tourId, Guid touristId, Rating rating, string comment, List<ReviewImage> images,
         DateTime createdAt, double completionPercentage) : base(Guid.NewGuid())
     {
+        EnsureComment(comment);
+
         TourId = tourId;
         TouristId = touristId;
         Rating = rating;
@@ -32,5 +35,25 @@ public sealed class Review : AggregateRoot
         _images.AddRange(images);
         CreatedAt = createdAt;
         CompletionPercentage = completionPercentage;
+    }
+
+    // The completion percentage stays as it was when the review was written.
+    public void Edit(Rating rating, string comment, List<ReviewImage> images, DateTime editedAt)
+    {
+        EnsureComment(comment);
+
+        Rating = rating;
+        Comment = comment;
+        _images.Clear();
+        _images.AddRange(images);
+        LastEditedAt = editedAt;
+    }
+
+    private static void EnsureComment(string comment)
+    {
+        if (string.IsNullOrWhiteSpace(comment))
+        {
+            throw new DomainException("A review requires a comment.");
+        }
     }
 }

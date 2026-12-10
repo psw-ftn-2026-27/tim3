@@ -9,4 +9,5 @@ public sealed record ReviewDto(
     List<string> Images,
     DateTime CreatedAt,
     DateTime? LastEditedAt,
-    double CompletionPercentage);
+    double CompletionPercentage,
+    bool IsMine);
