@@ -1,0 +1,78 @@
+using Exploration.Application.TourExecuting;
+using Exploration.Application.TourExecutions;
+using Exploration.Application.Tours;
+using Exploration.Domain.TourExecutions;
+using Microsoft.EntityFrameworkCore;
+
+namespace Exploration.Infrastructure.Persistence.TourExecutions;
+
+internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
+{
+    private readonly ExplorationDbContext _dbContext;
+
+    public TourExecutionReadRepository(ExplorationDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    // The next key point is the first one by order that the execution has not reached. Its projection
+    // selects only its name and location, so its secret never leaves the database.
+    public Task<ActiveTourDto?> GetActiveAsync(Guid touristId)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => execution.TouristId == touristId && execution.Status == TourExecutionStatus.Active)
+            .Join(_dbContext.Tours, execution => execution.TourId, tour => tour.Id,
+                (execution, tour) => new ActiveTourDto(
+                    execution.Id,
+                    tour.Id,
+                    tour.Name,
+                    tour.KeyPoints
+                        .Where(keyPoint => execution.Completions.Any(completion => completion.KeyPointId == keyPoint.Id))
+                        .OrderBy(keyPoint => keyPoint.Order)
+                        .Select(keyPoint => new ReachedKeyPointDto(
+                            keyPoint.Name,
+                            keyPoint.Secret,
+                            execution.Completions.First(completion => completion.KeyPointId == keyPoint.Id).ReachedAt))
+                        .ToList(),
+                    tour.KeyPoints
+                        .Where(keyPoint => !execution.Completions.Any(completion => completion.KeyPointId == keyPoint.Id))
+                        .OrderBy(keyPoint => keyPoint.Order)
+                        .Select(keyPoint => new NextKeyPointDto(
+                            keyPoint.Name,
+                            new GeoLocationDto(keyPoint.Location.Latitude, keyPoint.Location.Longitude)))
+                        .FirstOrDefault()))
+            .FirstOrDefaultAsync();
+    }
+
+    // Another tourist's execution is reported as missing, so its existence is not revealed.
+    public Task<TourExecutionDto?> GetByIdAsync(Guid touristId, Guid executionId)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => execution.Id == executionId && execution.TouristId == touristId)
+            .Join(_dbContext.Tours, execution => execution.TourId, tour => tour.Id,
+                (execution, tour) => new TourExecutionDto(
+                    tour.Name,
+                    execution.Status,
+                    execution.EndedAt,
+                    tour.KeyPoints
+                        .Where(keyPoint => execution.Completions.Any(completion => completion.KeyPointId == keyPoint.Id))
+                        .OrderBy(keyPoint => keyPoint.Order)
+                        .Select(keyPoint => new ReachedKeyPointDto(
+                            keyPoint.Name,
+                            keyPoint.Secret,
+                            execution.Completions.First(completion => completion.KeyPointId == keyPoint.Id).ReachedAt))
+                        .ToList()))
+            .FirstOrDefaultAsync();
+    }
+
+    public Task<List<Guid>> GetCompleterIdsAsync(Guid tourId, List<Guid> userIds)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => execution.TourId == tourId
+                && execution.Status == TourExecutionStatus.Completed
+                && userIds.Contains(execution.TouristId))
+            .Select(execution => execution.TouristId)
+            .Distinct()
+            .ToListAsync();
+    }
+}

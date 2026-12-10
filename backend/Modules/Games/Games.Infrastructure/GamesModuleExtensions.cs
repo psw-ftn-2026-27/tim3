@@ -1,5 +1,6 @@
 using Games.Application;
 using Games.Application.ExperienceCount;
+using Games.Application.ExperienceProgress;
 using Games.Application.ExplorerExperiences;
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallengeParticipations;
@@ -20,6 +21,7 @@ using Games.Application.ThematicChallengeLifecycle;
 using Games.Application.ThematicChallengeParticipations;
 using Games.Application.ThematicChallenges;
 using Games.Application.ThematicChallengeSolving;
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.LocationChallenges;
 using Games.Domain.QuizParticipations;
 using Games.Domain.SocialChallengeExecutions;
@@ -97,6 +99,8 @@ public static class GamesModuleExtensions
         services.AddScoped<ThematicChallengeSolvingService>();
         services.AddScoped<ThematicChallengeSolvingQueries>();
         services.AddScoped<ExperienceCountQueries>();
+        services.AddScoped<ExperienceRecord>();
+        services.AddScoped<ExperienceProgressQueries>();
 
         return services;
     }

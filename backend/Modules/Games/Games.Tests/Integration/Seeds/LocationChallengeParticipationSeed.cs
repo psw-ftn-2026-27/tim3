@@ -12,6 +12,8 @@ internal static class LocationChallengeParticipationSeed
     public static readonly LocationChallengeParticipation SixthExplorerStartedLakeBalaton;
     public static readonly LocationChallengeParticipation EighthExplorerSolvedBudapestBridges;
     public static readonly LocationChallengeParticipation EighthExplorerSolvedLakeBalaton;
+    public static readonly LocationChallengeParticipation SixthExplorerSolvedTheFortress;
+    public static readonly LocationChallengeParticipation SixthExplorerSolvedTheOldTown;
 
     static LocationChallengeParticipationSeed()
     {
@@ -34,8 +36,16 @@ internal static class LocationChallengeParticipationSeed
 
         EighthExplorerSolvedLakeBalaton = new(WellKnownUsers.EighthExplorer, lakeBalaton.Id, new SearchCircle(new Location(lakeBalaton.StartLocation.Latitude, lakeBalaton.StartLocation.Longitude), 150));
         EighthExplorerSolvedLakeBalaton.Discover(lakeBalaton.HiddenPoints[0].Id, lakeBalaton.HiddenPoints.Count, lakeBalaton.ExperienceGained, new DateTime(2026, 11, 22, 9, 0, 0, DateTimeKind.Utc));
+
+        SixthExplorerSolvedTheFortress = new(WellKnownUsers.SixthExplorer, fortress.Id, new SearchCircle(new Location(fortress.StartLocation.Latitude, fortress.StartLocation.Longitude), 180));
+        SixthExplorerSolvedTheFortress.Discover(fortress.HiddenPoints[0].Id, fortress.HiddenPoints.Count, fortress.ExperienceGained, new DateTime(2026, 11, 10, 9, 0, 0, DateTimeKind.Utc));
+        SixthExplorerSolvedTheFortress.Discover(fortress.HiddenPoints[1].Id, fortress.HiddenPoints.Count, fortress.ExperienceGained, new DateTime(2026, 11, 10, 10, 0, 0, DateTimeKind.Utc));
+
+        SixthExplorerSolvedTheOldTown = new(WellKnownUsers.SixthExplorer, oldTown.Id, new SearchCircle(new Location(oldTown.StartLocation.Latitude, oldTown.StartLocation.Longitude), 90));
+        SixthExplorerSolvedTheOldTown.Discover(oldTown.HiddenPoints[0].Id, oldTown.HiddenPoints.Count, oldTown.ExperienceGained, new DateTime(2026, 11, 11, 10, 0, 0, DateTimeKind.Utc));
     }
 
     public static LocationChallengeParticipation[] All => [ExplorerHalfwayThroughTheFortress, ExplorerSolvedTheOldTown, FourthExplorerStartedTheFortress,
-        SixthExplorerStartedLakeBalaton, EighthExplorerSolvedBudapestBridges, EighthExplorerSolvedLakeBalaton];
+        SixthExplorerSolvedTheFortress, SixthExplorerSolvedTheOldTown, SixthExplorerStartedLakeBalaton, EighthExplorerSolvedBudapestBridges,
+        EighthExplorerSolvedLakeBalaton];
 }

@@ -11,6 +11,7 @@ internal static class SocialChallengeExecutionSeed
     public static readonly SocialChallengeExecution NoonOnTheSquareSolvedBySecondAndThirdExplorer;
     public static readonly SocialChallengeExecution HungaryChainGatheringStartedBySeventhExplorer;
     public static readonly SocialChallengeExecution HungaryChainGatheringSolvedByEighthAndNinthExplorer;
+    public static readonly SocialChallengeExecution NoonOnTheSquareSolvedBySixthAndSeventhExplorer;
 
     static SocialChallengeExecutionSeed()
     {
@@ -24,6 +25,12 @@ internal static class SocialChallengeExecutionSeed
         NoonOnTheSquareSolvedBySecondAndThirdExplorer.Join(WellKnownUsers.ThirdExplorer, StartedAt.AddDays(1));
         NoonOnTheSquareSolvedBySecondAndThirdExplorer.Solve(StartedAt.AddDays(1).AddSeconds(10), SocialChallengeSeed.PublishedNoonOnTheSquare.Completion.ExperienceGained, []);
 
+        NoonOnTheSquareSolvedBySixthAndSeventhExplorer = new(SocialChallengeSeed.PublishedNoonOnTheSquare.Id, WellKnownUsers.SixthExplorer,
+            StartedAt.AddDays(2));
+        NoonOnTheSquareSolvedBySixthAndSeventhExplorer.Join(WellKnownUsers.SixthExplorer, StartedAt.AddDays(2));
+        NoonOnTheSquareSolvedBySixthAndSeventhExplorer.Join(WellKnownUsers.SeventhExplorer, StartedAt.AddDays(2));
+        NoonOnTheSquareSolvedBySixthAndSeventhExplorer.Solve(StartedAt.AddDays(2).AddSeconds(10), SocialChallengeSeed.PublishedNoonOnTheSquare.Completion.ExperienceGained, []);
+
         var hungaryGathering = SocialChallengeSeed.PublishedHungaryMonthChainGatheringOnTheChainBridge;
         HungaryChainGatheringStartedBySeventhExplorer = new(hungaryGathering.Id, WellKnownUsers.SeventhExplorer, StartedAt.AddDays(2));
         HungaryChainGatheringStartedBySeventhExplorer.Join(WellKnownUsers.SeventhExplorer, StartedAt.AddDays(2));
@@ -35,5 +42,5 @@ internal static class SocialChallengeExecutionSeed
     }
 
     public static SocialChallengeExecution[] All => [NoonOnTheSquareSolvedByExplorerAndSecondExplorer, NoonOnTheSquareSolvedBySecondAndThirdExplorer,
-        HungaryChainGatheringStartedBySeventhExplorer, HungaryChainGatheringSolvedByEighthAndNinthExplorer];
+        NoonOnTheSquareSolvedBySixthAndSeventhExplorer, HungaryChainGatheringStartedBySeventhExplorer, HungaryChainGatheringSolvedByEighthAndNinthExplorer];
 }

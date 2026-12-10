@@ -18,6 +18,14 @@ internal sealed class ThematicChallengeParticipationReadRepository : IThematicCh
         _dbContext = dbContext;
     }
 
+    // The bonuses of every thematic challenge the explorer solved.
+    public Task<int> GetExperienceSumAsync(Guid explorerId)
+    {
+        return _dbContext.ThematicChallengeParticipations
+            .Where(participation => participation.ExplorerId == explorerId)
+            .SumAsync(participation => participation.ExperienceGained ?? 0);
+    }
+
     // Two thematic challenges of the same kind are never current at once, so only the last published one can be.
     // Its deadline and whether it has expired are asked of the same rules ThematicChallenge uses.
     public async Task<CurrentThematicChallengeToSolveDto?> GetCurrentAsync(Guid explorerId, ThematicChallengeKind kind, DateTime now)

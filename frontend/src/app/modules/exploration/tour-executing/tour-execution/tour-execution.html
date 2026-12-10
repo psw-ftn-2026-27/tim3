@@ -1,0 +1,84 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Prolazak ture</h1>
+    <div class="page-actions">
+      <a class="button" routerLink="/exploration/purchased">Moje kupljene ture</a>
+    </div>
+  </div>
+
+  @if (execution.isLoading()) {
+    <p class="loading">Učitavanje prolaska ture…</p>
+  } @else if (execution.error()) {
+    <div class="empty-state" role="alert">
+      @switch (executionErrorStatus()) {
+        @case (401) {
+          <h2>Prijavi se da vidiš prolazak ture</h2>
+          <p>Za pristup prolasku ture potrebna je aktivna prijava.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+          </div>
+        }
+        @case (403) {
+          <h2>Prolazak ture je dostupan turistima</h2>
+          <p>Za pristup je potreban turistički nalog.</p>
+        }
+        @case (404) {
+          <h2>Prolazak ture nije dostupan</h2>
+          <p>Vrati se na pregled svojih kupljenih tura.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/exploration/purchased"
+              >Moje kupljene ture</a
+            >
+          </div>
+        }
+        @default {
+          <h2>Prolazak ture nije mogao da se učita</h2>
+          <p>Pokušaj ponovo za koji trenutak.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="execution.reload()">
+              Pokušaj ponovo
+            </button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (execution.value(); as details) {
+    <section class="card stack">
+      <h2>{{ details.tourName }}</h2>
+
+      @switch (details.status) {
+        @case ('Completed') {
+          <p>Tura je završena.</p>
+          @if (details.endedAt) {
+            <p class="meta">Završena: {{ formatTime(details.endedAt) }}</p>
+          }
+        }
+        @case ('Abandoned') {
+          <p>Tura je napuštena.</p>
+        }
+        @case ('Active') {
+          <p>Tura je u toku. <a routerLink="/exploration/active">Nastavi aktivnu turu</a>.</p>
+        }
+      }
+
+      <h3>Dostignute tačke</h3>
+      @if (details.reachedKeyPoints.length > 0) {
+        <ol class="stack">
+          @for (point of details.reachedKeyPoints; track $index) {
+            <li class="reached-point">
+              <div class="reached-point-head">
+                <h4>{{ point.name }}</h4>
+                <span class="meta">{{ formatTime(point.reachedAt) }}</span>
+              </div>
+              @if (point.secret) {
+                <p>{{ point.secret }}</p>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="empty">U ovom prolasku nije dostignuta nijedna tačka.</p>
+      }
+    </section>
+  }
+</div>

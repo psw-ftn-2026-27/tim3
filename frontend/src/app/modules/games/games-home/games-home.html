@@ -5,6 +5,7 @@
     @if (isExplorer()) {
       <app-experience-bar
         [totalExperience]="totalExperience()"
+        [currentTitle]="currentTitle()"
         [loading]="experience.isLoading()"
         [failed]="!!experience.error()"
       />
