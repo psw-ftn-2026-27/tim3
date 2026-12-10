@@ -42,6 +42,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductReadRepository, ProductReadRepository>();
         services.AddScoped<TourOfferingService>();
+        services.AddScoped<TourOfferingQueries>();
         services.AddScoped<IShoppingCartRepository, ShoppingCartRepository>();
         services.AddScoped<ITourPurchaseTokenRepository, TourPurchaseTokenRepository>();
         services.AddScoped<CouponAllocation>();

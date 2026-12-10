@@ -8,4 +8,5 @@ public interface IProductReadRepository
     Task<Dictionary<Guid, int>> GetPricesByTourIdsAsync(List<Guid> tourIds);
     Task<ProductForCartDto?> GetProductForCartAsync(Guid tourId);
     Task<List<ProductForCouponDto>> GetPaidByAuthorAsync(Guid authorId);
+    Task<int?> GetTrialFreePartsAsync(Guid tourId);
 }

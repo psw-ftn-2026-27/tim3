@@ -38,4 +38,12 @@ internal sealed class ProductReadRepository : IProductReadRepository
             .Select(product => new ProductForCouponDto(product.Id, product.TourId, product.Name, product.PriceInEc))
             .ToListAsync();
     }
+
+    public Task<int?> GetTrialFreePartsAsync(Guid tourId)
+    {
+        return _dbContext.Products
+            .Where(product => product.TourId == tourId)
+            .Select(product => product.TrialOffer == null ? null : (int?)product.TrialOffer.FreeParts)
+            .SingleOrDefaultAsync();
+    }
 }

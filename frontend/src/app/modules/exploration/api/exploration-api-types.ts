@@ -64,6 +64,7 @@ export interface KeyPointDto {
   location: GeoLocationDto;
   secret: string | null;
   visibleWithoutPurchase: boolean;
+  distanceToNextInMetres: number | null;
 }
 
 export interface TourKeyPointsDto {
@@ -72,6 +73,8 @@ export interface TourKeyPointsDto {
   status: TourStatus;
   keyPoints: KeyPointDto[];
   length: TourLengthDto;
+  priceInEc: number | null;
+  freeKeyPoints: number | null;
 }
 
 export interface KeyPointInputDto {
@@ -81,6 +84,10 @@ export interface KeyPointInputDto {
   location: GeoLocationDto | null;
   secret: string | null;
   visibleWithoutPurchase: boolean;
+}
+
+export interface OfferTrialDto {
+  freeKeyPoints: number;
 }
 
 export interface DefineKeyPointsDto {

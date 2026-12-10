@@ -8,15 +8,18 @@ namespace Payment.Application;
 public sealed class PaymentApi : IPaymentApi
 {
     private readonly TourOfferingService _tourOfferingService;
+    private readonly TourOfferingQueries _tourOfferingQueries;
     private readonly IProductReadRepository _productReadRepository;
     private readonly ITourPurchaseTokenRepository _purchaseTokens;
 
     public PaymentApi(
         TourOfferingService tourOfferingService,
+        TourOfferingQueries tourOfferingQueries,
         IProductReadRepository productReadRepository,
         ITourPurchaseTokenRepository purchaseTokens)
     {
         _tourOfferingService = tourOfferingService;
+        _tourOfferingQueries = tourOfferingQueries;
         _productReadRepository = productReadRepository;
         _purchaseTokens = purchaseTokens;
     }
@@ -39,5 +42,20 @@ public sealed class PaymentApi : IPaymentApi
     public Task<bool> OwnsTourAsync(Guid buyerId, Guid tourId)
     {
         return _purchaseTokens.ExistsAsync(buyerId, tourId);
+    }
+
+    public Task<int?> GetTrialFreePartsAsync(Guid tourId)
+    {
+        return _tourOfferingQueries.GetTrialFreePartsAsync(tourId);
+    }
+
+    public Task OfferTrialAsync(Guid tourId, Guid authorId, int freeParts)
+    {
+        return _tourOfferingService.OfferTrialAsync(tourId, authorId, freeParts);
+    }
+
+    public Task WithdrawTrialAsync(Guid tourId, Guid authorId)
+    {
+        return _tourOfferingService.WithdrawTrialAsync(tourId, authorId);
     }
 }

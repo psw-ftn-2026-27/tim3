@@ -57,6 +57,23 @@ public class TourAuthoringQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_reads_the_trial_of_their_tour_with_the_distance_from_each_key_point_to_the_next()
+    {
+        var tour = TourSeed.PublishedPaidLiman;
+        var product = ProductSeed.PaidLimanWithTwoFreeKeyPoints;
+        var client = Factory.CreateClientFor(tour.AuthorId, "explorer");
+        var expectedDistances = tour.KeyPoints.Select((keyPoint, index) => index + 1 < tour.KeyPoints.Count
+            ? keyPoint.Location.DistanceTo(tour.KeyPoints[index + 1].Location)
+            : (double?)null);
+
+        var keyPoints = await client.GetFromJsonAsync<TourKeyPointsDto>($"/api/exploration/tours/{tour.Id}/key-points", JsonOptions);
+
+        keyPoints!.PriceInEc.Should().Be(product.PriceInEc);
+        keyPoints.FreeKeyPoints.Should().Be(product.TrialOffer!.FreeParts);
+        keyPoints.KeyPoints.Select(keyPoint => keyPoint.DistanceToNextInMetres).Should().Equal(expectedDistances);
+    }
+
+    [Fact]
     public async Task Explorer_cannot_read_the_key_points_of_another_authors_tour()
     {
         var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");

@@ -14,6 +14,9 @@ internal static class TourSeed
     public static readonly Tour PublishedMonasteries;
     public static readonly Tour ArchivedHomesteads;
     public static readonly Tour PublishedOldTownWithHiddenMiddleKeyPoint;
+    public static readonly Tour PublishedPaidFortressGalleries;
+    public static readonly Tour PublishedPaidLiman;
+    public static readonly Tour PublishedFreeStrand;
 
     static TourSeed()
     {
@@ -70,7 +73,36 @@ internal static class TourSeed
             new KeyPoint("Dunavski park", "Kraj ture kod jezerceta u parku.", "/api/media/images/dunavski-park.png", new GeoLocation(45.2545, 19.8530), "Najstarije drvo u parku posadio je prvi upravnik parka.", true)
         ], new TourLength(1.3, true));
         PublishedOldTownWithHiddenMiddleKeyPoint.Publish(TourPrice.Free());
+
+        PublishedPaidFortressGalleries = new(WellKnownUsers.Explorer, "Podzemne galerije tvrđave", "Tura vodi od Leopoldove kapije kroz podzemne vojne galerije Petrovaradinske tvrđave i izlazi na Gornji plato, uz priče o graditeljima i stražama.", TourDifficulty.Moderate, ["istorija"], new GroupSize(2, 10));
+        PublishedPaidFortressGalleries.AddTransportTime(TransportMode.Walking, 80);
+        PublishedPaidFortressGalleries.DefineKeyPoints(
+        [
+            new KeyPoint("Leopoldova kapija", "Ulaz u tvrđavu.", "/api/media/images/leopoldova-kapija.png", new GeoLocation(45.2525, 19.8625), null, true),
+            new KeyPoint("Ulaz u galerije", "Silazak u podzemne galerije.", "/api/media/images/galerije.png", new GeoLocation(45.2518, 19.8640), "U trećem hodniku je urezan znak graditelja.", false),
+            new KeyPoint("Gornji plato", "Izlaz na plato kod Sahat kule.", "/api/media/images/gornji-plato.png", new GeoLocation(45.2530, 19.8660), null, false)
+        ], new TourLength(1.1, true));
+        PublishedPaidFortressGalleries.Publish(TourPrice.Paid(40));
+
+        PublishedPaidLiman = new(WellKnownUsers.Explorer, "Kej i Liman", "Tura prati Sunčani kej od Mosta slobode, prolazi kroz Limanski park i završava se kod Kamenoga mosta, uz priče o nastanku najmlađeg dela grada.", TourDifficulty.Easy, ["grad", "priroda"], new GroupSize(1, 12));
+        PublishedPaidLiman.AddTransportTime(TransportMode.Walking, 60);
+        PublishedPaidLiman.DefineKeyPoints(
+        [
+            new KeyPoint("Sunčani kej", "Polazak sa keja kod Mosta slobode.", "/api/media/images/suncani-kej.png", new GeoLocation(45.2440, 19.8560), null, true),
+            new KeyPoint("Limanski park", "Park sa jezercetom.", "/api/media/images/limanski-park.png", new GeoLocation(45.2390, 19.8480), "Kraj jezerceta je klupa posvećena prvom baštovanu parka.", false),
+            new KeyPoint("Kameni most", "Kraj ture kod starog mosta.", "/api/media/images/kameni-most.png", new GeoLocation(45.2350, 19.8420), null, false)
+        ], new TourLength(1.6, true));
+        PublishedPaidLiman.Publish(TourPrice.Paid(50));
+
+        PublishedFreeStrand = new(WellKnownUsers.Explorer, "Šetnja do Štranda", "Kratka besplatna šetnja vodi od Mosta slobode duž obale Dunava do gradske plaže Štrand, sa pogledom na Petrovaradinsku tvrđavu.", TourDifficulty.Easy, ["priroda"], new GroupSize(1, 8));
+        PublishedFreeStrand.AddTransportTime(TransportMode.Walking, 30);
+        PublishedFreeStrand.DefineKeyPoints(
+        [
+            new KeyPoint("Most slobode", "Polazak ispod Mosta slobode.", "/api/media/images/most-slobode.png", new GeoLocation(45.2410, 19.8560), null, true),
+            new KeyPoint("Štrand", "Gradska plaža na Dunavu.", "/api/media/images/strand.png", new GeoLocation(45.2420, 19.8570), null, false)
+        ], new TourLength(0.4, true));
+        PublishedFreeStrand.Publish(TourPrice.Free());
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublicationWithSavedOffer, PublishedVineyards, PublishedMonasteries, ArchivedHomesteads, PublishedOldTownWithHiddenMiddleKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublicationWithSavedOffer, PublishedVineyards, PublishedMonasteries, ArchivedHomesteads, PublishedOldTownWithHiddenMiddleKeyPoint, PublishedPaidFortressGalleries, PublishedPaidLiman, PublishedFreeStrand];
 }

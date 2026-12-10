@@ -9,4 +9,9 @@ public interface IPaymentApi
 
     Task<List<Guid>> GetPurchasedTourIdsAsync(Guid buyerId);
     Task<bool> OwnsTourAsync(Guid buyerId, Guid tourId);
+
+    // Null when no trial is offered or the tour has no product. For a tour, one part is one key point.
+    Task<int?> GetTrialFreePartsAsync(Guid tourId);
+    Task OfferTrialAsync(Guid tourId, Guid authorId, int freeParts);
+    Task WithdrawTrialAsync(Guid tourId, Guid authorId);
 }
