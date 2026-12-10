@@ -1,0 +1,10 @@
+h3,
+p {
+  margin: 0;
+}
+
+// The bar to the goal spans the whole card and fills in the accent colour of the primary button.
+progress {
+  accent-color: var(--color-accent);
+  width: 100%;
+}

@@ -1,8 +1,4 @@
 using Games.Application.ExplorerExperiences;
-using Games.Application.LocationChallengeParticipations;
-using Games.Application.QuizParticipations;
-using Games.Application.SocialChallengeExecutions;
-using Games.Application.ThematicChallengeParticipations;
 using Games.Domain.ExplorerExperiences;
 using Shared.Domain;
 
@@ -10,29 +6,20 @@ namespace Games.Application.ExperienceProgress;
 
 public sealed class ExperienceProgressQueries
 {
+    private readonly ExperienceGainsLoader _experienceGainsLoader;
     private readonly IExplorerExperienceReadRepository _explorerExperienceReadRepository;
     private readonly EarlierExperienceSum _earlierExperienceSum;
-    private readonly IQuizParticipationRepository _quizParticipationRepository;
-    private readonly ILocationChallengeParticipationRepository _locationChallengeParticipationRepository;
-    private readonly ISocialChallengeExecutionRepository _socialChallengeExecutionRepository;
-    private readonly IThematicChallengeParticipationRepository _thematicChallengeParticipationRepository;
     private readonly ExperienceRecord _experienceRecord;
 
     public ExperienceProgressQueries(
+        ExperienceGainsLoader experienceGainsLoader,
         IExplorerExperienceReadRepository explorerExperienceReadRepository,
         EarlierExperienceSum earlierExperienceSum,
-        IQuizParticipationRepository quizParticipationRepository,
-        ILocationChallengeParticipationRepository locationChallengeParticipationRepository,
-        ISocialChallengeExecutionRepository socialChallengeExecutionRepository,
-        IThematicChallengeParticipationRepository thematicChallengeParticipationRepository,
         ExperienceRecord experienceRecord)
     {
+        _experienceGainsLoader = experienceGainsLoader;
         _explorerExperienceReadRepository = explorerExperienceReadRepository;
         _earlierExperienceSum = earlierExperienceSum;
-        _quizParticipationRepository = quizParticipationRepository;
-        _locationChallengeParticipationRepository = locationChallengeParticipationRepository;
-        _socialChallengeExecutionRepository = socialChallengeExecutionRepository;
-        _thematicChallengeParticipationRepository = thematicChallengeParticipationRepository;
         _experienceRecord = experienceRecord;
     }
 
@@ -42,7 +29,7 @@ public sealed class ExperienceProgressQueries
         var totalExperience = savedTotal ?? await _earlierExperienceSum.CalculateAsync(explorerId);
         var currentTitle = Title.For(totalExperience);
         var nextTitle = Title.NextAfter(currentTitle);
-        var titleHistory = _experienceRecord.TitleHistory(await LoadGainsAsync(explorerId));
+        var titleHistory = _experienceRecord.TitleHistory(await _experienceGainsLoader.LoadAsync(explorerId));
 
         return new ExperienceProgressDto(
             totalExperience,
@@ -59,7 +46,7 @@ public sealed class ExperienceProgressQueries
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var experienceHistory = _experienceRecord.ExperienceHistory(await LoadGainsAsync(explorerId));
+        var experienceHistory = _experienceRecord.ExperienceHistory(await _experienceGainsLoader.LoadAsync(explorerId));
         var items = experienceHistory
             .OrderByDescending(gain => gain.GainedAt)
             .Skip((page - 1) * pageSize)
@@ -68,16 +55,5 @@ public sealed class ExperienceProgressQueries
             .ToList();
 
         return new PageResult<ExperienceGainDto>(items, experienceHistory.Count);
-    }
-
-    private async Task<IReadOnlyList<ExperienceGain>> LoadGainsAsync(Guid explorerId)
-    {
-        var quizParticipations = await _quizParticipationRepository.GetByExplorerAsync(explorerId);
-        var locationChallengeParticipations = await _locationChallengeParticipationRepository.GetByExplorerAsync(explorerId);
-        var socialChallengeExecutions = await _socialChallengeExecutionRepository.GetByExplorerAsync(explorerId);
-        var thematicChallengeParticipations = await _thematicChallengeParticipationRepository.GetByExplorerAsync(explorerId);
-
-        return _experienceRecord.Gains(explorerId, quizParticipations, locationChallengeParticipations, socialChallengeExecutions,
-            thematicChallengeParticipations);
     }
 }
