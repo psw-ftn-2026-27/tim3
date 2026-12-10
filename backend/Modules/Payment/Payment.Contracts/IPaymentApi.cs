@@ -14,4 +14,8 @@ public interface IPaymentApi
     Task<int?> GetTrialFreePartsAsync(Guid tourId);
     Task OfferTrialAsync(Guid tourId, Guid authorId, int freeParts);
     Task WithdrawTrialAsync(Guid tourId, Guid authorId);
+
+    // Whether a trial is active or expired is decided at the moment of the call.
+    Task<BuyerTourAccess> GetTourAccessAsync(Guid buyerId, Guid tourId);
+    Task<TrialStatus> GetTrialStatusAsync(Guid buyerId, Guid tourId);
 }

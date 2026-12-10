@@ -1,4 +1,5 @@
 using Exploration.Application.Tours;
+using Exploration.Domain.Tours;
 using Payment.Contracts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -39,7 +40,12 @@ public sealed class TourBrowsingQueries
         }
 
         var prices = await _paymentApi.GetPricesByTourIdsAsync([tourId]);
-        return preview with { PriceInEc = prices.TryGetValue(tourId, out var price) ? price : null };
+        var trial = await _paymentApi.GetTrialStatusAsync(userId, tourId);
+        return preview with
+        {
+            PriceInEc = prices.TryGetValue(tourId, out var price) ? price : null,
+            Trial = ToTrialDto(trial, preview.Status)
+        };
     }
 
     public async Task<PageResult<TourDto>> GetMyPurchasedToursAsync(Guid userId, int page, int pageSize)
@@ -62,5 +68,18 @@ public sealed class TourBrowsingQueries
             ?? throw new NotFoundException("Purchased tour is unavailable.");
         var keyPoints = await _tourReadRepository.GetPurchasedKeyPointsAsync(tourId);
         return new PurchasedTourDetailsDto(tour, keyPoints);
+    }
+
+    // The trial is offered only for a published tour.
+    private static TourTrialDto ToTrialDto(TrialStatus trial, TourStatus tourStatus)
+    {
+        var state = trial.State switch
+        {
+            TrialState.Active => TourTrialState.Active,
+            TrialState.Expired => TourTrialState.Expired,
+            _ => TourTrialState.None
+        };
+        var offeredFreeKeyPoints = tourStatus == TourStatus.Published ? trial.OfferedFreeParts : null;
+        return new TourTrialDto(offeredFreeKeyPoints, state, trial.ExpiresAt);
     }
 }

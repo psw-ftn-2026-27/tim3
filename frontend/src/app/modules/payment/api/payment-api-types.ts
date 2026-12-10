@@ -143,3 +143,11 @@ export interface ProductForCouponDto {
   name: string;
   priceInEc: number;
 }
+
+export interface TrialOfferDto {
+  tourId: string;
+  name: string;
+  priceInEc: number;
+  freeParts: number;
+  durationInDays: number;
+}

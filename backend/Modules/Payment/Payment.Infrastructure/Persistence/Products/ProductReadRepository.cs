@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Payment.Application.CouponAuthoring;
 using Payment.Application.Products;
 using Payment.Application.ShoppingCart;
+using Payment.Application.TourTrial;
+using Payment.Domain.Trials;
 
 namespace Payment.Infrastructure.Persistence.Products;
 
@@ -44,6 +46,15 @@ internal sealed class ProductReadRepository : IProductReadRepository
         return _dbContext.Products
             .Where(product => product.TourId == tourId)
             .Select(product => product.TrialOffer == null ? null : (int?)product.TrialOffer.FreeParts)
+            .SingleOrDefaultAsync();
+    }
+
+    public Task<TrialOfferDto?> GetTrialOfferAsync(Guid tourId)
+    {
+        return _dbContext.Products
+            .Where(product => product.TourId == tourId && product.TrialOffer != null)
+            .Select(product => new TrialOfferDto(
+                product.TourId, product.Name, product.PriceInEc, product.TrialOffer!.FreeParts, Trial.DurationInDays))
             .SingleOrDefaultAsync();
     }
 }

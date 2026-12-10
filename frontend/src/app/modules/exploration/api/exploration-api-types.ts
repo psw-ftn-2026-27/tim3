@@ -114,6 +114,15 @@ export interface TourPreviewDto {
   isOwnTour: boolean;
   keyPoints: PreviewKeyPointDto[];
   priceInEc: number | null;
+  trial: TourTrialDto | null;
+}
+
+export type TourTrialState = 'None' | 'Active' | 'Expired';
+
+export interface TourTrialDto {
+  offeredFreeKeyPoints: number | null;
+  state: TourTrialState;
+  expiresAt: string | null;
 }
 
 export interface PurchasedTourDetailsDto {
@@ -128,6 +137,7 @@ export interface StartTourDto {
 export interface NextKeyPointDto {
   name: string;
   location: GeoLocationDto;
+  isLocked: boolean;
 }
 
 export interface ReachedKeyPointDto {

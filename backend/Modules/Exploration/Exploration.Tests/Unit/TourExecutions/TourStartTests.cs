@@ -17,7 +17,7 @@ public class TourStartTests
     {
         var active = new TourExecution(TouristId, Guid.NewGuid(), Position);
 
-        var start = () => new TourStart().Start(TouristId, Guid.NewGuid(), Position, active);
+        var start = () => new TourStart().Start(TouristId, Guid.NewGuid(), Position, active, TourAccess.Full());
 
         start.Should().Throw<DomainException>();
     }
@@ -27,12 +27,31 @@ public class TourStartTests
     {
         var tourId = Guid.NewGuid();
 
-        var execution = new TourStart().Start(TouristId, tourId, Position, null);
+        var execution = new TourStart().Start(TouristId, tourId, Position, null, TourAccess.Full());
 
         execution.TouristId.Should().Be(TouristId);
         execution.TourId.Should().Be(tourId);
         execution.Status.Should().Be(TourExecutionStatus.Active);
         execution.StartPosition.Should().Be(Position);
         execution.EndedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void Tourist_without_access_cannot_start_a_tour()
+    {
+        var start = () => new TourStart().Start(TouristId, Guid.NewGuid(), Position, null, TourAccess.None());
+
+        start.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Tourist_on_a_trial_starts_a_tour()
+    {
+        var tourId = Guid.NewGuid();
+
+        var execution = new TourStart().Start(TouristId, tourId, Position, null, TourAccess.Trial(2));
+
+        execution.TourId.Should().Be(tourId);
+        execution.Status.Should().Be(TourExecutionStatus.Active);
     }
 }
