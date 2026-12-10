@@ -149,5 +149,23 @@
         </ol>
       }
     </div>
+
+    <div class="card stack">
+      <h2>Reviews</h2>
+
+      @if (reviews.isLoading()) {
+        <p class="loading">Loading reviews...</p>
+      } @else if (reviews.error()) {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the reviews</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="reviews.reload()">Try again</button>
+          </div>
+        </div>
+      } @else if (reviews.value(); as tourReviews) {
+        <app-tour-reviews [reviews]="tourReviews" />
+      }
+    </div>
   }
 </div>

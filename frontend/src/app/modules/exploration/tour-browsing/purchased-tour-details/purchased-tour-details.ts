@@ -3,13 +3,18 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LocationMap } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ActiveTourDto, PurchasedTourDetailsDto } from '../../api/exploration-api-types';
+import {
+  ActiveTourDto,
+  PurchasedTourDetailsDto,
+  TourReviewsDto,
+} from '../../api/exploration-api-types';
 import { TourBrowsing } from '../tour-browsing';
 import { TourCard } from '../tour-card/tour-card';
+import { TourReviews } from '../tour-reviews/tour-reviews';
 
 @Component({
   selector: 'app-purchased-tour-details',
-  imports: [RouterLink, TourCard, LocationMap],
+  imports: [RouterLink, TourCard, LocationMap, TourReviews],
   templateUrl: './purchased-tour-details.html',
   styleUrl: './purchased-tour-details.scss',
 })
@@ -21,6 +26,10 @@ export class PurchasedTourDetails {
 
   protected readonly tour = httpResource<PurchasedTourDetailsDto>(
     () => '/api/exploration/tours/purchased/' + encodeURIComponent(this.id()),
+  );
+  // A failure here shows only inside the Reviews card; the rest of the page still works.
+  protected readonly reviews = httpResource<TourReviewsDto>(
+    () => '/api/exploration/tours/' + encodeURIComponent(this.id()) + '/reviews',
   );
   protected readonly locations = computed(() =>
     (this.tour.value()?.keyPoints ?? []).map((point) => point.location),
