@@ -13,6 +13,9 @@ internal static class ReviewConfiguration
 
     private static void ConfigureReview(EntityTypeBuilder<Review> builder)
     {
+        // A tourist reviews a tour at most once, even when two requests arrive at the same time.
+        builder.HasIndex(review => new { review.TourId, review.TouristId }).IsUnique();
+
         builder.OwnsOne(review => review.Rating);
         builder.Navigation(review => review.Rating).IsRequired();
 

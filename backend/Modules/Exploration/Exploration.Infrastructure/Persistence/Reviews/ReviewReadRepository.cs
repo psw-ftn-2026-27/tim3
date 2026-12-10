@@ -15,7 +15,7 @@ internal sealed class ReviewReadRepository : IReviewReadRepository
     }
 
     // The author names are not Exploration's to tell, so they are left empty here and filled in
-    // by the queries class.
+    // by the queries class, together with whether the review is the asking user's.
     public async Task<TourReviewsDto> GetByTourAsync(Guid tourId)
     {
         var tourReviews = _dbContext.Reviews.Where(review => review.TourId == tourId);
@@ -36,7 +36,8 @@ internal sealed class ReviewReadRepository : IReviewReadRepository
                 review.Images.Select(image => image.Address).ToList(),
                 review.CreatedAt,
                 review.LastEditedAt,
-                review.CompletionPercentage))
+                review.CompletionPercentage,
+                false))
             .ToListAsync();
 
         // Every rating is listed, including those no review gave.

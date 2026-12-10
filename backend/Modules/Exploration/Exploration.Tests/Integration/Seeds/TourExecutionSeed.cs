@@ -17,6 +17,8 @@ internal static class TourExecutionSeed
     public static readonly TourExecution NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman;
     public static readonly TourExecution FourthExplorerActiveOnLimanAfterTheTrialExpired;
     public static readonly TourExecution LimanPastTheFreeKeyPointsBoughtDuringTheTrial;
+    public static readonly TourExecution ThirdExplorerAbandonedLimanPastTheLimanPark;
+    public static readonly TourExecution SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead;
 
     static TourExecutionSeed()
     {
@@ -41,6 +43,16 @@ internal static class TourExecutionSeed
         LimanPastTheFreeKeyPointsBoughtDuringTheTrial = new(TrialSeed.TouristWhoBoughtLimanDuringTheTrialId, liman.Id, new GeoLocation(45.2440, 19.8560));
         LimanPastTheFreeKeyPointsBoughtDuringTheTrial.ReachKeyPoint(liman.KeyPoints[0].Id, false);
         LimanPastTheFreeKeyPointsBoughtDuringTheTrial.ReachKeyPoint(liman.KeyPoints[1].Id, false);
+
+        ThirdExplorerAbandonedLimanPastTheLimanPark = new(WellKnownUsers.ThirdExplorer, liman.Id, new GeoLocation(45.2440, 19.8560));
+        ThirdExplorerAbandonedLimanPastTheLimanPark.ReachKeyPoint(liman.KeyPoints[0].Id, false);
+        ThirdExplorerAbandonedLimanPastTheLimanPark.ReachKeyPoint(liman.KeyPoints[1].Id, false);
+        ThirdExplorerAbandonedLimanPastTheLimanPark.Abandon();
+
+        var homesteads = TourSeed.ArchivedHomesteads;
+        SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead = new(WellKnownUsers.SecondExplorer, homesteads.Id, new GeoLocation(45.3050, 19.8100));
+        SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead.ReachKeyPoint(homesteads.KeyPoints[0].Id, false);
+        SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead.Abandon();
     }
 
     public static TourExecution[] All =>
@@ -48,6 +60,7 @@ internal static class TourExecutionSeed
         ThirdExplorerActiveOnTheOldTown, SeventhExplorerActiveOnTheVineyards,
         EighthExplorerActiveOnTheOldTownPastTheMainSquare, SixthExplorerCompletedTheOldTown,
         NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman, FourthExplorerActiveOnLimanAfterTheTrialExpired,
-        LimanPastTheFreeKeyPointsBoughtDuringTheTrial
+        LimanPastTheFreeKeyPointsBoughtDuringTheTrial, ThirdExplorerAbandonedLimanPastTheLimanPark,
+        SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead
     ];
 }

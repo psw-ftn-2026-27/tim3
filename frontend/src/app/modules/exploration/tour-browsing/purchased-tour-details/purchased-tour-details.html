@@ -98,6 +98,98 @@
           </div>
         </div>
       } @else if (reviews.value(); as tourReviews) {
+        @if (reviewFormOpen()) {
+          <form class="stack review-form" (submit)="submitReview($event)">
+            @if (reviewError()) {
+              <p class="error" role="alert">{{ reviewError() }}</p>
+            }
+
+            <fieldset class="rating" [disabled]="reviewPending()">
+              <legend>Rating</legend>
+              <div class="choices">
+                <label><input type="radio" value="1" [formField]="reviewForm.rating" /> 1</label>
+                <label><input type="radio" value="2" [formField]="reviewForm.rating" /> 2</label>
+                <label><input type="radio" value="3" [formField]="reviewForm.rating" /> 3</label>
+                <label><input type="radio" value="4" [formField]="reviewForm.rating" /> 4</label>
+                <label><input type="radio" value="5" [formField]="reviewForm.rating" /> 5</label>
+              </div>
+              @if (reviewForm.rating().touched()) {
+                @for (message of reviewForm.rating().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </fieldset>
+
+            <div class="field">
+              <label for="review-comment">Comment</label>
+              <textarea id="review-comment" rows="4" [formField]="reviewForm.comment"></textarea>
+              @if (reviewForm.comment().touched()) {
+                @for (message of reviewForm.comment().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <app-image-picker
+                [file]="selectedImage()"
+                [pending]="uploading()"
+                (fileChange)="selectImage($event)"
+                (send)="sendImage()"
+              />
+              @if (imageError()) {
+                <p class="error" role="alert">{{ imageError() }}</p>
+              }
+              @if (reviewForm.images().value().length > 0) {
+                <ul class="images">
+                  @for (image of reviewForm.images().value(); track $index) {
+                    <li>
+                      <img class="thumbnail" [src]="image" [alt]="'Review image ' + ($index + 1)" />
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="reviewPending()"
+                        [attr.aria-label]="'Remove image ' + ($index + 1)"
+                        (click)="removeImage($index)"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+
+            <div class="actions">
+              <button
+                class="button button--primary"
+                type="submit"
+                [disabled]="!reviewForm().valid() || uploading() || reviewPending()"
+              >
+                {{ myReview() === null ? 'Submit review' : 'Save changes' }}
+              </button>
+              <button
+                class="button"
+                type="button"
+                [disabled]="reviewPending()"
+                (click)="cancelReview()"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div>
+            <button class="button" type="button" (click)="openReviewForm()">
+              {{ myReview() === null ? 'Write a review' : 'Edit your review' }}
+            </button>
+          </div>
+        }
+
+        @if (reviewSuccess()) {
+          <p class="success" role="status">{{ reviewSuccess() }}</p>
+        }
+
         <app-tour-reviews [reviews]="tourReviews" />
       }
     </section>

@@ -71,4 +71,16 @@ public sealed class TourExecution : AggregateRoot
             EndedAt = now;
         }
     }
+
+    // The tour holds the key points, so their count is passed in. A key point reached twice counts once.
+    public double CompletionPercentage(int keyPointCount)
+    {
+        if (keyPointCount == 0)
+        {
+            return 0;
+        }
+
+        var reachedKeyPoints = _completions.Select(completion => completion.KeyPointId).Distinct().Count();
+        return reachedKeyPoints * 100.0 / keyPointCount;
+    }
 }

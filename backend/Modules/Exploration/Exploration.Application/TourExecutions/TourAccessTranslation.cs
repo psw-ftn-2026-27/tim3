@@ -1,7 +1,7 @@
 using Exploration.Domain.TourExecutions;
 using Payment.Contracts;
 
-namespace Exploration.Application.TourExecuting;
+namespace Exploration.Application.TourExecutions;
 
 // Payment answers with its contract type; Exploration's domain works with its own TourAccess,
 // so the domain does not depend on Payment's contract.

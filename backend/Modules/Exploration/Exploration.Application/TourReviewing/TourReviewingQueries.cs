@@ -47,7 +47,11 @@ public sealed class TourReviewingQueries
         var namesById = names.ToDictionary(name => name.UserId, name => name.DisplayName);
 
         var reviews = tourReviews.Reviews
-            .Select(review => review with { TouristName = namesById.GetValueOrDefault(review.TouristId, UnknownUserName) })
+            .Select(review => review with
+            {
+                TouristName = namesById.GetValueOrDefault(review.TouristId, UnknownUserName),
+                IsMine = review.TouristId == userId
+            })
             .ToList();
         return tourReviews with { Reviews = reviews };
     }

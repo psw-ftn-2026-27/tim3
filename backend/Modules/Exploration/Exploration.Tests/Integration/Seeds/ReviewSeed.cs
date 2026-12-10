@@ -33,7 +33,7 @@ internal static class ReviewSeed
         TourSeed.ArchivedHomesteads.Id, WellKnownUsers.SecondExplorer, new Rating(5),
         "Salaši su divni, a domaćini gostoljubivi.",
         [new ReviewImage("https://example.com/reviews/homestead.jpg")],
-        new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc), 100);
+        new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc), 50);
 
     public static readonly Review ArchivedHomesteadsByFifthExplorerRatedThree = new(
         TourSeed.ArchivedHomesteads.Id, WellKnownUsers.FifthExplorer, new Rating(3),
