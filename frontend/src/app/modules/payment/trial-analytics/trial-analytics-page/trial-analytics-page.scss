@@ -1,0 +1,13 @@
+// The five overall figures stand in one row and wrap on a narrow screen.
+.figures {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin: 0;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}

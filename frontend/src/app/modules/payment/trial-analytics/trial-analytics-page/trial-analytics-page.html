@@ -1,0 +1,113 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Analitika proba</h1>
+  </div>
+
+  @if (isExplorer()) {
+    <app-payment-navigation current="trial-analytics" />
+  }
+
+  @if (analytics.isLoading()) {
+    <p class="loading">Učitavanje analitike…</p>
+  } @else if (analytics.error()) {
+    @switch (analyticsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Prijavi se da vidiš analitiku proba</h2>
+          <p>Analitiku vide prijavljeni autori tura, a tvoja sesija je možda istekla.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Analitiku proba vide autori tura</h2>
+          <p>Ture i njihove probe pravi turistički nalog, pa samo on vidi ovu analitiku.</p>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Analitika nije mogla da se učita</h2>
+          <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za koji trenutak.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="analytics.reload()">
+              Pokušaj ponovo
+            </button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (analytics.value(); as current) {
+    @if (current.tours.length === 0) {
+      <div class="empty-state">
+        <h2>Još niko nije probao tvoje ture</h2>
+        <p>Probu uključuješ na stranici ključnih tačaka ture.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/exploration/mine">Moje ture</a>
+        </div>
+      </div>
+    } @else {
+      <section class="card stack" aria-labelledby="overall-title">
+        <h2 id="overall-title">Sve tvoje ture</h2>
+        <dl class="figures">
+          <div>
+            <dt>Započete</dt>
+            <dd>{{ current.overall.started }}</dd>
+          </div>
+          <div>
+            <dt>Pretvorene</dt>
+            <dd>{{ current.overall.converted }}</dd>
+          </div>
+          <div>
+            <dt>Istekle</dt>
+            <dd>{{ current.overall.expired }}</dd>
+          </div>
+          <div>
+            <dt>Stopa pretvaranja</dt>
+            <dd>{{ percent(current.overall.conversionRate) }}</dd>
+          </div>
+          <div>
+            <dt>Prosečno vreme do kupovine</dt>
+            <dd>{{ duration(current.overall.averageHoursToPurchase) }}</dd>
+          </div>
+        </dl>
+        <p class="meta">
+          Još aktivnih proba: {{ current.overall.active }}. Aktivne probe ne ulaze u stopu
+          pretvaranja dok ne budu kupljene ili ne isteknu.
+        </p>
+      </section>
+
+      <div class="table-wrapper">
+        <table class="table" aria-label="Probe po turama">
+          <thead>
+            <tr>
+              <th scope="col">Tura</th>
+              <th scope="col">Započete</th>
+              <th scope="col">Pretvorene</th>
+              <th scope="col">Istekle</th>
+              <th scope="col">Stopa pretvaranja</th>
+              <th scope="col">Prosečno vreme do kupovine</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tour of current.tours; track tour.tourId) {
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/exploration/mine', tour.tourId, 'key-points']">{{
+                    tour.name
+                  }}</a>
+                </th>
+                <td>{{ tour.conversion.started }}</td>
+                <td>{{ tour.conversion.converted }}</td>
+                <td>{{ tour.conversion.expired }}</td>
+                <td>{{ percent(tour.conversion.conversionRate) }}</td>
+                <td>{{ duration(tour.conversion.averageHoursToPurchase) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

@@ -13,6 +13,7 @@ using Payment.Application.CartGiftCard;
 using Payment.Application.ShoppingCart;
 using Payment.Application.TourOffering;
 using Payment.Application.TourTrial;
+using Payment.Application.TrialAnalytics;
 using Payment.Application.Trials;
 using Payment.Application.Wallets;
 using Payment.Contracts;
@@ -76,6 +77,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<TrialStart>();
         services.AddScoped<TourTrialService>();
         services.AddScoped<TourTrialQueries>();
+        services.AddScoped<TrialConversionStats>();
+        services.AddScoped<TrialAnalyticsQueries>();
 
         return services;
     }
