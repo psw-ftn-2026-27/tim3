@@ -8,4 +8,6 @@ public sealed record TourKeyPointsDto(
     string Name,
     TourStatus Status,
     List<KeyPointDto> KeyPoints,
-    TourLengthDto Length);
+    TourLengthDto Length,
+    int? PriceInEc = null,
+    int? FreeKeyPoints = null);

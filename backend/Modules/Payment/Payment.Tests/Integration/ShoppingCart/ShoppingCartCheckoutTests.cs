@@ -214,6 +214,23 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         await AssertGiftCardNotRedeemedAsync(giftCard);
     }
 
+    [Fact]
+    public async Task Buying_a_tour_during_its_trial_stores_the_purchase_and_the_conversion_of_the_trial()
+    {
+        var cart = ShoppingCartSeed.CartWithTriedRiverWalk;
+        var trial = TrialSeed.BuyerActiveTrialOfRiverWalk;
+        using var client = Factory.CreateClientFor(cart.UserId, "explorer");
+
+        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var token = await context.TourPurchaseTokens.SingleAsync(row => row.BuyerId == cart.UserId);
+        token.TourId.Should().Be(trial.TourId);
+        var savedTrial = await context.Trials.SingleAsync(row => row.Id == trial.Id);
+        savedTrial.ConvertedAt.Should().Be(token.PurchasedAt);
+    }
+
     [Theory]
     [InlineData(null, HttpStatusCode.Unauthorized)]
     [InlineData("administrator", HttpStatusCode.Forbidden)]

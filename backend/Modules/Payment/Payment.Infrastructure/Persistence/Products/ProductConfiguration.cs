@@ -15,5 +15,6 @@ internal static class ProductConfiguration
     {
         builder.Property(product => product.Id).ValueGeneratedNever();
         builder.HasIndex(product => product.TourId).IsUnique();
+        builder.OwnsOne(product => product.TrialOffer);
     }
 }

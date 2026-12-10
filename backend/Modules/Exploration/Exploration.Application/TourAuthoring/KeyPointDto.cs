@@ -10,4 +10,5 @@ public sealed record KeyPointDto(
     string ImageAddress,
     GeoLocationDto Location,
     string? Secret,
-    bool VisibleWithoutPurchase);
+    bool VisibleWithoutPurchase,
+    double? DistanceToNextInMetres = null);
