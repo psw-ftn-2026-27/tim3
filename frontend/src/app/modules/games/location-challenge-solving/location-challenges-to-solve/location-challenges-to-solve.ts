@@ -35,6 +35,8 @@ export class LocationChallengesToSolve {
 
   protected readonly totalExperience = computed(() => this.experience.value()?.totalExperience ?? 0);
 
+  protected readonly currentTitle = computed(() => this.experience.value()?.currentTitle ?? '');
+
   protected readonly page = signal(1);
 
   protected readonly challenges = httpResource<PageResult<LocationChallengeToSolveDto>>(

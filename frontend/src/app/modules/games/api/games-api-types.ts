@@ -305,4 +305,32 @@ export interface UpdateThematicChallengeDto {
 
 export interface TotalExperienceDto {
   totalExperience: number;
+  currentTitle: string;
+}
+
+export type ExperienceSource = 'Quiz' | 'LocationChallenge' | 'SocialChallenge';
+
+export interface TitleDto {
+  name: string;
+  requiredExperience: number;
+}
+
+export interface ReachedTitleDto {
+  name: string;
+  requiredExperience: number;
+  reachedAt: string;
+}
+
+export interface ExperienceProgressDto {
+  totalExperience: number;
+  currentTitle: TitleDto;
+  nextTitle: TitleDto | null;
+  experienceToNextTitle: number | null;
+  titleHistory: ReachedTitleDto[];
+}
+
+export interface ExperienceGainDto {
+  source: ExperienceSource;
+  experience: number;
+  gainedAt: string;
 }

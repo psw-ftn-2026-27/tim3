@@ -45,6 +45,8 @@ export class GamesHome {
 
   protected readonly totalExperience = computed(() => this.experience.value()?.totalExperience ?? 0);
 
+  protected readonly currentTitle = computed(() => this.experience.value()?.currentTitle ?? '');
+
   // Only explorers play quizzes, so the published quizzes and the position are read only for them.
   protected readonly quizzes = httpResource<PageResult<PublishedQuizDto>>(() =>
     this.isExplorer() ? '/api/games/quizzes/published?page=1&pageSize=20' : undefined,

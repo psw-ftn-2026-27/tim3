@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { MyProgress } from './experience-progress/my-progress/my-progress';
 import { GamesHome } from './games-home/games-home';
 import { CreateLocationChallenge } from './location-challenge-authoring/create-location-challenge/create-location-challenge';
 import { EditLocationChallenge } from './location-challenge-authoring/edit-location-challenge/edit-location-challenge';
@@ -19,6 +20,7 @@ import { ThematicChallengeList } from './thematic-challenge-authoring/thematic-c
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
+  { path: 'progress', component: MyProgress },
   { path: 'quizzes', component: AllQuizzes },
   { path: 'quizzes/create', component: CreateQuiz },
   { path: 'quizzes/:id', component: EditQuiz },

@@ -3,7 +3,7 @@
 } @else if (failed()) {
   <p class="meta" role="alert">Could not load your XP.</p>
 } @else {
-  <p class="xp-bar">
-    <span class="xp-fill">{{ totalExperience() }} XP</span>
-  </p>
+  <a class="xp-bar" routerLink="/games/progress">
+    <span class="xp-fill">{{ currentTitle() }} · {{ totalExperience() }} XP</span>
+  </a>
 }
