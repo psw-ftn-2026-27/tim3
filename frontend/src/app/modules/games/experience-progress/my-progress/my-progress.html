@@ -60,58 +60,31 @@
     }
   </section>
 
-  <div class="histories">
-    <section class="card stack">
-      <h2>Title History</h2>
+  <div class="grid">
+    @if (progress.hasValue()) {
+      <section class="card stack">
+        <h2>Title History</h2>
 
-      @if (progress.isLoading()) {
-        <p class="loading">Loading your titles...</p>
-      } @else if (progress.error()) {
-        @switch (progressErrorStatus()) {
-          @case (401) {
-            <div class="empty-state" role="alert">
-              <h2>Log in to see your titles</h2>
-              <p>Titles are shown to logged-in explorers, and your session may have expired.</p>
-              <div class="empty-state-actions">
-                <a class="button button--primary" routerLink="/login">Log in</a>
-              </div>
+        @if (progress.value().titleHistory.length === 0) {
+          <div class="empty-state">
+            <h2>No titles yet</h2>
+            <p>Your first title appears here when you solve your first challenge.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/games">Play games</a>
             </div>
-          }
-          @case (403) {
-            <div class="empty-state" role="alert">
-              <h2>Only explorers reach titles</h2>
-              <p>Explorers reach titles as their XP grows.</p>
-            </div>
-          }
-          @default {
-            <div class="empty-state" role="alert">
-              <h2>Could not load your titles</h2>
-              <p>Something went wrong on our side. Try again in a moment.</p>
-              <div class="empty-state-actions">
-                <button class="button" type="button" (click)="progress.reload()">Try again</button>
-              </div>
-            </div>
-          }
-        }
-      } @else if ((progress.value()?.titleHistory ?? []).length === 0) {
-        <div class="empty-state">
-          <h2>No titles yet</h2>
-          <p>Your first title appears here when you solve your first challenge.</p>
-          <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/games">Play games</a>
           </div>
-        </div>
-      } @else {
-        <ul class="titles">
-          @for (title of progress.value()?.titleHistory ?? []; track title.name) {
-            <li>
-              <span>{{ title.name }} <span class="meta">· {{ title.requiredExperience }} XP</span></span>
-              <span class="meta">{{ formatDate(title.reachedAt) }}</span>
-            </li>
-          }
-        </ul>
-      }
-    </section>
+        } @else {
+          <ul class="titles">
+            @for (title of progress.value().titleHistory; track title.name) {
+              <li>
+                <span>{{ title.name }} <span class="meta">· {{ title.requiredExperience }} XP</span></span>
+                <span class="meta">{{ formatDate(title.reachedAt) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
 
     <section class="card stack">
       <h2>XP History</h2>

@@ -1,12 +1,27 @@
-// The title history and the XP history sit side by side, and one under the other on a narrow screen.
-.histories {
+// The title history and the XP history fill the whole width of the shared grid, about 35% and 65%,
+// each as tall as its own content; on a narrow screen they stand one under the other.
+.grid {
   align-items: start;
-  display: grid;
-  gap: var(--space-5);
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
 }
 
-.histories h2,
+// While the progress is loading or has failed, the XP history is alone and takes the whole width.
+.grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 48rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// The date and time of a gain stay on one line, so they are always read whole.
+.table td:last-child {
+  white-space: nowrap;
+}
+
+.grid h2,
 .current h2 {
   margin: 0;
 }

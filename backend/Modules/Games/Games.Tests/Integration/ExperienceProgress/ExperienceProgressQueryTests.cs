@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.ExperienceProgress;
+using Games.Application.QuizPlaying;
 using Games.Domain.ExplorerExperiences;
 using Games.Tests.Integration.Seeds;
 using Shared.Domain;
@@ -52,8 +54,34 @@ public class ExperienceProgressQueryTests : BaseIntegrationTest
 
         var history = await client.GetFromJsonAsync<PageResult<ExperienceGainDto>>("/api/games/experience/history?page=1&pageSize=2", JsonOptions);
 
+        var secondPage = await client.GetFromJsonAsync<PageResult<ExperienceGainDto>>("/api/games/experience/history?page=2&pageSize=2", JsonOptions);
+
         history!.Items.Should().Equal(gains[2], gains[1]);
         history.TotalCount.Should().Be(gains.Count);
+        secondPage!.Items.Should().Equal(gains[0]);
+        secondPage.TotalCount.Should().Be(gains.Count);
+        history.Items.Concat(secondPage.Items).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Solving_a_quiz_adds_its_gain_to_the_experience_history_and_the_total_stays_equal_to_the_sum_of_the_history()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var participation = QuizParticipationSeed.SynagogueBeforeLastAnswerOfFirstPass;
+        var lastQuestion = QuizSeed.PublishedSynagogueQuiz.Questions[2];
+        var newExperience = QuizSeed.PublishedSynagogueQuiz.Details.ExperiencePoints * 2 / 3;
+        var historyBefore = await client.GetFromJsonAsync<PageResult<ExperienceGainDto>>("/api/games/experience/history?pageSize=100", JsonOptions);
+
+        var response = await client.PostAsJsonAsync($"/api/games/quizzes/{participation.QuizId}/answers",
+            new SubmitAnswerDto(lastQuestion.Id, 0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var progress = await client.GetFromJsonAsync<ExperienceProgressDto>("/api/games/experience/progress", JsonOptions);
+        var history = await client.GetFromJsonAsync<PageResult<ExperienceGainDto>>("/api/games/experience/history?pageSize=100", JsonOptions);
+        history!.TotalCount.Should().Be(historyBefore!.TotalCount + 1);
+        history.Items[0].Source.Should().Be(ExperienceSource.Quiz);
+        history.Items[0].Experience.Should().Be(newExperience);
+        progress!.TotalExperience.Should().Be(history.Items.Sum(gain => gain.Experience));
     }
 
     [Fact]
