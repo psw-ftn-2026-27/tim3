@@ -1,6 +1,7 @@
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallenges;
 using Games.Application.ThematicChallengeAuthoring;
+using Games.Application.ThematicChallenges;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 

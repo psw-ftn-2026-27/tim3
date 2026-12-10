@@ -42,7 +42,7 @@ Ovaj proces je obavezno da ispratite pre formiranja pull request-a.
 
 ### 1. Provera pre otvaranja
 
-Prođite kroz sledeću listu:
+Prođite kroz sledeću listu. Veština `/psw-pre-push` većinu ovih koraka izvršava umesto vas (`brzi` način za brze provere, `pun` pre otvaranja PR-a), istim skriptama kao CI, i za svaku palu proveru vas pita šta mislite da je uzrok:
 
 1. `development` je povučen u granu i konflikti su rešeni (videti [Dnevna higijena](#dnevna-higijena)).
 2. `dotnet build` prolazi iz direktorijuma `backend` (upozorenja su greške).
@@ -64,6 +64,10 @@ Pri otvaranju i svakoj izmeni PR-a pokreću se automatske provere, koje rezultat
 | `Pokrivenost novog koda` | Koliki deo novih izvršivih linija je pokriven testovima (preporuka je bar 70%) |
 | `Lakoća održavanja` | Metrike lakoće održavanja na izmenjenom kodu; 🟡 označava sumnjivu, a 🔴 kritičnu vrednost |
 | `Granice modula` | Ime grane prati obrazac, `.github/CODEOWNERS` odgovara `ownership.yml`, i čije datoteke PR menja: sopstveni modul, tuđi modul, sopstveni `Contracts`, tuđi `Contracts` ili platformski fajl |
+
+| `Promena kontrakta` | Samo kada PR menja neki `Contracts`: da li izmena samo dodaje tipove i članove (✅) ili uklanja, preimenuje ili menja tip nekog člana (⚠️), i koji moduli taj član koriste |
+
+Red `Promena kontrakta` ne blokira spajanje. Kada izmena kvari postojeći kod, PR dobija labelu `menja-kontrakt`, a timovi modula koji izmenjeni član koriste dobijaju zaseban komentar sa pomenom, jednom po modulu. Izmenu sa njima dogovorite pre spajanja.
 
 U redu `Granice modula` izmena tuđeg modula ili platformskog fajla je 🟡 upozorenje i ne blokira spajanje. Izmena tuđeg `Contracts`-a blokira spajanje dok PR ne odobri član tima vlasnika tog modula; o tome odlučuje provera `odobrenje-kontrakta`, koja se posle odobrenja sama ponovo izvrši. Na grani `platforma/...` granice se ne proveravaju, ali odobrenje vlasnika tuđeg `Contracts`-a i dalje važi.
 
@@ -119,7 +123,7 @@ Opis PR-a, tekst revizije i komentare pišete sami. Veštinu `/psw-pitaj` možet
 
 ## Kada CI padne
 
-CI izvršava isto što i vi lokalno, u tri odvojena posla. Posao `build-and-test` prevodi i testira serversku aplikaciju (restore, build, testovi sa PostgreSQL servisom), posao `frontend` izvršava `npm ci`, `npm run lint` i `npm run build`, a posao `migrations`, samo za pull request, ponavlja proveru migracija iz dnevne higijene. Sva tri moraju da prođu. Uz njih se na PR-u izvršavaju i [automatske provere](#3-automatske-provere); od njih spajanje blokiraju `Build i testovi`, ime grane i usklađenost `CODEOWNERS`-a iz `Granica modula` i odobrenje tuđeg `Contracts`-a, dok `Pokrivenost novog koda` i `Lakoća održavanja` u komentaru „Stanje PR-a” upozoravaju na mesta koja treba pogledati pri reviziji. Zato je prvi korak kod pada uvek reprodukcija lokalno:
+CI izvršava isto što i vi lokalno, u tri odvojena posla. Posao `build-and-test` prevodi i testira serversku aplikaciju (restore, build, provera da model nijednog modula nije izmenjen bez migracije, testovi sa PostgreSQL servisom), posao `frontend` izvršava `npm ci`, `npm run lint` i `npm run build`, a posao `migrations`, samo za pull request, ponavlja proveru migracija iz dnevne higijene. Sva tri moraju da prođu. Uz njih se na PR-u izvršavaju i [automatske provere](#3-automatske-provere); od njih spajanje blokiraju `Build i testovi`, ime grane i usklađenost `CODEOWNERS`-a iz `Granica modula` i odobrenje tuđeg `Contracts`-a, dok `Pokrivenost novog koda` i `Lakoća održavanja` u komentaru „Stanje PR-a” upozoravaju na mesta koja treba pogledati pri reviziji. Zato je prvi korak kod pada uvek reprodukcija lokalno:
 
 1. Otvorite u GitHub Actions posao koji je pao, pa log palog koraka, i pročitajte prvu grešku.
 2. Pokrenite isti korak lokalno: iz `backend` (`dotnet build`, pa `dotnet test`) ili iz `frontend` (`npm run lint`, pa `npm run build`). Ako lokalno prolazi, a na CI pada, najčešći uzrok je datoteka koja nije commit-ovana ili push-ovana, što proveravate sa `git status`. Pad posla `migrations` se ne reprodukuje: poruka greške imenuje vašu migraciju i migraciju iz ciljne grane koja joj nedostaje, a ispravka je protokol [Migracije: rešavanje konflikata](migracije-resavanje-konflikata.md).

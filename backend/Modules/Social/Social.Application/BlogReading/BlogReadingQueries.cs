@@ -79,8 +79,9 @@ public sealed class BlogReadingQueries
         return result with { Items = await WithTourNamesAsync(result.Items) };
     }
 
-    // Highlighted (P1/P2, interim scope): the tour's published blogs whose author the current
-    // user follows. Tour-completion filtering is deferred until Exploration exposes it (see spec).
+    // Highlighted (P1/P2): the tour's published blogs whose author the current user both follows
+    // and has completed the tour. Exploration tells which of the followed users completed it; the
+    // follow relation is Social's own.
     public async Task<TourBlogsDto> GetByTourAsync(Guid tourId, Guid currentUserId, int page, int pageSize)
     {
         page = Math.Max(page, 1);
@@ -90,9 +91,12 @@ public sealed class BlogReadingQueries
         var blogs = result with { Items = await WithTourNamesAsync(result.Items) };
 
         var followingIds = await _profileReadRepository.GetFollowingIdsAsync(currentUserId);
-        var highlighted = followingIds.Count == 0
+        var completerIds = followingIds.Count == 0
             ? []
-            : await WithTourNamesAsync(await _blogReadRepository.GetPublishedByTourAndAuthorsAsync(tourId, followingIds));
+            : await _explorationApi.GetTourCompletersAsync(tourId, followingIds);
+        var highlighted = completerIds.Count == 0
+            ? []
+            : await WithTourNamesAsync(await _blogReadRepository.GetPublishedByTourAndAuthorsAsync(tourId, completerIds));
 
         var tourNames = await _explorationApi.GetTourNamesAsync([tourId]);
         var tourName = tourNames.FirstOrDefault(name => name.TourId == tourId)?.Name;

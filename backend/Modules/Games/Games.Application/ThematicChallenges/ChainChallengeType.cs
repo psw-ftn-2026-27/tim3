@@ -1,4 +1,4 @@
-namespace Games.Application.ThematicChallengeAuthoring;
+namespace Games.Application.ThematicChallenges;
 
 public enum ChainChallengeType
 {

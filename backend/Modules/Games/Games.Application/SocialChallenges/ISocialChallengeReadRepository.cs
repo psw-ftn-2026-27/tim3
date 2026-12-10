@@ -9,6 +9,7 @@ public interface ISocialChallengeReadRepository
 {
     Task<PageResult<SocialChallengeDto>> GetPageAsync(int page, int pageSize);
     Task<SocialChallengeDto?> GetByIdAsync(Guid id);
-    Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize);
+    Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId, IReadOnlyCollection<Guid> runningChainChallengeIds,
+        int page, int pageSize);
     Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId);
 }

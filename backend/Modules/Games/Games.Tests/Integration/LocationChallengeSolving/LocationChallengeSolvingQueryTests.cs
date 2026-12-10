@@ -72,7 +72,7 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
             new SearchCircleDto(participation.SearchCircle.Center.Latitude,
                 participation.SearchCircle.Center.Longitude, participation.SearchCircle.Radius),
             [new HiddenPointClueDto(discovered.Id, discovered.Photo, true, discovered.Location.Latitude, discovered.Location.Longitude),
-             new HiddenPointClueDto(undiscovered.Id, undiscovered.Photo, false, null, null)]));
+             new HiddenPointClueDto(undiscovered.Id, undiscovered.Photo, false, null, null)], null));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
 
         challenge.Should().BeEquivalentTo(new LocationChallengeHuntDto(fortress.Id, fortress.Name,
             fortress.ExperienceGained, LocationChallengeState.NotStarted, null,
-            fortress.HiddenPoints.Select(point => new HiddenPointClueDto(point.Id, point.Photo, false, null, null)).ToList()));
+            fortress.HiddenPoints.Select(point => new HiddenPointClueDto(point.Id, point.Photo, false, null, null)).ToList(), null));
     }
 
     [Fact]

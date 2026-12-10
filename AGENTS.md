@@ -39,6 +39,8 @@ frontend/         Angular workspace, see frontend/AGENTS.md
 docs/             knowledge base (course material, in Serbian), see below
 .github/          CI workflow: backend restore, build, test (Postgres service container);
                   frontend install, lint, build; PR checks, including module boundaries
+                  and contract changes (the ContractSurface tool in .github/contracts/ is
+                  outside Explorer.slnx and pins its own package versions)
 ownership.yml     single source of module ownership and team members; .github/CODEOWNERS
                   is generated from it (python3 .github/scripts/boundaries/codeowners.py)
 .config/          dotnet tool manifest (dotnet-ef)

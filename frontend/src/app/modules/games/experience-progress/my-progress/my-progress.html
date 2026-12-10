@@ -1,0 +1,182 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>My progress</h1>
+
+    <div class="page-actions">
+      <a class="button" routerLink="/games">Games</a>
+    </div>
+  </div>
+
+  <section class="card stack current">
+    @if (progress.isLoading()) {
+      <p class="loading">Loading your progress...</p>
+    } @else if (progress.error()) {
+      @switch (progressErrorStatus()) {
+        @case (401) {
+          <div class="empty-state" role="alert">
+            <h2>Log in to see your progress</h2>
+            <p>XP and titles are shown to logged-in explorers, and your session may have expired.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/login">Log in</a>
+            </div>
+          </div>
+        }
+        @case (403) {
+          <div class="empty-state" role="alert">
+            <h2>Only explorers earn XP and titles</h2>
+            <p>Explorers earn XP by solving quizzes and challenges.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/games">Games</a>
+            </div>
+          </div>
+        }
+        @default {
+          <div class="empty-state" role="alert">
+            <h2>Could not load your progress</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="progress.reload()">Try again</button>
+            </div>
+          </div>
+        }
+      }
+    } @else if (progress.hasValue()) {
+      <h2>{{ progress.value().currentTitle.name }}</h2>
+      <p class="meta">{{ progress.value().totalExperience }} XP</p>
+
+      @if (progress.value().nextTitle; as nextTitle) {
+        <progress
+          aria-label="Progress to the next title"
+          [value]="experienceIntoTitle()"
+          [max]="experienceBetweenTitles()"
+        ></progress>
+        <p class="meta">
+          {{ progress.value().experienceToNextTitle }} XP to {{ nextTitle.name }}
+          ({{ nextTitle.requiredExperience }} XP)
+        </p>
+      } @else {
+        <p>You hold the highest title. There is no next title to reach.</p>
+      }
+    }
+  </section>
+
+  <div class="grid">
+    @if (progress.hasValue()) {
+      <section class="card stack">
+        <h2>Title History</h2>
+
+        @if (progress.value().titleHistory.length === 0) {
+          <div class="empty-state">
+            <h2>No titles yet</h2>
+            <p>Your first title appears here when you solve your first challenge.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/games">Play games</a>
+            </div>
+          </div>
+        } @else {
+          <ul class="titles">
+            @for (title of progress.value().titleHistory; track title.name) {
+              <li>
+                <span>{{ title.name }} <span class="meta">· {{ title.requiredExperience }} XP</span></span>
+                <span class="meta">{{ formatDate(title.reachedAt) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <section class="card stack">
+      <h2>XP History</h2>
+
+      @if (history.isLoading()) {
+        <p class="loading">Loading your XP history...</p>
+      } @else if (history.error()) {
+        @switch (historyErrorStatus()) {
+          @case (401) {
+            <div class="empty-state" role="alert">
+              <h2>Log in to see your XP history</h2>
+              <p>XP history is shown to logged-in explorers, and your session may have expired.</p>
+              <div class="empty-state-actions">
+                <a class="button button--primary" routerLink="/login">Log in</a>
+              </div>
+            </div>
+          }
+          @case (403) {
+            <div class="empty-state" role="alert">
+              <h2>Only explorers earn XP</h2>
+              <p>Explorers earn XP by solving quizzes and challenges.</p>
+            </div>
+          }
+          @default {
+            <div class="empty-state" role="alert">
+              <h2>Could not load your XP history</h2>
+              <p>Something went wrong on our side. Try again in a moment.</p>
+              <div class="empty-state-actions">
+                <button class="button" type="button" (click)="history.reload()">Try again</button>
+              </div>
+            </div>
+          }
+        }
+      } @else if ((history.value()?.totalCount ?? 0) === 0) {
+        <div class="empty-state">
+          <h2>No XP earned yet</h2>
+          <p>Every quiz and challenge you solve for XP appears here.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Play games</a>
+          </div>
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col">XP</th>
+                <th scope="col">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (gain of history.value()?.items ?? []; track $index) {
+                <tr>
+                  <td>
+                    @switch (gain.source) {
+                      @case ('Quiz') {
+                        Quiz
+                      }
+                      @case ('LocationChallenge') {
+                        Location challenge
+                      }
+                      @case ('SocialChallenge') {
+                        Social challenge
+                      }
+                      @case ('ThematicChallenge') {
+                        Thematic challenge
+                      }
+                    }
+                  </td>
+                  <td>{{ gain.experience }}</td>
+                  <td>{{ formatTime(gain.gainedAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="paging">
+          <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+            Previous
+          </button>
+          <button
+            class="button"
+            type="button"
+            [disabled]="!hasNextPage(history.value()?.totalCount)"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </div>
+      }
+    </section>
+  </div>
+</div>

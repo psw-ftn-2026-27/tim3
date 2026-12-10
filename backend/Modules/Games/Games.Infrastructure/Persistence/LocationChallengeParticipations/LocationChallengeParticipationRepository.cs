@@ -20,6 +20,19 @@ internal sealed class LocationChallengeParticipationRepository : ILocationChalle
             .ToListAsync();
     }
 
+    // The explorer's participations in the location challenges of one thematic challenge, or, for null,
+    // in the location challenges outside every chain.
+    public Task<List<LocationChallengeParticipation>> GetByExplorerInThematicChallengeAsync(Guid explorerId,
+        Guid? thematicChallengeId)
+    {
+        return _dbContext.LocationChallengeParticipations
+            .Where(participation => participation.ExplorerId == explorerId
+                && _dbContext.LocationChallenges.Any(locationChallenge =>
+                    locationChallenge.Id == participation.LocationChallengeId
+                    && locationChallenge.ThematicChallengeId == thematicChallengeId))
+            .ToListAsync();
+    }
+
     public Task<LocationChallengeParticipation?> GetAsync(Guid explorerId, Guid locationChallengeId)
     {
         return _dbContext.LocationChallengeParticipations.FirstOrDefaultAsync(participation =>

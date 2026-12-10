@@ -22,6 +22,16 @@ internal sealed class SocialChallengeExecutionRepository : ISocialChallengeExecu
             .FirstOrDefaultAsync();
     }
 
+    // The executions still marked active of every social challenge from a thematic challenge's chain.
+    public Task<List<SocialChallengeExecution>> GetActiveInThematicChallengesAsync()
+    {
+        return _dbContext.SocialChallengeExecutions
+            .Where(execution => execution.Status == SocialChallengeExecutionStatus.Active
+                && _dbContext.SocialChallenges.Any(socialChallenge => socialChallenge.Id == execution.ChallengeId
+                    && socialChallenge.ThematicChallengeId != null))
+            .ToListAsync();
+    }
+
     public Task<SocialChallengeExecution?> GetLatestForExplorerAsync(Guid challengeId, Guid explorerId)
     {
         return _dbContext.SocialChallengeExecutions
@@ -29,6 +39,13 @@ internal sealed class SocialChallengeExecutionRepository : ISocialChallengeExecu
                 && execution.Participants.Any(participant => participant.ExplorerId == explorerId))
             .OrderByDescending(execution => execution.StartedAt)
             .FirstOrDefaultAsync();
+    }
+
+    public Task<List<SocialChallengeExecution>> GetByExplorerAsync(Guid explorerId)
+    {
+        return _dbContext.SocialChallengeExecutions
+            .Where(execution => execution.Participants.Any(participant => participant.ExplorerId == explorerId))
+            .ToListAsync();
     }
 
     public Task<List<Guid>> GetRewardedExplorerIdsAsync(Guid challengeId, DateTime from, DateTime to)

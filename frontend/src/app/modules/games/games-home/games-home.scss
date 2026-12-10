@@ -7,6 +7,13 @@ h1 {
   width: fit-content;
 }
 
+// The current weekly and monthly thematic challenges stand side by side above the tabs.
+.current-thematic {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
 // The tabs are one glass pill; the open tab is a brighter pill inside it.
 .tabs {
   backdrop-filter: var(--glass-blur);

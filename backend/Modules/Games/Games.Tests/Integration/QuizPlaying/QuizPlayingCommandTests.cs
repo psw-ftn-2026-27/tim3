@@ -111,4 +111,37 @@ public class QuizPlayingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Quiz_from_a_chain_is_activated_and_solved_in_the_explorers_participation_in_the_thematic_challenge()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.NinthExplorer, "explorer");
+        var hungary = ThematicChallengeSeed.PublishedCurrentHungaryMonth;
+        var danubeQuiz = QuizSeed.PublishedHungaryMonthChainDanubeQuiz;
+
+        var activation = await client.PostAsync($"/api/games/quizzes/{danubeQuiz.Id}/activate", null);
+        using (var activatedContext = Factory.CreateContext<GamesDbContext>())
+        {
+            activation.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            activatedContext.ThematicChallengeParticipations.Single(participation =>
+                participation.ExplorerId == WellKnownUsers.NinthExplorer && participation.ThematicChallengeId == hungary.Id)
+                .ActiveChallengeId.Should().Be(danubeQuiz.Id);
+        }
+        for (var answered = 0; answered < danubeQuiz.Questions.Count; answered++)
+        {
+            var play = await client.GetFromJsonAsync<QuizPlayDto>($"/api/games/quizzes/{danubeQuiz.Id}/play", JsonOptions);
+            var answer = await client.PostAsJsonAsync($"/api/games/quizzes/{danubeQuiz.Id}/answers",
+                new SubmitAnswerDto(play!.CurrentQuestion!.Id, 0));
+            answer.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.ThematicChallengeParticipations.Single(participation =>
+            participation.ExplorerId == WellKnownUsers.NinthExplorer && participation.ThematicChallengeId == hungary.Id);
+        stored.ActiveChallengeId.Should().BeNull();
+        stored.SolvedChallengeIds.Should().Equal(danubeQuiz.Id);
+        assertContext.QuizParticipations.Single(participation =>
+            participation.ExplorerId == WellKnownUsers.NinthExplorer && participation.QuizId == danubeQuiz.Id)
+            .SolvedAt.Should().NotBeNull();
+    }
 }
