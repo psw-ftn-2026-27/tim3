@@ -144,8 +144,10 @@ construct means adding a lesson, so treat it as a platform decision.
 - Navigation runs as a view transition (`withViewTransitions` in `app.config.ts`,
   platform-owned). The page swaps at once; an element that should move between two pages
   gets a `view-transition-name` in its component's `.scss`, and nothing else is needed. The
-  Payment tabs (`payment-navigation`) are the one example. No other view-transition code
-  in feature modules.
+  Payment tabs (`payment-navigation`) are the example. Tabs that switch on one page without
+  navigating run their change through the platform `TabTransition` service
+  (`shared/util/tab-transition.ts`); the Games home tabs are the example. No other
+  view-transition code in feature modules.
 - No RxJS in student code. `Observable` appears only as the return type of `HttpClient`
   writes, immediately awaited. No NgRx, no facades.
 
