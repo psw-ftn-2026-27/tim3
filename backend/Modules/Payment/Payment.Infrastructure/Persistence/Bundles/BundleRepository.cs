@@ -18,12 +18,6 @@ internal sealed class BundleRepository : IBundleRepository
         return _dbContext.Bundles.SingleOrDefaultAsync(bundle => bundle.Id == bundleId && bundle.AuthorId == authorId);
     }
 
-    public Task<List<Bundle>> GetPublishedContainingProductAsync(Guid productId)
-    {
-        return _dbContext.Bundles.Where(bundle => bundle.Status == BundleStatus.Published
-            && EF.Property<List<Guid>>(bundle, "_productIds").Contains(productId)).ToListAsync();
-    }
-
     public void Add(Bundle bundle)
     {
         _dbContext.Bundles.Add(bundle);

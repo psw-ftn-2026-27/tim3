@@ -117,8 +117,9 @@ public class BundleAuthoringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Archiving_a_bundle_withdraws_its_sale_product()
+    public async Task Archiving_a_bundle_withdraws_its_sale_product_and_keeps_purchases()
     {
+        Factory.Reseed<PaymentDbContext>([.. PaymentSeed.All, .. BundleSeed.All, .. BundleSeed.Offers, .. BundlePurchaseSeed.All]);
         var published = BundleSeed.PublishedCityAndMuseum;
         using var client = Factory.CreateClientFor(published.AuthorId, "explorer");
 
@@ -129,6 +130,8 @@ public class BundleAuthoringCommandTests : BaseIntegrationTest
         (await context.Bundles.SingleAsync(bundle => bundle.Id == published.Id)).Status.Should().Be(BundleStatus.Archived);
         var offer = await context.Products.SingleAsync(product => product.Id == BundleSeed.CityAndMuseumOffer.Id);
         offer.IsWithdrawn.Should().BeTrue();
+        (await context.BundlePurchases.ToListAsync()).Should().BeEquivalentTo(BundlePurchaseSeed.All);
+        (await context.TourPurchaseTokens.ToListAsync()).Should().BeEquivalentTo(TourPurchaseTokenSeed.All);
     }
 
     [Theory]
