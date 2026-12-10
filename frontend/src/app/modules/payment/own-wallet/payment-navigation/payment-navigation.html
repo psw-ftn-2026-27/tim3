@@ -9,7 +9,9 @@
       @if (current() === item.page) {
         <span class="tab-pill" aria-hidden="true"></span>
       }
-      {{ item.label }}
+      <span class="tab-label" [style.view-transition-name]="'payment-tab-' + item.page">{{
+        item.label
+      }}</span>
     </a>
   }
 </nav>

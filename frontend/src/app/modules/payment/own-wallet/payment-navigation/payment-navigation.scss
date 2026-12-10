@@ -13,6 +13,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  isolation: isolate;
   padding: var(--space-1);
   width: fit-content;
 }
@@ -22,7 +23,6 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-weight: 600;
-  isolation: isolate;
   padding: var(--space-2) var(--space-4);
   position: relative;
   text-decoration: none;
@@ -39,7 +39,7 @@
 
 // The bright pill is its own element behind the label. The router switches pages inside a
 // view transition (app.config.ts), and the pill carries a view-transition-name, so the
-// browser slides it from the old page's tab to the new one while the labels stay in place.
+// browser slides it from the old page's tab to the new one.
 .tab-pill {
   background: var(--color-payment);
   border: 1px solid var(--glass-border);
@@ -48,5 +48,13 @@
   inset: 0;
   position: absolute;
   view-transition-name: payment-tab;
-  z-index: -1;
+  z-index: 0;
+}
+
+// During the transition the browser draws the sliding pill above the picture of the page.
+// Each label therefore has a view-transition-name of its own (one per page, set in the
+// template), and every label stands above every pill, so the pill slides behind the text.
+.tab-label {
+  position: relative;
+  z-index: 1;
 }
