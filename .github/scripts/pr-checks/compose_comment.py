@@ -1,4 +1,7 @@
-import json, math, os
+import json, math, os, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "contracts"))
+from contracts import render_row as contract_row, render_section as contract_section  # noqa: E402
 
 def load(name, default):
     p = os.path.join("parts", name)
@@ -17,6 +20,9 @@ mnt = load("maintainability.json", {"status": "error", "methods": [], "classes":
 grn = load("granice.json", {"status": "error",
                             "row": "<!--granice-->⚠️ **nije provereno** (greška u alatu)<!--/granice-->",
                             "section": []})
+# Promena kontrakta je meka (P4): ima red i odeljak, ali nikad ne ulazi u presudu (hard_fail).
+ctr = load("contracts.json", {"status": "error"})
+ctr_txt = contract_row(ctr)
 
 MARK = {"ok": "✅", "suspect": "🟡", "critical": "🔴"}
 
@@ -103,9 +109,13 @@ out += ["| Provera | Status |", "|---|---|",
         f"| Sadržaj opisa | {dsc_txt} |",
         f"| Pokrivenost novog koda | {cov_txt} |",
         f"| Lakoća održavanja | {mnt_txt}{sonar_txt} |",
-        f"| Granice modula | {grn['row']} |", ""]
+        f"| Granice modula | {grn['row']} |"]
+if ctr_txt:
+    out.append(f"| Promena kontrakta | {ctr_txt} |")
+out.append("")
 
 out += grn.get("section") or []
+out += contract_section(ctr)
 
 if bld["status"] in ("build", "tests"):
     naslov = ("### ❌ Projekat se ne prevodi, spajanje je blokirano"

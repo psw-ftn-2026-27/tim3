@@ -62,7 +62,7 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
 
         var locationChallenge = await _dbContext.LocationChallenges
             .Where(locationChallenge => locationChallenge.Id == locationChallengeId)
-            .Select(locationChallenge => new { locationChallenge.Id, locationChallenge.Name, locationChallenge.ExperienceGained })
+            .Select(locationChallenge => new { locationChallenge.Id, locationChallenge.Name, locationChallenge.ExperienceGained, locationChallenge.ThematicChallengeId })
             .FirstOrDefaultAsync();
         if (locationChallenge is null)
         {
@@ -72,7 +72,7 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
 
         return new LocationChallengeHuntDto(locationChallenge.Id, locationChallenge.Name,
             locationChallenge.ExperienceGained, ToState(participation?.Status),
-            participation?.SearchCircle, hiddenPoints);
+            participation?.SearchCircle, hiddenPoints, locationChallenge.ThematicChallengeId);
     }
 
     public Task<int> GetExperienceSumAsync(Guid explorerId)

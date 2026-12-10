@@ -15,6 +15,7 @@ public interface ITourReadRepository
     Task<Guid?> GetAuthorIdAsync(Guid tourId);
     Task<List<TourNameDto>> GetNamesAsync(List<Guid> tourIds);
     Task<PageResult<TourNameDto>> SearchPublishedNamesAsync(string text, int page, int pageSize);
+    Task<List<TourStartLocationDto>> GetPublicStartLocationsAsync(List<Guid> tourIds);
     Task<TourKeyPointsDto?> GetKeyPointsAsync(Guid tourId, Guid authorId);
     Task<TourPreviewDto?> GetPreviewAsync(Guid tourId, Guid userId);
 }

@@ -58,7 +58,8 @@ public sealed class QuizPlayingQueries
             participation.LastAnswerInCurrentPass()?.IsCorrect,
             lockedQuestions,
             participation.CorrectAnswerCount(),
-            participation.ExperienceGained);
+            participation.ExperienceGained,
+            quiz.ThematicChallengeId);
     }
 
     private static PlayQuestionDto ToPlayQuestion(Quiz quiz, QuizParticipation participation, Guid questionId)

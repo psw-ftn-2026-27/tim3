@@ -2,6 +2,7 @@ using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;
 using Games.Application.Quizzes;
 using Games.Application.ThematicChallengeAuthoring;
+using Games.Application.ThematicChallenges;
 using Games.Domain.Quizzes;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;

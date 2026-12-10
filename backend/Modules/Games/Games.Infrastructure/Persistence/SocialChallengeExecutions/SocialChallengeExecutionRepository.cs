@@ -22,6 +22,16 @@ internal sealed class SocialChallengeExecutionRepository : ISocialChallengeExecu
             .FirstOrDefaultAsync();
     }
 
+    // The executions still marked active of every social challenge from a thematic challenge's chain.
+    public Task<List<SocialChallengeExecution>> GetActiveInThematicChallengesAsync()
+    {
+        return _dbContext.SocialChallengeExecutions
+            .Where(execution => execution.Status == SocialChallengeExecutionStatus.Active
+                && _dbContext.SocialChallenges.Any(socialChallenge => socialChallenge.Id == execution.ChallengeId
+                    && socialChallenge.ThematicChallengeId != null))
+            .ToListAsync();
+    }
+
     public Task<SocialChallengeExecution?> GetLatestForExplorerAsync(Guid challengeId, Guid explorerId)
     {
         return _dbContext.SocialChallengeExecutions

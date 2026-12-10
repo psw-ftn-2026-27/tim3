@@ -3,6 +3,8 @@ using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.QuizParticipations;
 using Games.Domain.Quizzes;
+using Games.Domain.ThematicChallengeParticipations;
+using Games.Domain.ThematicChallenges;
 using Shared.Domain.Exceptions;
 using Shared.Tests;
 using Xunit;
@@ -15,7 +17,7 @@ public class QuizPlayTests
     private static readonly DateTime Now = new(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);
     private const double MetresPerDegreeOfLatitude = 6_371_000 * Math.PI / 180;
 
-    private readonly QuizPlay _quizPlay = new();
+    private readonly QuizPlay _quizPlay = new(new ThematicChallengePlay());
 
     private static Quiz CreateDraftQuiz()
     {
@@ -43,7 +45,7 @@ public class QuizPlayTests
     private QuizParticipation CreateActivatedParticipation(Quiz quiz)
     {
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
-        _quizPlay.Activate(quiz, participation, new Position(QuizLocation, Now), Now);
+        _quizPlay.Activate(quiz, participation, null, new Position(QuizLocation, Now), Now);
         return participation;
     }
 
@@ -53,7 +55,7 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        _quizPlay.Activate(quiz, participation, new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres), Now), Now);
+        _quizPlay.Activate(quiz, participation, null, new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres), Now), Now);
 
         participation.NextQuestionId().Should().Be(quiz.Questions[0].Id);
     }
@@ -64,7 +66,7 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        var activation = () => _quizPlay.Activate(quiz, participation,
+        var activation = () => _quizPlay.Activate(quiz, participation, null,
             new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres + 0.1), Now), Now);
 
         activation.Should().Throw<DomainException>();
@@ -77,7 +79,7 @@ public class QuizPlayTests
         var quiz = CreateDraftQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        var activation = () => _quizPlay.Activate(quiz, participation, new Position(QuizLocation, Now), Now);
+        var activation = () => _quizPlay.Activate(quiz, participation, null, new Position(QuizLocation, Now), Now);
 
         activation.Should().Throw<DomainException>();
         participation.CurrentPass.Should().Be(0);
@@ -88,10 +90,10 @@ public class QuizPlayTests
     {
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[1].Id, 1, Now);
 
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[2].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[2].Id, 0, Now);
 
         participation.SolvedAt.Should().Be(Now);
         participation.ExperienceGained.Should().Be(33);
@@ -102,14 +104,14 @@ public class QuizPlayTests
     {
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[1].Id, 1, Now);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[2].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[2].Id, 1, Now);
         var later = Now.AddHours(1);
-        _quizPlay.Activate(quiz, participation, new Position(QuizLocation, later), later);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[1].Id, 0, later);
+        _quizPlay.Activate(quiz, participation, null, new Position(QuizLocation, later), later);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[1].Id, 0, later);
 
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), quiz.Questions[2].Id, 0, later);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[2].Id, 0, later);
 
         participation.Answers.Should().HaveCount(5);
         participation.NextQuestionId().Should().BeNull();
@@ -123,10 +125,10 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
         var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
-        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[1].Id, 1, Now);
 
-        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[2].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[2].Id, 0, Now);
 
         explorerExperience.TotalExperience.Should().Be(100 + participation.ExperienceGained);
     }
@@ -137,10 +139,56 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
         var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
-        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[0].Id, 0, Now);
 
-        _quizPlay.Answer(quiz, participation, explorerExperience, quiz.Questions[1].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[1].Id, 0, Now);
 
         explorerExperience.TotalExperience.Should().Be(100);
+    }
+
+    [Fact]
+    public void Quiz_from_a_chain_cannot_be_activated_while_another_challenge_in_its_chain_is_active()
+    {
+        var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
+        thematicChallenge.Publish(Now.AddDays(-1));
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), thematicChallenge.Id);
+        quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
+        quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
+        quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
+        quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), QuizLocation);
+        quiz.PublishWithThematicChallenge();
+        var thematicParticipation = new ThematicChallengeParticipation(WellKnownUsers.Explorer, thematicChallenge.Id);
+        thematicParticipation.Activate(Guid.NewGuid());
+        var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
+
+        var activation = () => _quizPlay.Activate(quiz, participation, new ThematicChallengeChain(thematicChallenge, thematicParticipation, []),
+            new Position(QuizLocation, Now), Now);
+
+        activation.Should().Throw<DomainException>();
+        participation.CurrentPass.Should().Be(0);
+    }
+
+    [Fact]
+    public void Quiz_from_a_chain_cannot_be_solved_once_its_thematic_challenge_has_expired()
+    {
+        var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
+        thematicChallenge.Publish(Now.AddDays(-6));
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), thematicChallenge.Id);
+        quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
+        quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
+        quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
+        quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), QuizLocation);
+        quiz.PublishWithThematicChallenge();
+        var thematicParticipation = new ThematicChallengeParticipation(WellKnownUsers.Explorer, thematicChallenge.Id);
+        thematicParticipation.Activate(quiz.Id);
+        var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
+        _quizPlay.Activate(quiz, participation, new ThematicChallengeChain(thematicChallenge, thematicParticipation, []), new Position(QuizLocation, Now), Now);
+        var afterDeadline = thematicChallenge.Deadline()!.Value;
+
+        var answer = () => _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), new ThematicChallengeChain(thematicChallenge,
+            thematicParticipation, [quiz.Id]), quiz.Questions[0].Id, 0, afterDeadline);
+
+        answer.Should().Throw<DomainException>();
+        participation.Answers.Should().BeEmpty();
     }
 }

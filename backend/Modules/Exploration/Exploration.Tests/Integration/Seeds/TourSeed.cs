@@ -17,6 +17,7 @@ internal static class TourSeed
     public static readonly Tour PublishedPaidFortressGalleries;
     public static readonly Tour PublishedPaidLiman;
     public static readonly Tour PublishedFreeStrand;
+    public static readonly Tour PublishedLakesWithHiddenStart;
 
     static TourSeed()
     {
@@ -58,7 +59,7 @@ internal static class TourSeed
         ArchivedHomesteads.AddTransportTime(TransportMode.Car, 30);
         ArchivedHomesteads.DefineKeyPoints(
         [
-            new KeyPoint("Prvi salaš", "Salaš sa radionicom starih zanata.", "/api/media/images/prvi-salas.png", new GeoLocation(45.3050, 19.8100), null, false),
+            new KeyPoint("Prvi salaš", "Salaš sa radionicom starih zanata.", "/api/media/images/prvi-salas.png", new GeoLocation(45.3050, 19.8100), null, true),
             new KeyPoint("Drugi salaš", "Salaš sa domaćom kuhinjom.", "/api/media/images/drugi-salas.png", new GeoLocation(45.3200, 19.7900), "U ambaru je skriven stari razboj.", false)
         ], new TourLength(6.5, false));
         ArchivedHomesteads.Publish(TourPrice.Free());
@@ -102,7 +103,16 @@ internal static class TourSeed
             new KeyPoint("Štrand", "Gradska plaža na Dunavu.", "/api/media/images/strand.png", new GeoLocation(45.2420, 19.8570), null, false)
         ], new TourLength(0.4, true));
         PublishedFreeStrand.Publish(TourPrice.Free());
+
+        PublishedLakesWithHiddenStart = new(WellKnownUsers.SecondExplorer, "Fruškogorska jezera", "Tura polazi od skrivenog izvora iznad Popovice, spušta se do jezera Ledinci i Bruje i završava se pored Moharača, uz odmor na obali i priče o ribolovcima.", TourDifficulty.Moderate, ["priroda"], new GroupSize(2, 10));
+        PublishedLakesWithHiddenStart.AddTransportTime(TransportMode.Walking, 120);
+        PublishedLakesWithHiddenStart.DefineKeyPoints(
+        [
+            new KeyPoint("Skriveni izvor", "Polazak kod izvora iznad Popovice.", "/api/media/images/izvor.png", new GeoLocation(45.1720, 19.8210), "Voda izvora nikad ne zamrzava.", false),
+            new KeyPoint("Ledinačko jezero", "Kraj ture na obali jezera.", "/api/media/images/ledinci.png", new GeoLocation(45.1880, 19.7930), null, true)
+        ], new TourLength(4.2, false));
+        PublishedLakesWithHiddenStart.Publish(TourPrice.Free());
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublicationWithSavedOffer, PublishedVineyards, PublishedMonasteries, ArchivedHomesteads, PublishedOldTownWithHiddenMiddleKeyPoint, PublishedPaidFortressGalleries, PublishedPaidLiman, PublishedFreeStrand];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublicationWithSavedOffer, PublishedVineyards, PublishedMonasteries, ArchivedHomesteads, PublishedOldTownWithHiddenMiddleKeyPoint, PublishedPaidFortressGalleries, PublishedPaidLiman, PublishedFreeStrand, PublishedLakesWithHiddenStart];
 }

@@ -156,7 +156,7 @@ public class BlogReadingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task A_followed_authors_tour_blog_is_highlighted_while_a_non_followed_authors_is_not()
+    public async Task Only_a_followed_author_who_completed_the_tour_is_highlighted()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
         var expectedIds = BlogSeed.All
@@ -168,6 +168,7 @@ public class BlogReadingQueryTests : BaseIntegrationTest
 
         result!.Highlighted.Select(blog => blog.Id).Should().BeEquivalentTo([BlogSeed.FruskaGoraStory.Id]);
         result.Highlighted.Should().NotContain(blog => blog.Id == BlogSeed.SecondFruskaGoraStory.Id);
+        result.Highlighted.Should().NotContain(blog => blog.Id == BlogSeed.ThirdFruskaGoraStory.Id);
         result.Blogs.Items.Select(blog => blog.Id).Should().BeEquivalentTo(expectedIds);
     }
 

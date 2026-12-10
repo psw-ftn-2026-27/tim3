@@ -1,6 +1,8 @@
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
+using Games.Domain.ThematicChallengeParticipations;
+using Games.Domain.ThematicChallenges;
 using Shared.Domain.Exceptions;
 
 namespace Games.Domain.SocialChallengeExecutions;
@@ -9,10 +11,18 @@ namespace Games.Domain.SocialChallengeExecutions;
 // people required, XP) and its execution, so the rules that span the two live here.
 public sealed class SocialChallengePlay
 {
+    private readonly ThematicChallengePlay _thematicChallengePlay;
+
+    public SocialChallengePlay(ThematicChallengePlay thematicChallengePlay)
+    {
+        _thematicChallengePlay = thematicChallengePlay;
+    }
+
     // P1, P2, P3, P5: returns the execution the explorer is now in, either the current one or a new
     // one when there is none or the current one has expired.
+    // The thematic challenge and the explorer's participation in it are null for a challenge outside a chain.
     public SocialChallengeExecution Activate(SocialChallenge challenge, SocialChallengeExecution? currentExecution,
-        Guid explorerId, Position position, DateTime now)
+        ThematicChallengeChain? chain, Guid explorerId, Position position, DateTime now)
     {
         if (currentExecution is not null)
         {
@@ -26,7 +36,11 @@ public sealed class SocialChallengePlay
             execution.Expire(now);
             execution = null;
         }
-        execution ??= new SocialChallengeExecution(challenge.Id, now);
+        if (execution is null)
+        {
+            _thematicChallengePlay.ActivateChainChallenge(challenge.ThematicChallengeId, challenge.Id, chain, now);
+            execution = new SocialChallengeExecution(challenge.Id, explorerId, now);
+        }
 
         execution.Join(explorerId, now);
         return execution;
@@ -35,9 +49,10 @@ public sealed class SocialChallengePlay
     // P2, P4, P6: records the report and solves the execution once enough explorers are active.
     // The active period is checked on activation only, so a gathering that started in time may finish after it.
     // On a solve, each participant's XP is added to that participant's total experience, one per participant.
+    // For a challenge from a chain, the chain is the one of the explorer who started the execution.
     public void Report(SocialChallenge challenge, SocialChallengeExecution execution, Guid explorerId,
         Position position, DateTime now, IReadOnlyCollection<Guid> rewardedToday,
-        IReadOnlyCollection<ExplorerExperience> participantExperiences)
+        IReadOnlyCollection<ExplorerExperience> participantExperiences, ThematicChallengeChain? starterChain)
     {
         EnsureSameChallenge(challenge, execution);
         var location = PlayableLocationOf(challenge);
@@ -54,7 +69,23 @@ public sealed class SocialChallengePlay
                 participantExperiences.Single(experience => experience.ExplorerId == participant.ExplorerId)
                     .AddExperience(participant.ExperienceGained ?? 0);
             }
+            RecordSolvedInThematicChallenge(challenge, execution, participantExperiences, starterChain, now);
         }
+    }
+
+    // P4, P5, P6 of thematic challenge solving: the solve counts in the chain of the explorer who started the
+    // execution, and that explorer gets the bonus for a completed chain. After its thematic challenge expires,
+    // the social challenge still pays every participant by its own rules, but the starter no longer progresses.
+    private void RecordSolvedInThematicChallenge(SocialChallenge challenge, SocialChallengeExecution execution,
+        IReadOnlyCollection<ExplorerExperience> participantExperiences, ThematicChallengeChain? starterChain, DateTime now)
+    {
+        if (challenge.ThematicChallengeId is null || starterChain?.ThematicChallenge.IsExpiredAt(now) == true)
+        {
+            return;
+        }
+
+        var starterExperience = participantExperiences.Single(experience => experience.ExplorerId == execution.StartedBy);
+        _thematicChallengePlay.RecordSolved(challenge.ThematicChallengeId, challenge.Id, starterExperience, starterChain, now);
     }
 
     // P1, P2: the explorer activates only during the active period, from inside the gathering circle,
