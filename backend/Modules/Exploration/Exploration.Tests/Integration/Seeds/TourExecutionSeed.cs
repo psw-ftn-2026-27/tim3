@@ -15,6 +15,7 @@ internal static class TourExecutionSeed
     public static readonly TourExecution EighthExplorerActiveOnTheOldTownPastTheMainSquare;
     public static readonly TourExecution SixthExplorerCompletedTheOldTown;
     public static readonly TourExecution NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman;
+    public static readonly TourExecution FourthExplorerActiveOnLimanAfterTheTrialExpired;
 
     static TourExecutionSeed()
     {
@@ -32,12 +33,15 @@ internal static class TourExecutionSeed
         NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman = new(WellKnownUsers.NinthExplorer, liman.Id, new GeoLocation(45.2440, 19.8560));
         NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman.ReachKeyPoint(liman.KeyPoints[0].Id, false);
         NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman.ReachKeyPoint(liman.KeyPoints[1].Id, false);
+
+        FourthExplorerActiveOnLimanAfterTheTrialExpired = new(WellKnownUsers.FourthExplorer, liman.Id, new GeoLocation(45.2440, 19.8560));
+        FourthExplorerActiveOnLimanAfterTheTrialExpired.ReachKeyPoint(liman.KeyPoints[0].Id, false);
     }
 
     public static TourExecution[] All =>
     [
         ThirdExplorerActiveOnTheOldTown, SeventhExplorerActiveOnTheVineyards,
         EighthExplorerActiveOnTheOldTownPastTheMainSquare, SixthExplorerCompletedTheOldTown,
-        NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman
+        NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman, FourthExplorerActiveOnLimanAfterTheTrialExpired
     ];
 }

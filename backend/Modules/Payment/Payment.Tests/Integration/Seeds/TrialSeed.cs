@@ -18,6 +18,12 @@ internal static class TrialSeed
     public static readonly Trial ExplorerExpiredTrialOfCityWalkWithoutOffer = new(
         WellKnownUsers.Explorer, ProductSeed.CityWalk.TourId, 1, new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
 
+    // A buyer who started a trial of City walk shortly before its author withdrew the offer.
+    public static readonly Guid BuyerTryingCityWalkId = Guid.Parse("30000000-0000-0000-0000-000000000001");
+
+    public static readonly Trial BuyerActiveTrialOfCityWalkWithoutOffer = new(
+        BuyerTryingCityWalkId, ProductSeed.CityWalk.TourId, 2, DateTime.UtcNow.AddDays(-1));
+
     public static Trial[] All =>
-        [ExplorerExpiredTrialOfRiverWalk, BuyerActiveTrialOfRiverWalk, ExplorerExpiredTrialOfCityWalkWithoutOffer];
+        [ExplorerExpiredTrialOfRiverWalk, BuyerActiveTrialOfRiverWalk, ExplorerExpiredTrialOfCityWalkWithoutOffer, BuyerActiveTrialOfCityWalkWithoutOffer];
 }

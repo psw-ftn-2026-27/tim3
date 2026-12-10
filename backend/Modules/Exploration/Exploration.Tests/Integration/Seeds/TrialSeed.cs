@@ -21,6 +21,11 @@ internal static class TrialSeed
         WellKnownUsers.ThirdExplorer, TourSeed.PublishedPaidLiman.Id,
         ProductSeed.PaidLimanWithTwoFreeKeyPoints.TrialOffer!.FreeParts, new DateTime(2026, 11, 18, 12, 0, 0, DateTimeKind.Utc));
 
+    public static readonly Trial FourthExplorerExpiredTrialOfLiman = new(
+        WellKnownUsers.FourthExplorer, TourSeed.PublishedPaidLiman.Id,
+        ProductSeed.PaidLimanWithTwoFreeKeyPoints.TrialOffer!.FreeParts, new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
+
     public static Trial[] All =>
-        [SixthExplorerActiveTrialOfLiman, NinthExplorerActiveTrialOfLiman, FifthExplorerExpiredTrialOfLiman, ThirdExplorerTrialOfLimanBeforePurchase];
+        [SixthExplorerActiveTrialOfLiman, NinthExplorerActiveTrialOfLiman, FifthExplorerExpiredTrialOfLiman, ThirdExplorerTrialOfLimanBeforePurchase,
+            FourthExplorerExpiredTrialOfLiman];
 }

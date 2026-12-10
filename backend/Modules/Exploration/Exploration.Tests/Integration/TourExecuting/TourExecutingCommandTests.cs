@@ -138,6 +138,21 @@ public class TourExecutingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_whose_trial_expired_abandons_their_active_tour()
+    {
+        var execution = TourExecutionSeed.FourthExplorerActiveOnLimanAfterTheTrialExpired;
+        var client = Factory.CreateClientFor(execution.TouristId, "explorer");
+
+        var response = await client.PostAsync(AbandonUrl, null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(row => row.Id == execution.Id);
+        stored.Status.Should().Be(TourExecutionStatus.Abandoned);
+        stored.EndedAt.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task Tourist_abandons_their_active_tour()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
