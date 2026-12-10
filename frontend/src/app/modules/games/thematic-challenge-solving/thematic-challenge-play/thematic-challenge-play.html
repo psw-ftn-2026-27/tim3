@@ -64,7 +64,7 @@
             Thematic challenge solved! You earned {{ value.experienceEarned }} XP, including the
             {{ value.experienceGained }} XP bonus.
           </p>
-          <p><a routerLink="/games">Back to games</a></p>
+          <a class="button button--primary" routerLink="/games">← Back to games</a>
         } @else {
           <h2>{{ solvedCount() }} / {{ value.chain.length }} solved</h2>
           <p class="meta"><app-time-left [deadline]="value.deadline" /></p>

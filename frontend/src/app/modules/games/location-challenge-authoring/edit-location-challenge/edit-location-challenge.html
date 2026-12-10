@@ -48,12 +48,15 @@
     }
   } @else if (challenge.value(); as value) {
     @if (value.thematicChallengeId) {
-      <p>
-        This challenge is in the chain of a thematic challenge.
-        <a [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'edit']">
-          Back to the thematic challenge
+      <p>This challenge is in the chain of a thematic challenge.</p>
+      <div>
+        <a
+          class="button"
+          [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'edit']"
+        >
+          ← Back to the thematic challenge
         </a>
-      </p>
+      </div>
     }
 
     <app-location-challenge-form
