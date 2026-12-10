@@ -5,14 +5,14 @@ import { UserPositionDto } from '../../../../shared/api/maps';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ChainChallengeToSolveDto, ThematicChallengePlayDto } from '../../api/games-api-types';
-import { timeLeft } from '../current-thematic-challenge-to-solve-card/current-thematic-challenge-to-solve-card';
 import { ThematicChallengeSolving } from '../thematic-challenge-solving';
+import { TimeLeft } from '../time-left/time-left';
 
 // How far from the centre the challenges sit, in percent of the circle's width.
 const CIRCLE_RADIUS_PERCENT = 38;
 
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [LocationMap, RouterLink, TimeLeft],
   selector: 'app-thematic-challenge-play',
   styleUrl: './thematic-challenge-play.scss',
   templateUrl: './thematic-challenge-play.html',
@@ -58,11 +58,6 @@ export class ThematicChallengePlay {
         (challenge) => challenge.state === 'Active' && challenge.type === 'SocialChallenge',
       ) ?? null,
   );
-
-  protected readonly timeLeft = computed(() => {
-    const play = this.play.value();
-    return play ? timeLeft(play.deadline) : '';
-  });
 
   // A published challenge always has a location, so the pins carry the same numbers as the circle.
   protected readonly locations = computed<MapLocation[]>(() => {

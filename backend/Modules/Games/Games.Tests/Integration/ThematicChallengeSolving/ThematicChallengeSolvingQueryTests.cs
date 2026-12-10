@@ -1,9 +1,10 @@
-using Games.Application.Quizzes;
-using System.Net;
 using System.Net.Http.Json;
+using System.Net;
 using FluentAssertions;
-using Games.Application.ThematicChallenges;
+using Games.Application.Quizzes;
 using Games.Application.ThematicChallengeSolving;
+using Games.Application.ThematicChallenges;
+using Games.Domain.ThematicChallengeParticipations;
 using Games.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
@@ -27,6 +28,8 @@ public class ThematicChallengeSolvingQueryTests : BaseIntegrationTest
             .Single(participant => participant.ExplorerId == WellKnownUsers.EighthExplorer).ExperienceGained!.Value;
         var budapestExperience = LocationChallengeParticipationSeed.EighthExplorerSolvedBudapestBridges.ExperienceGained!.Value;
         var balatonExperience = LocationChallengeParticipationSeed.EighthExplorerSolvedLakeBalaton.ExperienceGained!.Value;
+        var danubeQuiz = QuizSeed.PublishedHungaryMonthChainDanubeQuiz;
+        var danubeQuizExperience = QuizParticipationSeed.EighthExplorerSolvedTheDanubeQuiz.ExperienceGained!.Value;
 
         var thematicChallenge = await client.GetFromJsonAsync<ThematicChallengePlayDto>(
             $"/api/games/thematic-challenges/solving/{hungary.Id}", JsonOptions);
@@ -35,6 +38,8 @@ public class ThematicChallengeSolvingQueryTests : BaseIntegrationTest
         thematicChallenge.IsSolved.Should().BeTrue();
         thematicChallenge.Chain.Should().BeEquivalentTo(new[]
         {
+            new ChainChallengeToSolveDto(danubeQuiz.Id, ChainChallengeType.Quiz, danubeQuiz.Details.Title, danubeQuizExperience, ChainChallengeState.Solved,
+                danubeQuiz.Details.Description, new LocationDto(danubeQuiz.Location!.Latitude, danubeQuiz.Location.Longitude)),
             new ChainChallengeToSolveDto(gathering.Id, ChainChallengeType.SocialChallenge, gathering.Name, gatheringExperience, ChainChallengeState.Solved,
                 null, new LocationDto(gathering.Location!.Latitude, gathering.Location.Longitude)),
             new ChainChallengeToSolveDto(budapestBridges.Id, ChainChallengeType.LocationChallenge, budapestBridges.Name, budapestExperience, ChainChallengeState.Solved,
@@ -42,7 +47,7 @@ public class ThematicChallengeSolvingQueryTests : BaseIntegrationTest
             new ChainChallengeToSolveDto(lakeBalaton.Id, ChainChallengeType.LocationChallenge, lakeBalaton.Name, balatonExperience, ChainChallengeState.Solved,
                 null, new LocationDto(lakeBalaton.StartLocation.Latitude, lakeBalaton.StartLocation.Longitude))
         });
-        thematicChallenge.ExperienceEarned.Should().Be(gatheringExperience + budapestExperience + balatonExperience
+        thematicChallenge.ExperienceEarned.Should().Be(danubeQuizExperience + gatheringExperience + budapestExperience + balatonExperience
             + participation.ExperienceGained!.Value);
     }
 

@@ -19,7 +19,7 @@ public class SocialChallengePlayTests
     // The active period is a local time of day, so the moment is set on the local clock.
     private static readonly DateTime Now = new DateTime(2026, 11, 24, 12, 30, 0, DateTimeKind.Local).ToUniversalTime();
 
-    private readonly SocialChallengePlay _play = new();
+    private readonly SocialChallengePlay _play = new(new ThematicChallengePlay());
 
     private static SocialChallenge CreateDraftChallenge(int peopleRequired) =>
         new("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)),
@@ -38,7 +38,7 @@ public class SocialChallengePlayTests
 
     private SocialChallengeExecution ActivateAt(SocialChallenge challenge, SocialChallengeExecution? current,
         Guid explorerId, DateTime now) =>
-        _play.Activate(challenge, current, null, null, explorerId, new Position(ChallengeLocation, now), now);
+        _play.Activate(challenge, current, null, explorerId, new Position(ChallengeLocation, now), now);
 
     private static ThematicChallenge CreatePublishedThematicChallenge()
     {
@@ -63,7 +63,7 @@ public class SocialChallengePlayTests
     {
         var challenge = CreatePublishedChallenge();
 
-        var execution = _play.Activate(challenge, null, null, null, WellKnownUsers.Explorer,
+        var execution = _play.Activate(challenge, null, null, WellKnownUsers.Explorer,
             new Position(PositionNorthOfChallenge(GatheringRadius), Now), Now);
 
         execution.Participants.Should().ContainSingle(participant => participant.ExplorerId == WellKnownUsers.Explorer);
@@ -74,7 +74,7 @@ public class SocialChallengePlayTests
     {
         var challenge = CreatePublishedChallenge();
 
-        var activation = () => _play.Activate(challenge, null, null, null, WellKnownUsers.Explorer,
+        var activation = () => _play.Activate(challenge, null, null, WellKnownUsers.Explorer,
             new Position(PositionNorthOfChallenge(GatheringRadius + 0.1), Now), Now);
 
         activation.Should().Throw<DomainException>();
@@ -85,7 +85,7 @@ public class SocialChallengePlayTests
     {
         var challenge = CreateDraftChallenge(2);
 
-        var activation = () => _play.Activate(challenge, null, null, null, WellKnownUsers.Explorer, new Position(ChallengeLocation, Now), Now);
+        var activation = () => _play.Activate(challenge, null, null, WellKnownUsers.Explorer, new Position(ChallengeLocation, Now), Now);
 
         activation.Should().Throw<DomainException>();
     }
@@ -96,7 +96,7 @@ public class SocialChallengePlayTests
         var challenge = CreatePublishedChallenge();
         var afterThePeriod = new DateTime(2026, 11, 24, 13, 30, 0, DateTimeKind.Local).ToUniversalTime();
 
-        var activation = () => _play.Activate(challenge, null, null, null, WellKnownUsers.Explorer,
+        var activation = () => _play.Activate(challenge, null, null, WellKnownUsers.Explorer,
             new Position(ChallengeLocation, afterThePeriod), afterThePeriod);
 
         activation.Should().Throw<DomainException>();
@@ -149,7 +149,7 @@ public class SocialChallengePlayTests
         var reportedAt = Now.AddSeconds(10);
 
         _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, [],
-            CreateExplorerExperiences(), null, null, []);
+            CreateExplorerExperiences(), null);
 
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Solved);
         execution.SolvedAt.Should().Be(reportedAt);
@@ -165,7 +165,7 @@ public class SocialChallengePlayTests
         var reportedAt = Now.AddSeconds(10);
 
         _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, [],
-            CreateExplorerExperiences(), null, null, []);
+            CreateExplorerExperiences(), null);
 
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
         execution.SolvedAt.Should().BeNull();
@@ -182,7 +182,7 @@ public class SocialChallengePlayTests
 
         var report = () => _play.Report(challenge, execution, WellKnownUsers.SecondExplorer,
             new Position(ChallengeLocation, reportedAt), reportedAt, [],
-            CreateExplorerExperiences(), null, null, []);
+            CreateExplorerExperiences(), null);
 
         report.Should().Throw<DomainException>();
         execution.Status.Should().Be(SocialChallengeExecutionStatus.Active);
@@ -199,7 +199,7 @@ public class SocialChallengePlayTests
         var secondExplorerExperience = new ExplorerExperience(WellKnownUsers.SecondExplorer, 200);
 
         _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, [],
-            [explorerExperience, secondExplorerExperience], null, null, []);
+            [explorerExperience, secondExplorerExperience], null);
 
         explorerExperience.TotalExperience.Should().Be(100 + ExperienceOf(execution, WellKnownUsers.Explorer));
         secondExplorerExperience.TotalExperience.Should().Be(200 + ExperienceOf(execution, WellKnownUsers.SecondExplorer));
@@ -216,7 +216,7 @@ public class SocialChallengePlayTests
         var thematicParticipation = new ThematicChallengeParticipation(WellKnownUsers.Explorer, thematicChallenge.Id);
         thematicParticipation.Activate(Guid.NewGuid());
 
-        var activation = () => _play.Activate(challenge, null, thematicChallenge, thematicParticipation,
+        var activation = () => _play.Activate(challenge, null, new ThematicChallengeChain(thematicChallenge, thematicParticipation, []),
             WellKnownUsers.Explorer, new Position(ChallengeLocation, Now), Now);
 
         activation.Should().Throw<DomainException>();
@@ -232,20 +232,34 @@ public class SocialChallengePlayTests
         starterParticipation.Activate(challenge.Id);
         var joinerParticipation = new ThematicChallengeParticipation(WellKnownUsers.SecondExplorer, thematicChallenge.Id);
         joinerParticipation.Activate(challenge.Id);
-        var execution = _play.Activate(challenge, null, thematicChallenge, starterParticipation, WellKnownUsers.Explorer,
+        var execution = _play.Activate(challenge, null, new ThematicChallengeChain(thematicChallenge, starterParticipation, []), WellKnownUsers.Explorer,
             new Position(ChallengeLocation, Now), Now);
-        _play.Activate(challenge, execution, thematicChallenge, joinerParticipation, WellKnownUsers.SecondExplorer,
+        _play.Activate(challenge, execution, new ThematicChallengeChain(thematicChallenge, joinerParticipation, []), WellKnownUsers.SecondExplorer,
             new Position(ChallengeLocation, Now.AddSeconds(5)), Now.AddSeconds(5));
         var reportedAt = Now.AddSeconds(10);
         var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
         var secondExplorerExperience = new ExplorerExperience(WellKnownUsers.SecondExplorer, 200);
 
         _play.Report(challenge, execution, WellKnownUsers.SecondExplorer, new Position(ChallengeLocation, reportedAt), reportedAt, [],
-            [explorerExperience, secondExplorerExperience], thematicChallenge, starterParticipation, chain);
+            [explorerExperience, secondExplorerExperience], new ThematicChallengeChain(thematicChallenge, starterParticipation, chain));
 
         starterParticipation.SolvedChallengeIds.Should().Equal(challenge.Id);
         joinerParticipation.SolvedChallengeIds.Should().BeEmpty();
         explorerExperience.TotalExperience.Should().Be(100 + ExperienceOf(execution, WellKnownUsers.Explorer));
         secondExplorerExperience.TotalExperience.Should().Be(200 + ExperienceOf(execution, WellKnownUsers.SecondExplorer));
+    }
+
+    [Fact]
+    public void Starting_a_social_challenge_from_a_chain_makes_it_the_active_challenge_in_the_explorers_participation()
+    {
+        var thematicChallenge = CreatePublishedThematicChallenge();
+        var challenge = CreatePublishedChainChallenge(thematicChallenge);
+        var thematicParticipation = new ThematicChallengeParticipation(WellKnownUsers.Explorer, thematicChallenge.Id);
+
+        var execution = _play.Activate(challenge, null, new ThematicChallengeChain(thematicChallenge, thematicParticipation, []), WellKnownUsers.Explorer,
+            new Position(ChallengeLocation, Now), Now);
+
+        thematicParticipation.ActiveChallengeId.Should().Be(challenge.Id);
+        execution.StartedBy.Should().Be(WellKnownUsers.Explorer);
     }
 }

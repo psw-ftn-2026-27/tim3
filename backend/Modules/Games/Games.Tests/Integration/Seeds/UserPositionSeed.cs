@@ -10,9 +10,15 @@ internal static class UserPositionSeed
     public static readonly UserPosition ThirdExplorerAtTheRailwayStation;
     public static readonly UserPosition FourthExplorerAtTheRailwayStation;
     public static readonly UserPosition SixthExplorerAtTheBalatonShore;
-    public static readonly UserPosition NinthExplorerAtTheStartOfTheBudapestBridges;
 
-    public static readonly UserPosition[] All;
+    private static readonly UserPosition[] Seeded;
+
+    // Playing a quiz trusts a position for 30 seconds only, so this one is made anew on every reseed. It is at the
+    // start of the Budapest bridges and next to the Danube quiz, both in the Hungary chain.
+    public static UserPosition NinthExplorerAtTheStartOfTheBudapestBridges() => new(WellKnownUsers.NinthExplorer,
+        new Coordinates(47.4979, 19.0402), DateTime.UtcNow);
+
+    public static UserPosition[] All => [.. Seeded, NinthExplorerAtTheStartOfTheBudapestBridges()];
 
     static UserPositionSeed()
     {
@@ -31,10 +37,7 @@ internal static class UserPositionSeed
         SixthExplorerAtTheBalatonShore = new UserPosition(WellKnownUsers.SixthExplorer,
             new Coordinates(46.9070, 17.8900), new DateTime(2026, 11, 22, 10, 0, 0, DateTimeKind.Utc));
 
-        NinthExplorerAtTheStartOfTheBudapestBridges = new UserPosition(WellKnownUsers.NinthExplorer,
-            new Coordinates(47.4979, 19.0402), new DateTime(2026, 11, 22, 10, 30, 0, DateTimeKind.Utc));
-
-        All = [ExplorerAtTheUndiscoveredGateOfTheFortress, SecondExplorerNearTheStartOfTheOldTown, ThirdExplorerAtTheRailwayStation, FourthExplorerAtTheRailwayStation,
-            SixthExplorerAtTheBalatonShore, NinthExplorerAtTheStartOfTheBudapestBridges];
+        Seeded = [ExplorerAtTheUndiscoveredGateOfTheFortress, SecondExplorerNearTheStartOfTheOldTown, ThirdExplorerAtTheRailwayStation, FourthExplorerAtTheRailwayStation,
+            SixthExplorerAtTheBalatonShore];
     }
 }

@@ -44,19 +44,15 @@ public sealed class SocialChallengePlayingService
         var socialChallenge = await GetSocialChallengeAsync(socialChallengeId);
         var position = await GetPositionAsync(explorerId);
         var currentExecution = await _executionRepository.GetActiveAsync(socialChallengeId);
-        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(socialChallenge.ThematicChallengeId);
-        var existingThematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, socialChallenge.ThematicChallengeId);
-        var thematicParticipation = existingThematicParticipation
-            ?? _chainLoader.StartParticipation(explorerId, socialChallenge.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, socialChallenge.ThematicChallengeId);
 
-        var execution = _socialChallengePlay.Activate(socialChallenge, currentExecution, thematicChallenge,
-            thematicParticipation, explorerId,
+        var execution = _socialChallengePlay.Activate(socialChallenge, currentExecution, chain, explorerId,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
         if (execution != currentExecution)
         {
             _executionRepository.Add(execution);
         }
-        _chainLoader.StoreIfStarted(existingThematicParticipation, thematicParticipation);
+        await _chainLoader.StoreIfStartedAsync(chain);
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -79,13 +75,11 @@ public sealed class SocialChallengePlayingService
             participantExperiences.Add(await _explorerExperienceLoader.LoadAsync(participant.ExplorerId));
         }
         // P8 of thematic challenge solving: the chain progresses for the explorer who started the execution.
-        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(socialChallenge.ThematicChallengeId);
-        var starterParticipation = await _chainLoader.GetParticipationAsync(execution.StartedBy, socialChallenge.ThematicChallengeId);
-        var chainChallengeIds = await _chainLoader.GetChallengeIdsAsync(socialChallenge.ThematicChallengeId);
+        var starterChain = await _chainLoader.LoadAsync(execution.StartedBy, socialChallenge.ThematicChallengeId);
 
         _socialChallengePlay.Report(socialChallenge, execution, explorerId,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now, rewardedToday,
-            participantExperiences, thematicChallenge, starterParticipation, chainChallengeIds);
+            participantExperiences, starterChain);
         await _unitOfWork.SaveChangesAsync();
     }
 

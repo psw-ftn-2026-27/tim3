@@ -43,18 +43,15 @@ public sealed class LocationChallengeSolvingService
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
         var explorerParticipations = await _participationRepository.GetByExplorerAsync(explorerId);
         var extraMetres = Random.Shared.NextDouble() * LocationChallengeHunt.MaximumExtraMetres;
-        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(locationChallenge.ThematicChallengeId);
-        var existingThematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, locationChallenge.ThematicChallengeId);
-        var thematicParticipation = existingThematicParticipation
-            ?? _chainLoader.StartParticipation(explorerId, locationChallenge.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, locationChallenge.ThematicChallengeId);
 
-        var participation = _hunt.Activate(explorerId, locationChallenge, explorerParticipations,
-            thematicChallenge, thematicParticipation, position, extraMetres, DateTime.UtcNow);
+        var participation = _hunt.Activate(explorerId, locationChallenge, explorerParticipations, chain, position,
+            extraMetres, DateTime.UtcNow);
         if (!explorerParticipations.Contains(participation))
         {
             _participationRepository.Add(participation);
         }
-        _chainLoader.StoreIfStarted(existingThematicParticipation, thematicParticipation);
+        await _chainLoader.StoreIfStartedAsync(chain);
         await _unitOfWork.SaveChangesAsync();
 
         return participation.Id;
@@ -70,12 +67,9 @@ public sealed class LocationChallengeSolvingService
             throw new NotFoundException($"You have not activated location challenge {locationChallengeId}.");
         }
         var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
-        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(locationChallenge.ThematicChallengeId);
-        var thematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, locationChallenge.ThematicChallengeId);
-        var chainChallengeIds = await _chainLoader.GetChallengeIdsAsync(locationChallenge.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, locationChallenge.ThematicChallengeId);
 
-        _hunt.CheckLocation(locationChallenge, participation, explorerExperience, thematicChallenge, thematicParticipation,
-            chainChallengeIds, position, DateTime.UtcNow);
+        _hunt.CheckLocation(locationChallenge, participation, explorerExperience, chain, position, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

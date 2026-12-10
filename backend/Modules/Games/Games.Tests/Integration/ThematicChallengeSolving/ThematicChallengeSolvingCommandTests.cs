@@ -51,4 +51,19 @@ public class ThematicChallengeSolvingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Explorer_who_has_not_started_the_thematic_challenge_cannot_deactivate_and_nothing_changes()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
+        var hungary = ThematicChallengeSeed.PublishedCurrentHungaryMonth;
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var thematicParticipationCountBefore = arrangeContext.ThematicChallengeParticipations.Count();
+
+        var response = await client.PostAsync($"/api/games/thematic-challenges/solving/{hungary.Id}/deactivation", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.ThematicChallengeParticipations.Count().Should().Be(thematicParticipationCountBefore);
+    }
 }

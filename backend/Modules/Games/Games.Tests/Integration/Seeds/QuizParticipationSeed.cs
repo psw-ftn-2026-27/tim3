@@ -11,6 +11,7 @@ internal static class QuizParticipationSeed
     public static readonly QuizParticipation SolvedDanubeParkWithTwoCorrect;
     public static readonly QuizParticipation SynagogueSolvedBySecondExplorer;
     public static readonly QuizParticipation DanubeParkBeforeLastAnswerBySecondExplorer;
+    public static readonly QuizParticipation EighthExplorerSolvedTheDanubeQuiz;
 
     static QuizParticipationSeed()
     {
@@ -37,7 +38,15 @@ internal static class QuizParticipationSeed
         DanubeParkBeforeLastAnswerBySecondExplorer.StartPass(QuizSeed.PublishedDanubeParkQuiz.Questions.Select(question => question.Id).ToList());
         DanubeParkBeforeLastAnswerBySecondExplorer.Record(QuizSeed.PublishedDanubeParkQuiz.Questions[0].Id, 0, true, AnsweredAt);
         DanubeParkBeforeLastAnswerBySecondExplorer.Record(QuizSeed.PublishedDanubeParkQuiz.Questions[1].Id, 1, false, AnsweredAt);
+
+        var danubeQuiz = QuizSeed.PublishedHungaryMonthChainDanubeQuiz;
+        EighthExplorerSolvedTheDanubeQuiz = new(danubeQuiz.Id, WellKnownUsers.EighthExplorer);
+        EighthExplorerSolvedTheDanubeQuiz.StartPass(danubeQuiz.Questions.Select(question => question.Id).ToList());
+        EighthExplorerSolvedTheDanubeQuiz.Record(danubeQuiz.Questions[0].Id, 0, true, AnsweredAt);
+        EighthExplorerSolvedTheDanubeQuiz.Record(danubeQuiz.Questions[1].Id, 0, true, AnsweredAt);
+        EighthExplorerSolvedTheDanubeQuiz.Record(danubeQuiz.Questions[2].Id, 0, true, AnsweredAt);
+        EighthExplorerSolvedTheDanubeQuiz.Solve(AnsweredAt, danubeQuiz.Details.ExperiencePoints);
     }
 
-    public static QuizParticipation[] All => [SynagogueBeforeLastAnswerOfFirstPass, SolvedDanubeParkWithTwoCorrect, SynagogueSolvedBySecondExplorer, DanubeParkBeforeLastAnswerBySecondExplorer];
+    public static QuizParticipation[] All => [SynagogueBeforeLastAnswerOfFirstPass, SolvedDanubeParkWithTwoCorrect, SynagogueSolvedBySecondExplorer, DanubeParkBeforeLastAnswerBySecondExplorer, EighthExplorerSolvedTheDanubeQuiz];
 }

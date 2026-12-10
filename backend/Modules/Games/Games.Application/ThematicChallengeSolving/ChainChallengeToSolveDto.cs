@@ -1,5 +1,6 @@
 using Games.Application.Quizzes;
 using Games.Application.ThematicChallenges;
+using Games.Domain.ThematicChallengeParticipations;
 
 namespace Games.Application.ThematicChallengeSolving;
 

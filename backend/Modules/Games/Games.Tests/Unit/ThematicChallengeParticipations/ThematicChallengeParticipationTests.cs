@@ -77,4 +77,29 @@ public class ThematicChallengeParticipationTests
         participation.SolvedAt.Should().Be(Now);
         participation.ExperienceGained.Should().Be(Bonus);
     }
+
+    [Fact]
+    public void Participation_without_an_active_challenge_cannot_deactivate()
+    {
+        var participation = CreateParticipation();
+
+        var deactivation = () => participation.Deactivate();
+
+        deactivation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void While_one_challenge_is_active_the_unsolved_ones_are_locked_and_the_solved_ones_stay_solved()
+    {
+        var thirdChallengeId = Guid.NewGuid();
+
+        ThematicChallengeParticipation.StateOf(FirstChallengeId, SecondChallengeId, [FirstChallengeId])
+            .Should().Be(ChainChallengeState.Solved);
+        ThematicChallengeParticipation.StateOf(SecondChallengeId, SecondChallengeId, [FirstChallengeId])
+            .Should().Be(ChainChallengeState.Active);
+        ThematicChallengeParticipation.StateOf(thirdChallengeId, SecondChallengeId, [FirstChallengeId])
+            .Should().Be(ChainChallengeState.Locked);
+        ThematicChallengeParticipation.StateOf(thirdChallengeId, null, [FirstChallengeId])
+            .Should().Be(ChainChallengeState.Available);
+    }
 }

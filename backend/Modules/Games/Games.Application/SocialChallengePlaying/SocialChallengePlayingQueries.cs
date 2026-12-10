@@ -22,12 +22,21 @@ public sealed class SocialChallengePlayingQueries
         _executionRepository = executionRepository;
     }
 
-    public Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize)
+    // P8 of thematic challenge solving: a social challenge from a chain is listed only while its execution runs.
+    // Whether an execution has expired is derived by the execution from the current time, so the active ones are
+    // loaded as aggregates instead of repeating that derivation in SQL.
+    public async Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
+        var now = DateTime.UtcNow;
+        var activeChainExecutions = await _executionRepository.GetActiveInThematicChallengesAsync();
+        var runningChainChallengeIds = activeChainExecutions
+            .Where(execution => !execution.IsExpired(now))
+            .Select(execution => execution.ChallengeId)
+            .ToList();
 
-        return _socialChallengeReadRepository.GetPublishedAsync(explorerId, page, pageSize);
+        return await _socialChallengeReadRepository.GetPublishedAsync(explorerId, runningChainChallengeIds, page, pageSize);
     }
 
     // Expiry and the active count are derived by the execution from the current time, so the

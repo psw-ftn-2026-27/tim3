@@ -15,20 +15,20 @@ public sealed class ThematicChallengeSolvingService
     private readonly IThematicChallengeParticipationRepository _participationRepository;
     private readonly ISocialChallengeRepository _socialChallengeRepository;
     private readonly ISocialChallengeExecutionRepository _executionRepository;
-    private readonly SocialChallengePlay _socialChallengePlay;
+    private readonly SocialChallengeDeactivation _deactivation;
     private readonly IUnitOfWork _unitOfWork;
 
     public ThematicChallengeSolvingService(
         IThematicChallengeParticipationRepository participationRepository,
         ISocialChallengeRepository socialChallengeRepository,
         ISocialChallengeExecutionRepository executionRepository,
-        SocialChallengePlay socialChallengePlay,
+        SocialChallengeDeactivation deactivation,
         IUnitOfWork unitOfWork)
     {
         _participationRepository = participationRepository;
         _socialChallengeRepository = socialChallengeRepository;
         _executionRepository = executionRepository;
-        _socialChallengePlay = socialChallengePlay;
+        _deactivation = deactivation;
         _unitOfWork = unitOfWork;
     }
 
@@ -39,7 +39,7 @@ public sealed class ThematicChallengeSolvingService
         var socialChallenge = await GetActiveSocialChallengeAsync(participation);
         var execution = await _executionRepository.GetActiveAsync(socialChallenge.Id);
 
-        _socialChallengePlay.Deactivate(socialChallenge, execution, participation, explorerId, DateTime.UtcNow);
+        _deactivation.Deactivate(socialChallenge, execution, participation, explorerId, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

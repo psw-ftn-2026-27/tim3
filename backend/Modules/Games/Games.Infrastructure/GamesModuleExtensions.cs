@@ -70,6 +70,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ISocialChallengeExecutionReadRepository, SocialChallengeExecutionReadRepository>();
         services.AddScoped<IExplorerExperienceReadRepository, ExplorerExperienceReadRepository>();
         services.AddScoped<IThematicChallengeParticipationReadRepository, ThematicChallengeParticipationReadRepository>();
+        services.AddScoped<IThematicChallengePlayReadRepository, ThematicChallengePlayReadRepository>();
 
         services.AddScoped<ThematicChallengeChainGuard>();
         services.AddScoped<ThematicChallengeChainLoader>();
@@ -83,6 +84,7 @@ public static class GamesModuleExtensions
         services.AddScoped<SocialChallengeLifecycleService>();
         services.AddScoped<LocationChallengeAuthoringService>();
         services.AddScoped<LocationChallengeAuthoringQueries>();
+        services.AddScoped<ThematicChallengePlay>();
         services.AddScoped<LocationChallengeHunt>();
         services.AddScoped<LocationChallengeSolvingService>();
         services.AddScoped<LocationChallengeSolvingQueries>();
@@ -90,6 +92,7 @@ public static class GamesModuleExtensions
         services.AddScoped<QuizPlayingService>();
         services.AddScoped<QuizPlayingQueries>();
         services.AddScoped<SocialChallengePlay>();
+        services.AddScoped<SocialChallengeDeactivation>();
         services.AddScoped<SocialChallengePlayingService>();
         services.AddScoped<SocialChallengePlayingQueries>();
         services.AddScoped<ThematicChallengeAuthoringService>();

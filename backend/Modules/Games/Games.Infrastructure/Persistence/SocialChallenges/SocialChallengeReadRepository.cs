@@ -42,14 +42,13 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
     }
 
     // P8 of thematic challenge solving: a challenge from a chain is listed while its execution runs, so anyone can join it.
-    public async Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize)
+    public async Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId,
+        IReadOnlyCollection<Guid> runningChainChallengeIds, int page, int pageSize)
     {
         var socialChallenges = _dbContext.SocialChallenges
             .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
                 && socialChallenge.Location != null
-                && (socialChallenge.ThematicChallengeId == null
-                    || _dbContext.SocialChallengeExecutions.Any(execution => execution.ChallengeId == socialChallenge.Id
-                        && execution.Status == SocialChallengeExecutionStatus.Active)))
+                && (socialChallenge.ThematicChallengeId == null || runningChainChallengeIds.Contains(socialChallenge.Id)))
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id);
 

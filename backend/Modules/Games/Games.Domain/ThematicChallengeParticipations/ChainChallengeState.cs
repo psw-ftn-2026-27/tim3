@@ -1,4 +1,4 @@
-namespace Games.Application.ThematicChallengeSolving;
+namespace Games.Domain.ThematicChallengeParticipations;
 
 public enum ChainChallengeState
 {

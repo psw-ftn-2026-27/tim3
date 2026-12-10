@@ -26,6 +26,23 @@ public sealed class ThematicChallengeParticipation : AggregateRoot
         Status = ThematicChallengeParticipationStatus.InProgress;
     }
 
+    // P2: while one challenge is active, the other unsolved ones are locked. The state is derived from the
+    // participation's fields, so a query that reads only those fields asks the same rule; an explorer
+    // without a participation has every challenge available.
+    public static ChainChallengeState StateOf(Guid challengeId, Guid? activeChallengeId,
+        IReadOnlyCollection<Guid> solvedChallengeIds)
+    {
+        if (solvedChallengeIds.Contains(challengeId))
+        {
+            return ChainChallengeState.Solved;
+        }
+        if (activeChallengeId == challengeId)
+        {
+            return ChainChallengeState.Active;
+        }
+        return activeChallengeId is null ? ChainChallengeState.Available : ChainChallengeState.Locked;
+    }
+
     // P2: at most one active challenge, and a solved one is not activated again.
     public void Activate(Guid challengeId)
     {

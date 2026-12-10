@@ -1,8 +1,9 @@
 // The centre and the challenges of the chain around it form a circle. Every challenge gets its place
-// (left, top) from the page, and stands centred on that place.
+// (left, top) from the page, and stands centred on that place. The name and type of the lowest challenge
+// hang below the circle's box, so the space under it keeps them clear of the legend whatever the chain's length.
 .circle {
   aspect-ratio: 1;
-  margin: 0 auto;
+  margin: 0 auto 7rem;
   max-width: 44rem;
   position: relative;
   width: 100%;
@@ -171,6 +172,7 @@
   .circle {
     aspect-ratio: auto;
     display: flex;
+    margin-bottom: 0;
     flex-direction: column;
     gap: var(--space-3);
   }

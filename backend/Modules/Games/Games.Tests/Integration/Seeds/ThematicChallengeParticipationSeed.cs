@@ -17,13 +17,16 @@ internal static class ThematicChallengeParticipationSeed
         var budapestBridges = LocationChallengeSeed.HungaryMonthChainBudapestBridges;
         var lakeBalaton = LocationChallengeSeed.HungaryMonthChainLakeBalaton;
         var gathering = SocialChallengeSeed.PublishedHungaryMonthChainGatheringOnTheChainBridge;
-        Guid[] hungaryChain = [budapestBridges.Id, lakeBalaton.Id, gathering.Id];
+        var danubeQuiz = QuizSeed.PublishedHungaryMonthChainDanubeQuiz;
+        Guid[] hungaryChain = [budapestBridges.Id, lakeBalaton.Id, gathering.Id, danubeQuiz.Id];
 
         SixthExplorerBeforeTheLastHungaryChallenge = new(WellKnownUsers.SixthExplorer, hungary.Id);
         SixthExplorerBeforeTheLastHungaryChallenge.Activate(budapestBridges.Id);
         SixthExplorerBeforeTheLastHungaryChallenge.RecordSolved(budapestBridges.Id, hungaryChain, hungary.ExperienceGained, SolvedAt);
         SixthExplorerBeforeTheLastHungaryChallenge.Activate(gathering.Id);
         SixthExplorerBeforeTheLastHungaryChallenge.RecordSolved(gathering.Id, hungaryChain, hungary.ExperienceGained, SolvedAt);
+        SixthExplorerBeforeTheLastHungaryChallenge.Activate(danubeQuiz.Id);
+        SixthExplorerBeforeTheLastHungaryChallenge.RecordSolved(danubeQuiz.Id, hungaryChain, hungary.ExperienceGained, SolvedAt);
         SixthExplorerBeforeTheLastHungaryChallenge.Activate(lakeBalaton.Id);
 
         SeventhExplorerWithTheActiveHungaryGathering = new(WellKnownUsers.SeventhExplorer, hungary.Id);
@@ -34,6 +37,8 @@ internal static class ThematicChallengeParticipationSeed
         EighthExplorerSolvedHungaryMonth.RecordSolved(budapestBridges.Id, hungaryChain, hungary.ExperienceGained, SolvedAt);
         EighthExplorerSolvedHungaryMonth.Activate(gathering.Id);
         EighthExplorerSolvedHungaryMonth.RecordSolved(gathering.Id, hungaryChain, hungary.ExperienceGained, SolvedAt);
+        EighthExplorerSolvedHungaryMonth.Activate(danubeQuiz.Id);
+        EighthExplorerSolvedHungaryMonth.RecordSolved(danubeQuiz.Id, hungaryChain, hungary.ExperienceGained, SolvedAt);
         EighthExplorerSolvedHungaryMonth.Activate(lakeBalaton.Id);
         EighthExplorerSolvedHungaryMonth.RecordSolved(lakeBalaton.Id, hungaryChain, hungary.ExperienceGained, SolvedAt);
     }

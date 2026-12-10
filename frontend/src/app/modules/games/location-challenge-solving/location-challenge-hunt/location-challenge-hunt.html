@@ -52,7 +52,7 @@
             class="button"
             [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'play']"
           >
-            Back to thematic challenge
+            ← Back to thematic challenge
           </a>
         } @else {
           <a class="button" routerLink="/games/location-challenges/play">All location challenges</a>
@@ -83,11 +83,14 @@
             Challenge solved! You gained {{ value.experienceGained }} XP.
           </p>
           @if (value.thematicChallengeId) {
-            <p>
-              <a [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'play']"
-                >Back to thematic challenge</a
+            <div>
+              <a
+                class="button button--primary"
+                [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'play']"
               >
-            </p>
+                ← Back to thematic challenge
+              </a>
+            </div>
           } @else {
             <p><a routerLink="/games/location-challenges/play">Back to location challenges</a></p>
           }

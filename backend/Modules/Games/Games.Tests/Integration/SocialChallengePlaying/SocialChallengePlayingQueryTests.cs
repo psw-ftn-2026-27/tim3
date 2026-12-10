@@ -18,11 +18,12 @@ public class SocialChallengePlayingQueryTests : BaseIntegrationTest
     public async Task Explorer_lists_only_published_social_challenges_with_how_many_times_that_explorer_solved_each()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var now = DateTime.UtcNow;
         var publishedIds = SocialChallengeSeed.All
             .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
                 && (socialChallenge.ThematicChallengeId is null
                     || SocialChallengeExecutionSeed.All.Any(execution => execution.ChallengeId == socialChallenge.Id
-                        && execution.Status == SocialChallengeExecutionStatus.Active)))
+                        && execution.Status == SocialChallengeExecutionStatus.Active && !execution.IsExpired(now))))
             .Select(socialChallenge => socialChallenge.Id);
         var noonOnTheSquare = SocialChallengeSeed.PublishedNoonOnTheSquare;
         var explorerSolvedCount = SocialChallengeExecutionSeed.All.Count(execution =>
@@ -36,6 +37,18 @@ public class SocialChallengePlayingQueryTests : BaseIntegrationTest
         socialChallenges!.Items.Select(socialChallenge => socialChallenge.Id).Should().BeEquivalentTo(publishedIds);
         socialChallenges.Items.Single(socialChallenge => socialChallenge.Id == noonOnTheSquare.Id)
             .SolvedCount.Should().Be(explorerSolvedCount);
+    }
+
+    [Fact]
+    public async Task Social_challenge_from_a_chain_whose_execution_has_expired_is_not_listed_to_the_explorer()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var expiredExecution = SocialChallengeExecutionSeed.HungaryChainGatheringStartedBySeventhExplorer;
+
+        var socialChallenges = await client.GetFromJsonAsync<PageResult<PublishedSocialChallengeDto>>(
+            "/api/games/social-challenges/published", JsonOptions);
+
+        socialChallenges!.Items.Should().NotContain(socialChallenge => socialChallenge.Id == expiredExecution.ChallengeId);
     }
 
     [Fact]

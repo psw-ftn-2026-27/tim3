@@ -11,7 +11,7 @@
       }
       <span class="label">
         <span class="name">{{ current.name }}</span>
-        <span class="time">{{ timeLeft() }}</span>
+        <app-time-left class="time" [deadline]="current.deadline" />
       </span>
     </a>
   } @else {

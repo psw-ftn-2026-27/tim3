@@ -67,7 +67,7 @@
           <p><a routerLink="/games">Back to games</a></p>
         } @else {
           <h2>{{ solvedCount() }} / {{ value.chain.length }} solved</h2>
-          <p class="meta">{{ timeLeft() }}</p>
+          <p class="meta"><app-time-left [deadline]="value.deadline" /></p>
           <p>{{ value.experienceEarned }} XP earned</p>
         }
       </div>

@@ -45,18 +45,15 @@ public sealed class QuizPlayingService
             ?? throw new DomainException("Unable to access your location.");
         var existingParticipation = await _participationRepository.GetAsync(quizId, explorerId);
         var participation = existingParticipation ?? new QuizParticipation(quizId, explorerId);
-        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(quiz.ThematicChallengeId);
-        var existingThematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, quiz.ThematicChallengeId);
-        var thematicParticipation = existingThematicParticipation
-            ?? _chainLoader.StartParticipation(explorerId, quiz.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ThematicChallengeId);
 
-        _quizPlay.Activate(quiz, participation, thematicChallenge, thematicParticipation,
+        _quizPlay.Activate(quiz, participation, chain,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
         if (existingParticipation is null)
         {
             _participationRepository.Add(participation);
         }
-        _chainLoader.StoreIfStarted(existingThematicParticipation, thematicParticipation);
+        await _chainLoader.StoreIfStartedAsync(chain);
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -67,12 +64,9 @@ public sealed class QuizPlayingService
         var participation = await _participationRepository.GetAsync(quizId, explorerId)
             ?? throw new NotFoundException($"You have not started quiz {quizId}.");
         var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
-        var thematicChallenge = await _chainLoader.GetThematicChallengeAsync(quiz.ThematicChallengeId);
-        var thematicParticipation = await _chainLoader.GetParticipationAsync(explorerId, quiz.ThematicChallengeId);
-        var chainChallengeIds = await _chainLoader.GetChallengeIdsAsync(quiz.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ThematicChallengeId);
 
-        _quizPlay.Answer(quiz, participation, explorerExperience, thematicChallenge, thematicParticipation,
-            chainChallengeIds, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
+        _quizPlay.Answer(quiz, participation, explorerExperience, chain, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

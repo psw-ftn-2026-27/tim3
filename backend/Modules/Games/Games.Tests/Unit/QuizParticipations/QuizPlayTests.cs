@@ -17,7 +17,7 @@ public class QuizPlayTests
     private static readonly DateTime Now = new(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);
     private const double MetresPerDegreeOfLatitude = 6_371_000 * Math.PI / 180;
 
-    private readonly QuizPlay _quizPlay = new();
+    private readonly QuizPlay _quizPlay = new(new ThematicChallengePlay());
 
     private static Quiz CreateDraftQuiz()
     {
@@ -45,7 +45,7 @@ public class QuizPlayTests
     private QuizParticipation CreateActivatedParticipation(Quiz quiz)
     {
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
-        _quizPlay.Activate(quiz, participation, null, null, new Position(QuizLocation, Now), Now);
+        _quizPlay.Activate(quiz, participation, null, new Position(QuizLocation, Now), Now);
         return participation;
     }
 
@@ -55,7 +55,7 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        _quizPlay.Activate(quiz, participation, null, null, new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres), Now), Now);
+        _quizPlay.Activate(quiz, participation, null, new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres), Now), Now);
 
         participation.NextQuestionId().Should().Be(quiz.Questions[0].Id);
     }
@@ -66,7 +66,7 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        var activation = () => _quizPlay.Activate(quiz, participation, null, null,
+        var activation = () => _quizPlay.Activate(quiz, participation, null,
             new Position(PositionNorthOfQuiz(QuizPlay.MaxActivationDistanceInMetres + 0.1), Now), Now);
 
         activation.Should().Throw<DomainException>();
@@ -79,7 +79,7 @@ public class QuizPlayTests
         var quiz = CreateDraftQuiz();
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        var activation = () => _quizPlay.Activate(quiz, participation, null, null, new Position(QuizLocation, Now), Now);
+        var activation = () => _quizPlay.Activate(quiz, participation, null, new Position(QuizLocation, Now), Now);
 
         activation.Should().Throw<DomainException>();
         participation.CurrentPass.Should().Be(0);
@@ -90,10 +90,10 @@ public class QuizPlayTests
     {
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[1].Id, 1, Now);
 
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[2].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[2].Id, 0, Now);
 
         participation.SolvedAt.Should().Be(Now);
         participation.ExperienceGained.Should().Be(33);
@@ -104,14 +104,14 @@ public class QuizPlayTests
     {
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[1].Id, 1, Now);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[2].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[2].Id, 1, Now);
         var later = Now.AddHours(1);
-        _quizPlay.Activate(quiz, participation, null, null, new Position(QuizLocation, later), later);
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[1].Id, 0, later);
+        _quizPlay.Activate(quiz, participation, null, new Position(QuizLocation, later), later);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[1].Id, 0, later);
 
-        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, null, [], quiz.Questions[2].Id, 0, later);
+        _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), null, quiz.Questions[2].Id, 0, later);
 
         participation.Answers.Should().HaveCount(5);
         participation.NextQuestionId().Should().BeNull();
@@ -125,10 +125,10 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
         var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
-        _quizPlay.Answer(quiz, participation, explorerExperience, null, null, [], quiz.Questions[0].Id, 0, Now);
-        _quizPlay.Answer(quiz, participation, explorerExperience, null, null, [], quiz.Questions[1].Id, 1, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[1].Id, 1, Now);
 
-        _quizPlay.Answer(quiz, participation, explorerExperience, null, null, [], quiz.Questions[2].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[2].Id, 0, Now);
 
         explorerExperience.TotalExperience.Should().Be(100 + participation.ExperienceGained);
     }
@@ -139,9 +139,9 @@ public class QuizPlayTests
         var quiz = CreatePublishedQuiz();
         var participation = CreateActivatedParticipation(quiz);
         var explorerExperience = new ExplorerExperience(WellKnownUsers.Explorer, 100);
-        _quizPlay.Answer(quiz, participation, explorerExperience, null, null, [], quiz.Questions[0].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[0].Id, 0, Now);
 
-        _quizPlay.Answer(quiz, participation, explorerExperience, null, null, [], quiz.Questions[1].Id, 0, Now);
+        _quizPlay.Answer(quiz, participation, explorerExperience, null, quiz.Questions[1].Id, 0, Now);
 
         explorerExperience.TotalExperience.Should().Be(100);
     }
@@ -161,7 +161,7 @@ public class QuizPlayTests
         thematicParticipation.Activate(Guid.NewGuid());
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
 
-        var activation = () => _quizPlay.Activate(quiz, participation, thematicChallenge, thematicParticipation,
+        var activation = () => _quizPlay.Activate(quiz, participation, new ThematicChallengeChain(thematicChallenge, thematicParticipation, []),
             new Position(QuizLocation, Now), Now);
 
         activation.Should().Throw<DomainException>();
@@ -182,11 +182,11 @@ public class QuizPlayTests
         var thematicParticipation = new ThematicChallengeParticipation(WellKnownUsers.Explorer, thematicChallenge.Id);
         thematicParticipation.Activate(quiz.Id);
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
-        _quizPlay.Activate(quiz, participation, thematicChallenge, thematicParticipation, new Position(QuizLocation, Now), Now);
+        _quizPlay.Activate(quiz, participation, new ThematicChallengeChain(thematicChallenge, thematicParticipation, []), new Position(QuizLocation, Now), Now);
         var afterDeadline = thematicChallenge.Deadline()!.Value;
 
-        var answer = () => _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), thematicChallenge,
-            thematicParticipation, [quiz.Id], quiz.Questions[0].Id, 0, afterDeadline);
+        var answer = () => _quizPlay.Answer(quiz, participation, CreateExplorerExperience(), new ThematicChallengeChain(thematicChallenge,
+            thematicParticipation, [quiz.Id]), quiz.Questions[0].Id, 0, afterDeadline);
 
         answer.Should().Throw<DomainException>();
         participation.Answers.Should().BeEmpty();
