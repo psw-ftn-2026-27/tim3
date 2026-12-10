@@ -127,5 +127,19 @@ class ApprovalTests(unittest.TestCase):
         self.assertEqual(replace_row(body, "✅ novo"), f"| Granice modula | {ROW_START}✅ novo{ROW_END} |")
 
 
+class LocalTests(unittest.TestCase):
+    def test_failed_fetch_is_unchecked_never_ok(self):
+        from local import boundaries
+        r = boundaries("exploration", ["backend/Modules/Exploration/Exploration.Domain/Tour.cs"], False, TEAMS)
+        self.assertEqual(r["status"], "unchecked")
+
+    def test_analytics_events_is_a_warning_and_foreign_module_fails(self):
+        from local import boundaries
+        r = boundaries("exploration", ["frontend/src/app/shared/analytics/analytics-events.ts"], True, TEAMS)
+        self.assertEqual(r["status"], "warn")
+        r = boundaries("exploration", ["backend/Modules/Games/Games.Domain/Quiz.cs"], True, TEAMS)
+        self.assertEqual(r["status"], "fail")
+
+
 if __name__ == "__main__":
     unittest.main()
