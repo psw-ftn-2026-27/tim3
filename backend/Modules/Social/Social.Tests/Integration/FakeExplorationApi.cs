@@ -55,4 +55,9 @@ public sealed class FakeExplorationApi : IExplorationApi
             .ToList();
         return Task.FromResult(completers);
     }
+
+    public Task<List<TourStartLocation>> GetTourStartLocationsAsync(List<Guid> tourIds)
+    {
+        return Task.FromResult(new List<TourStartLocation>());
+    }
 }
