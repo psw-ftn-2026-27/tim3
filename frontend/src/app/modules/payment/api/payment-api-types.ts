@@ -236,3 +236,23 @@ export interface BundlePreviewDto {
   productId: string;
   isPurchased: boolean;
 }
+
+export interface PurchasedBundleDto {
+  bundleId: string;
+  name: string;
+  description: string;
+  tourCount: number;
+  purchasedAt: string;
+  priceInEc: number;
+  status: BundleStatus;
+}
+
+export interface PurchasedBundleTourDto {
+  tourId: string;
+  name: string;
+}
+
+export interface PurchasedBundleDetailsDto {
+  bundle: PurchasedBundleDto;
+  tours: PurchasedBundleTourDto[];
+}

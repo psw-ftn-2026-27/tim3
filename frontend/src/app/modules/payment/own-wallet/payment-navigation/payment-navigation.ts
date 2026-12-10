@@ -9,6 +9,6 @@ import { RouterLink } from '@angular/router';
 })
 export class PaymentNavigation {
   readonly current = input.required<
-    'wallet' | 'cart' | 'gift-cards' | 'coupons' | 'bundles' | 'bundle-catalog'
+    'wallet' | 'cart' | 'gift-cards' | 'coupons' | 'bundles' | 'bundle-catalog' | 'purchased-bundles'
   >();
 }

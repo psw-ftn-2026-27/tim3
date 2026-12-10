@@ -33,7 +33,7 @@
           >View purchased tours</a
         >
         @if (order?.hasBundles) {
-          <button class="button" type="button" disabled>View Purchased Bundles</button>
+          <a class="button" routerLink="/payment/bundles/purchased">View Purchased Bundles</a>
         }
         <a class="button" routerLink="/exploration">Continue exploring</a>
       </div>
