@@ -24,7 +24,7 @@ internal static class WalletSeed
         var historyStart = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         ExplorerWalletWithReversal.Deposit(100, WellKnownUsers.Administrator, historyStart);
         var originalDeposit = ExplorerWalletWithReversal.Transactions.Single();
-        ExplorerWalletWithReversal.Deposit(20, WellKnownUsers.Administrator, historyStart.AddMinutes(10));
+        ExplorerWalletWithReversal.Deposit(100, WellKnownUsers.Administrator, historyStart.AddMinutes(10));
         ExplorerWalletWithReversal.ReverseDeposit(originalDeposit.Id, WellKnownUsers.Administrator, historyStart.AddHours(1));
         ExplorerWalletWithDeposit = new Wallet(WellKnownUsers.FourthExplorer);
         ExplorerWalletWithDeposit.Deposit(40, WellKnownUsers.Administrator, DateTime.UtcNow.AddHours(-1));

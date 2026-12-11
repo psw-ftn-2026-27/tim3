@@ -10,18 +10,17 @@
   @if (!auth.isLoggedIn()) {
     <div class="empty-state">
       <h2>Log in to see your wallet</h2>
-      <p>The wallet, balance and transaction history are visible only to logged-in users.</p>
+      <p>Log in to see your available balance and transaction history.</p>
       <div class="empty-state-actions">
         <a class="button button--primary" routerLink="/login">Log in</a>
       </div>
     </div>
   } @else {
     @if (isAdministrator()) {
-      <p class="meta">
-        Choose a user to view their balance, deposit EC or reverse a specific deposit.
-      </p>
-      <div class="wallet-workspace">
+      <p class="meta">Select a user to view their balance, deposit EC, or reverse a deposit.</p>
+      <div class="wallet-workspace" [class.mobile-details-open]="mobileDetailsOpen()">
         <app-wallet-user-list
+          class="wallet-user-list"
           [searchField]="searchForm.text"
           [users]="users.hasValue() ? users.value() : undefined"
           [loading]="users.isLoading()"
@@ -42,10 +41,9 @@
           aria-labelledby="wallet-detail-title"
         >
           <div class="page-head">
-            <div>
-              <p class="meta">Selected wallet</p>
-              <h2 id="wallet-detail-title" tabindex="-1">Wallet details</h2>
-            </div>
+            <h2 id="wallet-detail-title" tabindex="-1">
+              {{ selectedUser()?.displayName ?? 'Wallet details' }}
+            </h2>
             <button
               class="button back-to-users"
               type="button"
@@ -56,18 +54,17 @@
             </button>
           </div>
           @if (selectedUser(); as user) {
-            <h3 class="recipient-name">{{ user.displayName }}</h3>
             @if (confirmation(); as message) {
               <p class="success" role="status">{{ message }}</p>
             }
-            @if (selectedWallet.isLoading()) {
-              <p class="loading" role="status">Loading the user's wallet…</p>
+            @if (selectedWallet.isLoading() && !selectedWallet.hasValue()) {
+              <p class="loading" role="status">Loading the user’s wallet…</p>
             } @else if (selectedWallet.error()) {
               @switch (selectedWalletErrorStatus()) {
                 @case (401) {
                   <div class="empty-state" role="alert">
-                    <h2>Log in to see the user's wallet</h2>
-                    <p>Your session has expired, so the server no longer knows who you are.</p>
+                    <h2>Log in to see this wallet</h2>
+                    <p>Your session has expired. Log in again.</p>
                     <div class="empty-state-actions">
                       <a class="button button--primary" routerLink="/login">Log in</a>
                     </div>
@@ -75,13 +72,13 @@
                 }
                 @case (403) {
                   <div class="empty-state" role="alert">
-                    <h2>Only an administrator can see users' wallets</h2>
-                    <p>An administrator views users' wallets and enters deposits.</p>
+                    <h2>Only administrators can view users’ wallets</h2>
+                    <p>Administrators can view users’ wallets and deposit EC.</p>
                   </div>
                 }
                 @default {
                   <div class="empty-state" role="alert">
-                    <h2>Could not load the user's wallet</h2>
+                    <h2>Could not load this wallet</h2>
                     <p>Something went wrong on our side. Try again in a moment.</p>
                     <div class="empty-state-actions">
                       <button
@@ -101,7 +98,8 @@
                 <div>
                   <p class="meta">Current balance</p>
                   <p class="balance" aria-live="polite">
-                    <strong>{{ wallet.balance }}</strong> <span>EC</span>
+                    <strong>{{ wallet.balance.toLocaleString('en-GB') }}</strong
+                    ><span>EC</span>
                   </p>
                 </div>
                 <button
@@ -114,20 +112,24 @@
                 </button>
               </div>
               @if (pending() && reversalId()) {
-                <p class="loading" role="status">Reversing the deposit…</p>
+                <p class="loading" role="status">Reversing deposit…</p>
+              } @else if (selectedWallet.isLoading()) {
+                <p class="loading" role="status">Updating wallet…</p>
+              }
+              @if (reversalError(); as message) {
+                <p class="error" role="alert">{{ message }}</p>
               }
               <app-wallet-history
                 [transactions]="wallet.transactions.items"
                 [recipient]="user.displayName"
                 [reversalId]="reversalId()"
-                [reversalError]="reversalError()"
                 [disabled]="writeBlocked()"
                 (requestReversal)="startReversal($event)"
                 (confirmReversal)="reverse()"
                 (dismissReversal)="cancelReversal()"
               />
               <app-wallet-pagination
-                label="Selected user transaction pages"
+                label="Selected user’s transaction pages"
                 [page]="historyPage()"
                 [pageSize]="pageSize"
                 [totalCount]="wallet.transactions.totalCount"
@@ -148,15 +150,14 @@
             }
           } @else {
             <div class="empty-state">
-              <h2>Choose a user</h2>
+              <h2>Select a user</h2>
               <p>Their balance and transaction history will appear here.</p>
             </div>
           }
         </section>
       </div>
     }
-    <section class="card stack own-wallet" aria-labelledby="own-wallet-title">
-      <h2 id="own-wallet-title">{{ isAdministrator() ? 'My wallet' : 'Available balance' }}</h2>
+    <section class="stack">
       @if (ownWallet.isLoading()) {
         <p class="loading" role="status">Loading wallet…</p>
       } @else if (ownWallet.error()) {
@@ -164,7 +165,7 @@
           @case (401) {
             <div class="empty-state" role="alert">
               <h2>Log in to see your wallet</h2>
-              <p>Your session has expired, so the server no longer knows who you are.</p>
+              <p>Your session has expired. Log in again.</p>
               <div class="empty-state-actions">
                 <a class="button button--primary" routerLink="/login">Log in</a>
               </div>
@@ -172,7 +173,7 @@
           }
           @default {
             <div class="empty-state" role="alert">
-              <h2>Could not load the wallet</h2>
+              <h2>Could not load your wallet</h2>
               <p>Something went wrong on our side. Try again in a moment.</p>
               <div class="empty-state-actions">
                 <button
@@ -188,25 +189,29 @@
           }
         }
       } @else if (ownWallet.value(); as wallet) {
-        <div class="wallet-balance-panel">
-          <div>
-            @if (isAdministrator()) {
-              <p class="meta">Available balance</p>
-            }
-            <p class="balance" aria-live="polite">
-              <strong>{{ wallet.balance }}</strong> <span>EC</span>
-            </p>
-          </div>
-        </div>
-        <app-wallet-history [transactions]="wallet.transactions.items" />
-        <app-wallet-pagination
-          label="My transaction pages"
-          [page]="ownPage()"
-          [pageSize]="pageSize"
-          [totalCount]="wallet.transactions.totalCount"
-          [disabled]="pending()"
-          (pageChange)="ownPage.set($event)"
-        />
+        <section class="card stack own-balance" aria-labelledby="own-wallet-title">
+          <h2 id="own-wallet-title">
+            {{ isAdministrator() ? 'My wallet balance' : 'Available balance' }}
+          </h2>
+          <p class="balance" aria-live="polite">
+            <strong>{{ wallet.balance.toLocaleString('en-GB') }}</strong
+            ><span>EC</span>
+          </p>
+        </section>
+        <section class="card stack">
+          <app-wallet-history
+            [transactions]="wallet.transactions.items"
+            [showTourLinks]="isExplorer()"
+          />
+          <app-wallet-pagination
+            label="My transaction history pages"
+            [page]="ownPage()"
+            [pageSize]="pageSize"
+            [totalCount]="wallet.transactions.totalCount"
+            [disabled]="pending()"
+            (pageChange)="ownPage.set($event)"
+          />
+        </section>
       }
     </section>
   }

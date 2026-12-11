@@ -10,6 +10,7 @@ export interface WalletTransactionDto {
   tourId: string | null;
   discountInEc: number;
   giftCardInEc: number;
+  isReversed: boolean;
 }
 
 export interface WalletDto {
