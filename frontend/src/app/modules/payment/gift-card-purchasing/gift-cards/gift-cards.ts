@@ -85,9 +85,9 @@ export class GiftCards {
     signal<{ amount: number | null; message: string }>({ amount: null, message: '' }),
     (path) => {
       required(path.amount, { message: 'Enter an amount in EC.' });
-      min(path.amount, MIN_GIFT_CARD_AMOUNT, { message: 'The amount must be at least 10 EC.' });
+      min(path.amount, MIN_GIFT_CARD_AMOUNT, { message: 'Enter at least 10 EC.' });
       max(path.amount, () => this.maxAmount(), {
-        message: 'The amount is above the maximum allowed amount.',
+        message: 'The amount exceeds the allowed maximum.',
       });
       validate(path.amount, ({ value }) => {
         const amount = value();
@@ -96,7 +96,7 @@ export class GiftCards {
           : { kind: 'integer', message: 'Enter a whole number of EC.' };
       });
       maxLength(path.message, MAX_MESSAGE_LENGTH, {
-        message: 'The message can have at most 200 characters.',
+        message: 'The message can be up to 200 characters.',
       });
     },
   );
@@ -172,9 +172,7 @@ export class GiftCards {
       });
       this.analytics.record('gift_card_purchased', { amount });
       this.closeForm();
-      this.confirmation.set(
-        `You bought a ${amount} EC gift card for ${recipient.displayName}.`,
-      );
+      this.confirmation.set(`Purchased a ${amount} EC gift card for ${recipient.displayName}.`);
       this.purchasedPage.set(1);
       this.purchased.reload();
       this.wallet.reload();
@@ -194,7 +192,7 @@ export class GiftCards {
       // The form already keeps the amount within the shown balance, so a rejection here means
       // the wallet changed in the meantime, for example through a purchase in another tab.
       this.wallet.reload();
-      return 'Your wallet balance changed in the meantime, so the gift card was not bought. Check your new balance and try again.';
+      return 'Your wallet balance changed before the purchase completed. Check your current balance and try again.';
     }
     return UNEXPECTED_ERROR;
   }

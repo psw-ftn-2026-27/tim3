@@ -46,7 +46,7 @@
             }
           </div>
           <div class="field">
-            <label for="coupon-valid-until">Valid until (inclusive)</label>
+            <label for="coupon-valid-until">Valid through</label>
             <input id="coupon-valid-until" type="date" [formField]="createForm.validUntil" />
             @if (createForm.validUntil().touched()) {
               @for (error of createForm.validUntil().errors(); track error.kind) {
@@ -73,7 +73,7 @@
               </div>
             </div>
           } @else if (!hasProducts()) {
-            <p class="empty">You have no paid products on offer to create a coupon for.</p>
+            <p class="empty">Publish a paid tour before creating a coupon.</p>
           } @else {
             <div class="field">
               <label for="coupon-product">Applies to</label>
@@ -118,7 +118,7 @@
         @case (401) {
           <div class="empty-state" role="alert">
             <h2>Log in to see your coupons</h2>
-            <p>Your session has expired, so the server no longer knows who you are.</p>
+            <p>Your session has expired. Log in again.</p>
             <div class="empty-state-actions">
               <a class="button button--primary" routerLink="/login">Log in</a>
             </div>
@@ -126,12 +126,10 @@
         }
         @default {
           <div class="empty-state" role="alert">
-            <h2>Could not load coupons</h2>
+            <h2>Could not load your coupons</h2>
             <p>Something went wrong on our side. Try again in a moment.</p>
             <div class="empty-state-actions">
-              <button class="button" type="button" (click)="coupons.reload()">
-                Try again
-              </button>
+              <button class="button" type="button" (click)="coupons.reload()">Try again</button>
             </div>
           </div>
         }
@@ -139,7 +137,7 @@
     } @else if (!hasCoupons()) {
       <div class="empty-state">
         <h2>You have no coupons yet</h2>
-        <p>Create a coupon and send its code to the people you want to offer a discount.</p>
+        <p>Create a coupon and share its code with the people you want to offer a discount.</p>
         @if (!showForm()) {
           <div class="empty-state-actions">
             <button class="button button--primary" type="button" (click)="openForm()">
