@@ -14,7 +14,10 @@ internal static class ProductConfiguration
     private static void ConfigureProduct(EntityTypeBuilder<Product> builder)
     {
         builder.Property(product => product.Id).ValueGeneratedNever();
-        builder.HasIndex(product => product.TourId).IsUnique();
+        // A tour product has no BundleId, so null must compare equal for uniqueness.
+        builder.HasIndex(product => new { product.TourId, product.BundleId })
+            .IsUnique()
+            .AreNullsDistinct(false);
         builder.OwnsOne(product => product.TrialOffer);
     }
 }

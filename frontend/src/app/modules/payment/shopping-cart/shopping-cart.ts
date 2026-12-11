@@ -13,8 +13,8 @@ export class ShoppingCart {
     await firstValueFrom(this.http.post<void>(`${CART_URL}/items/${tourId}`, {}));
   }
 
-  async remove(tourId: string): Promise<void> {
-    await firstValueFrom(this.http.delete<void>(`${CART_URL}/items/${tourId}`));
+  async removeProduct(productId: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${CART_URL}/items/products/${productId}`));
   }
 
   async enterCoupon(dto: EnterCouponDto): Promise<void> {

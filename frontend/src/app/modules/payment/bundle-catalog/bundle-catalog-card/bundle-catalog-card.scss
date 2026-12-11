@@ -1,0 +1,25 @@
+.bundle {
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+
+.bundle-heading,
+.bundle-prices {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.bundle-heading {
+  justify-content: space-between;
+}
+
+.bundle-heading h2,
+.bundle-prices dd {
+  margin: 0;
+}
+
+.bundle-actions {
+  margin-block-start: auto;
+}

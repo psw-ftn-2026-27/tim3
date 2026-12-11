@@ -10,6 +10,7 @@ export interface WalletTransactionDto {
   tourId: string | null;
   discountInEc: number;
   giftCardInEc: number;
+  bundleId: string | null;
   isReversed: boolean;
 }
 
@@ -28,12 +29,24 @@ export interface DepositEcDto {
   amount: number;
 }
 
-export interface OrderItemDto {
-  productId: string;
+export interface CartTourDto {
   tourId: string;
   name: string;
   priceInEc: number;
+  isOwned: boolean;
+}
+
+export interface OrderItemDto {
+  productId: string;
+  tourId: string | null;
+  name: string;
+  priceInEc: number;
   discountedPriceInEc: number;
+  bundleId: string | null;
+  ownershipDiscountInEc: number;
+  personalizedPriceInEc: number;
+  giftCardInEc: number;
+  tours: CartTourDto[];
 }
 
 export type CouponNotAppliedReason =
@@ -47,6 +60,7 @@ export interface CartCouponDto {
   tourName: string | null;
   discountInEc: number;
   notAppliedReason: CouponNotAppliedReason | null;
+  productId: string | null;
 }
 
 export type GiftCardNotAppliedReason = 'Expired' | 'Redeemed' | 'NotRecipient' | 'TotalIsZero';
@@ -67,6 +81,8 @@ export interface ShoppingCartDto {
   totalInEc: number;
   discountedTotalInEc: number;
   totalFromWalletInEc: number;
+  ownershipDiscountInEc: number;
+  confirmation: CartConfirmationDto;
 }
 
 export interface EnterCouponDto {
@@ -75,6 +91,23 @@ export interface EnterCouponDto {
 
 export interface CheckoutDto {
   seenTotalInEc: number;
+  confirmation: CartConfirmationDto | null;
+}
+
+export interface CartConfirmationDto {
+  appliedGiftCardId: string | null;
+  unusedGiftCardInEc: number;
+  items: CartConfirmationLineDto[];
+}
+
+export interface CartConfirmationLineDto {
+  productId: string;
+  priceInEc: number;
+  ownershipDiscountInEc: number;
+  couponId: string | null;
+  couponDiscountInEc: number;
+  giftCardInEc: number;
+  tourIdsToAcquire: string[];
 }
 
 export interface GiftCardForCartDto {
@@ -143,6 +176,86 @@ export interface ProductForCouponDto {
   tourId: string;
   name: string;
   priceInEc: number;
+}
+
+export type BundleStatus = 'Draft' | 'Published' | 'Archived';
+
+export interface BundleSummaryDto {
+  id: string;
+  name: string;
+  description: string;
+  priceInEc: number;
+  status: BundleStatus;
+  tourCount: number;
+  regularPriceInEc: number;
+  savingsInEc: number;
+  savingsPercent: number;
+}
+
+export interface BundleTourDto {
+  productId: string;
+  tourId: string;
+  name: string;
+  priceInEc: number;
+}
+
+export interface EligibleBundleTourDto {
+  productId: string;
+  tourId: string;
+  name: string;
+  priceInEc: number;
+  isAvailable: boolean;
+}
+
+export interface BundleDetailsDto {
+  bundle: BundleSummaryDto;
+  tours: BundleTourDto[];
+}
+
+export interface SaveBundleDto {
+  name: string;
+  description: string;
+  priceInEc: number;
+  productIds: string[];
+}
+
+export interface BundleCatalogFilterDto {
+  name: string | null;
+  descending: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  radiusInMetres: number | null;
+  page: number;
+  pageSize: number;
+}
+
+export interface BundlePreviewDto {
+  bundle: BundleSummaryDto;
+  tours: BundleTourDto[];
+  ownedTourIds: string[];
+  personalizedPriceInEc: number;
+  productId: string;
+  isPurchased: boolean;
+}
+
+export interface PurchasedBundleDto {
+  bundleId: string;
+  name: string;
+  description: string;
+  tourCount: number;
+  purchasedAt: string;
+  priceInEc: number;
+  status: BundleStatus;
+}
+
+export interface PurchasedBundleTourDto {
+  tourId: string;
+  name: string;
+}
+
+export interface PurchasedBundleDetailsDto {
+  bundle: PurchasedBundleDto;
+  tours: PurchasedBundleTourDto[];
 }
 
 export interface TrialOfferDto {

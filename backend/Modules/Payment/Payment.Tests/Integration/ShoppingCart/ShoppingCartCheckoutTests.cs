@@ -29,7 +29,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var wallet = WalletSeed.ExplorerWalletWithDeposit;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<PaymentDbContext>();
@@ -55,7 +55,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var product = ProductSeed.FreeWalk;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<PaymentDbContext>();
@@ -79,7 +79,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var wallet = hasWallet ? WalletSeed.EmptyExplorerWallet : null;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         await AssertRejectedAsync(response);
         await AssertCheckoutUnchangedAsync(cart, wallet);
@@ -91,7 +91,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var cart = ShoppingCartSeed.AlreadyPurchasedCart;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         await AssertRejectedAsync(response);
         await AssertCheckoutUnchangedAsync(cart, WalletSeed.ExplorerWalletWithReversal);
@@ -103,7 +103,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var cart = ShoppingCartSeed.ArchivedCheckoutCart;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         await AssertRejectedAsync(response);
         await AssertCheckoutUnchangedAsync(cart, WalletSeed.DemoExplorerWalletWithDeposit);
@@ -119,7 +119,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var discount = discounted.PriceInEc * coupon.DiscountPercent / 100;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc - discount));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc - discount));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<PaymentDbContext>();
@@ -146,7 +146,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var cart = ShoppingCartSeed.CartWithWinningAndLosingCoupon;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         await AssertRejectedAsync(response);
         await AssertCheckoutUnchangedAsync(cart, WalletSeed.CouponBuyerWalletWithDeposit);
@@ -163,7 +163,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var partOfSecond = giftCard.Amount - coveredInFull.PriceInEc;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc - giftCard.Amount));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc - giftCard.Amount));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<PaymentDbContext>();
@@ -193,7 +193,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var giftCard = GiftCardSeed.CardExpiredAfterEnteringIntoCart;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc - giftCard.Amount));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc - giftCard.Amount));
 
         await AssertRejectedAsync(response);
         await AssertCheckoutUnchangedAsync(cart, WalletSeed.ExpiredGiftCardBuyerWalletWithDeposit);
@@ -207,7 +207,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var giftCard = GiftCardSeed.CardInUnfundedGiftCardBuyerCart;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc - giftCard.Amount));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc - giftCard.Amount));
 
         await AssertRejectedAsync(response);
         await AssertCheckoutUnchangedAsync(cart, WalletSeed.UnfundedGiftCardBuyerWalletWithDeposit);
@@ -221,7 +221,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var trial = TrialSeed.BuyerActiveTrialOfRiverWalk;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<PaymentDbContext>();
@@ -253,9 +253,11 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         using var firstClient = Factory.CreateClientFor(cart.UserId, "explorer");
         using var secondClient = Factory.CreateClientFor(cart.UserId, "explorer");
 
+        var quote = await SeenCheckoutAsync(firstClient, cart.TotalInEc);
+
         var responses = await Task.WhenAll(
-            firstClient.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc)),
-            secondClient.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc)));
+            firstClient.PostAsJsonAsync(CheckoutUrl, quote),
+            secondClient.PostAsJsonAsync(CheckoutUrl, quote));
 
         responses.Select(response => response.StatusCode).Should().BeEquivalentTo(
             [HttpStatusCode.NoContent, HttpStatusCode.BadRequest]);
@@ -270,6 +272,12 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         tokens.Select(token => token.TourId).Should().BeEquivalentTo(cart.Items.Select(item => item.TourId));
         (await context.ShoppingCarts.SingleAsync(row => row.Id == cart.Id)).Items.Should().BeEmpty();
     }
+    private static async Task<CheckoutDto> SeenCheckoutAsync(HttpClient client, long seenTotalInEc)
+    {
+        var cart = await client.GetFromJsonAsync<ShoppingCartDto>("/api/payment/cart", JsonOptions);
+        return new CheckoutDto(seenTotalInEc, cart!.Confirmation);
+    }
+
     private static Task AssertRejectedAsync(HttpResponseMessage response)
     {
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);

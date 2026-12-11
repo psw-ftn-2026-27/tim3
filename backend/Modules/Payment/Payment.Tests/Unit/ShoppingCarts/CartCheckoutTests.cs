@@ -3,6 +3,7 @@ using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
+using Payment.Domain.TourPurchases;
 using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
@@ -26,8 +27,8 @@ public sealed class CartCheckoutTests
         wallet.Deposit(40, Guid.NewGuid(), purchasedAt.AddHours(-1));
         HashSet<Guid> available = [paid.TourId, free.TourId];
 
-        var tokens = CreatePurchasing().Checkout(
-            cart, wallet, [], null, NoHistory(), [], available, 25, purchasedAt);
+        var tokens = Checkout(
+            cart, wallet, [], null, NoHistory(), available, 25, purchasedAt);
 
         cart.Items.Should().BeEmpty();
         wallet.Balance.Should().Be(15);
@@ -58,8 +59,8 @@ public sealed class CartCheckoutTests
         HashSet<Guid> availability = available ? [product.TourId] : [];
         HashSet<Guid> purchasedTours = purchased ? [product.TourId] : [];
 
-        var checkout = () => CreatePurchasing().Checkout(
-            cart, wallet, [], null, new BuyerHistory(purchasedTours, new HashSet<Guid>()), [], availability, 25, now);
+        var checkout = () => Checkout(
+            cart, wallet, [], null, NoHistory(), availability, 25, now, purchasedTours);
 
         checkout.Should().Throw<DomainException>();
         cart.Items.Should().ContainSingle().Which.TourId.Should().Be(product.TourId);
@@ -80,8 +81,8 @@ public sealed class CartCheckoutTests
         var wallet = new Wallet(userId);
         wallet.Deposit(40, Guid.NewGuid(), now.AddHours(-1));
 
-        var checkout = () => CreatePurchasing().Checkout(
-            cart, wallet, [coupon], null, NoHistory(), [], new HashSet<Guid> { product.TourId }, 25, now);
+        var checkout = () => Checkout(
+            cart, wallet, [coupon], null, NoHistory(), new HashSet<Guid> { product.TourId }, 25, now);
 
         checkout.Should().Throw<DomainException>();
         cart.Items.Should().ContainSingle();
@@ -107,8 +108,8 @@ public sealed class CartCheckoutTests
         wallet.Deposit(40, Guid.NewGuid(), now.AddHours(-1));
         HashSet<Guid> available = [discounted.TourId, fullPrice.TourId];
 
-        var tokens = CreatePurchasing().Checkout(
-            cart, wallet, [applied, notApplied], null, NoHistory(), [], available, 35, now);
+        var tokens = Checkout(
+            cart, wallet, [applied, notApplied], null, NoHistory(), available, 35, now);
 
         wallet.Balance.Should().Be(5);
         wallet.Transactions.Where(row => row.Kind == WalletTransactionKind.Purchase)
@@ -140,8 +141,8 @@ public sealed class CartCheckoutTests
         CreatePurchasing().EnterGiftCard(cart, giftCard, now);
         var wallet = new Wallet(userId);
 
-        CreatePurchasing().Checkout(
-            cart, wallet, [], giftCard, NoHistory(), [], new HashSet<Guid> { product.TourId }, 0, now);
+        Checkout(
+            cart, wallet, [], giftCard, NoHistory(), new HashSet<Guid> { product.TourId }, 0, now);
 
         wallet.Balance.Should().Be(0);
         wallet.Transactions.Should().ContainSingle().Which.Should().BeEquivalentTo(new
@@ -165,12 +166,24 @@ public sealed class CartCheckoutTests
         var wallet = new Wallet(userId);
         wallet.Deposit(40, Guid.NewGuid(), now.AddHours(-1));
 
-        CreatePurchasing().Checkout(
-            cart, wallet, [], giftCard, NoHistory(), [], new HashSet<Guid> { product.TourId }, 25, now);
+        Checkout(
+            cart, wallet, [], giftCard, NoHistory(), new HashSet<Guid> { product.TourId }, 25, now);
 
         wallet.Balance.Should().Be(15);
         wallet.Transactions.Single(row => row.Kind == WalletTransactionKind.Purchase).GiftCardInEc.Should().Be(0);
         giftCard.RedeemedAt.Should().BeNull();
+    }
+
+    private static IReadOnlyList<TourPurchaseToken> Checkout(
+        ShoppingCart cart, Wallet wallet, IReadOnlyCollection<Coupon> coupons, GiftCard? giftCard,
+        BuyerHistory history, IReadOnlySet<Guid> available, long seenTotal, DateTime now, IReadOnlySet<Guid>? ownedTours = null,
+        IReadOnlyCollection<Trial>? trials = null)
+    {
+        var contents = new CartContents(new Dictionary<Guid, CartBundleOffer>(), ownedTours ?? new HashSet<Guid>());
+        var pricing = new CartPricing(new CouponAllocation());
+        var quote = pricing.Price(cart, coupons, history.UsedCouponIds, giftCard, now, contents).Confirmation(cart, contents);
+        return new CartPurchasing(pricing).Checkout(cart, wallet, coupons, giftCard, history, contents, trials ?? [], available,
+            seenTotal, quote, now).Tokens;
     }
 
     [Fact]
@@ -185,8 +198,8 @@ public sealed class CartCheckoutTests
         wallet.Deposit(40, Guid.NewGuid(), purchasedAt.AddHours(-1));
         var trial = new Trial(userId, product.TourId, 1, purchasedAt.AddDays(-2));
 
-        CreatePurchasing().Checkout(
-            cart, wallet, [], null, NoHistory(), [trial], new HashSet<Guid> { product.TourId }, 25, purchasedAt);
+        Checkout(
+            cart, wallet, [], null, NoHistory(), new HashSet<Guid> { product.TourId }, 25, purchasedAt, trials: [trial]);
 
         trial.StatusAt(purchasedAt).Should().Be(TrialPhase.Converted);
         trial.ConvertedAt.Should().Be(purchasedAt);
@@ -204,8 +217,8 @@ public sealed class CartCheckoutTests
         wallet.Deposit(40, Guid.NewGuid(), purchasedAt.AddHours(-1));
         var trial = new Trial(userId, product.TourId, 1, purchasedAt.AddDays(-Trial.DurationInDays - 1));
 
-        var tokens = CreatePurchasing().Checkout(
-            cart, wallet, [], null, NoHistory(), [trial], new HashSet<Guid> { product.TourId }, 25, purchasedAt);
+        var tokens = Checkout(
+            cart, wallet, [], null, NoHistory(), new HashSet<Guid> { product.TourId }, 25, purchasedAt, trials: [trial]);
 
         tokens.Should().ContainSingle().Which.TourId.Should().Be(product.TourId);
         trial.StatusAt(purchasedAt).Should().Be(TrialPhase.Expired);

@@ -1,9 +1,12 @@
+using Payment.Domain.Products;
+
 namespace Payment.Domain.ShoppingCarts;
 
 public sealed record OrderItem
 {
     public Guid ProductId { get; private init; }
-    public Guid TourId { get; private init; }
+    public Guid? TourId { get; private init; }
+    public Guid? BundleId { get; private init; }
     public string Name { get; private init; } = null!;
     public int PriceInEc { get; private init; }
     public Guid AuthorId { get; private init; }
@@ -12,13 +15,14 @@ public sealed record OrderItem
 
     private OrderItem() { }
 
-    internal OrderItem(Guid productId, Guid tourId, string name, int priceInEc, Guid authorId, long sequence)
+    internal OrderItem(Product product, long sequence)
     {
-        ProductId = productId;
-        TourId = tourId;
-        Name = name;
-        PriceInEc = priceInEc;
-        AuthorId = authorId;
+        ProductId = product.Id;
+        BundleId = product.BundleId;
+        TourId = BundleId is null ? product.TourId : null;
+        Name = product.Name;
+        PriceInEc = product.PriceInEc;
+        AuthorId = product.AuthorId;
         Sequence = sequence;
     }
 }

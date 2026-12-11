@@ -1,12 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Payment.Application;
+using Payment.Domain.BundlePurchases;
+using Payment.Domain.Bundles;
 using Payment.Domain.Coupons;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
 using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
+using Payment.Infrastructure.Persistence.BundlePurchases;
+using Payment.Infrastructure.Persistence.Bundles;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
@@ -27,6 +31,8 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
 
     public DbSet<Wallet> Wallets => Set<Wallet>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Bundle> Bundles => Set<Bundle>();
+    public DbSet<BundlePurchase> BundlePurchases => Set<BundlePurchase>();
     public DbSet<ShoppingCart> ShoppingCarts => Set<ShoppingCart>();
     public DbSet<TourPurchaseToken> TourPurchaseTokens => Set<TourPurchaseToken>();
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
@@ -41,16 +47,21 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         }
         catch (DbUpdateConcurrencyException exception)
         {
+            if (exception.Entries.Any(entry => entry.Entity is Bundle))
+            {
+                throw new DomainException("The bundle changed. Refresh and try again.");
+            }
+
             throw new DomainException(exception.Entries.Any(entry => entry.Entity is ShoppingCart or OrderItem)
                 ? "The cart changed. Refresh and try again."
                 : ConcurrentWalletChangeMessage);
         }
-        catch (DbUpdateException exception) when (GetConstraintName(exception) == "IX_Products_TourId")
+        catch (DbUpdateException exception) when (GetConstraintName(exception) == "IX_Products_TourId_BundleId")
         {
             var product = GetPendingProduct();
-            if (product is null)
+            if (product is null || product.BundleId is not null)
             {
-                throw;
+                throw new DomainException("A product already exists for this offer.");
             }
             return await AcceptMatchingProductAsync(product, cancellationToken);
         }
@@ -75,7 +86,8 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         {
             "IX_Wallets_UserId" => ConcurrentWalletChangeMessage,
             "IX_ShoppingCarts_UserId" => "The cart changed. Refresh and try again.",
-            "PK_OrderItems" => "The tour is already in the cart.",
+            "PK_OrderItems" => "The product is already in the cart.",
+            "IX_BundlePurchases_BuyerId_BundleId" => "You already own this bundle.",
             "IX_TourPurchaseTokens_BuyerId_TourId" => "You already own this tour.",
             "IX_Trials_BuyerId_TourId" => "You have already tried this tour.",
             _ => null
@@ -96,7 +108,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         Product product, CancellationToken cancellationToken)
     {
         var savedProduct = await Products.AsNoTracking()
-            .SingleAsync(saved => saved.TourId == product.TourId, cancellationToken);
+            .SingleAsync(saved => saved.BundleId == null && saved.TourId == product.TourId, cancellationToken);
         Entry(product).State = EntityState.Detached;
         savedProduct.EnsureSameOffer(product.Name, product.AuthorId, product.PriceInEc);
         return 0;
@@ -107,6 +119,8 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.HasDefaultSchema("payment");
         builder.ConfigureWallets();
         builder.ConfigureProducts();
+        builder.ConfigureBundles();
+        builder.ConfigureBundlePurchases();
         builder.ConfigureShoppingCarts();
         builder.ConfigureTourPurchaseTokens();
         builder.ConfigureGiftCards();

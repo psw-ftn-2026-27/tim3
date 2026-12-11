@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { WalletTransactionDto, WalletTransactionKind } from '../../api/payment-api-types';
+import { WalletTransactionDto } from '../../api/payment-api-types';
 
 @Component({
   selector: 'app-wallet-history',
@@ -21,14 +21,14 @@ export class WalletHistory {
 
   private reversalButton: HTMLButtonElement | null = null;
 
-  protected kindLabel(kind: WalletTransactionKind): string {
-    switch (kind) {
+  protected kindLabel(transaction: WalletTransactionDto): string {
+    switch (transaction.kind) {
       case 'Deposit':
         return 'Deposit';
       case 'Reversal':
         return 'Deposit reversal';
       case 'Purchase':
-        return 'Tour purchase';
+        return transaction.bundleId ? 'Bundle purchase' : 'Tour purchase';
       case 'GiftCardPurchase':
         return 'Gift card purchase';
     }

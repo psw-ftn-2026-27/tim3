@@ -44,6 +44,7 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                             transaction.TourId,
                             transaction.DiscountInEc,
                             transaction.GiftCardInEc,
+                            transaction.BundleId,
                             transaction.Kind == WalletTransactionKind.Deposit &&
                             wallet.Transactions.Any(reversal =>
                                 reversal.Kind == WalletTransactionKind.Reversal &&

@@ -24,8 +24,8 @@ internal static class ShoppingCartConfiguration
         {
             items.ToTable("OrderItems");
             items.WithOwner().HasForeignKey("ShoppingCartId");
-            items.HasKey("ShoppingCartId", nameof(OrderItem.TourId));
-            items.Property(item => item.TourId).ValueGeneratedNever();
+            items.HasKey("ShoppingCartId", nameof(OrderItem.ProductId));
+            items.Property(item => item.ProductId).ValueGeneratedNever();
         });
         builder.Navigation(cart => cart.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

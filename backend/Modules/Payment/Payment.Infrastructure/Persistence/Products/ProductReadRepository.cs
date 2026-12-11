@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Payment.Application.BundleAuthoring;
+using Payment.Application.Bundles;
 using Payment.Application.CouponAuthoring;
 using Payment.Application.Products;
 using Payment.Application.ShoppingCart;
@@ -19,23 +21,41 @@ internal sealed class ProductReadRepository : IProductReadRepository
     public Task<Dictionary<Guid, int>> GetPricesByTourIdsAsync(List<Guid> tourIds)
     {
         return _dbContext.Products
-            .Where(product => tourIds.Contains(product.TourId))
+            .Where(product => product.BundleId == null && tourIds.Contains(product.TourId))
             .Select(product => new { product.TourId, product.PriceInEc })
             .ToDictionaryAsync(product => product.TourId, product => product.PriceInEc);
+    }
+
+    public Task<Guid?> GetBundleProductIdAsync(Guid bundleId)
+    {
+        return _dbContext.Products.Where(product => product.BundleId == bundleId && !product.IsWithdrawn)
+            .Select(product => (Guid?)product.Id).SingleOrDefaultAsync();
     }
 
     public Task<ProductForCartDto?> GetProductForCartAsync(Guid tourId)
     {
         return _dbContext.Products
-            .Where(product => product.TourId == tourId)
+            .Where(product => product.BundleId == null && product.TourId == tourId)
             .Select(product => new ProductForCartDto(product.TourId, product.Name, product.PriceInEc))
             .SingleOrDefaultAsync();
+    }
+
+    public Task<List<BundleTourDto>> GetToursForBundleAsync(Guid authorId, string name)
+    {
+        var normalizedName = name.ToUpperInvariant();
+        return _dbContext.Products
+            .Where(product => product.BundleId == null && product.AuthorId == authorId
+                && product.Name.ToUpper().Contains(normalizedName))
+            .OrderBy(product => product.Name)
+            .ThenBy(product => product.Id)
+            .Select(product => new BundleTourDto(product.Id, product.TourId, product.Name, product.PriceInEc))
+            .ToListAsync();
     }
 
     public Task<List<ProductForCouponDto>> GetPaidByAuthorAsync(Guid authorId)
     {
         return _dbContext.Products
-            .Where(product => product.AuthorId == authorId && product.PriceInEc > 0)
+            .Where(product => product.BundleId == null && product.AuthorId == authorId && product.PriceInEc > 0)
             .OrderBy(product => product.Name)
             .Select(product => new ProductForCouponDto(product.Id, product.TourId, product.Name, product.PriceInEc))
             .ToListAsync();
@@ -44,7 +64,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
     public Task<int?> GetTrialFreePartsAsync(Guid tourId)
     {
         return _dbContext.Products
-            .Where(product => product.TourId == tourId)
+            .Where(product => product.BundleId == null && product.TourId == tourId)
             .Select(product => product.TrialOffer == null ? null : (int?)product.TrialOffer.FreeParts)
             .SingleOrDefaultAsync();
     }
@@ -52,7 +72,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
     public Task<TrialOfferDto?> GetTrialOfferAsync(Guid tourId)
     {
         return _dbContext.Products
-            .Where(product => product.TourId == tourId && product.TrialOffer != null)
+            .Where(product => product.BundleId == null && product.TourId == tourId && product.TrialOffer != null)
             .Select(product => new TrialOfferDto(
                 product.TourId, product.Name, product.PriceInEc, product.TrialOffer!.FreeParts, Trial.DurationInDays))
             .SingleOrDefaultAsync();

@@ -32,7 +32,7 @@
           @for (transaction of transactions(); track transaction.id) {
             <tr>
               <td>
-                <strong>{{ kindLabel(transaction.kind) }}</strong>
+                <strong>{{ kindLabel(transaction) }}</strong>
                 @if (transaction.isReversed) {
                   <span class="badge reversed-status">Reversed</span>
                 }
