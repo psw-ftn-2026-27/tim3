@@ -47,25 +47,34 @@
       class="tab"
       type="button"
       [class.tab--active]="tab() === 'quizzes'"
-      (click)="tab.set('quizzes')"
+      (click)="open('quizzes')"
     >
-      Quizzes
+      @if (tab() === 'quizzes') {
+        <span class="tab-pill" aria-hidden="true"></span>
+      }
+      <span class="tab-label" style="view-transition-name: games-tab-quizzes">Quizzes</span>
     </button>
     <button
       class="tab"
       type="button"
       [class.tab--active]="tab() === 'social'"
-      (click)="tab.set('social')"
+      (click)="open('social')"
     >
-      Social challenges
+      @if (tab() === 'social') {
+        <span class="tab-pill" aria-hidden="true"></span>
+      }
+      <span class="tab-label" style="view-transition-name: games-tab-social">Social challenges</span>
     </button>
     <button
       class="tab"
       type="button"
       [class.tab--active]="tab() === 'location'"
-      (click)="tab.set('location')"
+      (click)="open('location')"
     >
-      Location challenges
+      @if (tab() === 'location') {
+        <span class="tab-pill" aria-hidden="true"></span>
+      }
+      <span class="tab-label" style="view-transition-name: games-tab-location">Location challenges</span>
     </button>
     <!-- Explorers solve thematic challenges through the cards above, so only administrators get this tab. -->
     @if (isAdministrator()) {
@@ -73,9 +82,12 @@
         class="tab"
         type="button"
         [class.tab--active]="tab() === 'thematic'"
-        (click)="tab.set('thematic')"
+        (click)="open('thematic')"
       >
-        Thematic challenges
+        @if (tab() === 'thematic') {
+          <span class="tab-pill" aria-hidden="true"></span>
+        }
+        <span class="tab-label" style="view-transition-name: games-tab-thematic">Thematic challenges</span>
       </button>
     }
   </div>

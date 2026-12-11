@@ -109,12 +109,17 @@ export class ActiveTour {
     }
   }
 
-  protected async abandon(tourId: string): Promise<void> {
+  // A tourist on a trial has no purchased tour page, so they return to the public tour page.
+  protected async abandon(active: ActiveTourDto): Promise<void> {
     this.abandonPending.set(true);
     this.abandonError.set(null);
     try {
       await this.tourExecuting.abandon();
-      await this.router.navigate(['/exploration/purchased', tourId]);
+      if (active.isPurchased) {
+        await this.router.navigate(['/exploration/purchased', active.tourId]);
+      } else {
+        await this.router.navigate(['/exploration/tours', active.tourId]);
+      }
     } catch (failure) {
       this.abandonError.set(serverMessage(failure, 'Tura nije mogla da se napusti.'));
       this.activeTour.reload();

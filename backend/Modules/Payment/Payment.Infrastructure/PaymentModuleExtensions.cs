@@ -17,10 +17,14 @@ using Payment.Application.Products;
 using Payment.Application.CartGiftCard;
 using Payment.Application.ShoppingCart;
 using Payment.Application.TourOffering;
+using Payment.Application.TourTrial;
+using Payment.Application.TrialAnalytics;
+using Payment.Application.Trials;
 using Payment.Application.Wallets;
 using Payment.Contracts;
 using Payment.Domain.Coupons;
 using Payment.Domain.ShoppingCarts;
+using Payment.Domain.Trials;
 using Payment.Infrastructure.Exploration;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.BundlePurchases;
@@ -29,6 +33,7 @@ using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
+using Payment.Infrastructure.Persistence.Trials;
 using Payment.Infrastructure.Persistence.GiftCards;
 using Payment.Infrastructure.Persistence.Wallets;
 using Shared.Infrastructure;
@@ -49,6 +54,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductReadRepository, ProductReadRepository>();
         services.AddScoped<TourOfferingService>();
+        services.AddScoped<TourOfferingQueries>();
         services.AddScoped<IBundleRepository, BundleRepository>();
         services.AddScoped<IBundlePurchaseRepository, BundlePurchaseRepository>();
         services.AddScoped<IBundlePurchaseReadRepository, BundlePurchaseReadRepository>();
@@ -83,6 +89,12 @@ public static class PaymentModuleExtensions
         services.AddScoped<CouponIssuing>();
         services.AddScoped<CouponAuthoringService>();
         services.AddScoped<CouponAuthoringQueries>();
+        services.AddScoped<ITrialRepository, TrialRepository>();
+        services.AddScoped<TrialStart>();
+        services.AddScoped<TourTrialService>();
+        services.AddScoped<TourTrialQueries>();
+        services.AddScoped<TrialConversionStats>();
+        services.AddScoped<TrialAnalyticsQueries>();
 
         return services;
     }

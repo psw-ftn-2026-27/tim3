@@ -64,6 +64,7 @@ export interface KeyPointDto {
   location: GeoLocationDto;
   secret: string | null;
   visibleWithoutPurchase: boolean;
+  distanceToNextInMetres: number | null;
 }
 
 export interface TourKeyPointsDto {
@@ -72,6 +73,8 @@ export interface TourKeyPointsDto {
   status: TourStatus;
   keyPoints: KeyPointDto[];
   length: TourLengthDto;
+  priceInEc: number | null;
+  freeKeyPoints: number | null;
 }
 
 export interface KeyPointInputDto {
@@ -81,6 +84,10 @@ export interface KeyPointInputDto {
   location: GeoLocationDto | null;
   secret: string | null;
   visibleWithoutPurchase: boolean;
+}
+
+export interface OfferTrialDto {
+  freeKeyPoints: number;
 }
 
 export interface DefineKeyPointsDto {
@@ -107,6 +114,15 @@ export interface TourPreviewDto {
   isOwnTour: boolean;
   keyPoints: PreviewKeyPointDto[];
   priceInEc: number | null;
+  trial: TourTrialDto | null;
+}
+
+export type TourTrialState = 'None' | 'Active' | 'Expired';
+
+export interface TourTrialDto {
+  offeredFreeKeyPoints: number | null;
+  state: TourTrialState;
+  expiresAt: string | null;
 }
 
 export interface PurchasedTourDetailsDto {
@@ -121,6 +137,7 @@ export interface StartTourDto {
 export interface NextKeyPointDto {
   name: string;
   location: GeoLocationDto;
+  isLocked: boolean;
 }
 
 export interface ReachedKeyPointDto {
@@ -135,6 +152,7 @@ export interface ActiveTourDto {
   tourName: string;
   reachedKeyPoints: ReachedKeyPointDto[];
   nextKeyPoint: NextKeyPointDto | null;
+  isPurchased: boolean;
 }
 
 export type TourExecutionStatus = 'Active' | 'Abandoned' | 'Completed';
@@ -144,4 +162,35 @@ export interface TourExecutionDto {
   status: TourExecutionStatus;
   endedAt: string | null;
   reachedKeyPoints: ReachedKeyPointDto[];
+}
+
+export interface RatingCountDto {
+  rating: number;
+  count: number;
+}
+
+export interface ReviewDto {
+  id: string;
+  touristId: string;
+  touristName: string;
+  rating: number;
+  comment: string;
+  images: string[];
+  createdAt: string;
+  lastEditedAt: string | null;
+  completionPercentage: number;
+  isMine: boolean;
+}
+
+export interface ReviewInputDto {
+  rating: number;
+  comment: string;
+  images: string[];
+}
+
+export interface TourReviewsDto {
+  averageRating: number | null;
+  reviewCount: number;
+  ratingCounts: RatingCountDto[];
+  reviews: ReviewDto[];
 }

@@ -38,18 +38,15 @@ public sealed class TourExecutingService
 
     public async Task<Guid> StartAsync(Guid touristId, Guid tourId)
     {
-        if (!await _paymentApi.OwnsTourAsync(touristId, tourId))
-        {
-            throw new NotFoundException("Purchased tour is unavailable.");
-        }
         if (await _tourRepository.GetByIdAsync(tourId) is null)
         {
-            throw new NotFoundException("Purchased tour is unavailable.");
+            throw new NotFoundException("Tour is unavailable.");
         }
+        var access = await GetAccessAsync(touristId, tourId);
         var position = await GetPositionAsync(touristId);
         var activeExecution = await _tourExecutionRepository.GetActiveAsync(touristId);
 
-        var execution = _tourStart.Start(touristId, tourId, position, activeExecution);
+        var execution = _tourStart.Start(touristId, tourId, position, activeExecution, access);
         _tourExecutionRepository.Add(execution);
         await _unitOfWork.SaveChangesAsync();
 
@@ -72,9 +69,15 @@ public sealed class TourExecutingService
             ?? throw new NotFoundException("You have no active tour.");
         var tour = await _tourRepository.GetByIdAsync(execution.TourId)
             ?? throw new NotFoundException("Tour is unavailable.");
+        var access = await GetAccessAsync(touristId, tour.Id);
 
-        _tourProgress.Check(execution, tour, position);
+        _tourProgress.Check(execution, tour, position, access);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<TourAccess> GetAccessAsync(Guid touristId, Guid tourId)
+    {
+        return TourAccessTranslation.ToTourAccess(await _paymentApi.GetTourAccessAsync(touristId, tourId));
     }
 
     private async Task<GeoLocation> GetPositionAsync(Guid touristId)

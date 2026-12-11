@@ -11,6 +11,7 @@ export interface WalletTransactionDto {
   discountInEc: number;
   giftCardInEc: number;
   bundleId: string | null;
+  isReversed: boolean;
 }
 
 export interface WalletDto {
@@ -255,4 +256,32 @@ export interface PurchasedBundleTourDto {
 export interface PurchasedBundleDetailsDto {
   bundle: PurchasedBundleDto;
   tours: PurchasedBundleTourDto[];
+}
+
+export interface TrialOfferDto {
+  tourId: string;
+  name: string;
+  priceInEc: number;
+  freeParts: number;
+  durationInDays: number;
+}
+
+export interface TrialConversionDto {
+  started: number;
+  converted: number;
+  expired: number;
+  active: number;
+  conversionRate: number | null;
+  averageHoursToPurchase: number | null;
+}
+
+export interface TourTrialAnalyticsDto {
+  tourId: string;
+  name: string;
+  conversion: TrialConversionDto;
+}
+
+export interface TrialAnalyticsDto {
+  overall: TrialConversionDto;
+  tours: TourTrialAnalyticsDto[];
 }

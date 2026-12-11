@@ -1,0 +1,86 @@
+// The average stands beside the five distribution rows.
+.summary {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.summary p {
+  margin: 0;
+}
+
+.average {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.distribution,
+.reviews {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.distribution {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 12rem;
+}
+
+// One row: the rating, a bar as wide as its share of all reviews, and the count.
+.distribution li {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.track {
+  background: var(--color-fill);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-pill);
+  flex: 1;
+  height: 0.5rem;
+  overflow: hidden;
+}
+
+.fill {
+  background: var(--color-exploration-ink);
+  display: block;
+  height: 100%;
+}
+
+.sort {
+  max-width: 16rem;
+}
+
+.reviews > li + li {
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.reviews h3,
+.reviews p {
+  margin: 0;
+}
+
+.stars {
+  color: var(--color-games-ink);
+}
+
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.images img {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  height: 6rem;
+  object-fit: cover;
+  width: 6rem;
+}

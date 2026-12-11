@@ -11,16 +11,16 @@
         <span class="bar" [class.filled]="bar <= level()"></span>
       }
     </span>
-    Težina:
+    Difficulty:
     @switch (tour().difficulty) {
       @case ('Easy') {
-        Laka
+        Easy
       }
       @case ('Moderate') {
-        Umerena
+        Moderate
       }
       @case ('Hard') {
-        Teška
+        Hard
       }
     }
   </span>
@@ -28,19 +28,19 @@
   <h2>{{ tour().name }}</h2>
 
   @if (tour().status === 'Archived') {
-    <span class="badge">Arhivirana</span>
+    <span class="badge">Archived</span>
   }
 
   <p class="description">{{ tour().description }}</p>
 
   @if (tour().recommendedGroupSize; as size) {
     @if (size.from === size.to) {
-      <p class="meta">Veličina grupe: {{ size.from }}</p>
+      <p class="meta">Group size: {{ size.from }}</p>
     } @else {
-      <p class="meta">Veličina grupe: {{ size.from }}–{{ size.to }}</p>
+      <p class="meta">Group size: {{ size.from }}–{{ size.to }}</p>
     }
   } @else {
-    <p class="meta">Veličina grupe nije navedena</p>
+    <p class="meta">Group size: not specified</p>
   }
 
   @if (tour().tags.length > 0) {
@@ -56,19 +56,19 @@
       <li>
         @switch (time.transport) {
           @case ('Walking') {
-            Peške
+            Walking
           }
           @case ('Bicycle') {
-            Biciklom
+            Bicycle
           }
           @case ('Car') {
-            Automobilom
+            Car
           }
         }
         : {{ time.minutes }} min
       </li>
     } @empty {
-      <li class="empty">Vremena prevoza još nisu navedena. Proveri kasnije.</li>
+      <li class="empty">No transport times yet. Check back later.</li>
     }
   </ul>
 
@@ -78,13 +78,13 @@
       <strong>
         @switch (price) {
           @case (null) {
-            Cena nije dostupna
+            Price unavailable
           }
           @case (0) {
-            Besplatno (0 EC)
+            Free (0 EC)
           }
           @default {
-            Cena: {{ price }} EC
+            Price: {{ price }} EC
           }
         }
       </strong>
@@ -94,20 +94,20 @@
   @if (showPurchasedDetails()) {
     <div class="page-actions">
       <a class="button button--primary" [routerLink]="['/exploration/purchased', tour().id]">
-        Otvori kupljenu turu
+        View purchased tour
       </a>
     </div>
   } @else if (showBrowsingActions()) {
     <div class="page-actions">
       <a class="button button--primary" [routerLink]="['/exploration/tours', tour().id]"
-        >Pogledaj turu</a
+        >View tour</a
       >
       @if (canAddToCart() && price !== null && price !== undefined) {
         <a class="button" routerLink="/payment/cart" [queryParams]="{ tourId: tour().id }">
-          Izaberi za korpu
+          Select for cart
         </a>
       }
-      <a class="button" [routerLink]="['/chat/tours', tour().id]">Razgovor</a>
+      <a class="button" [routerLink]="['/chat/tours', tour().id]">Chat</a>
     </div>
   }
 </article>

@@ -5,6 +5,7 @@ import { Auth } from '../../../core/auth/auth';
 import { UserPositionDto } from '../../../shared/api/maps';
 import { PageResult } from '../../../shared/api/page-result';
 import { LocationMap, MapLocation } from '../../../shared/map/location-map/location-map';
+import { TabTransition } from '../../../shared/util/tab-transition';
 import {
   CurrentThematicChallengesToSolveDto,
   PublishedQuizDto,
@@ -27,9 +28,15 @@ export class GamesHome {
   private readonly quizPlaying = inject(QuizPlaying);
   private readonly socialChallengePlaying = inject(SocialChallengePlaying);
   private readonly router = inject(Router);
+  private readonly tabTransition = inject(TabTransition);
 
   // The tab the user is looking at; it starts on quizzes on every visit.
   protected readonly tab = signal<'quizzes' | 'social' | 'location' | 'thematic'>('quizzes');
+
+  // The open tab's pill slides to the chosen tab (shared/util/tab-transition.ts).
+  protected open(tab: 'quizzes' | 'social' | 'location' | 'thematic'): void {
+    this.tabTransition.run(() => this.tab.set(tab));
+  }
 
   protected readonly isAdministrator = computed(
     () => this.auth.user()?.roles.includes('administrator') ?? false,

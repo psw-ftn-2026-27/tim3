@@ -12,5 +12,16 @@ internal static class ProductSeed
     public static readonly Product OtherAuthorRiverWalk = new(
         CheckoutTourSeed.OtherAuthorRiverWalk.Id, CheckoutTourSeed.OtherAuthorRiverWalk.Name, WellKnownUsers.FourthExplorer, 20);
 
-    public static Product[] All => [CityWalk, FreeWalk, MuseumWalk, ArchivedWalk, OtherAuthorRiverWalk];
+    // Offers a trial that nobody has tried yet.
+    public static readonly Product OtherAuthorLakeWalkWithUntriedTrial = new(
+        CheckoutTourSeed.OtherAuthorLakeWalk.Id, CheckoutTourSeed.OtherAuthorLakeWalk.Name, WellKnownUsers.FourthExplorer, 30);
+
+    static ProductSeed()
+    {
+        OtherAuthorRiverWalk.OfferTrial(WellKnownUsers.FourthExplorer, 1);
+        OtherAuthorLakeWalkWithUntriedTrial.OfferTrial(WellKnownUsers.FourthExplorer, 2);
+    }
+
+    public static Product[] All =>
+        [CityWalk, FreeWalk, MuseumWalk, ArchivedWalk, OtherAuthorRiverWalk, OtherAuthorLakeWalkWithUntriedTrial];
 }

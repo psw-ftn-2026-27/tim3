@@ -6,6 +6,7 @@ using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallengeParticipations;
 using Games.Application.LocationChallenges;
 using Games.Application.LocationChallengeSolving;
+using Games.Application.PersonalGoals;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizLifecycle;
 using Games.Application.QuizParticipations;
@@ -23,6 +24,7 @@ using Games.Application.ThematicChallenges;
 using Games.Application.ThematicChallengeSolving;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.LocationChallenges;
+using Games.Domain.PersonalGoals;
 using Games.Domain.QuizParticipations;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.ThematicChallengeParticipations;
@@ -31,6 +33,7 @@ using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.ExplorerExperiences;
 using Games.Infrastructure.Persistence.LocationChallengeParticipations;
 using Games.Infrastructure.Persistence.LocationChallenges;
+using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.QuizParticipations;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallengeExecutions;
@@ -59,6 +62,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ISocialChallengeExecutionRepository, SocialChallengeExecutionRepository>();
         services.AddScoped<IThematicChallengeRepository, ThematicChallengeRepository>();
         services.AddScoped<IExplorerExperienceRepository, ExplorerExperienceRepository>();
+        services.AddScoped<IPersonalGoalRepository, PersonalGoalRepository>();
         services.AddScoped<IThematicChallengeParticipationRepository, ThematicChallengeParticipationRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
@@ -76,6 +80,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ThematicChallengeChainLoader>();
         services.AddScoped<EarlierExperienceSum>();
         services.AddScoped<ExplorerExperienceLoader>();
+        services.AddScoped<ExperienceGainsLoader>();
         services.AddScoped<QuizAuthoringService>();
         services.AddScoped<QuizAuthoringQueries>();
         services.AddScoped<QuizLifecycleService>();
@@ -104,6 +109,10 @@ public static class GamesModuleExtensions
         services.AddScoped<ExperienceCountQueries>();
         services.AddScoped<ExperienceRecord>();
         services.AddScoped<ExperienceProgressQueries>();
+        services.AddScoped<GoalSetting>();
+        services.AddScoped<GoalStatistics>();
+        services.AddScoped<PersonalGoalsService>();
+        services.AddScoped<PersonalGoalsQueries>();
 
         return services;
     }

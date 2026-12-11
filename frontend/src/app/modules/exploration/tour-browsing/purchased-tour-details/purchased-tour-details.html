@@ -1,41 +1,41 @@
 <div class="stack">
   <div class="page-head">
-    <h1>Kupljena tura</h1>
+    <h1>Purchased tour</h1>
     <div class="page-actions">
-      <a class="button" routerLink="/exploration/purchased">Moje kupljene ture</a>
+      <a class="button" routerLink="/exploration/purchased">My purchased tours</a>
     </div>
   </div>
 
   @if (tour.isLoading()) {
-    <p class="loading">Učitavanje kupljene ture…</p>
+    <p class="loading">Loading purchased tour…</p>
   } @else if (tour.error()) {
     <div class="empty-state" role="alert">
       @switch (errorStatus()) {
         @case (401) {
-          <h2>Prijavi se da vidiš kupljenu turu</h2>
-          <p>Za pristup kupljenoj turi potrebna je aktivna prijava.</p>
+          <h2>Log in to see your purchased tour</h2>
+          <p>You need to be logged in to open your purchased tour.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         }
         @case (403) {
-          <h2>Kupljene ture su dostupne turistima</h2>
-          <p>Za pristup je potreban turistički nalog.</p>
+          <h2>Purchased tours are available to explorers</h2>
+          <p>You need an explorer account to access this page.</p>
         }
         @case (404) {
-          <h2>Kupljena tura nije dostupna</h2>
-          <p>Vrati se na pregled svojih kupljenih tura.</p>
+          <h2>The purchased tour is unavailable</h2>
+          <p>Go back to your purchased tours.</p>
           <div class="empty-state-actions">
             <a class="button button--primary" routerLink="/exploration/purchased"
-              >Moje kupljene ture</a
+              >My purchased tours</a
             >
           </div>
         }
         @default {
-          <h2>Kupljena tura nije mogla da se učita</h2>
-          <p>Pokušaj ponovo za koji trenutak.</p>
+          <h2>Could not load the purchased tour</h2>
+          <p>Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="tour.reload()">Pokušaj ponovo</button>
+            <button class="button" type="button" (click)="tour.reload()">Try again</button>
           </div>
         }
       }
@@ -66,7 +66,7 @@
       }
     }
     <section class="card stack">
-      <h2>Ključne tačke</h2>
+      <h2>Key points</h2>
       @if (details.keyPoints.length > 0) {
         <app-location-map [locations]="locations()" [route]="'none'" />
         <ol class="stack">
@@ -82,7 +82,115 @@
           }
         </ol>
       } @else {
-        <p class="empty">Ova tura nema ključne tačke.</p>
+        <p class="empty">This tour has no key points.</p>
+      }
+    </section>
+    <section class="card stack">
+      <h2>Reviews</h2>
+      @if (reviews.isLoading()) {
+        <p class="loading">Loading reviews...</p>
+      } @else if (reviews.error()) {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the reviews</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="reviews.reload()">Try again</button>
+          </div>
+        </div>
+      } @else if (reviews.value(); as tourReviews) {
+        @if (reviewFormOpen()) {
+          <form class="stack review-form" (submit)="submitReview($event)">
+            @if (reviewError()) {
+              <p class="error" role="alert">{{ reviewError() }}</p>
+            }
+
+            <fieldset class="rating" [disabled]="reviewPending()">
+              <legend>Rating</legend>
+              <div class="choices">
+                <label><input type="radio" value="1" [formField]="reviewForm.rating" /> 1</label>
+                <label><input type="radio" value="2" [formField]="reviewForm.rating" /> 2</label>
+                <label><input type="radio" value="3" [formField]="reviewForm.rating" /> 3</label>
+                <label><input type="radio" value="4" [formField]="reviewForm.rating" /> 4</label>
+                <label><input type="radio" value="5" [formField]="reviewForm.rating" /> 5</label>
+              </div>
+              @if (reviewForm.rating().touched()) {
+                @for (message of reviewForm.rating().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </fieldset>
+
+            <div class="field">
+              <label for="review-comment">Comment</label>
+              <textarea id="review-comment" rows="4" [formField]="reviewForm.comment"></textarea>
+              @if (reviewForm.comment().touched()) {
+                @for (message of reviewForm.comment().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <app-image-picker
+                [file]="selectedImage()"
+                [pending]="uploading()"
+                (fileChange)="selectImage($event)"
+                (send)="sendImage()"
+              />
+              @if (imageError()) {
+                <p class="error" role="alert">{{ imageError() }}</p>
+              }
+              @if (reviewForm.images().value().length > 0) {
+                <ul class="images">
+                  @for (image of reviewForm.images().value(); track $index) {
+                    <li>
+                      <img class="thumbnail" [src]="image" [alt]="'Review image ' + ($index + 1)" />
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="reviewPending()"
+                        [attr.aria-label]="'Remove image ' + ($index + 1)"
+                        (click)="removeImage($index)"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+
+            <div class="actions">
+              <button
+                class="button button--primary"
+                type="submit"
+                [disabled]="!reviewForm().valid() || uploading() || reviewPending()"
+              >
+                {{ myReview() === null ? 'Submit review' : 'Save changes' }}
+              </button>
+              <button
+                class="button"
+                type="button"
+                [disabled]="reviewPending()"
+                (click)="cancelReview()"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div>
+            <button class="button" type="button" (click)="openReviewForm()">
+              {{ myReview() === null ? 'Write a review' : 'Edit your review' }}
+            </button>
+          </div>
+        }
+
+        @if (reviewSuccess()) {
+          <p class="success" role="status">{{ reviewSuccess() }}</p>
+        }
+
+        <app-tour-reviews [reviews]="tourReviews" />
       }
     </section>
   }

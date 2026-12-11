@@ -11,6 +11,7 @@ public sealed class Product : AggregateRoot
     public string Name { get; private set; } = null!;
     public Guid AuthorId { get; private set; }
     public int PriceInEc { get; private set; }
+    public TrialOffer? TrialOffer { get; private set; }
 
     private Product() { }
 
@@ -61,6 +62,32 @@ public sealed class Product : AggregateRoot
         if (Name != name || AuthorId != authorId || PriceInEc != priceInEc)
         {
             throw new DomainException("A product already exists for this tour. Retry publication with the original tour details and price.");
+        }
+    }
+
+    public void OfferTrial(Guid authorId, int freeParts)
+    {
+        EnsureOwner(authorId);
+        if (PriceInEc <= 0)
+        {
+            throw new DomainException("A trial can be offered only for a paid product.");
+        }
+
+        TrialOffer = new TrialOffer(freeParts);
+    }
+
+    public void WithdrawTrial(Guid authorId)
+    {
+        EnsureOwner(authorId);
+
+        TrialOffer = null;
+    }
+
+    private void EnsureOwner(Guid authorId)
+    {
+        if (authorId != AuthorId)
+        {
+            throw new DomainException("Only the owner of the product can change its trial.");
         }
     }
 }

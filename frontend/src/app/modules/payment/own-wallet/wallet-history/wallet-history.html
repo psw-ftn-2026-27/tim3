@@ -5,13 +5,18 @@
     <p class="empty">
       No transactions yet.
       @if (recipient() !== null) {
-        To make the first deposit, choose “Deposit EC”.
+        Select “Deposit EC” to make the first deposit.
       } @else {
-        Changes to the wallet balance will appear here.
+        Changes to your wallet balance will appear here.
       }
     </p>
   } @else {
-    <div class="table-wrapper">
+    <div
+      class="table-wrapper"
+      tabindex="0"
+      role="region"
+      aria-label="Scrollable transaction history"
+    >
       <table class="table" aria-label="Transaction history">
         <thead>
           <tr>
@@ -26,14 +31,31 @@
         <tbody>
           @for (transaction of transactions(); track transaction.id) {
             <tr>
-              <td>{{ kindLabel(transaction) }}</td>
+              <td>
+                <strong>{{ kindLabel(transaction) }}</strong>
+                @if (transaction.isReversed) {
+                  <span class="badge reversed-status">Reversed</span>
+                }
+                @if (showTourLinks() && transaction.kind === 'Purchase' && transaction.tourId) {
+                  <p class="meta">
+                    <a [routerLink]="['/exploration/purchased', transaction.tourId]"
+                      >View purchased tour</a
+                    >
+                  </p>
+                }
+              </td>
               <td class="amount" [class.incoming]="transaction.amount > 0">
-                {{ transaction.amount > 0 ? '+' : '' }}{{ transaction.amount }} EC
+                {{ transaction.amount > 0 ? '+' : ''
+                }}{{ transaction.amount.toLocaleString('en-GB') }} EC
                 @if (transaction.kind === 'Purchase' && transaction.discountInEc > 0) {
-                  <p class="meta">discount {{ transaction.discountInEc }} EC</p>
+                  <p class="meta">
+                    Coupon discount · {{ transaction.discountInEc.toLocaleString('en-GB') }} EC
+                  </p>
                 }
                 @if (transaction.kind === 'Purchase' && transaction.giftCardInEc > 0) {
-                  <p class="meta">gift card {{ transaction.giftCardInEc }} EC</p>
+                  <p class="meta">
+                    Gift card · {{ transaction.giftCardInEc.toLocaleString('en-GB') }} EC
+                  </p>
                 }
               </td>
               <td>
@@ -43,33 +65,35 @@
               </td>
               @if (recipient() !== null) {
                 <td>
-                  @if (transaction.kind === 'Deposit') {
+                  @if (transaction.kind === 'Deposit' && !transaction.isReversed) {
                     <button
                       class="button"
                       type="button"
-                      [attr.aria-label]="'Reverse the deposit of ' + transaction.amount + ' EC'"
+                      [attr.aria-label]="
+                        'Reverse deposit of ' + transaction.amount.toLocaleString('en-GB') + ' EC'
+                      "
                       [attr.aria-expanded]="reversalId() === transaction.id"
                       [disabled]="disabled()"
                       (click)="openReversal($event, transaction.id)"
                     >
-                      Reverse
+                      Reverse deposit
                     </button>
                   }
                 </td>
               }
             </tr>
-            @if (recipient() !== null && reversalId() === transaction.id) {
+            @if (
+              recipient() !== null && reversalId() === transaction.id && !transaction.isReversed
+            ) {
               <tr>
                 <td colspan="4">
                   <div class="stack">
                     <p>
-                      Reverse the deposit of <strong>{{ transaction.amount }} EC</strong> for
+                      Reverse deposit of
+                      <strong>{{ transaction.amount.toLocaleString('en-GB') }} EC</strong> for
                       <strong>{{ recipient() }}</strong
                       >.
                     </p>
-                    @if (reversalError(); as message) {
-                      <p class="error" role="alert">{{ message }}</p>
-                    }
                     <div class="page-actions">
                       <button
                         class="button button--primary"

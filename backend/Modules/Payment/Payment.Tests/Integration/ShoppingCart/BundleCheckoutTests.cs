@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Payment.Application.BundleCatalog;
 using Payment.Application.ShoppingCart;
 using Payment.Domain.BundlePurchases;
+using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
@@ -167,6 +168,42 @@ public class BundleCheckoutTests : BaseIntegrationTest
 
         preview!.ProductId.Should().Be(BundleSeed.CityAndMuseumOffer.Id);
         preview.IsPurchased.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true, true, TrialPhase.Converted)]
+    [InlineData(false, true, TrialPhase.Expired)]
+    [InlineData(true, false, TrialPhase.Active)]
+    public async Task Bundle_checkout_changes_an_active_trial_only_when_it_grants_the_tour(
+        bool active, bool confirmed, TrialPhase expected)
+    {
+        var cart = BundleCheckoutSeed.WithCouponAndGiftCard;
+        var beforeCheckout = DateTime.UtcNow;
+        var startedAt = beforeCheckout.AddDays(active ? -1 : -Trial.DurationInDays - 1);
+        var trial = new Trial(cart.UserId, ProductSeed.CityWalk.TourId, 1, startedAt);
+        Prepare(cart, BundleCheckoutSeed.CheckoutGiftCard, trial);
+        using var client = Factory.CreateClientFor(cart.UserId, "explorer");
+        var quote = await GetCheckoutAsync(client);
+        if (!confirmed)
+        {
+            quote = quote with { SeenTotalInEc = quote.SeenTotalInEc + 1 };
+        }
+        var before = await SnapshotAsync(cart);
+
+        using var response = await client.PostAsJsonAsync(CheckoutUrl, quote);
+
+        response.StatusCode.Should().Be(confirmed ? HttpStatusCode.NoContent : HttpStatusCode.BadRequest);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var savedTrial = await context.Trials.SingleAsync(row => row.Id == trial.Id);
+        savedTrial.StatusAt(DateTime.UtcNow).Should().Be(expected);
+        if (confirmed)
+        {
+            await AssertDiscountedPurchaseAsync(cart);
+        }
+        else
+        {
+            (await SnapshotAsync(cart)).Should().BeEquivalentTo(before);
+        }
     }
 
     private async Task AssertDiscountedPurchaseAsync(Cart cart)

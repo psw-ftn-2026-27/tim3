@@ -1,19 +1,19 @@
 @if (recipients().length === 0) {
   <p class="empty">No users match your search.</p>
 } @else {
-  <ul class="recipients" aria-label="Users matching your search">
+  <ul class="recipients" aria-label="Matching users">
     @for (recipient of recipients(); track recipient.userId) {
       <li>
         <span>{{ recipient.displayName }}</span>
         <button
           class="button"
           type="button"
-          [attr.aria-label]="'Choose user ' + recipient.displayName"
+          [attr.aria-label]="'Select user ' + recipient.displayName"
           [attr.aria-pressed]="selectedId() === recipient.userId"
           [disabled]="disabled()"
           (click)="choose.emit(recipient)"
         >
-          {{ selectedId() === recipient.userId ? 'Selected' : 'Choose' }}
+          {{ selectedId() === recipient.userId ? 'Selected' : 'Select' }}
         </button>
       </li>
     }

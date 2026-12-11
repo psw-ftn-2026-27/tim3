@@ -23,6 +23,7 @@ h1 {
   box-shadow: var(--shadow), var(--highlight);
   display: flex;
   gap: var(--space-1);
+  isolation: isolate;
   padding: var(--space-1);
   width: fit-content;
 }
@@ -37,9 +38,8 @@ h1 {
   font-size: var(--font-size-sm);
   font-weight: 600;
   padding: var(--space-2) var(--space-4);
-  transition:
-    background-color 200ms ease,
-    color 200ms ease;
+  position: relative;
+  transition: color 200ms ease;
 }
 
 .tab:hover {
@@ -47,10 +47,27 @@ h1 {
 }
 
 .tab--active {
-  background: var(--color-games);
-  border-color: var(--glass-border);
-  box-shadow: var(--highlight);
   color: var(--color-games-ink);
+}
+
+// The bright pill is its own element behind the label, with a view-transition-name, so the
+// browser slides it to the chosen tab (shared/util/tab-transition.ts).
+.tab-pill {
+  background: var(--color-games);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--highlight);
+  inset: -1px;
+  position: absolute;
+  view-transition-name: games-tab;
+  z-index: 0;
+}
+
+// Each label has a view-transition-name of its own (in the template) and stands above every
+// pill, so during the slide the pill passes behind the text.
+.tab-label {
+  position: relative;
+  z-index: 1;
 }
 
 // Tiles glow apricot under the pointer.

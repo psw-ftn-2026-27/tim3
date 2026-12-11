@@ -10,4 +10,5 @@ public sealed record WalletTransactionDto(
     Guid? TourId = null,
     int DiscountInEc = 0,
     int GiftCardInEc = 0,
-    Guid? BundleId = null);
+    Guid? BundleId = null,
+    bool IsReversed = false);

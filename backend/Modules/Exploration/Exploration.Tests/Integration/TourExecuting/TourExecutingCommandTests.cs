@@ -61,13 +61,13 @@ public class TourExecutingCommandTests : BaseIntegrationTest
     [Fact]
     public async Task Tourist_cannot_start_a_tour_they_have_not_purchased()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
         using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
         var executionCountBefore = arrangeContext.TourExecutions.Count();
 
-        var response = await client.PostAsJsonAsync(StartUrl, new StartTourDto(TourSeed.PublishedVineyards.Id));
+        var response = await client.PostAsJsonAsync(StartUrl, new StartTourDto(TourSeed.PublishedPaidFortressGalleries.Id));
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
         assertContext.TourExecutions.Count().Should().Be(executionCountBefore);
     }
@@ -100,6 +100,56 @@ public class TourExecutingCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
         assertContext.TourExecutions.Count().Should().Be(executionCountBefore);
+    }
+
+    [Fact]
+    public async Task Tourist_on_a_trial_starts_the_tour()
+    {
+        var trial = TrialSeed.SixthExplorerActiveTrialOfLiman;
+        var client = Factory.CreateClientFor(trial.BuyerId, "explorer");
+        using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
+        var executionCountBefore = arrangeContext.TourExecutions.Count();
+
+        var response = await client.PostAsJsonAsync(StartUrl, new StartTourDto(trial.TourId));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var executionId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.TourExecutions.Count().Should().Be(executionCountBefore + 1);
+        var stored = assertContext.TourExecutions.Single(row => row.Id == executionId);
+        stored.TouristId.Should().Be(trial.BuyerId);
+        stored.TourId.Should().Be(trial.TourId);
+        stored.Status.Should().Be(TourExecutionStatus.Active);
+    }
+
+    [Fact]
+    public async Task Tourist_whose_trial_expired_cannot_start_the_tour()
+    {
+        var trial = TrialSeed.FifthExplorerExpiredTrialOfLiman;
+        var client = Factory.CreateClientFor(trial.BuyerId, "explorer");
+        using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
+        var executionCountBefore = arrangeContext.TourExecutions.Count();
+
+        var response = await client.PostAsJsonAsync(StartUrl, new StartTourDto(trial.TourId));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.TourExecutions.Count().Should().Be(executionCountBefore);
+    }
+
+    [Fact]
+    public async Task Tourist_whose_trial_expired_abandons_their_active_tour()
+    {
+        var execution = TourExecutionSeed.FourthExplorerActiveOnLimanAfterTheTrialExpired;
+        var client = Factory.CreateClientFor(execution.TouristId, "explorer");
+
+        var response = await client.PostAsync(AbandonUrl, null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(row => row.Id == execution.Id);
+        stored.Status.Should().Be(TourExecutionStatus.Abandoned);
+        stored.EndedAt.Should().NotBeNull();
     }
 
     [Fact]
@@ -193,8 +243,8 @@ public class TourExecutingCommandTests : BaseIntegrationTest
     [Fact]
     public async Task Tourist_far_from_the_next_key_point_reaches_nothing_but_their_activity_is_recorded()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
-        var execution = TourExecutionSeed.FourthExplorerActiveOnTheOldTownPastTheMainSquare;
+        var client = Factory.CreateClientFor(WellKnownUsers.EighthExplorer, "explorer");
+        var execution = TourExecutionSeed.EighthExplorerActiveOnTheOldTownPastTheMainSquare;
 
         var response = await client.PostAsync(CheckUrl, null);
 
@@ -204,6 +254,40 @@ public class TourExecutingCommandTests : BaseIntegrationTest
         stored.Completions.Select(completion => completion.KeyPointId)
             .Should().Equal(execution.Completions.Select(completion => completion.KeyPointId));
         stored.LastActivity.Should().BeAfter(execution.LastActivity);
+    }
+
+    [Fact]
+    public async Task Tourist_on_a_trial_with_two_free_key_points_standing_on_the_third_does_not_reach_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.NinthExplorer, "explorer");
+        var execution = TourExecutionSeed.NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman;
+        var third = TourSeed.PublishedPaidLiman.KeyPoints.Single(keyPoint => keyPoint.Order == 3);
+
+        var response = await client.PostAsync(CheckUrl, null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(row => row.Id == execution.Id);
+        stored.Completions.Should().NotContain(completion => completion.KeyPointId == third.Id);
+        stored.Completions.Select(completion => completion.KeyPointId)
+            .Should().Equal(execution.Completions.Select(completion => completion.KeyPointId));
+        stored.Status.Should().Be(TourExecutionStatus.Active);
+    }
+
+    [Fact]
+    public async Task Tourist_who_bought_the_tour_during_the_trial_reaches_the_next_key_point_on_the_same_execution()
+    {
+        var execution = TourExecutionSeed.LimanPastTheFreeKeyPointsBoughtDuringTheTrial;
+        var client = Factory.CreateClientFor(execution.TouristId, "explorer");
+        var third = TourSeed.PublishedPaidLiman.KeyPoints.Single(keyPoint => keyPoint.Order == 3);
+
+        var response = await client.PostAsync(CheckUrl, null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourExecutions.Single(row => row.Id == execution.Id);
+        stored.Completions.Select(completion => completion.KeyPointId)
+            .Should().Equal([.. execution.Completions.Select(completion => completion.KeyPointId), third.Id]);
     }
 
     [Fact]

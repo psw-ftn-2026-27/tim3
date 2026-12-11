@@ -18,5 +18,6 @@ internal static class ProductConfiguration
         builder.HasIndex(product => new { product.TourId, product.BundleId })
             .IsUnique()
             .AreNullsDistinct(false);
+        builder.OwnsOne(product => product.TrialOffer);
     }
 }

@@ -2,6 +2,7 @@ using Payment.Application.BundlePurchases;
 using Payment.Application.Coupons;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
+using Payment.Application.Trials;
 using Payment.Application.Wallets;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
@@ -17,6 +18,7 @@ public sealed class ShoppingCartCheckoutService
     private readonly IGiftCardRepository _giftCards;
     private readonly ITourPurchaseTokenRepository _tokens;
     private readonly IBundlePurchaseRepository _purchases;
+    private readonly ITrialRepository _trials;
     private readonly ITourAvailability _availability;
     private readonly CartContentsReader _contents;
     private readonly CartPurchasing _purchasing;
@@ -29,6 +31,7 @@ public sealed class ShoppingCartCheckoutService
         IGiftCardRepository giftCards,
         ITourPurchaseTokenRepository tokens,
         IBundlePurchaseRepository purchases,
+        ITrialRepository trials,
         ITourAvailability availability,
         CartContentsReader contents,
         CartPurchasing purchasing,
@@ -40,6 +43,7 @@ public sealed class ShoppingCartCheckoutService
         _giftCards = giftCards;
         _tokens = tokens;
         _purchases = purchases;
+        _trials = trials;
         _availability = availability;
         _contents = contents;
         _purchasing = purchasing;
@@ -51,16 +55,17 @@ public sealed class ShoppingCartCheckoutService
         var cart = await _carts.GetByUserIdAsync(userId)
             ?? throw new DomainException("The cart is empty.");
         var contents = await _contents.ReadAsync(userId, cart.Items.Select(item => item.BundleId));
-        var available = await _availability.GetAvailableTourIdsAsync(cart.Items.SelectMany(contents.ToursFor)
-            .Select(tour => tour.TourId).Distinct());
+        var tourIds = cart.Items.SelectMany(contents.ToursFor).Select(tour => tour.TourId).Distinct().ToList();
+        var available = await _availability.GetAvailableTourIdsAsync(tourIds);
         var history = await _contents.ReadHistoryAsync(userId);
         var coupons = await _coupons.GetByIdsAsync(cart.CouponIds);
         var giftCard = cart.GiftCardId is null ? null : await _giftCards.GetByIdAsync(cart.GiftCardId.Value);
+        var trials = await _trials.GetByBuyerAsync(userId, tourIds);
         var existingWallet = await _wallets.GetByUserIdAsync(userId);
         var wallet = existingWallet ?? new Wallet(userId);
 
         var purchase = _purchasing.Checkout(
-            cart, wallet, coupons, giftCard, history, contents, available, dto.SeenTotalInEc,
+            cart, wallet, coupons, giftCard, history, contents, trials, available, dto.SeenTotalInEc,
             ToConfirmation(dto.Confirmation), DateTime.UtcNow);
         if (existingWallet is null)
         {

@@ -59,6 +59,7 @@
       <app-location-map
         [locations]="locations()"
         [route]="'streets'"
+        [circle]="trialCircle()"
         (routeLength)="routeLength.set($event)"
         (routeNotAlongStreets)="straightLine.set(true)"
       />
@@ -68,6 +69,91 @@
         <p class="meta">Measuring the length...</p>
       }
     </div>
+
+    <section class="card stack">
+      <h2>Free trial</h2>
+
+      @if (current.status !== 'Published') {
+        <p>
+          The tour is {{ current.status }}. A free trial can be turned on only for a published tour.
+        </p>
+      } @else if (!trialAvailable()) {
+        <p>
+          The tour is free, so there is nothing to try. A free trial can be turned on only for a
+          paid tour.
+        </p>
+      } @else {
+        @if (savedTrialText(); as text) {
+          <p>The trial is on: {{ text }}.</p>
+        } @else {
+          <p>The trial is off.</p>
+        }
+
+        @if (trialFormOpen()) {
+          <form class="stack" (submit)="saveTrial($event)">
+            <div class="field">
+              <label for="free-key-points">Free key points</label>
+              <select id="free-key-points" [formField]="trialForm.freeKeyPoints">
+                @for (count of allowedFreeKeyPoints(); track count) {
+                  <option [value]="count">{{ count }}</option>
+                }
+              </select>
+            </div>
+
+            @if (trialError()) {
+              <p class="error" role="alert">{{ trialError() }}</p>
+            }
+
+            <div class="actions">
+              <button class="button button--primary" type="submit" [disabled]="trialPending()">
+                Save
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (distanceText(); as distance) {
+          <p>Distance from the last free key point to the next: {{ distance }}</p>
+        }
+
+        @if (!trialFormOpen() && trialError()) {
+          <p class="error" role="alert">{{ trialError() }}</p>
+        }
+
+        @if (trialSuccess()) {
+          <p class="success" role="status">{{ trialSuccess() }}</p>
+        }
+
+        @if (!trialFormOpen() || savedTrialText() !== null) {
+          <div class="actions">
+            @if (!trialFormOpen()) {
+              <button
+                class="button"
+                type="button"
+                [disabled]="trialPending()"
+                (click)="openTrialForm()"
+              >
+                {{ savedTrialText() === null ? 'Turn on trial' : 'Change free key points' }}
+              </button>
+            }
+            @if (savedTrialText() !== null) {
+              <button
+                class="button"
+                type="button"
+                [disabled]="trialPending()"
+                (click)="withdrawTrial()"
+              >
+                Turn off trial
+              </button>
+            }
+          </div>
+        }
+      }
+
+      <div>
+        <a class="button" routerLink="/payment/trial-analytics">Pogledaj analitiku</a>
+      </div>
+    </section>
 
     <div class="card stack">
       <h2>Key points</h2>
@@ -79,6 +165,9 @@
               <span>{{ $index + 1 }}. {{ point.name }}</span>
               @if (point.visibleWithoutPurchase) {
                 <span class="badge">Visible without purchase</span>
+              }
+              @if (freeKeyPoints(); as free) {
+                <span class="badge">{{ $index < free ? 'Free' : 'Locked' }}</span>
               }
             </div>
             @if (isDraft()) {

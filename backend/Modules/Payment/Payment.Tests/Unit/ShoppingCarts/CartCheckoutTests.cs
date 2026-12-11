@@ -4,6 +4,7 @@ using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
+using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
 using Xunit;
@@ -175,13 +176,53 @@ public sealed class CartCheckoutTests
 
     private static IReadOnlyList<TourPurchaseToken> Checkout(
         ShoppingCart cart, Wallet wallet, IReadOnlyCollection<Coupon> coupons, GiftCard? giftCard,
-        BuyerHistory history, IReadOnlySet<Guid> available, long seenTotal, DateTime now, IReadOnlySet<Guid>? ownedTours = null)
+        BuyerHistory history, IReadOnlySet<Guid> available, long seenTotal, DateTime now, IReadOnlySet<Guid>? ownedTours = null,
+        IReadOnlyCollection<Trial>? trials = null)
     {
         var contents = new CartContents(new Dictionary<Guid, CartBundleOffer>(), ownedTours ?? new HashSet<Guid>());
         var pricing = new CartPricing(new CouponAllocation());
         var quote = pricing.Price(cart, coupons, history.UsedCouponIds, giftCard, now, contents).Confirmation(cart, contents);
-        return new CartPurchasing(pricing).Checkout(cart, wallet, coupons, giftCard, history, contents, available,
+        return new CartPurchasing(pricing).Checkout(cart, wallet, coupons, giftCard, history, contents, trials ?? [], available,
             seenTotal, quote, now).Tokens;
+    }
+
+    [Fact]
+    public void Buying_a_tour_during_its_trial_converts_the_trial_at_the_moment_of_purchase()
+    {
+        var userId = Guid.NewGuid();
+        var cart = new ShoppingCart(userId);
+        var product = new Product(Guid.NewGuid(), "City walk", Guid.NewGuid(), 25);
+        cart.AddItem(product);
+        var purchasedAt = DateTime.UtcNow;
+        var wallet = new Wallet(userId);
+        wallet.Deposit(40, Guid.NewGuid(), purchasedAt.AddHours(-1));
+        var trial = new Trial(userId, product.TourId, 1, purchasedAt.AddDays(-2));
+
+        Checkout(
+            cart, wallet, [], null, NoHistory(), new HashSet<Guid> { product.TourId }, 25, purchasedAt, trials: [trial]);
+
+        trial.StatusAt(purchasedAt).Should().Be(TrialPhase.Converted);
+        trial.ConvertedAt.Should().Be(purchasedAt);
+    }
+
+    [Fact]
+    public void Buying_a_tour_after_its_trial_expired_goes_through_and_leaves_the_trial_expired()
+    {
+        var userId = Guid.NewGuid();
+        var cart = new ShoppingCart(userId);
+        var product = new Product(Guid.NewGuid(), "City walk", Guid.NewGuid(), 25);
+        cart.AddItem(product);
+        var purchasedAt = DateTime.UtcNow;
+        var wallet = new Wallet(userId);
+        wallet.Deposit(40, Guid.NewGuid(), purchasedAt.AddHours(-1));
+        var trial = new Trial(userId, product.TourId, 1, purchasedAt.AddDays(-Trial.DurationInDays - 1));
+
+        var tokens = Checkout(
+            cart, wallet, [], null, NoHistory(), new HashSet<Guid> { product.TourId }, 25, purchasedAt, trials: [trial]);
+
+        tokens.Should().ContainSingle().Which.TourId.Should().Be(product.TourId);
+        trial.StatusAt(purchasedAt).Should().Be(TrialPhase.Expired);
+        trial.ConvertedAt.Should().BeNull();
     }
 
     private static CartPurchasing CreatePurchasing()

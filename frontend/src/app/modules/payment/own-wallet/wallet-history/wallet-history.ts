@@ -1,8 +1,10 @@
 import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { WalletTransactionDto } from '../../api/payment-api-types';
 
 @Component({
   selector: 'app-wallet-history',
+  imports: [RouterLink],
   templateUrl: './wallet-history.html',
   styleUrl: './wallet-history.scss',
 })
@@ -10,7 +12,7 @@ export class WalletHistory {
   readonly transactions = input.required<WalletTransactionDto[]>();
   readonly recipient = input<string | null>(null);
   readonly reversalId = input<string | null>(null);
-  readonly reversalError = input<string | null>(null);
+  readonly showTourLinks = input(false);
   readonly disabled = input(false);
 
   readonly requestReversal = output<string>();
@@ -33,7 +35,7 @@ export class WalletHistory {
   }
 
   protected date(iso: string): string {
-    return new Date(iso).toLocaleString('en-GB');
+    return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   protected openReversal(event: Event, depositId: string): void {

@@ -4,19 +4,16 @@
   (cancel)="cancel($event)"
 >
   <div class="card stack">
-    <div class="page-head">
-      <h2 id="deposit-dialog-title">Deposit EC</h2>
-      <button class="button" type="button" [disabled]="pending()" (click)="dismissed.emit()">
-        Close
-      </button>
-    </div>
-    <p id="deposit-dialog-description">Check the recipient and amount before confirming the deposit.</p>
+    <h2 id="deposit-dialog-title">Deposit EC</h2>
+    <p id="deposit-dialog-description">
+      Check the recipient and amount before confirming the deposit.
+    </p>
     <div class="recipient stack">
       <p>
         Recipient: <strong>{{ recipient() }}</strong>
       </p>
       <p>
-        Current balance: <strong>{{ balance() }} EC</strong>
+        Current balance: <strong>{{ balance().toLocaleString('en-GB') }} EC</strong>
       </p>
     </div>
     <form class="stack" novalidate (submit)="submitted.emit($event)">
@@ -42,14 +39,14 @@
         <p class="error" role="alert">{{ message }}</p>
       }
       @if (pending()) {
-        <p class="loading" role="status">Deposit in progress…</p>
+        <p class="loading" role="status">Processing deposit…</p>
       }
       <div class="page-actions">
         <button class="button button--primary" type="submit" [disabled]="blocked() || !valid()">
           @if (pending()) {
             Depositing…
           } @else if (valid()) {
-            Deposit {{ amountField()().value() }} EC
+            Deposit {{ amountField()().value()?.toLocaleString('en-GB') }} EC
           } @else {
             Deposit EC
           }

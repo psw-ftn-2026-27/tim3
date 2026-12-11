@@ -141,7 +141,7 @@ public class ExplorationApiTests : BaseIntegrationTest
         [
             TourExecutionSeed.SixthExplorerCompletedTheOldTown.TouristId,
             TourExecutionSeed.ThirdExplorerActiveOnTheOldTown.TouristId,
-            TourExecutionSeed.FourthExplorerActiveOnTheOldTownPastTheMainSquare.TouristId,
+            TourExecutionSeed.EighthExplorerActiveOnTheOldTownPastTheMainSquare.TouristId,
             WellKnownUsers.Explorer
         ];
         using var scope = Factory.Services.CreateScope();

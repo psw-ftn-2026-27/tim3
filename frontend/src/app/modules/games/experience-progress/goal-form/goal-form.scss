@@ -1,0 +1,5 @@
+// Save and Cancel stand side by side.
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}

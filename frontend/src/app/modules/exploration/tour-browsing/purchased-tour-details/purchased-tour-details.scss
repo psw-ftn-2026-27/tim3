@@ -29,3 +29,61 @@
 .key-point-text p {
   margin: 0;
 }
+
+.review-form {
+  max-width: 32rem;
+}
+
+// The five ratings stand in one row under their legend, with the field's error below them.
+.rating {
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.rating legend {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// Each uploaded image is a small picture with its Remove button under it.
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.images li {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.thumbnail {
+  border: var(--border);
+  border-radius: var(--radius);
+  height: 6rem;
+  object-fit: cover;
+  width: 6rem;
+}

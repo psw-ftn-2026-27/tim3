@@ -338,6 +338,44 @@ export interface ExperienceGainDto {
   gainedAt: string;
 }
 
+export type PersonalGoalType = 'CollectExperience' | 'SolveChallenges';
+export type PersonalGoalStatus = 'Active' | 'Fulfilled' | 'Expired';
+
+export interface PersonalGoalDto {
+  id: string;
+  type: PersonalGoalType;
+  challengeType: ExperienceSource | null;
+  targetValue: number;
+  progress: number;
+  createdAt: string;
+  deadline: string;
+  status: PersonalGoalStatus;
+  fulfilledAt: string | null;
+}
+
+export interface GoalTypeStatisticsDto {
+  type: PersonalGoalType;
+  fulfilledPercentage: number | null;
+}
+
+export interface GoalStatisticsDto {
+  byType: GoalTypeStatisticsDto[];
+  averageFulfillmentHours: number | null;
+}
+
+export interface PersonalGoalsDto {
+  active: PersonalGoalDto[];
+  history: PersonalGoalDto[];
+  statistics: GoalStatisticsDto;
+}
+
+export interface CreateGoalDto {
+  type: PersonalGoalType;
+  challengeType: ExperienceSource | null;
+  targetValue: number;
+  deadline: string;
+}
+
 export type ChainChallengeState = 'Available' | 'Active' | 'Locked' | 'Solved';
 
 export interface CurrentThematicChallengeToSolveDto {
