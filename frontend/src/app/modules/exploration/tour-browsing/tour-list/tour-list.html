@@ -1,53 +1,53 @@
 <div class="stack">
   <div class="page-head">
-    <h1>Ponuda tura</h1>
+    <h1>Browse tours</h1>
 
     @if (isExplorer()) {
       <div class="page-actions">
-        <a class="button" routerLink="/payment/cart">Korpa</a>
-        <a class="button" routerLink="/exploration/purchased">Moje kupljene ture</a>
-        <a class="button" routerLink="/exploration/mine">Moje autorske ture</a>
-        <a class="button button--primary" routerLink="/exploration/create">Napravi turu</a>
+        <a class="button" routerLink="/payment/cart">Cart</a>
+        <a class="button" routerLink="/exploration/purchased">My purchased tours</a>
+        <a class="button" routerLink="/exploration/mine">My tours</a>
+        <a class="button button--primary" routerLink="/exploration/create">Create tour</a>
       </div>
     }
   </div>
 
   <div class="filters">
     <div class="field">
-      <label for="name-filter">Pretraži po nazivu</label>
+      <label for="name-filter">Search by name</label>
       <input id="name-filter" type="search" [formField]="form.name" />
     </div>
 
     <div class="field">
-      <label for="difficulty-filter">Težina</label>
+      <label for="difficulty-filter">Difficulty</label>
       <select id="difficulty-filter" [formField]="form.difficulty">
-        <option value="">Sve</option>
-        <option value="Easy">Laka</option>
-        <option value="Moderate">Umerena</option>
-        <option value="Hard">Teška</option>
+        <option value="">All</option>
+        <option value="Easy">Easy</option>
+        <option value="Moderate">Moderate</option>
+        <option value="Hard">Hard</option>
       </select>
     </div>
   </div>
 
   @if (tours.isLoading()) {
-    <p class="loading">Učitavanje tura…</p>
+    <p class="loading">Loading tours…</p>
   } @else if (tours.error()) {
     @switch (toursErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
-          <h2>Prijavi se da vidiš ture</h2>
-          <p>Ture su dostupne prijavljenim korisnicima. Moguće je da je sesija istekla.</p>
+          <h2>Log in to see tours</h2>
+          <p>Tours are available to signed-in users. Your session may have expired.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         </div>
       }
       @default {
         <div class="empty-state" role="alert">
-          <h2>Ture nisu mogle da se učitaju</h2>
-          <p>Došlo je do greške. Pokušaj ponovo za koji trenutak.</p>
+          <h2>Could not load tours</h2>
+          <p>Something went wrong. Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="tours.reload()">Pokušaj ponovo</button>
+            <button class="button" type="button" (click)="tours.reload()">Try again</button>
           </div>
         </div>
       }
@@ -55,33 +55,33 @@
   } @else if (visibleTours().length === 0) {
     @if (hasFilters()) {
       <div class="empty-state">
-        <h2>Nema tura za izabrane filtere</h2>
+        <h2>No tours match these filters</h2>
         <p>
-          Pokušaj sa drugim nazivom ili izaberi sve težine.
+          Try a different name or select all difficulty levels.
           @if (isExplorer()) {
-            Možeš i da napraviš svoju turu.
+            You can also create your own tour.
           }
         </p>
         <div class="empty-state-actions">
-          <button class="button" type="button" (click)="clearFilters()">Poništi filtere</button>
+          <button class="button" type="button" (click)="clearFilters()">Clear filters</button>
           @if (isExplorer()) {
-            <a class="button button--primary" routerLink="/exploration/create">Napravi turu</a>
+            <a class="button button--primary" routerLink="/exploration/create">Create tour</a>
           }
         </div>
       </div>
     } @else {
       <div class="empty-state">
-        <h2>Još nema objavljenih tura</h2>
+        <h2>No published tours yet</h2>
         <p>
           @if (isExplorer()) {
-            Napravi prvu turu i objavi je za turiste.
+            Create your first tour and publish it for explorers.
           } @else {
-            Ture se ovde pojavljuju kada ih autori objave.
+            Tours will appear here when authors publish them.
           }
         </p>
         @if (isExplorer()) {
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/exploration/create">Napravi turu</a>
+            <a class="button button--primary" routerLink="/exploration/create">Create tour</a>
           </div>
         }
       </div>

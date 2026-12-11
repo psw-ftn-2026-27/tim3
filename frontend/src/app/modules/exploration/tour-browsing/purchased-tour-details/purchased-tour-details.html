@@ -1,41 +1,41 @@
 <div class="stack">
   <div class="page-head">
-    <h1>Kupljena tura</h1>
+    <h1>Purchased tour</h1>
     <div class="page-actions">
-      <a class="button" routerLink="/exploration/purchased">Moje kupljene ture</a>
+      <a class="button" routerLink="/exploration/purchased">My purchased tours</a>
     </div>
   </div>
 
   @if (tour.isLoading()) {
-    <p class="loading">Učitavanje kupljene ture…</p>
+    <p class="loading">Loading purchased tour…</p>
   } @else if (tour.error()) {
     <div class="empty-state" role="alert">
       @switch (errorStatus()) {
         @case (401) {
-          <h2>Prijavi se da vidiš kupljenu turu</h2>
-          <p>Za pristup kupljenoj turi potrebna je aktivna prijava.</p>
+          <h2>Log in to see your purchased tour</h2>
+          <p>You need to be logged in to open your purchased tour.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         }
         @case (403) {
-          <h2>Kupljene ture su dostupne turistima</h2>
-          <p>Za pristup je potreban turistički nalog.</p>
+          <h2>Purchased tours are available to explorers</h2>
+          <p>You need an explorer account to access this page.</p>
         }
         @case (404) {
-          <h2>Kupljena tura nije dostupna</h2>
-          <p>Vrati se na pregled svojih kupljenih tura.</p>
+          <h2>The purchased tour is unavailable</h2>
+          <p>Go back to your purchased tours.</p>
           <div class="empty-state-actions">
             <a class="button button--primary" routerLink="/exploration/purchased"
-              >Moje kupljene ture</a
+              >My purchased tours</a
             >
           </div>
         }
         @default {
-          <h2>Kupljena tura nije mogla da se učita</h2>
-          <p>Pokušaj ponovo za koji trenutak.</p>
+          <h2>Could not load the purchased tour</h2>
+          <p>Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="tour.reload()">Pokušaj ponovo</button>
+            <button class="button" type="button" (click)="tour.reload()">Try again</button>
           </div>
         }
       }
@@ -66,7 +66,7 @@
       }
     }
     <section class="card stack">
-      <h2>Ključne tačke</h2>
+      <h2>Key points</h2>
       @if (details.keyPoints.length > 0) {
         <app-location-map [locations]="locations()" [route]="'none'" />
         <ol class="stack">
@@ -82,7 +82,7 @@
           }
         </ol>
       } @else {
-        <p class="empty">Ova tura nema ključne tačke.</p>
+        <p class="empty">This tour has no key points.</p>
       }
     </section>
     <section class="card stack">

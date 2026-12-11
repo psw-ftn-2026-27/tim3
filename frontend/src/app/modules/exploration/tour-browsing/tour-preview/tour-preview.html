@@ -39,7 +39,7 @@
         <a class="button" routerLink="/exploration">All tours</a>
         @if (isExplorer() && current.status === 'Published' && current.priceInEc !== null) {
           <a class="button" routerLink="/payment/cart" [queryParams]="{ tourId: id() }"
-            >Dodaj u korpu</a
+            >Select for cart</a
           >
         }
         @if (isExplorer() && trialOffer() !== null) {
