@@ -21,7 +21,7 @@ public sealed class TrialAnalyticsQueries
     // A tour is listed when it offers a trial or someone has tried it, also after the offer was withdrawn.
     public async Task<TrialAnalyticsDto> GetMyTrialAnalyticsAsync(Guid authorId)
     {
-        var products = await _products.GetByAuthorIdAsync(authorId);
+        var products = await _products.GetToursByAuthorIdAsync(authorId);
         var trials = await _trials.GetByTourIdsAsync(products.Select(product => product.TourId).ToList());
         var trialsByTour = trials.ToLookup(trial => trial.TourId);
         var now = DateTime.UtcNow;

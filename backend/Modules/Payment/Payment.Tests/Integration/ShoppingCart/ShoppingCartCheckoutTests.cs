@@ -221,7 +221,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
         var trial = TrialSeed.BuyerActiveTrialOfRiverWalk;
         using var client = Factory.CreateClientFor(cart.UserId, "explorer");
 
-        var response = await client.PostAsJsonAsync(CheckoutUrl, new CheckoutDto(cart.TotalInEc));
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var context = Factory.CreateContext<PaymentDbContext>();
