@@ -93,19 +93,25 @@ public class AdminWalletQueryTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task Administrator_can_read_a_page_of_the_selected_wallet_history()
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public async Task Administrator_sees_the_reversed_deposit_even_when_its_reversal_is_on_another_page(
+        int page, bool isReversed)
     {
         var expected = WalletSeed.ExplorerWalletWithReversal;
-        var expectedTransaction = expected.Transactions.OrderByDescending(item => item.OccurredAt).ElementAt(1);
+        var expectedTransaction = expected.Transactions.OrderByDescending(item => item.OccurredAt).ElementAt(page - 1);
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         var wallet = await client.GetFromJsonAsync<WalletDto>(
-            $"/api/payment/wallet/{expected.UserId}?page=2&pageSize=1", JsonOptions);
+            $"/api/payment/wallet/{expected.UserId}?page={page}&pageSize=1", JsonOptions);
 
         wallet!.Balance.Should().Be(expected.Balance);
         wallet.Transactions.TotalCount.Should().Be(expected.Transactions.Count);
-        wallet.Transactions.Items.Should().ContainSingle().Which.Id.Should().Be(expectedTransaction.Id);
+        var transaction = wallet.Transactions.Items.Should().ContainSingle().Which;
+        transaction.Id.Should().Be(expectedTransaction.Id);
+        transaction.IsReversed.Should().Be(isReversed);
     }
 
     [Fact]

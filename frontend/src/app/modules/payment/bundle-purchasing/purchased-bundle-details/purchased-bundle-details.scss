@@ -1,0 +1,34 @@
+.bundle,
+.tours {
+  overflow-wrap: anywhere;
+}
+
+.bundle-heading,
+.purchase-info,
+.tours li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.bundle-heading,
+.tours li {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bundle-heading h2,
+.purchase-info dd {
+  margin: 0;
+}
+
+.tours {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tours li {
+  border-block-start: var(--border);
+  padding-block: var(--space-3);
+}

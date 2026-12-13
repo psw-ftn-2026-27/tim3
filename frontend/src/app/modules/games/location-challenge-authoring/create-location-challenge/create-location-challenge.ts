@@ -1,8 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { CreateLocationChallengeDto } from '../../api/games-api-types';
+import { UpdateLocationChallengeDto } from '../../api/games-api-types';
 import { LocationChallengeAuthoring } from '../location-challenge-authoring';
 import { LocationChallengeForm } from '../location-challenge-form/location-challenge-form';
 
@@ -16,6 +16,9 @@ export class CreateLocationChallenge {
   private readonly locationChallengeAuthoring = inject(LocationChallengeAuthoring);
   private readonly imageUploading = inject(ImageUploading);
   private readonly router = inject(Router);
+
+  // Set only on the page that adds a challenge to a thematic challenge's chain.
+  readonly thematicChallengeId = input<string>();
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -38,12 +41,18 @@ export class CreateLocationChallenge {
     }
   }
 
-  protected async create(dto: CreateLocationChallengeDto): Promise<void> {
+  protected async create(dto: UpdateLocationChallengeDto): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
+    const thematicChallengeId = this.thematicChallengeId() ?? null;
     try {
-      await this.locationChallengeAuthoring.create(dto);
-      await this.router.navigate(['/games/location-challenges']);
+      await this.locationChallengeAuthoring.create({ ...dto, thematicChallengeId });
+      // A challenge in a chain is not in the list of challenges, so the page returns to its thematic challenge.
+      if (thematicChallengeId === null) {
+        await this.router.navigate(['/games/location-challenges']);
+      } else {
+        await this.router.navigate(['/games/thematic-challenges', thematicChallengeId, 'edit']);
+      }
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not save the challenge.'));
     } finally {

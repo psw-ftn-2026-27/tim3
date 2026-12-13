@@ -1,0 +1,78 @@
+<form class="stack" (submit)="submitForm($event)">
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" type="text" [formField]="form.name" />
+    @if (form.name().touched()) {
+      @for (message of form.name().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="description">Description (optional)</label>
+    <textarea id="description" rows="3" [formField]="form.description"></textarea>
+  </div>
+
+  <div class="field">
+    <label for="placeKind">Held in</label>
+    <select id="placeKind" [formField]="form.placeKind">
+      <option value="City">A city (weekly challenge)</option>
+      <option value="Country">A country (monthly challenge)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="placeName">{{ form.placeKind().value() === 'City' ? 'City' : 'Country' }}</label>
+    <input id="placeName" type="text" [formField]="form.placeName" />
+    @if (form.placeName().touched()) {
+      @for (message of form.placeName().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="experienceGained">XP for completing the chain</label>
+    <input id="experienceGained" type="number" [formField]="form.experienceGained" />
+    @if (form.experienceGained().touched()) {
+      @for (message of form.experienceGained().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="stack">
+    <h2>Image (optional)</h2>
+
+    @if (image(); as address) {
+      <img class="thumbnail" [src]="address" alt="Image of the thematic challenge" />
+      <button class="button" type="button" (click)="removeImage()">Remove image</button>
+    } @else {
+      <p class="meta">Pick an image and upload it before saving.</p>
+    }
+
+    <app-image-picker
+      [file]="selectedImage()"
+      [pending]="imagePending()"
+      (fileChange)="selectedImage.set($event)"
+      (send)="sendImage()"
+    />
+
+    @if (imageError()) {
+      <p class="error" role="alert">{{ imageError() }}</p>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <button
+    class="button button--primary"
+    type="submit"
+    [disabled]="!form().valid() || pending() || imagePending()"
+  >
+    Save
+  </button>
+</form>

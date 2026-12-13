@@ -1,0 +1,17 @@
+// A reached key point: its name and the time it was reached in one row, its secret below.
+.reached-point-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.reached-point h4,
+.reached-point p {
+  margin: 0;
+}
+
+.reached-point p {
+  margin-top: var(--space-1);
+}

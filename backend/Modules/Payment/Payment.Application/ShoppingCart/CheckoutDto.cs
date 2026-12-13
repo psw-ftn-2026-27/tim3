@@ -1,4 +1,14 @@
 namespace Payment.Application.ShoppingCart;
 
-// The total to pay from the wallet the buyer saw when confirming; the purchase is refused when it no longer matches.
-public sealed record CheckoutDto(long SeenTotalInEc);
+public sealed record CheckoutDto(long SeenTotalInEc, CartConfirmationDto? Confirmation = null);
+
+public sealed record CartConfirmationDto(Guid? AppliedGiftCardId, int UnusedGiftCardInEc, CartConfirmationLineDto[] Items);
+
+public sealed record CartConfirmationLineDto(
+    Guid ProductId,
+    int PriceInEc,
+    int OwnershipDiscountInEc,
+    Guid? CouponId,
+    int CouponDiscountInEc,
+    int GiftCardInEc,
+    Guid[] TourIdsToAcquire);

@@ -50,6 +50,32 @@ internal sealed class TourReadRepository : ITourReadRepository
         return PublishedTours().AnyAsync(tour => tour.Id == tourId);
     }
 
+    public Task<List<TourNameDto>> GetNamesAsync(List<Guid> tourIds)
+    {
+        return _dbContext.Tours
+            .Where(tour => tourIds.Contains(tour.Id))
+            .Select(tour => new TourNameDto(tour.Id, tour.Name))
+            .ToListAsync();
+    }
+
+    public async Task<PageResult<TourNameDto>> SearchPublishedNamesAsync(string text, int page, int pageSize)
+    {
+        var normalizedText = text.Trim().ToUpperInvariant();
+        var matching = PublishedTours().Where(tour => tour.Name.ToUpper().Contains(normalizedText));
+
+        var totalCount = await matching.CountAsync();
+        var offset = (int)Math.Min((page - 1L) * pageSize, int.MaxValue);
+        var items = await matching
+            .OrderBy(tour => tour.Name)
+            .ThenBy(tour => tour.Id)
+            .Skip(offset)
+            .Take(pageSize)
+            .Select(tour => new TourNameDto(tour.Id, tour.Name))
+            .ToListAsync();
+
+        return new PageResult<TourNameDto>(items, totalCount);
+    }
+
     public Task<TourKeyPointsDto?> GetKeyPointsAsync(Guid tourId, Guid authorId)
     {
         return _dbContext.Tours
@@ -132,6 +158,19 @@ internal sealed class TourReadRepository : ITourReadRepository
             .ToListAsync();
 
         return new PageResult<TourDto>(items, totalCount);
+    }
+
+    public Task<List<TourStartLocationDto>> GetPublicStartLocationsAsync(List<Guid> tourIds)
+    {
+        return PublishedTours()
+            .Where(tour => tourIds.Contains(tour.Id))
+            .Select(tour => new { tour.Id, FirstKeyPoint = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).First() })
+            .Where(start => start.FirstKeyPoint.VisibleWithoutPurchase)
+            .Select(start => new TourStartLocationDto(
+                start.Id,
+                start.FirstKeyPoint.Location.Latitude,
+                start.FirstKeyPoint.Location.Longitude))
+            .ToListAsync();
     }
 
     private IQueryable<Tour> PublishedTours()

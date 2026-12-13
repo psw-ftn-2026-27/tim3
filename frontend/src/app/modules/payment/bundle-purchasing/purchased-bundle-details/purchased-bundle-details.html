@@ -1,0 +1,71 @@
+<div class="stack">
+  <header class="page-head">
+    <h1>Purchased bundle</h1>
+    <div class="page-actions">
+      <a class="button" routerLink="/payment/bundles/purchased">Back to Purchased Bundles</a>
+    </div>
+  </header>
+
+  @if (purchase.isLoading()) {
+    <p class="loading" role="status">Loading purchased bundle...</p>
+  } @else if (purchase.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to see your purchase</h2>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        }
+        @case (403) {
+          <h2>Purchased bundles are available to tourists</h2>
+        }
+        @case (404) {
+          <h2>Purchased bundle not found</h2>
+        }
+        @default {
+          <h2>Could not load purchased bundle</h2>
+          <p>{{ errorMessage() }}</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="purchase.reload()">Try Again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (purchase.value(); as details) {
+    <article class="card stack bundle">
+      <header class="bundle-heading">
+        <h2>{{ details.bundle.name }}</h2>
+        <span class="badge">{{ details.bundle.status }}</span>
+      </header>
+      <p>{{ details.bundle.description }}</p>
+      <dl class="purchase-info">
+        <div>
+          <dt class="meta">Purchased on</dt>
+          <dd>{{ details.bundle.purchasedAt | date: 'mediumDate' }}</dd>
+        </div>
+        <div>
+          <dt class="meta">Purchase price</dt>
+          <dd><strong>{{ details.bundle.priceInEc | number }} EC</strong></dd>
+        </div>
+      </dl>
+    </article>
+
+    <section class="card stack" aria-labelledby="purchased-bundle-tours">
+      <h2 id="purchased-bundle-tours">Included tours</h2>
+      <ul class="tours">
+        @for (tour of details.tours; track tour.tourId) {
+          <li>
+            <strong>{{ tour.name }}</strong>
+            <a
+              class="button"
+              [routerLink]="['/exploration/purchased', tour.tourId]"
+              [attr.aria-label]="'Open tour: ' + tour.name"
+              >Open Tour</a
+            >
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

@@ -68,6 +68,7 @@ export class Chat {
   protected readonly viewerIsMuted = computed(() => this.messages.value()?.viewerIsMuted ?? false);
   // The server fills this list only for a privileged viewer.
   protected readonly mutedUsers = computed(() => this.messages.value()?.mutedUsers ?? []);
+  protected readonly mutedUserIds = computed(() => this.mutedUsers().map((user) => user.userId));
   protected readonly viewerId = computed(() => this.auth.user()?.id ?? '');
 
   // The server answers 400 when the reader is not one of the two users of a conversation.

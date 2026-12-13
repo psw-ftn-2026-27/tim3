@@ -4,7 +4,7 @@
 
 Kada vam za zadatak treba izmena koda koji ne pripada vašem timu. Granica vlasništva je prosta: vaš tim menja isključivo `backend/Modules/<Ime>/` i `frontend/src/app/modules/<ime>/`. Sve ostalo je platformsko ili tuđe, i tamo ne trebate vi da vršite izmene i commitove, čak ni za „male i očigledne" izmene.
 
-Platformsko timu pripadaju projekti: `Host.Api`, `Host.Tests`, `Shared/*`, modul `Identity`, `Explorer.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.csproj` datoteke svih projekata, CI konfiguracija u `.github/`, manifest alata u `.config/` i dokumentacija u `docs/`. Na klijentu su platformski direktorijumi `src/app/core`, `src/app/shared` i `src/styles`, datoteke `app.config.ts`, `styles.scss` i `eslint.config.js` i konfiguracija projekta (`package.json`, `package-lock.json`, `angular.json`, `proxy.conf.json`).
+Platformsko timu pripadaju projekti: `Host.Api`, `Host.Tests`, `Shared/*`, modul `Identity`, `Explorer.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.csproj` datoteke svih projekata, CI konfiguracija u `.github/`, vlasništvo modula u `ownership.yml`, manifest alata u `.config/` i dokumentacija u `docs/`. Na klijentu su platformski direktorijumi `src/app/core`, `src/app/shared` i `src/styles`, datoteke `app.config.ts`, `styles.scss` i `eslint.config.js` i konfiguracija projekta (`package.json`, `package-lock.json`, `angular.json`, `proxy.conf.json`).
 
 ## Tri vrste zahteva
 

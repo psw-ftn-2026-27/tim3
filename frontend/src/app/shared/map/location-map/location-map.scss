@@ -1,20 +1,24 @@
+// The map grows with the window, between a height that fits a phone and one that fits a wide screen.
 :host {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   display: block;
-  height: 24rem;
+  height: clamp(18rem, 55vh, 32rem);
   position: relative;
 }
 
-// Poruka stoji iznad slojeva koje crta Leaflet.
+// A message sits above the layers Leaflet draws. Plain information is neutral.
 .map-message {
   background: var(--color-surface);
-  border: 1px solid var(--color-danger);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  color: var(--color-danger);
+  color: var(--color-text);
   font-size: var(--font-size-sm);
   left: 50%;
   margin: 0;
+  // As wide as its text, but clear of the zoom buttons and "Show all".
+  max-width: calc(100% - 14rem);
+  width: max-content;
   padding: var(--space-1) var(--space-3);
   position: absolute;
   top: var(--space-2);
@@ -22,14 +26,30 @@
   z-index: 1000;
 }
 
-// Poruka o granici broja pinova stoji na sredini mape.
+// Something did not go as the user expected, but nothing failed.
+.map-message--warning {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+// The message about the maximum number of pins sits in the middle of the map.
 .map-message--center {
   top: 50%;
   transform: translate(-50%, -50%);
 }
 
-// Poruka da pozicija još nije postavljena stoji pri dnu mape, da se ne preklopi sa porukom o putanji.
+// The message that the position has not been set sits near the bottom, so it does not cover
+// the message about the route.
 .map-message--bottom {
   bottom: var(--space-5);
   top: auto;
+}
+
+// The "Show all" button sits in the top right corner, away from Leaflet's zoom buttons.
+.map-show-all {
+  position: absolute;
+  right: var(--space-2);
+  top: var(--space-2);
+  z-index: 1000;
 }

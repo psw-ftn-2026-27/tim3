@@ -4,13 +4,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import * as L from 'leaflet';
 import { LocationMap, MapCircle, MapLocation, RouteKind } from './location-map';
 
-// Jedan stepen geografske dužine na ekvatoru, mereno po površini Zemlje (poluprečnik 6371 km).
+// One degree of longitude at the equator, measured along the Earth's surface (radius 6371 km).
 const ONE_DEGREE_KM = (Math.PI * 6371) / 180;
 
 const WALKING_ROUTES_URL = '/api/maps/walking-routes';
-const MESSAGE = 'Putanja nije po ulicama: prikazane su prave linije.';
-const LIMIT_MESSAGE = 'Uneli ste najveći dozvoljen broj pinova.';
-const NO_POSITION_MESSAGE = 'Pozicija još nije postavljena.';
+const MESSAGE = 'The route does not follow the streets: straight lines are shown.';
+const LIMIT_MESSAGE = 'You have entered the maximum number of pins.';
+const NO_POSITION_MESSAGE = 'Your position has not been set yet.';
 
 describe('LocationMap', () => {
   let fixture: ComponentFixture<LocationMap>;
@@ -37,22 +37,22 @@ describe('LocationMap', () => {
     return fixture.nativeElement.querySelectorAll(selector).length;
   }
 
-  // Tačke poslednje linije dodate na mapu. jsdom ne raspoređuje elemente, pa Leaflet seče SVG
-  // putanju na prazan prikaz i tačke se ne mogu pročitati iz nje, nego iz same linije.
+  // The points of the last line added to the map. jsdom does not lay out elements, so Leaflet clips
+  // the SVG path to an empty view and the points cannot be read from it, only from the line itself.
   function lastRoutePoints(): L.LatLng[] {
     const lines = addedLines.mock.contexts as L.Polyline[];
     return lines[lines.length - 1].getLatLngs() as L.LatLng[];
   }
 
-  // Izbor niza: mapa i pinovi se čitaju iz Leaflet-a, a klik i prevlačenje se izazivaju
-  // događajima, jer jsdom ne raspoređuje elemente pa se ne može kliknuti na tačno mesto.
+  // Choosing a sequence: the map and pins are read from Leaflet, and clicks and drags are raised
+  // as events, because jsdom does not lay out elements, so nothing can be clicked at an exact spot.
   function select(locations: MapLocation[], route: RouteKind, maxPins: number | null = null): void {
     fixture.componentRef.setInput('selectable', true);
     fixture.componentRef.setInput('maxPins', maxPins);
     show(locations, route);
   }
 
-  // Kao stranica: nov niz koji mapa javi vraća joj se kroz ulaz.
+  // Like a page: the new sequence the map reports is passed back through the input.
   function writeBack(): void {
     fixture.componentRef.setInput('locations', changes.at(-1));
     fixture.detectChanges();
@@ -64,7 +64,7 @@ describe('LocationMap', () => {
     fixture.detectChanges();
   }
 
-  // Pinovi sa trenutno prikazane mape, redom kojim su dodati.
+  // Pins on the map currently shown, in the order they were added.
   function currentPins(): L.Marker[] {
     const map = addedTiles.mock.calls.at(-1)![0] as L.Map;
     return (addedPins.mock.contexts as L.Marker[]).filter((pin) => map.hasLayer(pin));
@@ -76,7 +76,7 @@ describe('LocationMap', () => {
     ).map((pin) => pin.textContent!.trim());
   }
 
-  // Mapa koja nudi postavljanje pozicije, sa izborom niza i izabranim režimom klika.
+  // A map that offers setting the position, with sequence choosing and the chosen click mode.
   function offerPosition(
     locations: MapLocation[],
     settingPosition: boolean,
@@ -90,7 +90,7 @@ describe('LocationMap', () => {
     select(locations, 'none');
   }
 
-  // Krugovi sa trenutno prikazane mape.
+  // Circles on the map currently shown.
   function currentCircles(): L.Circle[] {
     const map = addedTiles.mock.calls.at(-1)![0] as L.Map;
     return (addedCircles.mock.contexts as L.Circle[]).filter((circle) => map.hasLayer(circle));
@@ -101,14 +101,14 @@ describe('LocationMap', () => {
     fixture.detectChanges();
   }
 
-  // Mapa u izboru pina, bez izbora niza osim ako ga test ne uključi.
+  // A map in pin picking, without sequence choosing unless the test turns it on.
   function pickPins(locations: MapLocation[], selectable = false): void {
     fixture.componentRef.setInput('pickingPin', true);
     fixture.componentRef.setInput('selectable', selectable);
     show(locations, 'none');
   }
 
-  // Indeksi istaknutih pinova sa trenutno prikazane mape.
+  // Indexes of the highlighted pins on the map currently shown.
   function pickedPins(): number[] {
     return currentPins()
       .map((pin, i) => (pin.getElement()!.classList.contains('map-pin--picked') ? i : -1))
@@ -153,7 +153,7 @@ describe('LocationMap', () => {
     httpTesting.verify();
   });
 
-  it('sabira rastojanja susednih lokacija redom kojim su predate', () => {
+  it('adds up the distances between neighbouring locations in the order given', () => {
     show(
       [
         { latitude: 0, longitude: 0 },
@@ -175,7 +175,7 @@ describe('LocationMap', () => {
     expect(lengths.at(-1)).toBeCloseTo(5 * ONE_DEGREE_KM, 6);
   });
 
-  it('sa jednom lokacijom ili bez lokacija daje 0 km i ne crta liniju', () => {
+  it('with one location or none gives 0 km and draws no line', () => {
     show([{ latitude: 45.25, longitude: 19.85 }], 'straight');
     expect(lengths.at(-1)).toBe(0);
     expect(count('.map-route')).toBe(0);
@@ -185,7 +185,7 @@ describe('LocationMap', () => {
     expect(count('.map-route')).toBe(0);
   });
 
-  it('prikazuje po jedan pin za svaku lokaciju, a putanju samo kada je zatražena', () => {
+  it('shows one pin per location, and the route only when asked', () => {
     const locations = [
       { latitude: 45.25, longitude: 19.84 },
       { latitude: 45.26, longitude: 19.85 },
@@ -202,7 +202,7 @@ describe('LocationMap', () => {
     expect(count('.map-route')).toBe(1);
   });
 
-  it('kada dobije nove lokacije, uklanja stare pinove i ponovo računa dužinu', () => {
+  it('on new locations removes the old pins and computes the length again', () => {
     show(
       [
         { latitude: 0, longitude: 0 },
@@ -225,7 +225,7 @@ describe('LocationMap', () => {
     expect(lengths.at(-1)).toBeCloseTo(4 * ONE_DEGREE_KM, 6);
   });
 
-  it('bez izabrane vrste prikaza ne crta putanju, ne javlja dužinu i ne šalje zahtev', () => {
+  it('without a chosen route draws no route, reports no length and sends no request', () => {
     fixture.componentRef.setInput('locations', [
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -239,7 +239,7 @@ describe('LocationMap', () => {
     expect(walkingRouteRequests()).toBe(0);
   });
 
-  it('traži putanju od servera samo kada je izabran prikaz po ulicama', () => {
+  it('asks the server for a route only when the street route is chosen', () => {
     const locations = [
       { latitude: 45.25, longitude: 19.84 },
       { latitude: 45.26, longitude: 19.85 },
@@ -261,7 +261,7 @@ describe('LocationMap', () => {
     );
   });
 
-  it('kada putanja po ulicama stigne, crta liniju iz vraćenih tačaka i javlja dužinu sa servera', async () => {
+  it('when the street route arrives, draws a line through the returned points and reports the length from the server', async () => {
     show(
       [
         { latitude: 0, longitude: 0 },
@@ -270,7 +270,7 @@ describe('LocationMap', () => {
       'streets',
     );
     TestBed.tick();
-    // Dok se čeka odgovor, vide se samo pinovi.
+    // While waiting for the answer, only the pins are shown.
     expect(count('.map-pin')).toBe(2);
     expect(count('.map-route')).toBe(0);
     expect(lengths).toEqual([]);
@@ -298,7 +298,7 @@ describe('LocationMap', () => {
     expect(fixture.nativeElement.textContent).not.toContain(MESSAGE);
   });
 
-  it('kada upit za putanju završi greškom, crta prave linije, prikazuje poruku i javlja vazdušnu dužinu', async () => {
+  it('when the route request fails, draws straight lines, shows a message and reports the straight-line length', async () => {
     show(
       [
         { latitude: 0, longitude: 0 },
@@ -320,7 +320,7 @@ describe('LocationMap', () => {
     expect(fixture.nativeElement.textContent).toContain(MESSAGE);
   });
 
-  it('sa manje od dve lokacije u prikazu po ulicama ne šalje zahtev, ne crta liniju i daje 0 km', () => {
+  it('with fewer than two locations on the street route sends no request, draws no line and gives 0 km', () => {
     show([{ latitude: 45.25, longitude: 19.85 }], 'streets');
     TestBed.tick();
     expect(walkingRouteRequests()).toBe(0);
@@ -334,7 +334,7 @@ describe('LocationMap', () => {
     expect(lengths.at(-1)).toBe(0);
   });
 
-  it('u izboru klik na praznu mapu dodaje lokaciju na kraj niza i putanja ide kroz ceo nov niz', () => {
+  it('while choosing, a click on the empty map adds a location at the end and the route goes through the whole new sequence', () => {
     select(
       [
         { latitude: 0, longitude: 0 },
@@ -361,7 +361,7 @@ describe('LocationMap', () => {
     expect(lengths.at(-1)).toBeCloseTo(3 * ONE_DEGREE_KM, 6);
   });
 
-  it('u izboru klik na pin u sredini niza uklanja ga, a pinovi posle njega dobijaju broj manji za jedan', () => {
+  it('while choosing, a click on a pin in the middle removes it, and the pins after it are numbered one lower', () => {
     select(
       [
         { latitude: 0, longitude: 0 },
@@ -385,7 +385,7 @@ describe('LocationMap', () => {
     expect(currentPins()[1].getLatLng().lng).toBe(2);
   });
 
-  it('tokom prevlačenja pina ne javlja niz i ne traži putanju, a posle puštanja menja samo taj pin', async () => {
+  it('while a pin is dragged reports no sequence and asks for no route, and after release changes only that pin', async () => {
     select(
       [
         { latitude: 0, longitude: 0 },
@@ -427,7 +427,7 @@ describe('LocationMap', () => {
     ]);
   });
 
-  it('sa granicom 1 klik na praznu mapu premešta postojeći pin', () => {
+  it('with a limit of 1 a click on the empty map moves the existing pin', () => {
     select([{ latitude: 0, longitude: 0 }], 'none', 1);
 
     clickOnMap({ latitude: 1, longitude: 1 });
@@ -437,7 +437,7 @@ describe('LocationMap', () => {
     expect(pinNumbers()).toEqual(['1']);
   });
 
-  it('sa dostignutom granicom većom od 1 klik na praznu mapu ne dodaje pin i prikazuje poruku', () => {
+  it('with a reached limit above 1 a click on the empty map adds no pin and shows a message', () => {
     select(
       [
         { latitude: 0, longitude: 0 },
@@ -454,7 +454,7 @@ describe('LocationMap', () => {
     expect(fixture.nativeElement.textContent).toContain(LIMIT_MESSAGE);
   });
 
-  it('početni niz prikazuje kao numerisane pinove, a klik na praznu mapu dodaje pin iza njih', () => {
+  it('shows the starting sequence as numbered pins, and a click on the empty map adds a pin after them', () => {
     const start = [
       { latitude: 45.25, longitude: 19.84 },
       { latitude: 45.26, longitude: 19.85 },
@@ -470,7 +470,7 @@ describe('LocationMap', () => {
     expect(pinNumbers()).toEqual(['1', '2', '3', '4']);
   });
 
-  it('u postavljanju pozicije klik javlja poziciju i ne menja niz, a u biranju niza ne javlja poziciju', () => {
+  it('while setting the position a click reports it and leaves the sequence, and while choosing a sequence it does not', () => {
     const start = [
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -490,7 +490,7 @@ describe('LocationMap', () => {
     expect(positions).toEqual([{ latitude: 1, longitude: 1 }]);
   });
 
-  it('bez pozicije prikazuje poruku, a sa pozicijom pin drugačiji od pinova niza', () => {
+  it('without a position shows a message, and with one a pin unlike the pins of the sequence', () => {
     const start = [
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -510,7 +510,7 @@ describe('LocationMap', () => {
     expect(count('.map-position.map-pin')).toBe(0);
     expect(pinNumbers()).toEqual(['1', '2']);
   });
-  it('kada se pomeri samo pin pozicije, zadržava pogled koji je korisnik namestio, a nov niz ponovo obuhvata', () => {
+  it('when only the position pin moves, keeps the view the user set, and frames a new sequence again', () => {
     const start = [
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -521,18 +521,17 @@ describe('LocationMap', () => {
 
     fixture.componentRef.setInput('position', { latitude: 0.6, longitude: 0.6 });
     fixture.detectChanges();
-    const secondMap = addedTiles.mock.calls.at(-1)![0] as L.Map;
-    expect(secondMap).not.toBe(firstMap);
-    expect(secondMap.getZoom()).toBe(7);
-    expect(secondMap.getCenter()).toEqual(L.latLng(0.5, 0.5));
+    // The map is made once, so its tiles are added once and the same map is redrawn.
+    expect(addedTiles.mock.calls.length).toBe(1);
+    expect(firstMap.getZoom()).toBe(7);
+    expect(firstMap.getCenter()).toEqual(L.latLng(0.5, 0.5));
 
     fixture.componentRef.setInput('locations', [...start, { latitude: 0, longitude: 2 }]);
     fixture.detectChanges();
-    const thirdMap = addedTiles.mock.calls.at(-1)![0] as L.Map;
-    expect(thirdMap.getZoom()).not.toBe(7);
+    expect(firstMap.getZoom()).not.toBe(7);
   });
 
-  it('sa centrom i poluprečnikom crta jedan krug poluprečnika u metrima, a nov poluprečnik crta oko istog centra', () => {
+  it('with a centre and radius draws one circle with the radius in metres, and a new radius around the same centre', () => {
     show([{ latitude: 45.25, longitude: 19.84 }], 'none');
     showCircle({ center: { latitude: 45.26, longitude: 19.85 }, radiusInMetres: 500 });
     expect(currentCircles().length).toBe(1);
@@ -545,7 +544,7 @@ describe('LocationMap', () => {
     expect(currentCircles()[0].getRadius()).toBe(800);
   });
 
-  it('bez centra ne crta krug, a kada stranica ukloni centar, krug nestaje', () => {
+  it('without a centre draws no circle, and when the page removes the centre the circle disappears', () => {
     show([{ latitude: 45.25, longitude: 19.84 }], 'none');
     expect(currentCircles().length).toBe(0);
 
@@ -556,7 +555,7 @@ describe('LocationMap', () => {
     expect(currentCircles().length).toBe(0);
   });
 
-  it('obuhvata ceo krug i sve pinove', () => {
+  it('frames the whole circle and all pins', () => {
     const locations = [
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 0.1 },
@@ -571,7 +570,7 @@ describe('LocationMap', () => {
     }
   });
 
-  it('u izboru kruga klik na praznu mapu javlja centar, a svaki sledeći nov centar, bez javljanja niza ili pozicije', () => {
+  it('while picking a circle a click on the empty map reports the centre, each next one a new centre, without reporting a sequence or position', () => {
     const start = [
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -592,7 +591,7 @@ describe('LocationMap', () => {
     expect(pinNumbers()).toEqual(['1', '2']);
   });
 
-  it('kada izbor kruga nije uključen ili je uključeno postavljanje pozicije, klik ne javlja centar', () => {
+  it('when circle picking is off or setting the position is on, a click reports no centre', () => {
     const start = [{ latitude: 0, longitude: 0 }];
 
     offerPosition(start, false);
@@ -606,7 +605,7 @@ describe('LocationMap', () => {
     expect(positions).toEqual([{ latitude: 2, longitude: 2 }]);
   });
 
-  it('bez izbora pina klik na pin ga ne ističe i ne javlja indeks', () => {
+  it('without pin picking a click on a pin does not highlight it or report an index', () => {
     show(
       [
         { latitude: 0, longitude: 0 },
@@ -629,7 +628,7 @@ describe('LocationMap', () => {
     expect(count('.map-pin--picked')).toBe(0);
   });
 
-  it('u izboru pina klik na pin ga ističe i javlja njegov indeks, a niz se ne javlja i pin ostaje', () => {
+  it('while picking a pin a click on a pin highlights it and reports its index, reports no sequence, and the pin stays', () => {
     pickPins([
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -646,7 +645,7 @@ describe('LocationMap', () => {
     expect(currentPins().map((pin) => pin.getLatLng().lng)).toEqual([0, 1, 2]);
   });
 
-  it('u izboru pina klik na drugi pin ističe samo njega i javlja nov indeks', () => {
+  it('while picking a pin a click on another pin highlights only that one and reports the new index', () => {
     pickPins([
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -660,7 +659,7 @@ describe('LocationMap', () => {
     expect(pickedPins()).toEqual([2]);
   });
 
-  it('u izboru pina klik na praznu mapu ne menja istaknut pin i ne javlja ništa', () => {
+  it('while picking a pin a click on the empty map keeps the highlighted pin and reports nothing', () => {
     pickPins([
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -676,7 +675,7 @@ describe('LocationMap', () => {
     expect(positions).toEqual([]);
   });
 
-  it('kada stranica preda nove lokacije, nijedan pin nije istaknut', () => {
+  it('when the page passes new locations, no pin is highlighted', () => {
     pickPins([
       { latitude: 0, longitude: 0 },
       { latitude: 0, longitude: 1 },
@@ -695,7 +694,7 @@ describe('LocationMap', () => {
     expect(count('.map-pin--picked')).toBe(0);
   });
 
-  it('uz izbor niza i izbor pina klik na pin ga uklanja kao u izboru niza i ne javlja indeks', () => {
+  it('with both sequence choosing and pin picking a click on a pin removes it as in sequence choosing and reports no index', () => {
     pickPins(
       [
         { latitude: 0, longitude: 0 },

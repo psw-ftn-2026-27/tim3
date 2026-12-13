@@ -7,4 +7,5 @@ public interface ILocationChallengeParticipationReadRepository
 {
     Task<PageResult<LocationChallengeToSolveDto>> GetPageAsync(Guid explorerId, int page, int pageSize);
     Task<LocationChallengeHuntDto?> GetByIdAsync(Guid explorerId, Guid locationChallengeId);
+    Task<int> GetExperienceSumAsync(Guid explorerId);
 }

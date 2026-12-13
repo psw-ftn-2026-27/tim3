@@ -46,6 +46,7 @@ export class PaymentHome {
   );
 
   protected readonly selectedUser = signal<UserWalletSummaryDto | null>(null);
+  protected readonly mobileDetailsOpen = signal(false);
   protected readonly reversalId = signal<string | null>(null);
   protected readonly pending = signal(false);
   private depositDialog: HTMLDialogElement | null = null;
@@ -60,14 +61,14 @@ export class PaymentHome {
   protected readonly depositForm = form(
     signal<{ amount: number | null }>({ amount: null }),
     (path) => {
-      required(path.amount, { message: 'Unesi iznos u EC.' });
-      min(path.amount, 1, { message: 'Iznos mora biti veći od nule.' });
-      max(path.amount, MAX_EC_AMOUNT, { message: 'Iznos ne može biti veći od 2.147.483.647 EC.' });
+      required(path.amount, { message: 'Enter an amount in EC.' });
+      min(path.amount, 1, { message: 'Enter an amount greater than zero.' });
+      max(path.amount, MAX_EC_AMOUNT, { message: 'Enter an amount of 2,147,483,647 EC or less.' });
       validate(path.amount, ({ value }) => {
         const amount = value();
         return amount === null || Number.isInteger(amount)
           ? null
-          : { kind: 'integer', message: 'Unesi ceo broj EC.' };
+          : { kind: 'integer', message: 'Enter a whole number of EC.' };
       });
     },
   );
@@ -136,7 +137,12 @@ export class PaymentHome {
   }
 
   protected backToUsers(): void {
-    document.getElementById('wallet-users-title')?.focus();
+    this.mobileDetailsOpen.set(false);
+    const userId = this.selectedUser()?.userId;
+    requestAnimationFrame(() => {
+      const selectedRow = document.getElementById('wallet-user-' + userId);
+      (selectedRow ?? document.getElementById('wallet-users-title'))?.focus();
+    });
   }
 
   protected search(event: Event): void {
@@ -153,7 +159,8 @@ export class PaymentHome {
       return;
     }
     this.selectedUser.set(user);
-    document.getElementById('wallet-detail-title')?.focus();
+    this.mobileDetailsOpen.set(true);
+    requestAnimationFrame(() => document.getElementById('wallet-detail-title')?.focus());
     this.historyPage.set(1);
     this.depositForm().reset({ amount: null });
     this.depositError.set(null);
@@ -200,10 +207,12 @@ export class PaymentHome {
       this.depositDialog?.close();
       document.getElementById('wallet-detail-title')?.focus();
       this.depositDialog = null;
-      this.confirmation.set('Uplata je uspešno izvršena.');
+      this.confirmation.set(
+        `Deposited ${amount.toLocaleString('en-GB')} EC into ${user.displayName}’s wallet.`,
+      );
       this.refreshWallets();
     } catch (failure) {
-      this.depositError.set(serverMessage(failure, 'Uplata trenutno nije moguća.'));
+      this.depositError.set(serverMessage(failure, 'Could not complete the deposit. Try again.'));
     } finally {
       this.pending.set(false);
     }
@@ -215,6 +224,12 @@ export class PaymentHome {
     if (!this.isAdministrator() || this.writeBlocked() || !user || !depositId) {
       return;
     }
+    const deposit = this.selectedWallet.hasValue()
+      ? this.selectedWallet.value().transactions.items.find((entry) => entry.id === depositId)
+      : undefined;
+    if (!deposit || deposit.kind !== 'Deposit' || deposit.isReversed) {
+      return;
+    }
     this.pending.set(true);
     this.reversalError.set(null);
     this.confirmation.set(null);
@@ -222,10 +237,13 @@ export class PaymentHome {
       await this.wallet.reverse(user.userId, depositId);
       document.getElementById('wallet-detail-title')?.focus();
       this.cancelReversal();
-      this.confirmation.set(`Uplata za korisnika ${user.displayName} je stornirana.`);
+      this.confirmation.set(
+        `Reversed the ${deposit.amount.toLocaleString('en-GB')} EC deposit for ${user.displayName}.`,
+      );
       this.refreshWallets();
     } catch (failure) {
-      this.reversalError.set(serverMessage(failure, 'Storno trenutno nije moguć.'));
+      this.reversalError.set(serverMessage(failure, 'Could not reverse the deposit. Try again.'));
+      this.selectedWallet.reload();
     } finally {
       this.pending.set(false);
     }

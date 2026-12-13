@@ -17,8 +17,10 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
 
     public async Task<PageResult<LocationChallengeToSolveDto>> GetPageAsync(Guid explorerId, int page, int pageSize)
     {
-        var totalCount = await _dbContext.LocationChallenges.CountAsync();
-        var locationChallenges = await _dbContext.LocationChallenges
+        var challengesToSolve = _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.ThematicChallengeId == null);
+        var totalCount = await challengesToSolve.CountAsync();
+        var locationChallenges = await challengesToSolve
             .OrderBy(locationChallenge => locationChallenge.Name)
             .ThenBy(locationChallenge => locationChallenge.Id)
             .Skip((page - 1) * pageSize)
@@ -60,7 +62,7 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
 
         var locationChallenge = await _dbContext.LocationChallenges
             .Where(locationChallenge => locationChallenge.Id == locationChallengeId)
-            .Select(locationChallenge => new { locationChallenge.Id, locationChallenge.Name, locationChallenge.ExperienceGained })
+            .Select(locationChallenge => new { locationChallenge.Id, locationChallenge.Name, locationChallenge.ExperienceGained, locationChallenge.ThematicChallengeId })
             .FirstOrDefaultAsync();
         if (locationChallenge is null)
         {
@@ -70,7 +72,14 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
 
         return new LocationChallengeHuntDto(locationChallenge.Id, locationChallenge.Name,
             locationChallenge.ExperienceGained, ToState(participation?.Status),
-            participation?.SearchCircle, hiddenPoints);
+            participation?.SearchCircle, hiddenPoints, locationChallenge.ThematicChallengeId);
+    }
+
+    public Task<int> GetExperienceSumAsync(Guid explorerId)
+    {
+        return _dbContext.LocationChallengeParticipations
+            .Where(participation => participation.ExplorerId == explorerId)
+            .SumAsync(participation => participation.ExperienceGained ?? 0);
     }
 
     // The status of each listed challenge for this explorer; a challenge without a participation is missing.

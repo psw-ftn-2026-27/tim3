@@ -1,10 +1,20 @@
-<!-- Leaflet crta mapu direktno u element komponente; šablon dodaje samo poruke preko mape. -->
+<!-- Leaflet draws the map straight into the component's element; the template only adds what sits on top of the map. -->
+@if (hasContent()) {
+  <button class="button map-show-all" type="button" (click)="showAll($event)">Show all</button>
+}
+@if (findingStreetRoute()) {
+  <p class="map-message" role="status">Finding a route along the streets…</p>
+}
 @if (notAlongStreets()) {
-  <p class="map-message">Putanja nije po ulicama: prikazane su prave linije.</p>
+  <p class="map-message map-message--warning" role="status">
+    The route does not follow the streets: straight lines are shown.
+  </p>
 }
 @if (limitReached()) {
-  <p class="map-message map-message--center">Uneli ste najveći dozvoljen broj pinova.</p>
+  <p class="map-message map-message--warning map-message--center" role="status">
+    You have entered the maximum number of pins.
+  </p>
 }
 @if (showPositionMissing()) {
-  <p class="map-message map-message--bottom">Pozicija još nije postavljena.</p>
+  <p class="map-message map-message--bottom" role="status">Your position has not been set yet.</p>
 }

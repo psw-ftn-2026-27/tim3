@@ -20,9 +20,21 @@ public class LocationChallengeAuthoringQueryTests : BaseIntegrationTest
 
         var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeSummaryDto>>("/api/games/location-challenges", JsonOptions);
 
-        challenges!.TotalCount.Should().Be(LocationChallengeSeed.All.Length);
-        challenges.Items.Should().BeEquivalentTo(LocationChallengeSeed.All.Select(challenge =>
+        var standaloneChallenges = LocationChallengeSeed.All.Where(challenge => challenge.ThematicChallengeId is null).ToList();
+
+        challenges!.TotalCount.Should().Be(standaloneChallenges.Count);
+        challenges.Items.Should().BeEquivalentTo(standaloneChallenges.Select(challenge =>
             new LocationChallengeSummaryDto(challenge.Id, challenge.Name, challenge.ExperienceGained, challenge.HiddenPoints.Count)));
+    }
+
+    [Fact]
+    public async Task Location_challenge_from_a_thematic_chain_is_not_listed_to_the_administrator()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeSummaryDto>>("/api/games/location-challenges", JsonOptions);
+
+        challenges!.Items.Should().NotContain(challenge => challenge.Id == LocationChallengeSeed.NoviSadWeekChainHiddenSquares.Id);
     }
 
     [Fact]
@@ -36,7 +48,7 @@ public class LocationChallengeAuthoringQueryTests : BaseIntegrationTest
         challenge.Should().BeEquivalentTo(new LocationChallengeDto(seeded.Id, seeded.Name,
             seeded.StartLocation.Latitude, seeded.StartLocation.Longitude, seeded.ExperienceGained,
             seeded.HiddenPoints.Select(point => new HiddenPointDto(point.Id, point.Photo,
-                point.Location.Latitude, point.Location.Longitude)).ToList()));
+                point.Location.Latitude, point.Location.Longitude)).ToList(), seeded.ThematicChallengeId));
     }
 
     [Fact]

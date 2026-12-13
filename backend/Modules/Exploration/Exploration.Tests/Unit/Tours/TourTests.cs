@@ -19,6 +19,13 @@ public class TourTests
     private static void DefineTwoKeyPoints(Tour tour) =>
         tour.DefineKeyPoints([CreateKeyPoint("Sahat kula"), CreateKeyPoint("Gornji plato")], new TourLength(1.2, false));
 
+    private static Tour CreateDraftTourWithKeyPoints()
+    {
+        var tour = CreateTour(LongDescription);
+        DefineTwoKeyPoints(tour);
+        return tour;
+    }
+
     private static Tour CreatePublishedTour()
     {
         var tour = CreateTour(LongDescription);
@@ -333,5 +340,29 @@ public class TourTests
         tour.Publish(TourPrice.Free());
 
         tour.Status.Should().Be(TourStatus.Published);
+    }
+
+    [Theory]
+    [InlineData(TourStatus.Draft)]
+    [InlineData(TourStatus.Archived)]
+    public void Trial_does_not_fit_a_tour_that_is_not_published(TourStatus status)
+    {
+        var tour = status == TourStatus.Draft ? CreateDraftTourWithKeyPoints() : CreateArchivedTour();
+
+        var check = () => tour.EnsureTrialFits(1);
+
+        check.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Trial_does_not_fit_a_tour_when_no_key_point_would_stay_locked(int freeKeyPoints)
+    {
+        var tour = CreatePublishedTour();
+
+        var check = () => tour.EnsureTrialFits(freeKeyPoints);
+
+        check.Should().Throw<DomainException>();
     }
 }

@@ -22,7 +22,7 @@ Sačuvana slika dobija ime koje modul sam izmisli, nikada ime koje je poslao kor
 ## Krajnje tačke
 
 - `POST /api/media/images` prima jedan fajl u polju `file` (forma tipa `multipart/form-data`) i vraća `{ "address": "/api/media/images/<ime>" }`. Kada fajl ne prođe proveru, vraća odgovor sa statusnim kodom 400 i razlogom u polju `title`.
-- `GET /api/media/images/<ime>` vraća sliku. Kada slika ne postoji, vraća odgovor sa statusnim kodom 404.
+- `GET /api/media/images/<ime>` vraća sliku sa zaglavljem `Cache-Control: public, max-age=31536000, immutable`, pa je pregledač čuva godinu dana i ne traži je ponovo. To je bezbedno jer se slika pod istim imenom nikada ne menja, a nova slika uvek dobija novo ime. Zaglavlje postavlja akcija kontrolera, tek kada upit vrati sliku. Kada slika ne postoji, vraća odgovor sa statusnim kodom 404, bez tog zaglavlja.
 
 ## Kako modul koristi slike
 
@@ -39,3 +39,7 @@ Kao i Identity, modul ima jedan projekat sa direktorijumima `Api`, `Core` i `Inf
 - `Core` sadrži vrednosni objekat `ImageFile`, koji u konstruktoru proverava veličinu fajla i dimenzije slike, grupu slučajeva korišćenja `ImageUploading` i interfejse za čitanje zaglavlja slike i za skladište.
 - `Infrastructure` sadrži lokalnog tehničkog stručnjaka `SkiaImageInspector`, koji kroz biblioteku SkiaSharp čita format i dimenzije iz zaglavlja fajla, i `DiskImageStorage`, koji sliku upisuje na disk pod imenom koje sam odredi.
 - `Api` sadrži kontroler `ImageUploadingController`.
+
+## Testovi
+
+Modul nema bazu, pa nema ni seed klase koje `Reseed` vraća pre svakog testa. Integracioni test kome treba sačuvana slika upisuje je sam, u Arrange, direktno u direktorijum `MediaApiFactory.StoragePath`, pod imenom oblika koji pravi `DiskImageStorage` (32 heksadecimalne cifre i ekstenzija). To je zamena za seed u modulu čije su slike datoteke na disku; stanje se i dalje ne priprema kroz drugu krajnju tačku. Primer je `ImageUploadingQueryTests`.

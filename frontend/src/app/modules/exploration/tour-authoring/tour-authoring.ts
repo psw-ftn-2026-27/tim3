@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CreateTourDto,
   DefineKeyPointsDto,
+  OfferTrialDto,
   PublishTourDto,
   TourDto,
   TransportTimeDto,
@@ -37,5 +38,13 @@ export class TourAuthoring {
 
   async defineKeyPoints(id: string, dto: DefineKeyPointsDto): Promise<void> {
     await firstValueFrom(this.http.put<void>(`${BASE_URL}/${id}/key-points`, dto));
+  }
+
+  async offerTrial(id: string, dto: OfferTrialDto): Promise<void> {
+    await firstValueFrom(this.http.put<void>(`${BASE_URL}/${id}/trial`, dto));
+  }
+
+  async withdrawTrial(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${id}/trial`));
   }
 }

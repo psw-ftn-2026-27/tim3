@@ -19,10 +19,79 @@ namespace Payment.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("payment")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Payment.Domain.BundlePurchases.BundlePurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BundleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CouponId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PriceInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId", "BundleId")
+                        .IsUnique();
+
+                    b.ToTable("BundlePurchases", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.Bundles.Bundle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PriceInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<Guid>>("_productIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("ProductIds")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("Bundles", "payment");
+                });
 
             modelBuilder.Entity("Payment.Domain.Coupons.Coupon", b =>
                 {
@@ -93,6 +162,12 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AuthorId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("BundleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsWithdrawn")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -105,8 +180,10 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TourId")
+                    b.HasIndex("TourId", "BundleId")
                         .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TourId", "BundleId"), false);
 
                     b.ToTable("Products", "payment");
                 });
@@ -170,6 +247,37 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("TourPurchaseTokens", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.Trials.Trial", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConvertedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FreeParts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TourId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId", "TourId")
+                        .IsUnique();
+
+                    b.ToTable("Trials", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Wallets.Wallet", b =>
                 {
                     b.Property<Guid>("Id")
@@ -205,6 +313,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Amount")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("BundleId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("DiscountInEc")
                         .HasColumnType("integer");
@@ -264,6 +375,27 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Payment.Domain.Products.Product", b =>
+                {
+                    b.OwnsOne("Payment.Domain.Products.TrialOffer", "TrialOffer", b1 =>
+                        {
+                            b1.Property<Guid>("ProductId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("FreeParts")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("ProductId");
+
+                            b1.ToTable("Products", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProductId");
+                        });
+
+                    b.Navigation("TrialOffer");
+                });
+
             modelBuilder.Entity("Payment.Domain.ShoppingCarts.ShoppingCart", b =>
                 {
                     b.OwnsMany("Payment.Domain.ShoppingCarts.OrderItem", "Items", b1 =>
@@ -271,10 +403,13 @@ namespace Payment.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("ShoppingCartId")
                                 .HasColumnType("uuid");
 
-                            b1.Property<Guid>("TourId")
+                            b1.Property<Guid>("ProductId")
                                 .HasColumnType("uuid");
 
                             b1.Property<Guid>("AuthorId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid?>("BundleId")
                                 .HasColumnType("uuid");
 
                             b1.Property<string>("Name")
@@ -284,13 +419,13 @@ namespace Payment.Infrastructure.Persistence.Migrations
                             b1.Property<int>("PriceInEc")
                                 .HasColumnType("integer");
 
-                            b1.Property<Guid>("ProductId")
-                                .HasColumnType("uuid");
-
                             b1.Property<long>("Sequence")
                                 .HasColumnType("bigint");
 
-                            b1.HasKey("ShoppingCartId", "TourId");
+                            b1.Property<Guid?>("TourId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("ShoppingCartId", "ProductId");
 
                             b1.ToTable("OrderItems", "payment");
 

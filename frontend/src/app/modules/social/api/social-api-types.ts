@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export type BlogStatus = 'Draft' | 'Published' | 'Closed';
 
 export type VoteType = 'Up' | 'Down';
@@ -24,6 +26,19 @@ export interface BlogDto {
   comments: CommentDto[];
   currentUserVote: VoteType | null;
   score: number;
+  tourId: string | null;
+  tourName: string | null;
+}
+
+export interface TourBlogsDto {
+  tourName: string | null;
+  highlighted: BlogDto[];
+  blogs: PageResult<BlogDto>;
+}
+
+export interface AvailableTourDto {
+  tourId: string;
+  name: string;
 }
 
 export interface CastVoteDto {
@@ -34,12 +49,14 @@ export interface CreateBlogDto {
   title: string;
   description: string;
   images: string[] | null;
+  tourId: string | null;
 }
 
 export interface UpdateBlogDto {
   title: string;
   description: string;
   images: string[] | null;
+  tourId: string | null;
 }
 
 export interface CreateCommentDto {
@@ -145,4 +162,65 @@ export interface ClubDetailsDto {
 export interface ReceivedInvitationDto {
   clubId: string;
   clubName: string;
+}
+
+export type EntryKind = 'Outing' | 'Competition';
+
+export type Placement = 'FirstPlace' | 'SecondPlace' | 'ThirdPlace' | 'Participation';
+
+export interface ChronicleFilterDto {
+  kind: EntryKind | null;
+}
+
+export interface ChronicleEntryDto {
+  id: string;
+  clubId: string;
+  authorId: string;
+  title: string;
+  outingDate: string;
+  place: string;
+  description: string;
+  images: string[];
+  participants: ClubUserDto[];
+  kind: EntryKind;
+  placement: Placement | null;
+}
+
+export interface RecordChronicleEntryDto {
+  title: string;
+  outingDate: string;
+  place: string;
+  description: string;
+  images: string[];
+  participantIds: string[];
+  kind: EntryKind;
+  placement: Placement | null;
+}
+
+export interface EditChronicleEntryDto {
+  title: string;
+  outingDate: string;
+  place: string;
+  description: string;
+  images: string[];
+  participantIds: string[];
+  kind: EntryKind;
+  placement: Placement | null;
+}
+
+export type ActivityRating = 'Active' | 'ModeratelyActive' | 'Inactive';
+
+export interface ActiveMemberDto {
+  userId: string;
+  displayName: string;
+  participations: number;
+}
+
+export interface ClubActivityDto {
+  totalOutings: number;
+  outingsInLastThreeMonths: number;
+  averageParticipants: number;
+  mostActiveMembers: ActiveMemberDto[];
+  busiestMonth: string | null;
+  rating: ActivityRating;
 }

@@ -12,6 +12,8 @@ public class CoordinatesTests
     [InlineData(90.0001, 19.8451)]
     [InlineData(45.2551, -180.0001)]
     [InlineData(45.2551, 180.0001)]
+    [InlineData(double.NaN, 19.8451)]
+    [InlineData(45.2551, double.NaN)]
     public void Coordinates_outside_the_allowed_latitude_or_longitude_range_are_rejected(double latitude, double longitude)
     {
         var creation = () => new Coordinates(latitude, longitude);

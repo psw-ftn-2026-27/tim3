@@ -102,16 +102,28 @@ p a:not(.button) {
   }
 }
 
-// Switching between light and dark (app/core/theme/theme.ts) is a view transition: the
-// browser shows the old page and reveals the new one as a circle growing from the toggle.
+// Switching between light and dark (app/core/theme/theme.ts) and every navigation
+// (app/app.config.ts) are view transitions. A navigation swaps the page at once; only an
+// element with its own view-transition-name moves, such as the open Payment tab.
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-new(root) {
+// A theme switch shows the old page and reveals the new one as a circle growing from the
+// toggle.
+:root.theme-switching::view-transition-new(root) {
   animation: theme-reveal 650ms var(--ease-out);
+}
+
+// Users who ask the system for less motion see the new page at once.
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 @keyframes theme-reveal {

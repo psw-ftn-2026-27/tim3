@@ -19,7 +19,7 @@ public class QuizPlayingQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var publishedQuizIds = QuizSeed.All
-            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location is not null)
+            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location is not null && quiz.ThematicChallengeId is null)
             .Select(quiz => quiz.Id);
         var solved = QuizParticipationSeed.SolvedDanubeParkWithTwoCorrect;
 
@@ -30,6 +30,16 @@ public class QuizPlayingQueryTests : BaseIntegrationTest
         solvedQuiz.IsSolved.Should().BeTrue();
         solvedQuiz.CorrectAnswerCount.Should().Be(solved.Answers.Count(answer => answer.IsCorrect));
         quizzes.Items.Single(quiz => quiz.Id == QuizSeed.PublishedSynagogueQuiz.Id).IsSolved.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Quiz_from_a_thematic_chain_is_not_listed_to_the_explorer()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var quizzes = await client.GetFromJsonAsync<PageResult<PublishedQuizDto>>("/api/games/quizzes/published", JsonOptions);
+
+        quizzes!.Items.Should().NotContain(quiz => quiz.Id == QuizSeed.DraftNoviSadWeekChainQuiz.Id);
     }
 
     [Fact]

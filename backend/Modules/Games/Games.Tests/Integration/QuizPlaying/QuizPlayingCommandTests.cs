@@ -27,8 +27,47 @@ public class QuizPlayingCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.QuizParticipations.Single(stored => stored.Id == participation.Id);
         stored.SolvedAt.Should().NotBeNull();
-        stored.ExperienceGained.Should().Be(QuizSeed.PublishedSynagogueQuiz.ExperiencePoints * 2 / 3);
+        stored.ExperienceGained.Should().Be(QuizSeed.PublishedSynagogueQuiz.Details.ExperiencePoints * 2 / 3);
         stored.Answers.Should().Contain(answer => answer.QuestionId == lastQuestion.Id);
+    }
+
+    [Fact]
+    public async Task Explorer_without_a_saved_total_who_solves_a_quiz_gets_it_as_the_sum_of_earlier_and_new_experience()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var participation = QuizParticipationSeed.SynagogueBeforeLastAnswerOfFirstPass;
+        var lastQuestion = QuizSeed.PublishedSynagogueQuiz.Questions[2];
+        var earlierExperience = QuizParticipationSeed.SolvedDanubeParkWithTwoCorrect.ExperienceGained!.Value
+            + LocationChallengeParticipationSeed.ExplorerSolvedTheOldTown.ExperienceGained!.Value
+            + SocialChallengeExecutionSeed.NoonOnTheSquareSolvedByExplorerAndSecondExplorer.Participants
+                .Single(participant => participant.ExplorerId == WellKnownUsers.Explorer).ExperienceGained!.Value;
+        var newExperience = QuizSeed.PublishedSynagogueQuiz.Details.ExperiencePoints * 2 / 3;
+
+        var response = await client.PostAsJsonAsync($"/api/games/quizzes/{participation.QuizId}/answers",
+            new SubmitAnswerDto(lastQuestion.Id, 0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.ExplorerExperiences.Single(stored => stored.ExplorerId == WellKnownUsers.Explorer);
+        stored.TotalExperience.Should().Be(earlierExperience + newExperience);
+    }
+
+    [Fact]
+    public async Task Explorer_with_a_saved_total_who_solves_a_quiz_gets_the_new_experience_added_to_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var participation = QuizParticipationSeed.DanubeParkBeforeLastAnswerBySecondExplorer;
+        var lastQuestion = QuizSeed.PublishedDanubeParkQuiz.Questions[2];
+        var savedTotal = ExplorerExperienceSeed.SecondExplorerWithSavedTotal.TotalExperience;
+        var newExperience = QuizSeed.PublishedDanubeParkQuiz.Details.ExperiencePoints * 2 / 3;
+
+        var response = await client.PostAsJsonAsync($"/api/games/quizzes/{participation.QuizId}/answers",
+            new SubmitAnswerDto(lastQuestion.Id, 0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.ExplorerExperiences.Single(stored => stored.ExplorerId == WellKnownUsers.SecondExplorer);
+        stored.TotalExperience.Should().Be(savedTotal + newExperience);
     }
 
     [Fact]
@@ -71,5 +110,38 @@ public class QuizPlayingCommandTests : BaseIntegrationTest
         var response = await client.PostAsync($"/api/games/quizzes/{QuizSeed.PublishedSynagogueQuiz.Id}/activate", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Quiz_from_a_chain_is_activated_and_solved_in_the_explorers_participation_in_the_thematic_challenge()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.NinthExplorer, "explorer");
+        var hungary = ThematicChallengeSeed.PublishedCurrentHungaryMonth;
+        var danubeQuiz = QuizSeed.PublishedHungaryMonthChainDanubeQuiz;
+
+        var activation = await client.PostAsync($"/api/games/quizzes/{danubeQuiz.Id}/activate", null);
+        using (var activatedContext = Factory.CreateContext<GamesDbContext>())
+        {
+            activation.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            activatedContext.ThematicChallengeParticipations.Single(participation =>
+                participation.ExplorerId == WellKnownUsers.NinthExplorer && participation.ThematicChallengeId == hungary.Id)
+                .ActiveChallengeId.Should().Be(danubeQuiz.Id);
+        }
+        for (var answered = 0; answered < danubeQuiz.Questions.Count; answered++)
+        {
+            var play = await client.GetFromJsonAsync<QuizPlayDto>($"/api/games/quizzes/{danubeQuiz.Id}/play", JsonOptions);
+            var answer = await client.PostAsJsonAsync($"/api/games/quizzes/{danubeQuiz.Id}/answers",
+                new SubmitAnswerDto(play!.CurrentQuestion!.Id, 0));
+            answer.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.ThematicChallengeParticipations.Single(participation =>
+            participation.ExplorerId == WellKnownUsers.NinthExplorer && participation.ThematicChallengeId == hungary.Id);
+        stored.ActiveChallengeId.Should().BeNull();
+        stored.SolvedChallengeIds.Should().Equal(danubeQuiz.Id);
+        assertContext.QuizParticipations.Single(participation =>
+            participation.ExplorerId == WellKnownUsers.NinthExplorer && participation.QuizId == danubeQuiz.Id)
+            .SolvedAt.Should().NotBeNull();
     }
 }

@@ -11,4 +11,5 @@ public sealed record QuizDto(
     int ExperiencePoints,
     QuizStatus Status,
     LocationDto? Location,
-    List<QuestionDto> Questions);
+    List<QuestionDto> Questions,
+    Guid? ThematicChallengeId);

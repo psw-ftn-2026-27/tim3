@@ -254,4 +254,18 @@ public class QuizLifecycleCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Quiz_removed_from_the_chain_of_a_draft_thematic_challenge_no_longer_exists()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var quizId = QuizSeed.DraftNoviSadWeekChainQuiz.Id;
+
+        var response = await client.DeleteAsync($"/api/games/quizzes/{quizId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.Quizzes.Should().NotContain(quiz => quiz.Id == quizId);
+        assertContext.ThematicChallenges.Should().Contain(thematicChallenge => thematicChallenge.Id == ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
+    }
 }

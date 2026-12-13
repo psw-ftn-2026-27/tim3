@@ -1,0 +1,128 @@
+<form class="stack" (submit)="submit($event)">
+  <div class="editor-grid">
+    <div class="card stack">
+      <h2>Bundle details</h2>
+      <div class="field">
+        <label for="bundle-name">Name</label>
+        <input id="bundle-name" type="text" [formField]="form.name" />
+        @if (form.name().touched()) {
+          @for (issue of form.name().errors(); track $index) {
+            <p class="error">{{ issue.message }}</p>
+          }
+        }
+      </div>
+      <div class="field">
+        <label for="bundle-description">Description</label>
+        <textarea id="bundle-description" rows="4" [formField]="form.description"></textarea>
+        @if (form.description().touched()) {
+          @for (issue of form.description().errors(); track $index) {
+            <p class="error">{{ issue.message }}</p>
+          }
+        }
+      </div>
+
+      <h2>Your tours</h2>
+      @if (tours().length > 0) {
+        <div class="field">
+          <label for="bundle-tour-search">Search your tours</label>
+          <input id="bundle-tour-search" type="search" [formField]="search.name" />
+        </div>
+      }
+      <ul class="tour-list">
+        @for (tour of matchingTours(); track tour.productId) {
+          <li>
+            <div>
+              <strong>{{ tour.name }}</strong>
+              <p class="meta">
+                {{ tour.priceInEc | number }} EC
+                @if (!tour.isAvailable) {
+                  · Unavailable
+                }
+              </p>
+            </div>
+            @if (selectedIds().has(tour.productId)) {
+              <span class="badge">Selected</span>
+            } @else {
+              <button
+                class="button"
+                type="button"
+                [attr.aria-label]="'Add ' + tour.name"
+                [disabled]="pending()"
+                (click)="addTour(tour)"
+              >
+                Add
+              </button>
+            }
+          </li>
+        } @empty {
+          @if (tours().length === 0) {
+            <li class="empty">Publish a tour to make it available for bundles.</li>
+          } @else {
+            <li class="empty">No tours match your search.</li>
+          }
+        }
+      </ul>
+    </div>
+
+    <div class="card stack">
+      <h2>Selected tours</h2>
+      <ul class="tour-list">
+        @for (tour of selectedTours(); track tour.productId) {
+          <li>
+            <div>
+              <strong>{{ tour.name }}</strong>
+              <p class="meta">{{ tour.priceInEc | number }} EC</p>
+            </div>
+            <button
+              class="button"
+              type="button"
+              [attr.aria-label]="'Remove ' + tour.name"
+              [disabled]="pending()"
+              (click)="removeTour(tour.productId)"
+            >
+              Remove
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">Add tours to see the regular price and savings.</li>
+        }
+      </ul>
+
+      <div class="field">
+        <label for="bundle-price">Bundle price (EC)</label>
+        <input id="bundle-price" type="number" step="1" [formField]="form.priceInEc" />
+        @if (form.priceInEc().touched()) {
+          @for (issue of form.priceInEc().errors(); track $index) {
+            <p class="error">{{ issue.message }}</p>
+          }
+          @if (form.priceInEc().valid() && savings() === null && regularPrice() > 0) {
+            <p class="error">Enter a price below {{ regularPrice() | number }} EC.</p>
+          }
+        }
+      </div>
+
+      <dl class="bundle-totals">
+        <dt>Regular price</dt>
+        <dd>{{ regularPrice() | number }} EC</dd>
+        <dt>Savings</dt>
+        @if (savings(); as savings) {
+          <dd>{{ savings.amount | number }} EC ({{ savings.percent | number: '1.0-2' }}%)</dd>
+        } @else {
+          <dd class="meta">Enter a valid bundle price</dd>
+        }
+      </dl>
+      @if (selectedTours().length > 0 && regularPrice() === 0) {
+        <p class="meta">Add a paid tour to set a bundle price below the regular price.</p>
+      }
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+      <div class="page-actions">
+        <button class="button button--primary" type="submit" [disabled]="!canSave()">
+          {{ pending() ? 'Saving...' : 'Save draft' }}
+        </button>
+        <a class="button" routerLink="/payment/bundles/manage">Cancel</a>
+      </div>
+    </div>
+  </div>
+</form>

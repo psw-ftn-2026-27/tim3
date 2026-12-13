@@ -1,0 +1,82 @@
+<div class="card stack">
+  <h1>Edit entry</h1>
+
+  @if (entry.isLoading() || club.isLoading()) {
+    <p class="loading">Loading entry...</p>
+  } @else if (entry.error()) {
+    @switch (entryErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to edit this entry</h2>
+          <p>Entries are edited by their authors, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This entry does not exist</h2>
+          <p>It may have been deleted. Go back to the chronicle to see the club's outings.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" [routerLink]="['/social/clubs', id(), 'chronicle']">
+              Chronicle
+            </a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the entry</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="entry.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (club.error()) {
+    @switch (clubErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to edit this entry</h2>
+          <p>Entries are edited by their authors, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This club does not exist</h2>
+          <p>It may have been deleted. Pick another club from the list.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/social/clubs">All clubs</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the club</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="club.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    @if (formValue(); as initial) {
+      <app-chronicle-entry-form
+        [initial]="initial"
+        [pending]="pending()"
+        [error]="error()"
+        [uploadedImage]="uploadedImage()"
+        [imagePending]="imagePending()"
+        [imageError]="imageError()"
+        (save)="edit($event)"
+        (imageSend)="uploadImage($event)"
+      />
+    }
+  }
+</div>

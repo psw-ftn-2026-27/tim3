@@ -62,7 +62,8 @@ public class ShoppingCartTests
         var purchasing = new CartPurchasing(new CartPricing(new CouponAllocation()));
         var product = CreateProduct(25);
 
-        var add = () => purchasing.AddToCart(cart, product, alreadyPurchased: true);
+        var add = () => purchasing.AddToCart(cart, product, new CartContents(new Dictionary<Guid, CartBundleOffer>(),
+            new HashSet<Guid> { product.TourId }), new HashSet<Guid> { product.TourId }, new HashSet<Guid>());
 
         add.Should().Throw<DomainException>();
         cart.Items.Should().BeEmpty();

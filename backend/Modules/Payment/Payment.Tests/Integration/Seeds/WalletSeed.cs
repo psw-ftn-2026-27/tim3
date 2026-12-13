@@ -13,6 +13,7 @@ internal static class WalletSeed
     public static readonly Wallet GiftCardBuyerWalletWithDeposit;
     public static readonly Wallet ExpiredGiftCardBuyerWalletWithDeposit;
     public static readonly Wallet UnfundedGiftCardBuyerWalletWithDeposit;
+    public static readonly Wallet TrialBuyerWalletWithDeposit;
 
     public static readonly Wallet[] All;
 
@@ -23,7 +24,7 @@ internal static class WalletSeed
         var historyStart = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         ExplorerWalletWithReversal.Deposit(100, WellKnownUsers.Administrator, historyStart);
         var originalDeposit = ExplorerWalletWithReversal.Transactions.Single();
-        ExplorerWalletWithReversal.Deposit(20, WellKnownUsers.Administrator, historyStart.AddMinutes(10));
+        ExplorerWalletWithReversal.Deposit(100, WellKnownUsers.Administrator, historyStart.AddMinutes(10));
         ExplorerWalletWithReversal.ReverseDeposit(originalDeposit.Id, WellKnownUsers.Administrator, historyStart.AddHours(1));
         ExplorerWalletWithDeposit = new Wallet(WellKnownUsers.FourthExplorer);
         ExplorerWalletWithDeposit.Deposit(40, WellKnownUsers.Administrator, DateTime.UtcNow.AddHours(-1));
@@ -41,12 +42,14 @@ internal static class WalletSeed
         ExpiredGiftCardBuyerWalletWithDeposit.Deposit(40, WellKnownUsers.Administrator, historyStart);
         UnfundedGiftCardBuyerWalletWithDeposit = new Wallet(WellKnownUsers.NinthExplorer);
         UnfundedGiftCardBuyerWalletWithDeposit.Deposit(10, WellKnownUsers.Administrator, historyStart);
+        TrialBuyerWalletWithDeposit = new Wallet(TrialSeed.BuyerTryingRiverWalkId);
+        TrialBuyerWalletWithDeposit.Deposit(40, WellKnownUsers.Administrator, historyStart);
 
         All =
         [
             EmptyExplorerWallet, ExplorerWalletWithReversal, ExplorerWalletWithDeposit, DemoExplorerWalletWithDeposit,
             CouponBuyerWalletWithDeposit, GiftCardBuyerWalletWithDeposit, ExpiredGiftCardBuyerWalletWithDeposit,
-            UnfundedGiftCardBuyerWalletWithDeposit
+            UnfundedGiftCardBuyerWalletWithDeposit, TrialBuyerWalletWithDeposit
         ];
     }
 }

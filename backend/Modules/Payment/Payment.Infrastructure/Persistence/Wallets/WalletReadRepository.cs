@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.Wallets;
+using Payment.Domain.Wallets;
 using Shared.Domain;
 
 namespace Payment.Infrastructure.Persistence.Wallets;
@@ -42,7 +43,12 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                             transaction.Kind,
                             transaction.TourId,
                             transaction.DiscountInEc,
-                            transaction.GiftCardInEc))
+                            transaction.GiftCardInEc,
+                            transaction.BundleId,
+                            transaction.Kind == WalletTransactionKind.Deposit &&
+                            wallet.Transactions.Any(reversal =>
+                                reversal.Kind == WalletTransactionKind.Reversal &&
+                                reversal.OriginalDepositId == transaction.Id)))
                         .ToList(),
                     wallet.Transactions.Count)))
             .SingleOrDefaultAsync();

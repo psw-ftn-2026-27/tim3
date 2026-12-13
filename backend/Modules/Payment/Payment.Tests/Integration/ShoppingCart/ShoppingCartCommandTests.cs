@@ -14,7 +14,10 @@ public class ShoppingCartCommandTests : BaseIntegrationTest
 {
     private const string CouponsUrl = "/api/payment/cart/coupons";
 
-    public ShoppingCartCommandTests(PaymentApiFactory factory) : base(factory) { }
+    public ShoppingCartCommandTests(PaymentApiFactory factory) : base(factory)
+    {
+        Factory.Reseed<DbContext>(CheckoutTourSeed.All);
+    }
 
     [Fact]
     public async Task Adding_a_free_tour_creates_the_first_cart()
@@ -70,7 +73,7 @@ public class ShoppingCartCommandTests : BaseIntegrationTest
     public async Task A_tour_cannot_be_removed_from_another_explorers_cart()
     {
         var seed = ShoppingCartSeed.OtherExplorerCart;
-        var tourId = seed.Items.Single().TourId;
+        var tourId = seed.Items.Single().TourId!.Value;
         using var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
 
         var response = await client.DeleteAsync(ItemUrl(tourId));

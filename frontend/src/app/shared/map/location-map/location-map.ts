@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -10,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import * as L from 'leaflet';
+import { Theme } from '../../../core/theme/theme';
 import { WalkingRouteDto } from '../../api/maps';
 
 export interface MapLocation {
@@ -17,25 +19,33 @@ export interface MapLocation {
   longitude: number;
 }
 
-// Vrsta prikaza putanje: bez putanje, pravim linijama ili po ulicama.
+// How the route is shown: no route, straight lines, or along the streets.
 export type RouteKind = 'none' | 'straight' | 'streets';
 
-// Krug oko centra, poluprečnika u metrima mereno po površini Zemlje.
+// A circle around a centre, with its radius in metres measured along the Earth's surface.
 export interface MapCircle {
   center: MapLocation;
   radiusInMetres: number;
 }
 
+// The OpenStreetMap basemap needs no account or key and works on any domain.
 const TILES_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILES_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-// Bez ijedne lokacije mapa prikazuje Novi Sad.
+// A CSS filter on the tiles follows the site's theme: in the light theme the colours are muted
+// to soft greys, and in the dark theme they are inverted to a dark map. Either way the accent
+// colour of the route and circle stands out.
+const LIGHT_TILES_FILTER = 'grayscale(0.8) brightness(1.04) contrast(0.9)';
+const DARK_TILES_FILTER =
+  'invert(1) hue-rotate(180deg) grayscale(0.8) brightness(0.85) contrast(0.9)';
+
+// With no locations the map shows Novi Sad.
 const DEFAULT_CENTER = L.latLng(45.2671, 19.8335);
 const DEFAULT_ZOOM = 12;
 const MAX_FIT_ZOOM = 15;
 
-// Koliko dugo se vidi poruka da je unet najveći dozvoljen broj pinova.
+// How long the message about the maximum number of pins stays visible.
 const LIMIT_MESSAGE_MS = 3000;
 
 @Component({
@@ -45,59 +55,66 @@ const LIMIT_MESSAGE_MS = 3000;
 })
 export class LocationMap {
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  // Approved exception: the map reads the theme to pick light or dark tiles.
+  private readonly theme = inject(Theme);
 
   readonly locations = input<MapLocation[]>([]);
   readonly route = input<RouteKind>('none');
-  // Izbor niza: klik na mapu dodaje pin, prevlačenje ga pomera, klik na pin ga uklanja.
+  // Choosing a sequence: a click on the map adds a pin, dragging moves it, a click on a pin removes it.
   readonly selectable = input(false);
-  // Najveći broj pinova u izboru; null znači bez granice.
+  // The largest number of pins in the sequence; null means no limit.
   readonly maxPins = input<number | null>(null);
-  // Postavljanje pozicije nudi samo stranica koja to izabere; podrazumevano ga mapa ne nudi.
+  // Setting the position is offered only by a page that asks for it; by default the map does not offer it.
   readonly positionSettable = input(false);
-  // Režim klika: dok je uključen (i postavljanje ponuđeno), klik javlja poziciju umesto da menja niz.
+  // Click mode: while on (and setting is offered), a click reports the position instead of changing the sequence.
   readonly settingPosition = input(false);
-  // Sačuvana pozicija korisnika; null dok nije poznata ili ne postoji.
+  // The user's saved position; null while it is unknown or does not exist.
   readonly position = input<MapLocation | null>(null);
-  // Stranica javlja da server zna da korisnik još nije postavio poziciju. Dok se pozicija
-  // učitava ili čitanje ne uspe, ovo ostaje false, pa mapa ne tvrdi da pozicije nema.
+  // The page reports that the server knows the user has not set a position yet. While the
+  // position is loading or reading it fails, this stays false, so the map does not claim it is missing.
   readonly positionMissing = input(false);
-  // Krug koji mapa crta; null znači bez kruga. Poluprečnik zadaje stranica.
+  // The circle the map draws; null means no circle. The page sets the radius.
   readonly circle = input<MapCircle | null>(null);
-  // Režim klika: dok je uključen, klik na mapu javlja centar kruga umesto da menja niz.
-  // Postavljanje pozicije ima prednost, pa dok je ono uključeno klik ne javlja centar.
+  // Click mode: while on, a click on the map reports the circle's centre instead of changing the sequence.
+  // Setting the position wins, so while it is on a click does not report a centre.
   readonly pickingCircle = input(false);
-  // Izbor pina: klik na pin ga ističe i javlja njegov indeks. Izbor niza ima prednost, pa uz
-  // selectable izbor pina nije uključen; isto važi dok je uključeno postavljanje pozicije.
+  // Picking a pin: a click on a pin highlights it and reports its index. Choosing a sequence wins,
+  // so with selectable, picking a pin is off; the same holds while setting the position.
   readonly pickingPin = input(false);
 
   readonly routeLength = output<number>();
   readonly routeNotAlongStreets = output<void>();
-  // Ceo nov niz posle svakog dodavanja, uklanjanja i puštanja prevučenog pina. Komponenta
-  // niz ne čuva: stranica ga upisuje u svoj signal i vraća kroz ulaz locations.
+  // The whole new sequence after every add, remove, and release of a dragged pin. The component
+  // does not keep the sequence: the page writes it into its signal and passes it back through locations.
   readonly locationsChange = output<MapLocation[]>();
-  // Mesto klika u režimu postavljanja pozicije. Komponenta poziciju ne čuva: stranica je šalje
-  // serveru, ponovo je pročita i vraća kroz ulaz position.
+  // Where the user clicked while setting the position. The component does not keep the position:
+  // the page sends it to the server, reads it again, and passes it back through position.
   readonly positionSet = output<MapLocation>();
-  // Mesto klika u izboru kruga. Komponenta centar ne čuva: stranica ga upisuje u svoj signal
-  // i vraća kroz ulaz circle.
+  // Where the user clicked while picking a circle. The component does not keep the centre:
+  // the page writes it into its signal and passes it back through circle.
   readonly circleCenterSet = output<MapLocation>();
-  // Indeks izabrane lokacije u nizu locations koji je stranica predala, a ne njene koordinate.
-  // Stranica preko indeksa nalazi svoj entitet.
+  // The index of the picked location in the locations array the page passed, not its coordinates.
+  // The page finds its entity through the index.
   readonly pinPicked = output<number>();
 
   protected readonly showPositionMissing = computed(
     () => this.positionSettable() && this.positionMissing(),
   );
 
-  // Istaknut pin u izboru pina; null dok nijedan nije izabran ili kada stignu nove lokacije.
-  // Obično polje, ne signal: čita ga samo crtanje, pa klik na pin ne sme da ponovo iscrta mapu.
+  // The "Show all" button appears only when there is something to frame.
+  protected readonly hasContent = computed(
+    () => this.locations().length > 0 || this.position() !== null || this.circle() !== null,
+  );
+
+  // The highlighted pin while picking a pin; null until one is picked or when new locations arrive.
+  // A plain field, not a signal: only drawing reads it, so a click on a pin must not redraw the map.
   private pickedPin: number | null = null;
 
   protected readonly limitReached = signal(false);
   private limitMessageTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // Odobren izuzetak: putanju po ulicama čita sama komponenta, samo dok je izabrana
-  // i ima bar dve lokacije. Bez adrese (undefined) zahtev se ne šalje.
+  // Approved exception: the component reads the street route itself, only while that route is
+  // chosen and there are at least two locations. Without a URL (undefined) no request is sent.
   private readonly walkingRoute = httpResource<WalkingRouteDto>(() => {
     const locations = this.locations();
     if (this.route() !== 'streets' || locations.length < 2) {
@@ -106,8 +123,16 @@ export class LocationMap {
     return walkingRouteUrl(locations);
   });
 
-  // Svaka greška upita (nema puta, servis ne odgovara, korisnik nije prijavljen)
-  // znači da putanja nije po ulicama, pa se crtaju prave linije.
+  // While the street route is on its way, the map says so, because until then only pins are shown.
+  protected readonly findingStreetRoute = computed(
+    () =>
+      this.route() === 'streets' &&
+      this.locations().length >= 2 &&
+      this.walkingRoute.isLoading(),
+  );
+
+  // Any error from the request (no route found, the service does not answer, the user is not
+  // logged in) means the route is not along the streets, so straight lines are drawn.
   protected readonly notAlongStreets = computed(
     () =>
       this.route() === 'streets' &&
@@ -115,35 +140,45 @@ export class LocationMap {
       this.walkingRoute.status() === 'error',
   );
 
-  // Pogled sa prethodno iscrtane mape i šta je na njoj bilo, da bi pomeranje samog pina
-  // pozicije zadržalo pomeranje i zum koje je korisnik namestio.
-  private previousView: {
+  // What the previous drawing showed, so the next one can tell whether it got new things to show.
+  private previouslyShown: {
     locations: MapLocation[];
     position: MapLocation | null;
     circle: MapCircle | null;
-    center: L.LatLng;
-    zoom: number;
   } | null = null;
 
+  // The last sequence this map reported. When the page passes it back, the change came from
+  // the user's click or drag on the visible map, so the map keeps the view.
+  private reportedLocations: MapLocation[] | null = null;
+
+  // The map is made once, on the first drawing, and lives as long as the component, so its tiles
+  // are not loaded again and the map does not flicker. Every drawing only replaces the pins,
+  // route and circle, which all live in one layer group.
+  private map: L.Map | null = null;
+  private readonly layers = L.layerGroup();
+  // What a click on the empty map does in the current click mode; null when it does nothing.
+  private onMapClick: ((point: L.LatLng) => void) | null = null;
+
   constructor() {
-    // Leaflet crta van stabla komponenti, pa effect() ponovo iscrtava mapu kada se ulazi
-    // ili odgovor servera promene.
-    effect((onCleanup) => {
+    // Leaflet draws outside the component tree, so effect() redraws the map when the inputs,
+    // the server's answer, or the theme change.
+    effect(() => {
       const locations = this.locations();
       const position = this.position();
       const circle = this.circle();
-      const map = this.draw(locations, this.route(), this.selectable(), position, circle);
-      onCleanup(() => {
-        this.previousView = {
-          locations,
-          position,
-          circle,
-          center: map.getCenter(),
-          zoom: map.getZoom(),
-        };
-        map.remove();
-      });
+      this.draw(locations, this.route(), this.selectable(), position, circle, this.theme.dark());
+      this.previouslyShown = { locations, position, circle };
     });
+    inject(DestroyRef).onDestroy(() => this.map?.remove());
+  }
+
+  // Frames all pins, the position pin and the whole circle again.
+  protected showAll(event: MouseEvent): void {
+    // The button sits on top of the map, so its click must not also reach the map (it would add a pin).
+    event.stopPropagation();
+    if (this.map !== null) {
+      this.frame(this.map, this.locations(), this.position(), this.circle());
+    }
   }
 
   private draw(
@@ -152,110 +187,147 @@ export class LocationMap {
     selectable: boolean,
     position: MapLocation | null,
     circle: MapCircle | null,
-  ): L.Map {
-    // Nove lokacije brišu istaknut pin, a ponovno crtanje istih lokacija ga zadržava.
-    if (this.previousView === null || this.previousView.locations !== locations) {
+    dark: boolean,
+  ): void {
+    // New locations clear the highlighted pin, while redrawing the same locations keeps it.
+    if (this.previouslyShown === null || this.previouslyShown.locations !== locations) {
       this.pickedPin = null;
     }
 
-    const map = L.map(this.host);
-    L.tileLayer(TILES_URL, { attribution: TILES_ATTRIBUTION }).addTo(map);
+    const map = this.map ?? this.createMap();
+    this.layers.clearLayers();
+    // Leaflet builds its panes outside the template, so the filter is set inline on the tile pane.
+    map.getPane('tilePane')!.style.filter = dark ? DARK_TILES_FILTER : LIGHT_TILES_FILTER;
 
-    const points = locations.map(toLatLng);
-    // Mapa obuhvata sve pinove, i pin pozicije, i ceo krug.
-    const framed = position === null ? points : [...points, toLatLng(position)];
-    const circleBounds =
-      circle === null ? null : toLatLng(circle.center).toBounds(2 * circle.radiusInMetres);
-    // Kada se promeni samo pin pozicije koji je već bio na mapi, korisnik ga je postavio
-    // klikom na deo mape koji vidi, pa mapa zadržava njegov pogled.
-    const previous = this.previousView;
-    if (
-      previous !== null &&
-      previous.locations === locations &&
-      previous.circle === circle &&
-      previous.position !== null &&
-      position !== null &&
-      previous.position !== position
-    ) {
-      map.setView(previous.center, previous.zoom);
-    } else if (framed.length === 0 && circleBounds === null) {
-      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
-    } else {
-      const bounds = L.latLngBounds(framed);
-      if (circleBounds !== null) {
-        bounds.extend(circleBounds);
-      }
-      map.fitBounds(bounds, { maxZoom: MAX_FIT_ZOOM, padding: [24, 24] });
+    if (!this.keepsView(locations, position, circle)) {
+      this.frame(map, locations, position, circle);
     }
 
-    // Dok se postavlja pozicija, klik javlja poziciju, a pinovi niza se samo prikazuju,
-    // pa klik na njih ide mapi.
+    // While setting the position, a click reports the position, and the sequence's pins are
+    // only shown, so a click on them goes to the map.
     const settingPosition = this.positionSettable() && this.settingPosition();
-    // U izboru kruga klik javlja centar, a pinovi niza se isto samo prikazuju.
+    // While picking a circle, a click reports the centre, and the sequence's pins are also only shown.
     const pickingCircle = !settingPosition && this.pickingCircle();
+    const editable = !settingPosition && !pickingCircle;
     if (settingPosition) {
-      map.on('click', (event) => this.positionSet.emit(toMapLocation(event.latlng)));
+      this.onMapClick = (point) => this.positionSet.emit(toMapLocation(point));
     } else if (pickingCircle) {
-      map.on('click', (event) => this.circleCenterSet.emit(toMapLocation(event.latlng)));
+      this.onMapClick = (point) => this.circleCenterSet.emit(toMapLocation(point));
+    } else if (selectable) {
+      this.onMapClick = (point) => this.addLocation(point);
+    } else {
+      this.onMapClick = null;
     }
     if (position !== null) {
-      this.addPositionPin(map, toLatLng(position));
+      this.addPositionPin(toLatLng(position));
     }
 
+    const points = locations.map(toLatLng);
     const color = getComputedStyle(this.host).getPropertyValue('--color-accent');
     if (circle !== null) {
-      // Krug ne prima klik, pa klik unutar njega ide mapi.
+      // The circle does not take clicks, so a click inside it goes to the map.
       L.circle(toLatLng(circle.center), {
         className: 'map-circle',
         color,
         interactive: false,
         radius: circle.radiusInMetres,
-      }).addTo(map);
+      }).addTo(this.layers);
     }
-    const editable = !settingPosition && !pickingCircle;
-    // Izbor pina radi i uz izbor kruga: klik na pin ne stiže do mape, pa ne javlja centar.
+    // Picking a pin also works together with picking a circle: a click on a pin does not reach
+    // the map, so it does not report a centre.
     const pickingPin = !selectable && !settingPosition && this.pickingPin();
     if (selectable) {
-      if (editable) {
-        map.on('click', (event) => this.addLocation(event.latlng));
-      }
-      points.forEach((point, i) => this.addNumberedPin(map, point, i, editable));
+      points.forEach((point, i) => this.addNumberedPin(point, i, editable));
     } else if (pickingPin) {
-      this.addPickablePins(map, points);
+      this.addPickablePins(points);
     } else {
       for (const point of points) {
-        L.circleMarker(point, { className: 'map-pin', color, radius: 8 }).addTo(map);
+        L.circleMarker(point, { className: 'map-pin', color, radius: 8 }).addTo(this.layers);
       }
     }
 
     if (route === 'none') {
-      return map;
+      return;
     }
     if (points.length < 2) {
       this.routeLength.emit(0);
-      return map;
+      return;
     }
 
     if (route === 'straight' || this.notAlongStreets()) {
-      L.polyline(points, { className: 'map-route', color }).addTo(map);
+      L.polyline(points, { className: 'map-route', color }).addTo(this.layers);
       this.routeLength.emit(lengthInKilometres(points));
       if (route === 'streets') {
         this.routeNotAlongStreets.emit();
       }
-      return map;
+      return;
     }
 
-    // Po ulicama: dok odgovor ne stigne, vide se samo pinovi.
+    // Along the streets: until the answer arrives, only the pins are shown.
     if (this.walkingRoute.hasValue()) {
       const walkingRoute = this.walkingRoute.value();
-      L.polyline(walkingRoute.points.map(toLatLng), { className: 'map-route', color }).addTo(map);
+      L.polyline(walkingRoute.points.map(toLatLng), { className: 'map-route', color }).addTo(
+        this.layers,
+      );
       this.routeLength.emit(walkingRoute.lengthInKilometres);
     }
+  }
+
+  // Makes the map with its tiles and the layer group for everything drawn on it.
+  private createMap(): L.Map {
+    const map = L.map(this.host);
+    L.tileLayer(TILES_URL, { attribution: TILES_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+    this.layers.addTo(map);
+    // One click handler for the map's whole life; what a click does depends on the click mode.
+    map.on('click', (event) => this.onMapClick?.(event.latlng));
+    this.map = map;
     return map;
   }
 
-  // Pin sa rednim brojem. Njegov HTML pravi Leaflet van šablona, pa se stilizuje inline iz tokena.
-  private addNumberedPin(map: L.Map, point: L.LatLng, index: number, editable: boolean): void {
+  // The map keeps the view the user set unless it got new things to show. It keeps it when:
+  // - nothing shown changed (the redraw came from the route, the theme, or the click mode);
+  // - the sequence changed by the user's click or drag, so on the part of the map they see;
+  // - only the position pin moved, because the user set it by clicking on the part of the map they see.
+  private keepsView(
+    locations: MapLocation[],
+    position: MapLocation | null,
+    circle: MapCircle | null,
+  ): boolean {
+    const previous = this.previouslyShown;
+    if (previous === null || previous.circle !== circle) {
+      return false;
+    }
+    const sameLocations =
+      locations === previous.locations || locations === this.reportedLocations;
+    const positionKept =
+      position === previous.position || (previous.position !== null && position !== null);
+    return sameLocations && positionKept;
+  }
+
+  // The map frames all pins, the position pin and the whole circle; with nothing to show, Novi Sad.
+  private frame(
+    map: L.Map,
+    locations: MapLocation[],
+    position: MapLocation | null,
+    circle: MapCircle | null,
+  ): void {
+    const framed = locations.map(toLatLng);
+    if (position !== null) {
+      framed.push(toLatLng(position));
+    }
+    if (framed.length === 0 && circle === null) {
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+      return;
+    }
+    const bounds = L.latLngBounds(framed);
+    if (circle !== null) {
+      bounds.extend(toLatLng(circle.center).toBounds(2 * circle.radiusInMetres));
+    }
+    map.fitBounds(bounds, { maxZoom: MAX_FIT_ZOOM, padding: [24, 24] });
+  }
+
+  // A pin with its number. Leaflet builds its HTML outside the template, so it is styled inline from tokens.
+  private addNumberedPin(point: L.LatLng, index: number, editable: boolean): void {
     const icon = L.divIcon({
       className: 'map-pin',
       html:
@@ -265,21 +337,28 @@ export class LocationMap {
         `font-size: var(--font-size-sm); font-weight: bold;">${index + 1}</span>`,
       iconSize: [28, 28],
     });
-    const marker = L.marker(point, { draggable: editable, icon, interactive: editable }).addTo(map);
+    // The title shows on hover and is read by screen readers.
+    const title = editable
+      ? `Location ${index + 1}: drag to move, click to remove`
+      : `Location ${index + 1}`;
+    const marker = L.marker(point, { draggable: editable, icon, interactive: editable, title });
+    marker.addTo(this.layers);
     if (!editable) {
       return;
     }
-    // Tokom prevlačenja Leaflet pomera samo pin; niz se javlja tek kada korisnik pusti pin.
+    // While dragging, Leaflet moves only the pin; the sequence is reported when the user releases it.
     marker.on('dragend', () => this.moveLocation(index, marker.getLatLng()));
     marker.on('click', () => this.removeLocation(index));
   }
 
-  // Pinovi u izboru pina su bez broja. Istaknut pin se menja na samoj mapi, bez ponovnog crtanja,
-  // pa mapa zadržava pogled koji je korisnik namestio.
-  private addPickablePins(map: L.Map, points: L.LatLng[]): void {
+  // Pins without numbers, for picking a pin. The highlighted pin changes on the map itself,
+  // without a redraw, so the map keeps the view the user set.
+  private addPickablePins(points: L.LatLng[]): void {
     const picked = this.pickedPin;
     const pins = points.map((point, i) =>
-      L.marker(point, { icon: pickablePinIcon(i === picked) }).addTo(map),
+      L.marker(point, { icon: pickablePinIcon(i === picked), title: `Location ${i + 1}` }).addTo(
+        this.layers,
+      ),
     );
     pins.forEach((pin, index) =>
       pin.on('click', () => {
@@ -290,9 +369,9 @@ export class LocationMap {
     );
   }
 
-  // Pin pozicije je kvadrat bez broja, drugačiji od okruglih pinova niza. Ne prima klik, pa
-  // klik na njega ide mapi.
-  private addPositionPin(map: L.Map, point: L.LatLng): void {
+  // The position pin is a square without a number, unlike the sequence's round pins. It does not
+  // take clicks, so a click on it goes to the map.
+  private addPositionPin(point: L.LatLng): void {
     const icon = L.divIcon({
       className: 'map-position',
       html:
@@ -301,7 +380,7 @@ export class LocationMap {
         'outline: 2px solid var(--color-success);"></span>',
       iconSize: [18, 18],
     });
-    L.marker(point, { icon, interactive: false }).addTo(map);
+    L.marker(point, { icon, interactive: false, title: 'Your position' }).addTo(this.layers);
   }
 
   private addLocation(point: L.LatLng): void {
@@ -310,24 +389,30 @@ export class LocationMap {
     const location = toMapLocation(point);
 
     if (maxPins === 1 && locations.length >= 1) {
-      this.locationsChange.emit([location]);
+      this.report([location]);
       return;
     }
     if (maxPins !== null && locations.length >= maxPins) {
       this.showLimitMessage();
       return;
     }
-    this.locationsChange.emit([...locations, location]);
+    this.report([...locations, location]);
   }
 
   private moveLocation(index: number, point: L.LatLng): void {
-    this.locationsChange.emit(
+    this.report(
       this.locations().map((location, i) => (i === index ? toMapLocation(point) : location)),
     );
   }
 
   private removeLocation(index: number): void {
-    this.locationsChange.emit(this.locations().filter((_, i) => i !== index));
+    this.report(this.locations().filter((_, i) => i !== index));
+  }
+
+  // Remembers the reported sequence, so the map keeps the view when the page passes it back.
+  private report(locations: MapLocation[]): void {
+    this.reportedLocations = locations;
+    this.locationsChange.emit(locations);
   }
 
   private showLimitMessage(): void {
@@ -337,8 +422,8 @@ export class LocationMap {
   }
 }
 
-// Pin bez broja. Njegov HTML pravi Leaflet van šablona, pa se stilizuje inline iz tokena;
-// istaknut pin je veći, sa debljim okvirom u boji akcenta.
+// A pin without a number. Leaflet builds its HTML outside the template, so it is styled inline
+// from tokens; the highlighted pin is larger, with a thicker border in the accent colour.
 function pickablePinIcon(picked: boolean): L.DivIcon {
   const size = picked ? 28 : 18;
   const border = picked ? 6 : 3;

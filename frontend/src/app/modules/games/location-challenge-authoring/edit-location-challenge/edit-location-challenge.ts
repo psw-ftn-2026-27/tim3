@@ -44,6 +44,14 @@ export class EditLocationChallenge {
   protected readonly confirmingDelete = signal(false);
   protected readonly deleteError = signal<string | null>(null);
 
+  // A challenge in a chain is not in the list of challenges, so the page returns to its thematic challenge.
+  private returnPath(): string[] {
+    const thematicChallengeId = this.challenge.value()?.thematicChallengeId ?? null;
+    return thematicChallengeId === null
+      ? ['/games/location-challenges']
+      : ['/games/thematic-challenges', thematicChallengeId, 'edit'];
+  }
+
   protected toFormValue(challenge: LocationChallengeDto): LocationChallengeFormValue {
     return {
       name: challenge.name,
@@ -75,7 +83,7 @@ export class EditLocationChallenge {
     this.error.set(null);
     try {
       await this.locationChallengeAuthoring.update(this.id(), dto);
-      await this.router.navigate(['/games/location-challenges']);
+      await this.router.navigate(this.returnPath());
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not save the challenge.'));
     } finally {
@@ -94,7 +102,7 @@ export class EditLocationChallenge {
     this.deleteError.set(null);
     try {
       await this.locationChallengeAuthoring.delete(this.id());
-      await this.router.navigate(['/games/location-challenges']);
+      await this.router.navigate(this.returnPath());
     } catch (failure) {
       this.deleteError.set(serverMessage(failure, 'Could not delete the challenge.'));
     } finally {

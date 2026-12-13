@@ -32,6 +32,8 @@ Sadrži i klasu koja definiše metodu `AddIdentityControllers` kojom `Host.Api` 
 
 Sadrži klase koje opisuju korisnika i token. Klasa `ApplicationUser` predstavlja korisnika i nasleđuje gotovu klasu `IdentityUser`, bez dodatnih polja. Klasa `JwtSettings` sadrži podešavanja tokena koja se čitaju iz konfiguracije, poput ključa za potpisivanje i roka važenja. Klasa `JwtTokenFactory` od korisnika i njegovih uloga pravi potpisan token. Token nosi identifikator korisnika u polju `sub`, adresu elektronske pošte u polju `email` i po jedno polje za svaku ulogu.
 
+Ovde je i interfejs `IDisplayNameCache`, port keša imena za prikaz, opisan uz kontrakt ispod.
+
 Ovde su i DTO klase koje krajnje tačke primaju i vraćaju. Klase `RegisterDto` i `LoginDto` opisuju zahteve, a klasa `AccessTokenDto` odgovor sa tokenom.
 
 ### Infrastructure
@@ -45,6 +47,12 @@ Metoda `AddIdentityModule` registruje sve delove modula i jedino je mesto koje `
 Drugim modulima ponekad treba nešto o korisniku osim identifikatora, na primer ime koje se prikazuje uz zahtev za praćenje ili pretraga korisnika. Taj podatak poseduje Identity, pa ga nudi kroz kontrakt u projektu `Identity.Contracts`. Interfejs `IIdentityApi` nudi pretragu istraživača uz izostavljanje jednog korisnika, paginiranu pretragu svih korisnika, imena za prikaz za listu identifikatora, proveru da li korisnik postoji i proveru da li je korisnik istraživač. Obe pretrage koriste ime za prikaz i vraćaju samo identifikatore, imena za prikaz i ukupan broj rezultata.
 
 Korisničko ime je adresa elektronske pošte, pa je ime za prikaz njen deo pre znaka `@` (pravilo je na jednom mestu, u klasi `DisplayName`). Ime za prikaz je jedinstveno, bez obzira na velika i mala slova, jer drugi moduli korisnika vide samo po njemu. Proveru radi `UniqueDisplayNameValidator`, validator korisnika koji `UserManager` poziva pri svakom pravljenju i izmeni naloga, kao i proveru jedinstvene adrese, pa registracija sa već zauzetim imenom vraća 400. Puna adresa, lozinka i spisak uloga nikada ne napuštaju modul; kontrakt otkriva samo da li je korisnik istraživač. Interfejs implementira interna klasa `IdentityApi` u direktorijumu `Infrastructure`, a registruje ga metoda `AddIdentityModule`. Arhitekturni testovi i dalje zabranjuju svakom modulu da referencira projekat `Identity`, a proveravaju i da `Identity.Contracts` ne zavisi ni od čega.
+
+Moduli koji uz svoj sadržaj prikazuju imena korisnika, na primer članove kluba ili rang-listu, traže imena za prikaz pri svakom prikazu. Zato `IdentityApi` u metodi `GetDisplayNamesAsync` imena čuva u kešu. Za svaki traženi identifikator prvo pita keš preko porta `IDisplayNameCache`, a za identifikatore kojih u kešu nema čita imena jednim upitom nad bazom i čuva ih u kešu. Odgovor je zato isti bez obzira na to koliko je imena već bilo u kešu. Identifikator za koji korisnik ne postoji se ne čuva, pa se pri sledećem zahtevu ponovo traži u bazi. Port implementira interna klasa `DisplayNameCache` u direktorijumu `Infrastructure`, nad zajedničkim kešom `NamedCache<Guid, string>` pod imenom `DisplayNames`, a registruje je metoda `AddIdentityModule`. Ime se čuva 10 minuta, a podešavanja su u odeljku `Caching:DisplayNames` datoteke `Host.Api/appsettings.json`. Kontrakt se zbog keša nije menjao, pa moduli koji ga koriste ne znaju da keš postoji.
+
+Kešira se samo ime za prikaz. Pretrage korisnika se ne keširaju, jer rezultat zavisi od teksta pretrage i od stranice, a provere da li korisnik postoji i da li je istraživač se ne keširaju, jer na osnovu njih sistem odlučuje šta korisnik sme da uradi.
+
+Izmena imena danas ne postoji, jer je ime za prikaz deo adrese pre znaka `@`. Funkcionalnost koja uvede izmenu imena ili adrese mora u trenutku izmene da obriše unos tog korisnika iz keša imena za prikaz, inače bi drugi moduli još do 10 minuta prikazivali staro ime.
 
 ## Projekat Identity.Tests
 

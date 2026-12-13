@@ -25,6 +25,9 @@ export class BlogCard {
     return count === 1 ? '1 comment' : `${count} comments`;
   });
 
+  // The linked tour's shared name, with a neutral fallback when Exploration gave none.
+  protected readonly tourName = computed(() => this.blog().tourName ?? 'Linked tour');
+
   // Total score: sum of upvotes minus sum of downvotes, straight from the DTO.
   protected readonly score = computed(() => {
     const score = this.blog().score;

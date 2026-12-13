@@ -1,7 +1,7 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { Analytics } from '../../../../shared/analytics/analytics';
 import { serverMessage } from '../../../../shared/util/server-message';
@@ -9,6 +9,7 @@ import {
   CouponNotAppliedReason,
   GiftCardForCartDto,
   GiftCardNotAppliedReason,
+  OrderItemDto,
   ProductForCartDto,
   ShoppingCartDto,
   WalletDto,
@@ -25,6 +26,8 @@ import { CART_URL, ShoppingCart } from '../shopping-cart';
 export class CartPage {
   private readonly shoppingCart = inject(ShoppingCart);
   private readonly analytics = inject(Analytics);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(Auth);
 
   readonly tourId = input<string>();
@@ -61,19 +64,15 @@ export class CartPage {
   });
   protected readonly pending = signal(false);
   protected readonly adding = signal(false);
-  protected readonly addedTourId = signal<string | null>(null);
-  protected readonly removingTourId = signal<string | null>(null);
+  protected readonly removingProductId = signal<string | null>(null);
   protected readonly cartNotice = signal<string | null>(null);
-  protected readonly selectedTourInCart = computed(
-    () =>
-      this.cart.hasValue() && this.cart.value().items.some((item) => item.tourId === this.tourId()),
-  );
-  protected readonly awaitingSelectedTour = computed(
-    () =>
-      this.selectedProduct.hasValue() &&
-      !this.selectedTourInCart() &&
-      this.addedTourId() !== this.selectedProduct.value().tourId,
-  );
+  protected readonly awaitingSelectedTour = computed(() => {
+    const selectedId = this.tourId();
+    return (
+      !!selectedId &&
+      (!this.cart.hasValue() || !this.cart.value().items.some((item) => item.tourId === selectedId))
+    );
+  });
   protected readonly purchasing = signal(false);
   protected readonly missingEc = computed(() => {
     if (
@@ -95,15 +94,18 @@ export class CartPage {
       !!this.cart.error() ||
       !this.cart.hasValue() ||
       this.cart.value().items.length === 0 ||
+      this.awaitingSelectedTour() ||
       this.wallet.isLoading() ||
       !!this.wallet.error() ||
       !this.wallet.hasValue() ||
       this.missingEc() > 0,
   );
   protected readonly addError = signal<{ tourId: string; message: string } | null>(null);
-  protected readonly removeError = signal<{ tourId: string; message: string } | null>(null);
+  protected readonly removeError = signal<{ productId: string; message: string } | null>(null);
   protected readonly checkoutError = signal<string | null>(null);
-  protected readonly checkoutConfirmed = signal(false);
+  protected readonly receipt = signal<{ paidFromWallet: number; hasBundles: boolean } | null>(null);
+  protected readonly showCouponOptions = signal(false);
+  protected readonly showGiftCardOptions = signal(false);
   protected readonly applyingCoupon = signal(false);
   protected readonly removingCouponId = signal<string | null>(null);
   protected readonly couponError = signal<string | null>(null);
@@ -114,11 +116,11 @@ export class CartPage {
   protected readonly removeGiftCardError = signal<string | null>(null);
 
   protected readonly couponForm = form(signal({ code: '' }), (path) => {
-    required(path.code, { message: 'Unesi kod kupona.' });
+    required(path.code, { message: 'Enter a coupon code.' });
   });
 
   protected readonly giftCardForm = form(signal({ giftCardId: '' }), (path) => {
-    required(path.giftCardId, { message: 'Izaberi poklon karticu.' });
+    required(path.giftCardId, { message: 'Choose a gift card.' });
   });
 
   protected async add(tourId: string, name: string): Promise<void> {
@@ -130,44 +132,45 @@ export class CartPage {
     this.cartNotice.set(null);
     this.addError.set(null);
     this.checkoutError.set(null);
-    this.checkoutConfirmed.set(false);
     try {
       await this.shoppingCart.add(tourId);
       this.focusCartTitle();
-      this.addedTourId.set(tourId);
-      this.cartNotice.set(`Tura „${name}” je dodata u korpu.`);
+      this.cartNotice.set(`“${name}” was added to your cart.`);
       this.cart.reload();
+      this.clearTourSelection(tourId);
     } catch (error) {
-      this.addError.set({ tourId, message: serverMessage(error, 'Dodavanje ture nije uspelo.') });
+      this.addError.set({
+        tourId,
+        message: serverMessage(error, 'Could not add the tour to your cart.'),
+      });
     } finally {
       this.adding.set(false);
       this.pending.set(false);
     }
   }
 
-  protected async remove(tourId: string, name: string): Promise<void> {
+  protected async remove(item: OrderItemDto): Promise<void> {
     if (this.pending() || this.cart.isLoading() || !this.cart.hasValue()) {
       return;
     }
     this.pending.set(true);
-    this.removingTourId.set(tourId);
+    this.removingProductId.set(item.productId);
     this.cartNotice.set(null);
     this.removeError.set(null);
     this.checkoutError.set(null);
-    this.checkoutConfirmed.set(false);
     try {
-      await this.shoppingCart.remove(tourId);
+      await this.shoppingCart.removeProduct(item.productId);
       this.focusCartTitle();
-      if (this.addedTourId() === tourId) this.addedTourId.set(null);
-      this.cartNotice.set(`Tura „${name}” je uklonjena iz korpe.`);
+      this.cartNotice.set(`“${item.name}” was removed from your cart.`);
       this.cart.reload();
+      this.clearTourSelection(item.tourId ?? undefined);
     } catch (error) {
       this.removeError.set({
-        tourId,
-        message: serverMessage(error, 'Uklanjanje ture nije uspelo.'),
+        productId: item.productId,
+        message: serverMessage(error, 'Could not remove the item from your cart.'),
       });
     } finally {
-      this.removingTourId.set(null);
+      this.removingProductId.set(null);
       this.pending.set(false);
     }
   }
@@ -193,7 +196,7 @@ export class CartPage {
       this.couponForm().reset({ code: '' });
       this.cart.reload();
     } catch (error) {
-      this.couponError.set(serverMessage(error, 'Kupon nije mogao da se primeni.'));
+      this.couponError.set(serverMessage(error, 'Could not apply the coupon.'));
     } finally {
       this.applyingCoupon.set(false);
       this.pending.set(false);
@@ -216,7 +219,7 @@ export class CartPage {
     } catch (error) {
       this.removeCouponError.set({
         couponId,
-        message: serverMessage(error, 'Uklanjanje kupona nije uspelo.'),
+        message: serverMessage(error, 'Could not remove the coupon.'),
       });
     } finally {
       this.removingCouponId.set(null);
@@ -227,15 +230,15 @@ export class CartPage {
   protected notAppliedLabel(reason: CouponNotAppliedReason): string {
     switch (reason) {
       case 'Expired':
-        return 'kupon je istekao';
+        return 'This coupon has expired.';
       case 'AlreadyUsed':
-        return 'kupon je već iskorišćen';
+        return 'You have already used this coupon.';
       case 'NoMatchingItem':
-        return 'u korpi nema proizvoda na koji se odnosi';
+        return 'This coupon does not match any item in your cart.';
       case 'BetterCouponApplied':
-        return 'na isti proizvod primenjen je drugi kupon';
+        return 'A better coupon is already applied to this item.';
       case 'DiscountTooSmall':
-        return 'popust je manji od 1 EC';
+        return 'The discount is less than 1 EC.';
     }
   }
 
@@ -260,7 +263,7 @@ export class CartPage {
       this.giftCardForm().reset({ giftCardId: '' });
       this.cart.reload();
     } catch (error) {
-      this.giftCardError.set(serverMessage(error, 'Poklon kartica nije mogla da se primeni.'));
+      this.giftCardError.set(serverMessage(error, 'Could not apply the gift card.'));
     } finally {
       this.applyingGiftCard.set(false);
       this.pending.set(false);
@@ -281,7 +284,7 @@ export class CartPage {
       await this.shoppingCart.removeGiftCard();
       this.cart.reload();
     } catch (error) {
-      this.removeGiftCardError.set(serverMessage(error, 'Uklanjanje poklon kartice nije uspelo.'));
+      this.removeGiftCardError.set(serverMessage(error, 'Could not remove the gift card.'));
     } finally {
       this.removingGiftCard.set(false);
       this.pending.set(false);
@@ -291,18 +294,22 @@ export class CartPage {
   protected giftCardNotAppliedLabel(reason: GiftCardNotAppliedReason): string {
     switch (reason) {
       case 'Expired':
-        return 'istekla';
+        return 'This gift card has expired.';
       case 'Redeemed':
-        return 'već je iskorišćena';
+        return 'This gift card has already been used.';
       case 'NotRecipient':
-        return 'nisi primalac kartice';
+        return 'This gift card belongs to another recipient.';
       case 'TotalIsZero':
-        return 'zbir je već 0 EC';
+        return 'The order total is already 0 EC.';
     }
   }
 
+  protected ownsAllBundleTours(item: OrderItemDto): boolean {
+    return item.tours.length > 0 && item.tours.every((tour) => tour.isOwned);
+  }
+
   protected date(iso: string): string {
-    return new Date(iso).toLocaleDateString('sr-Latn-RS');
+    return new Date(iso).toLocaleDateString('en-GB');
   }
 
   protected async checkout(): Promise<void> {
@@ -311,40 +318,52 @@ export class CartPage {
     }
     const contents = this.cart.value();
     const seenTotalInEc = contents.totalFromWalletInEc;
+    const selectedTourId = this.tourId();
     this.pending.set(true);
     this.purchasing.set(true);
     this.cartNotice.set(null);
     this.checkoutError.set(null);
-    this.checkoutConfirmed.set(false);
     try {
-      await this.shoppingCart.checkout({ seenTotalInEc });
+      await this.shoppingCart.checkout({ seenTotalInEc, confirmation: contents.confirmation });
       this.analytics.record('cart_purchased', {
-        tour_count: contents.items.length,
+        tour_count: contents.confirmation.items.reduce(
+          (count, item) => count + item.tourIdsToAcquire.length,
+          0,
+        ),
         total_in_ec: seenTotalInEc,
-        discount_in_ec: contents.totalInEc - contents.discountedTotalInEc,
+        discount_in_ec: contents.totalInEc - contents.ownershipDiscountInEc - contents.discountedTotalInEc,
       });
-      this.addError.set(null);
-      this.removeError.set(null);
-      this.couponError.set(null);
-      this.removeCouponError.set(null);
-      this.giftCardError.set(null);
-      this.removeGiftCardError.set(null);
+      this.receipt.set({
+        paidFromWallet: seenTotalInEc,
+        hasBundles: contents.items.some((item) => item.bundleId !== null),
+      });
       this.focusCartTitle();
-      this.checkoutConfirmed.set(true);
+      this.clearTourSelection(selectedTourId);
+    } catch (error) {
+      const message = serverMessage(error, 'Could not complete the purchase.');
+      this.checkoutError.set(
+        message === 'The cart total has changed. Review the cart and confirm the purchase again.'
+          ? 'Your order total has changed. Please review and confirm again.'
+          : message,
+      );
+    } finally {
       this.cart.reload();
       this.wallet.reload();
       this.giftCards.reload();
-    } catch (error) {
-      this.checkoutError.set(serverMessage(error, 'Kupovina nije uspela.'));
-      this.cart.reload();
-      this.wallet.reload();
-    } finally {
       this.pending.set(false);
       this.purchasing.set(false);
     }
   }
 
+  private clearTourSelection(tourId: string | undefined): void {
+    if (tourId && !this.destroyRef.destroyed && this.tourId() === tourId) {
+      void this.router.navigate(['/payment/cart'], { replaceUrl: true });
+    }
+  }
+
   private focusCartTitle(): void {
-    document.getElementById('payment-cart-title')?.focus();
+    if (!this.destroyRef.destroyed) {
+      document.getElementById('payment-cart-title')?.focus();
+    }
   }
 }

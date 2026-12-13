@@ -1,0 +1,95 @@
+<article class="card stack">
+  <header class="bundle-heading">
+    <h2>{{ bundle().name }}</h2>
+    <span class="badge">{{ bundle().status }}</span>
+  </header>
+
+  <dl class="bundle-facts">
+    <div>
+      <dt class="meta">Price</dt>
+      <dd>{{ bundle().priceInEc | number }} EC</dd>
+    </div>
+    <div>
+      <dt class="meta">Tours</dt>
+      <dd>{{ bundle().tourCount | number }}</dd>
+    </div>
+    <div>
+      <dt class="meta">Savings</dt>
+      <dd>
+        {{ bundle().savingsInEc | number }} EC ({{ bundle().savingsPercent | number: '1.0-2' }}%)
+      </dd>
+    </div>
+  </dl>
+
+  @if (confirmation(); as action) {
+    <div class="stack">
+      @switch (action) {
+        @case ('Publish') {
+          <p>Publish this bundle and make it available for purchase?</p>
+        }
+        @case ('Delete') {
+          <p>Delete this draft?</p>
+        }
+        @case ('Archive') {
+          <p>Archive this bundle and remove it from sale?</p>
+        }
+      }
+
+      <div class="page-actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="disabled()"
+          (click)="confirm.emit(action)"
+        >
+          Confirm {{ action.toLowerCase() }}
+        </button>
+        <button
+          class="button"
+          type="button"
+          [disabled]="disabled()"
+          (click)="cancelConfirmation.emit()"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="page-actions">
+      @if (bundle().status === 'Draft') {
+        @if (!disabled()) {
+          <a class="button" [routerLink]="['/payment/bundles/manage', bundle().id, 'edit']">Edit</a>
+        }
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="disabled()"
+          (click)="ask.emit('Publish')"
+        >
+          Publish
+        </button>
+        <button class="button" type="button" [disabled]="disabled()" (click)="ask.emit('Delete')">
+          Delete
+        </button>
+      } @else {
+        @if (!disabled()) {
+          <a class="button" [routerLink]="['/payment/bundles/manage', bundle().id]">View</a>
+        }
+        @if (bundle().status === 'Published') {
+          <button
+            class="button"
+            type="button"
+            [disabled]="disabled()"
+            (click)="ask.emit('Archive')"
+          >
+            Archive
+          </button>
+        }
+      }
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</article>

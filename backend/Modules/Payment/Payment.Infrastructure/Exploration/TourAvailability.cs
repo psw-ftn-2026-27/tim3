@@ -30,4 +30,11 @@ internal sealed class TourAvailability : ITourAvailability
         }
         return available;
     }
+
+    public async Task<IReadOnlyDictionary<Guid, (double Latitude, double Longitude)>> GetPublicStartLocationsAsync(
+        List<Guid> tourIds)
+    {
+        var starts = await _exploration.GetTourStartLocationsAsync(tourIds);
+        return starts.ToDictionary(start => start.TourId, start => (start.Latitude, start.Longitude));
+    }
 }

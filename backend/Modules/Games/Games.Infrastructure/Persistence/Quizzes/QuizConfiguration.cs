@@ -14,8 +14,15 @@ internal static class QuizConfiguration
 
     private static void ConfigureQuiz(EntityTypeBuilder<Quiz> builder)
     {
-        builder.Property(quiz => quiz.Title).HasMaxLength(200);
         builder.Property(quiz => quiz.Status).HasConversion<string>().HasMaxLength(20);
+
+        // The details keep the columns they had before they were grouped into a value object.
+        builder.OwnsOne(quiz => quiz.Details, details =>
+        {
+            details.Property(value => value.Title).HasColumnName("Title").HasMaxLength(200);
+            details.Property(value => value.Description).HasColumnName("Description");
+            details.Property(value => value.ExperiencePoints).HasColumnName("ExperiencePoints");
+        });
 
         builder.OwnsOne(quiz => quiz.Location);
 

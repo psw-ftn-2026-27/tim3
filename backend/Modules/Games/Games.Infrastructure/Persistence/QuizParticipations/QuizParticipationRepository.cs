@@ -19,6 +19,13 @@ internal sealed class QuizParticipationRepository : IQuizParticipationRepository
             participation.QuizId == quizId && participation.ExplorerId == explorerId);
     }
 
+    public Task<List<QuizParticipation>> GetByExplorerAsync(Guid explorerId)
+    {
+        return _dbContext.QuizParticipations
+            .Where(participation => participation.ExplorerId == explorerId)
+            .ToListAsync();
+    }
+
     public void Add(QuizParticipation participation)
     {
         _dbContext.QuizParticipations.Add(participation);

@@ -1,7 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Exploration.Contracts;
 using Identity.Infrastructure;
 using Identity.Tests.Integration.Seeds;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Tests;
 using Social.Infrastructure.Persistence;
 using Social.Tests.Integration.Seeds;
@@ -9,7 +14,18 @@ using Xunit;
 
 namespace Social.Tests.Integration;
 
-public sealed class SocialApiFactory : ExplorerApiFactory;
+public sealed class SocialApiFactory : ExplorerApiFactory
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IExplorationApi>();
+            services.AddSingleton<IExplorationApi, FakeExplorationApi>();
+        });
+    }
+}
 
 [CollectionDefinition("Integration")]
 public sealed class IntegrationCollection : ICollectionFixture<SocialApiFactory>;

@@ -1,0 +1,28 @@
+<article class="card stack">
+  <h3>
+    @switch (goal().challengeType) {
+      @case ('Quiz') {
+        Solve quizzes
+      }
+      @case ('LocationChallenge') {
+        Solve location challenges
+      }
+      @case ('SocialChallenge') {
+        Solve social challenges
+      }
+      @default {
+        Collect XP
+      }
+    }
+  </h3>
+
+  <progress aria-label="Progress to the goal" [value]="goal().progress" [max]="goal().targetValue"></progress>
+
+  <p class="meta">
+    {{ goal().progress }} / {{ goal().targetValue }}
+    @if (goal().type === 'CollectExperience') {
+      XP
+    }
+  </p>
+  <p class="meta">{{ remaining() }} · until {{ deadline() }}</p>
+</article>

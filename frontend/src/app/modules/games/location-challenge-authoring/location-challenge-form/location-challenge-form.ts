@@ -2,7 +2,7 @@ import { Component, computed, effect, input, output, signal } from '@angular/cor
 import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
-import { CreateHiddenPointDto, CreateLocationChallengeDto } from '../../api/games-api-types';
+import { CreateHiddenPointDto, UpdateLocationChallengeDto } from '../../api/games-api-types';
 
 export interface LocationChallengeFormValue {
   name: string;
@@ -26,7 +26,7 @@ export class LocationChallengeForm {
   readonly photoPending = input(false);
   readonly photoError = input<string | null>(null);
 
-  readonly save = output<CreateLocationChallengeDto>();
+  readonly save = output<UpdateLocationChallengeDto>();
   readonly photoSend = output<File>();
   // Raised once the uploaded photo belongs to an added point, so the page forgets its address.
   readonly photoUsed = output<void>();

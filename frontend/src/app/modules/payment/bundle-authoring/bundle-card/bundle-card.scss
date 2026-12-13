@@ -1,0 +1,22 @@
+.bundle-heading {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.bundle-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bundle-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.bundle-facts dd {
+  margin: 0;
+}

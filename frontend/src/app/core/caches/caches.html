@@ -1,0 +1,90 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Caches</h1>
+  </div>
+
+  @if (success()) {
+    <p class="success" role="status">{{ success() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (caches.isLoading() && !caches.hasValue()) {
+    <p class="loading">Loading caches...</p>
+  } @else if (caches.error()) {
+    @switch (cachesErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see the caches</h2>
+          <p>
+            The cache overview is shown to logged-in administrators, and your session may have
+            expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators can see the caches</h2>
+          <p>The cache overview is for administrators. You can go back to the home page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/">Home</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the caches</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="caches.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if ((caches.value() ?? []).length === 0) {
+    <div class="empty-state">
+      <h2>No caches yet</h2>
+      <p>Caches appear here when the server registers them.</p>
+    </div>
+  } @else {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Entries</th>
+            <th scope="col">Hits</th>
+            <th scope="col">Misses</th>
+            <th scope="col">Hit ratio</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (cache of caches.value() ?? []; track cache.name) {
+            <tr>
+              <td>{{ cache.name }}</td>
+              <td>{{ cache.entryCount }} / {{ cache.maxEntries }}</td>
+              <td>{{ cache.hits }}</td>
+              <td>{{ cache.misses }}</td>
+              <td>{{ hitPercentage(cache.hitRatio) }}</td>
+              <td>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="clear(cache.name)"
+                >
+                  Clear
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

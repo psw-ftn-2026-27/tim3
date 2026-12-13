@@ -82,6 +82,33 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_on_a_trial_sees_their_active_trial_with_its_expiry_on_the_tour_page()
+    {
+        var trial = TrialSeed.SixthExplorerActiveTrialOfLiman;
+        using var client = Factory.CreateClientFor(trial.BuyerId, "explorer");
+
+        var preview = await client.GetFromJsonAsync<TourPreviewDto>($"/api/exploration/tours/{trial.TourId}", JsonOptions);
+
+        preview!.Trial.Should().NotBeNull();
+        preview.Trial!.OfferedFreeKeyPoints.Should().Be(ProductSeed.PaidLimanWithTwoFreeKeyPoints.TrialOffer!.FreeParts);
+        preview.Trial.State.Should().Be(TourTrialState.Active);
+        preview.Trial.ExpiresAt.Should().BeCloseTo(trial.ExpiresAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    [Fact]
+    public async Task Buyer_who_tried_and_then_bought_a_tour_sees_neither_the_offer_nor_their_trial_on_the_tour_page()
+    {
+        var purchase = TourPurchaseTokenSeed.PublishedLimanForThirdExplorer;
+        using var client = Factory.CreateClientFor(purchase.BuyerId, "explorer");
+
+        var preview = await client.GetFromJsonAsync<TourPreviewDto>($"/api/exploration/tours/{purchase.TourId}", JsonOptions);
+
+        preview!.Trial.Should().NotBeNull();
+        preview.Trial!.OfferedFreeKeyPoints.Should().BeNull();
+        preview.Trial.State.Should().Be(TourTrialState.None);
+    }
+
+    [Fact]
     public async Task Published_tours_reveal_no_key_point_secret()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

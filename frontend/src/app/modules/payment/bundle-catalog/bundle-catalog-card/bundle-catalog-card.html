@@ -1,0 +1,33 @@
+<article class="card stack bundle">
+  <header class="bundle-heading">
+    <h2>{{ bundle().name }}</h2>
+    <span class="badge">{{ bundle().tourCount }} tours</span>
+  </header>
+  <p>{{ bundle().description }}</p>
+  <dl class="bundle-prices">
+    <div>
+      <dt class="meta">Regular price</dt>
+      <dd>{{ bundle().regularPriceInEc | number }} EC</dd>
+    </div>
+    <div>
+      <dt class="meta">Bundle price</dt>
+      <dd>
+        <strong>{{ bundle().priceInEc | number }} EC</strong>
+      </dd>
+    </div>
+    <div>
+      <dt class="meta">Savings</dt>
+      <dd>
+        {{ bundle().savingsInEc | number }} EC ({{ bundle().savingsPercent | number: '1.0-2' }}%)
+      </dd>
+    </div>
+  </dl>
+  <div class="page-actions bundle-actions">
+    <a
+      class="button button--primary"
+      [routerLink]="['/payment/bundles', bundle().id]"
+      [attr.aria-label]="'View bundle: ' + bundle().name"
+      >View bundle</a
+    >
+  </div>
+</article>

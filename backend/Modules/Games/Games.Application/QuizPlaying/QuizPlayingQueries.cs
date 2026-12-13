@@ -51,14 +51,15 @@ public sealed class QuizPlayingQueries
 
         return new QuizPlayDto(
             quiz.Id,
-            quiz.Title,
+            quiz.Details.Title,
             participation.CurrentPass,
             participation.PassQuestionIds.Count,
             currentQuestion,
             participation.LastAnswerInCurrentPass()?.IsCorrect,
             lockedQuestions,
             participation.CorrectAnswerCount(),
-            participation.ExperienceGained);
+            participation.ExperienceGained,
+            quiz.ThematicChallengeId);
     }
 
     private static PlayQuestionDto ToPlayQuestion(Quiz quiz, QuizParticipation participation, Guid questionId)

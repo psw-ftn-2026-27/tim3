@@ -1,0 +1,97 @@
+<div class="stack">
+  <header class="page-head">
+    <h1>My Bundles</h1>
+    @if (bundles.hasValue() && bundles.value().totalCount > 0) {
+      <a class="button button--primary" routerLink="/payment/bundles/manage/create"
+        >Create bundle</a
+      >
+    }
+  </header>
+
+  <app-payment-navigation current="bundles" />
+
+  @if (draftSaved() === 'true' && showSavedMessage()) {
+    <p class="success" role="status">Bundle draft saved.</p>
+  }
+
+  @if (bundles.isLoading()) {
+    <p class="loading">Loading your bundles...</p>
+  } @else if (bundles.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to manage your bundles</h2>
+          <p>Your bundles appear when you sign in as an explorer.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        }
+        @case (403) {
+          <h2>Only explorers can manage bundles</h2>
+          <p>Sign in as an explorer to create bundles from your own tours.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @default {
+          <h2>Could not load your bundles</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="bundles.reload()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (bundles.value(); as result) {
+    @if (result.items.length === 0) {
+      <div class="empty-state">
+        @if (page() > 1) {
+          <h2>No bundles on this page</h2>
+          <p>Your bundles may have changed since you opened this page.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="changePage(page() - 1)">
+              Previous page
+            </button>
+          </div>
+        } @else {
+          <h2>No bundles yet</h2>
+          <p>Create a draft to start offering your tours together.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment/bundles/manage/create"
+              >Create bundle</a
+            >
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="grid">
+        @for (bundle of result.items; track bundle.id) {
+          <app-bundle-card
+            [bundle]="bundle"
+            [confirmation]="
+              confirmation()?.bundleId === bundle.id ? (confirmation()?.action ?? null) : null
+            "
+            [disabled]="pending()"
+            [error]="
+              actionError()?.bundleId === bundle.id ? (actionError()?.message ?? null) : null
+            "
+            (ask)="ask(bundle.id, $event)"
+            (confirm)="run(bundle.id, $event)"
+            (cancelConfirmation)="confirmation.set(null)"
+          />
+        }
+      </div>
+
+      @if (result.totalCount > pageSize) {
+        <app-wallet-pagination
+          label="Bundles pagination"
+          [page]="page()"
+          [pageSize]="pageSize"
+          [totalCount]="result.totalCount"
+          [disabled]="pending()"
+          (pageChange)="changePage($event)"
+        />
+      }
+    }
+  }
+</div>

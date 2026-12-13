@@ -36,23 +36,27 @@ public sealed class Chat : AggregateRoot
         return new Message(Id, senderId, text);
     }
 
-    public void Mute(Guid moderatorId, Guid userId, Privileges privileges)
+    // Returns false when the user was already muted, so muting again changes nothing.
+    public bool Mute(Guid moderatorId, Guid userId, Privileges privileges)
     {
         privileges.EnsureCanModerate(moderatorId, userId);
 
-        if (!_mutedUserIds.Contains(userId))
+        if (_mutedUserIds.Contains(userId))
         {
-            _mutedUserIds.Add(userId);
+            return false;
         }
+        _mutedUserIds.Add(userId);
+        return true;
     }
 
-    public void Unmute(Guid moderatorId, Guid userId, Privileges privileges)
+    // Returns false when the user was not muted, so unmuting changes nothing.
+    public bool Unmute(Guid moderatorId, Guid userId, Privileges privileges)
     {
         if (!privileges.Includes(moderatorId))
         {
             throw new DomainException("Only a privileged user can moderate this chat.");
         }
 
-        _mutedUserIds.Remove(userId);
+        return _mutedUserIds.Remove(userId);
     }
 }

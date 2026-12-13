@@ -1,10 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
+import { PageResult } from '../../../../shared/api/page-result';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
 import { serverMessage } from '../../../../shared/util/server-message';
+import { AvailableTourDto } from '../../api/social-api-types';
 import { BlogAuthoring } from '../blog-authoring';
+
+const TOUR_PAGE_SIZE = 20;
 
 @Component({
   imports: [FormField, ImagePicker],
@@ -17,10 +22,40 @@ export class CreateBlog {
   private readonly imageUploading = inject(ImageUploading);
   private readonly router = inject(Router);
 
-  protected readonly form = form(signal({ title: '', description: '' }), (path) => {
+  protected readonly form = form(signal({ title: '', description: '', tourSearch: '' }), (path) => {
     required(path.title, { message: 'Title is required.' });
     required(path.description, { message: 'Description is required.' });
   });
+
+  // The typed search text; a picked tour is kept apart so it survives while the list is hidden.
+  protected readonly tourSearch = computed(() => this.form.tourSearch().value().trim());
+  protected readonly selectedTour = signal<AvailableTourDto | null>(null);
+
+  // A pick counts only while the box still shows its name; editing or emptying the box unlinks
+  // it, matching "Ukloni". This keeps box and selection in step without an effect.
+  protected readonly effectiveTour = computed(() => {
+    const tour = this.selectedTour();
+    return tour !== null && tour.name === this.tourSearch() ? tour : null;
+  });
+
+  protected readonly tours = httpResource<PageResult<AvailableTourDto>>(() => {
+    const text = this.tourSearch();
+    // No request while the box is empty or a tour is already picked (its name fills the box).
+    if (text.length === 0 || this.effectiveTour() !== null) {
+      return undefined;
+    }
+    return `/api/social/tour-linking/available-tours?text=${encodeURIComponent(text)}&page=1&pageSize=${TOUR_PAGE_SIZE}`;
+  });
+
+  protected selectTour(tour: AvailableTourDto): void {
+    this.selectedTour.set(tour);
+    this.form.tourSearch().value.set(tour.name);
+  }
+
+  protected removeTour(): void {
+    this.selectedTour.set(null);
+    this.form.tourSearch().value.set('');
+  }
 
   protected readonly images = signal<string[]>([]);
 
@@ -29,6 +64,8 @@ export class CreateBlog {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  // A rejected tour link is shown next to the tour field, apart from other command errors.
+  protected readonly tourError = signal<string | null>(null);
 
   protected pickImage(file: File | null): void {
     this.error.set(null);
@@ -59,17 +96,33 @@ export class CreateBlog {
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
-    this.pending.set(true);
     this.error.set(null);
+    this.tourError.set(null);
+
+    // Leftover search text with no tour picked is ambiguous: make the author pick one or clear
+    // the field, so the blog is never saved without the tour they were still typing.
+    if (this.effectiveTour() === null && this.tourSearch().length > 0) {
+      this.tourError.set('Pick a tour from the list or clear the field.');
+      return;
+    }
+
+    this.pending.set(true);
+    const linkedTour = this.effectiveTour() !== null;
     try {
       await this.blogAuthoring.create({
         title: this.form.title().value(),
         description: this.form.description().value(),
         images: this.images(),
+        tourId: this.effectiveTour()?.tourId ?? null,
       });
       await this.router.navigate(['/social/mine']);
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'Could not create the blog.'));
+      // The server rejects an unavailable tour (P2) with 400; show that next to the tour field.
+      if (linkedTour && failure instanceof HttpErrorResponse && failure.status === 400) {
+        this.tourError.set(serverMessage(failure, 'This blog cannot be linked to that tour.'));
+      } else {
+        this.error.set(serverMessage(failure, 'Could not create the blog.'));
+      }
     } finally {
       this.pending.set(false);
     }

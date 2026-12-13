@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
 import { Consent } from './core/consent/consent';
+import { UnreadNotifications } from './core/notifications/unread-notifications';
 import { Theme } from './core/theme/theme';
 import { Analytics } from './shared/analytics/analytics';
 
@@ -26,6 +27,7 @@ export class App {
   protected readonly auth = inject(Auth);
   protected readonly theme = inject(Theme);
   protected readonly consent = inject(Consent);
+  protected readonly unreadNotifications = inject(UnreadNotifications);
   // Injected only to start page-view tracking for the whole visit.
   private readonly analytics = inject(Analytics);
 
@@ -44,6 +46,13 @@ export class App {
   private lit: HTMLElement | null = null;
   private pressed = false;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // A user who is still logged in from an earlier visit sees their unread count on the bell,
+  // and new notifications reach it while the app is open.
+  constructor() {
+    void this.unreadNotifications.reload();
+    void this.unreadNotifications.connect();
+  }
 
   protected moveIndicator(event: Event) {
     const link = event.target as HTMLElement;
@@ -78,6 +87,7 @@ export class App {
   protected logout() {
     this.closeMenu();
     this.auth.logout();
+    this.unreadNotifications.clear();
   }
 
   protected toggleTheme(event: Event) {

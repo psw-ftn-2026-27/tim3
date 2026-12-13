@@ -18,6 +18,13 @@ internal sealed class QuizRepository : IQuizRepository
         return _dbContext.Quizzes.FirstOrDefaultAsync(quiz => quiz.Id == id);
     }
 
+    public Task<List<Quiz>> GetByThematicChallengeAsync(Guid thematicChallengeId)
+    {
+        return _dbContext.Quizzes
+            .Where(quiz => quiz.ThematicChallengeId == thematicChallengeId)
+            .ToListAsync();
+    }
+
     public void Add(Quiz quiz)
     {
         _dbContext.Quizzes.Add(quiz);

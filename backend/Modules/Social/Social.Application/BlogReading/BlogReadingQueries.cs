@@ -1,7 +1,9 @@
+using Exploration.Contracts;
 using Identity.Contracts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 using Social.Application.Blogs;
+using Social.Application.Profiles;
 using Social.Domain.Blogs;
 
 namespace Social.Application.BlogReading;
@@ -9,12 +11,16 @@ namespace Social.Application.BlogReading;
 public sealed class BlogReadingQueries
 {
     private readonly IBlogReadRepository _blogReadRepository;
+    private readonly IProfileReadRepository _profileReadRepository;
     private readonly IIdentityApi _identityApi;
+    private readonly IExplorationApi _explorationApi;
 
-    public BlogReadingQueries(IBlogReadRepository blogReadRepository, IIdentityApi identityApi)
+    public BlogReadingQueries(IBlogReadRepository blogReadRepository, IProfileReadRepository profileReadRepository, IIdentityApi identityApi, IExplorationApi explorationApi)
     {
         _blogReadRepository = blogReadRepository;
+        _profileReadRepository = profileReadRepository;
         _identityApi = identityApi;
+        _explorationApi = explorationApi;
     }
 
     public async Task<BlogDto> GetByIdAsync(Guid id, Guid currentUserId)
@@ -25,7 +31,8 @@ public sealed class BlogReadingQueries
             throw new NotFoundException($"Blog {id} does not exist.");
         }
 
-        return blog with { Comments = await WithAuthorNamesAsync(blog.Comments) };
+        blog = blog with { Comments = await WithAuthorNamesAsync(blog.Comments) };
+        return (await WithTourNamesAsync([blog]))[0];
     }
 
     private async Task<List<CommentDto>> WithAuthorNamesAsync(List<CommentDto> comments)
@@ -39,11 +46,61 @@ public sealed class BlogReadingQueries
             .ToList();
     }
 
-    public Task<PageResult<BlogDto>> GetPublishedAsync(int page, int pageSize)
+    // The tour name is Exploration's to tell; it is fetched in a single batch by tour ID, the
+    // same way comment author names come from IIdentityApi.
+    private async Task<List<BlogDto>> WithTourNamesAsync(List<BlogDto> blogs)
+    {
+        var tourIds = blogs
+            .Where(blog => blog.TourId is not null)
+            .Select(blog => blog.TourId!.Value)
+            .Distinct()
+            .ToList();
+        if (tourIds.Count == 0)
+        {
+            return blogs;
+        }
+
+        var names = await _explorationApi.GetTourNamesAsync(tourIds);
+        var namesById = names.ToDictionary(name => name.TourId, name => name.Name);
+
+        return blogs
+            .Select(blog => blog.TourId is not null
+                ? blog with { TourName = namesById.GetValueOrDefault(blog.TourId.Value) }
+                : blog)
+            .ToList();
+    }
+
+    public async Task<PageResult<BlogDto>> GetPublishedAsync(int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        return _blogReadRepository.GetPublishedAsync(page, pageSize);
+        var result = await _blogReadRepository.GetPublishedAsync(page, pageSize);
+        return result with { Items = await WithTourNamesAsync(result.Items) };
+    }
+
+    // Highlighted (P1/P2): the tour's published blogs whose author the current user both follows
+    // and has completed the tour. Exploration tells which of the followed users completed it; the
+    // follow relation is Social's own.
+    public async Task<TourBlogsDto> GetByTourAsync(Guid tourId, Guid currentUserId, int page, int pageSize)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var result = await _blogReadRepository.GetByTourAsync(tourId, page, pageSize);
+        var blogs = result with { Items = await WithTourNamesAsync(result.Items) };
+
+        var followingIds = await _profileReadRepository.GetFollowingIdsAsync(currentUserId);
+        var completerIds = followingIds.Count == 0
+            ? []
+            : await _explorationApi.GetTourCompletersAsync(tourId, followingIds);
+        var highlighted = completerIds.Count == 0
+            ? []
+            : await WithTourNamesAsync(await _blogReadRepository.GetPublishedByTourAndAuthorsAsync(tourId, completerIds));
+
+        var tourNames = await _explorationApi.GetTourNamesAsync([tourId]);
+        var tourName = tourNames.FirstOrDefault(name => name.TourId == tourId)?.Name;
+
+        return new TourBlogsDto(tourName, highlighted, blogs);
     }
 }

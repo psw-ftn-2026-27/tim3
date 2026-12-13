@@ -10,7 +10,7 @@ namespace Games.Tests.Unit.Quizzes;
 public class QuizTests
 {
     private static Quiz CreateQuiz() =>
-        new(WellKnownUsers.Administrator, "Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50);
+        new(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50));
 
     private static Quiz CreateQuizWithQuestion()
     {
@@ -21,7 +21,7 @@ public class QuizTests
 
     private static Quiz CreateQuizWithThreeQuestionsWithoutLocation(string description)
     {
-        var quiz = new Quiz(WellKnownUsers.Administrator, "Petrovaradinska tvrđava", description, 50);
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", description, 50));
         quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
         quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
         quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
@@ -31,7 +31,7 @@ public class QuizTests
     private static Quiz CreateQuizWithThreeQuestions(string description)
     {
         var quiz = CreateQuizWithThreeQuestionsWithoutLocation(description);
-        quiz.UpdateDetails("Petrovaradinska tvrđava", description, 50, new Location(45.2517, 19.8616));
+        quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", description, 50), new Location(45.2517, 19.8616));
         return quiz;
     }
 
@@ -64,52 +64,6 @@ public class QuizTests
         QuizStatus.Archived => CreateArchivedQuiz(),
         _ => throw new ArgumentOutOfRangeException(nameof(status))
     };
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void New_quiz_requires_a_title(string title)
-    {
-        var creation = () => new Quiz(WellKnownUsers.Administrator, title, "Pitanja o tvrđavi.", 50);
-
-        creation.Should().Throw<DomainException>();
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-10)]
-    [InlineData(5001)]
-    public void New_quiz_requires_experience_points_from_one_to_five_thousand(int experiencePoints)
-    {
-        var creation = () => new Quiz(WellKnownUsers.Administrator, "Petrovaradinska tvrđava", "Pitanja o tvrđavi.", experiencePoints);
-
-        creation.Should().Throw<DomainException>();
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Edited_quiz_requires_a_title(string title)
-    {
-        var quiz = CreateQuiz();
-
-        var update = () => quiz.UpdateDetails(title, "Nov opis.", 50, null);
-
-        update.Should().Throw<DomainException>();
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-10)]
-    [InlineData(5001)]
-    public void Edited_quiz_requires_experience_points_from_one_to_five_thousand(int experiencePoints)
-    {
-        var quiz = CreateQuiz();
-
-        var update = () => quiz.UpdateDetails("Petrovaradinska tvrđava", "Nov opis.", experiencePoints, null);
-
-        update.Should().Throw<DomainException>();
-    }
 
     [Theory]
     [InlineData("")]
@@ -234,6 +188,21 @@ public class QuizTests
     }
 
     [Fact]
+    public void Quiz_in_a_thematic_challenge_is_not_published_on_its_own()
+    {
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), Guid.NewGuid());
+        quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
+        quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
+        quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
+        quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), new Location(45.2517, 19.8616));
+
+        var publishing = () => quiz.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        quiz.Status.Should().Be(QuizStatus.Draft);
+    }
+
+    [Fact]
     public void Quiz_with_two_questions_is_not_published()
     {
         var quiz = CreateQuizWithThreeQuestions("Pitanja o tvrđavi.");
@@ -284,10 +253,10 @@ public class QuizTests
     {
         var quiz = CreatePublishedQuiz();
 
-        var update = () => quiz.UpdateDetails("Nov naziv", "Nov opis.", 40, null);
+        var update = () => quiz.UpdateDetails(new QuizDetails("Nov naziv", "Nov opis.", 40), null);
 
         update.Should().Throw<DomainException>();
-        quiz.Title.Should().Be("Petrovaradinska tvrđava");
+        quiz.Details.Title.Should().Be("Petrovaradinska tvrđava");
     }
 
     [Fact]

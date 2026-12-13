@@ -1,0 +1,81 @@
+<div class="stack">
+  <header class="page-head">
+    <h1>Purchased Bundles</h1>
+  </header>
+  <app-payment-navigation current="purchased-bundles" />
+
+  @if (purchases.isLoading()) {
+    <p class="loading" role="status">Loading purchased bundles...</p>
+  } @else if (purchases.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to see your purchases</h2>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        }
+        @case (403) {
+          <h2>Purchased bundles are available to tourists</h2>
+        }
+        @default {
+          <h2>Could not load purchased bundles</h2>
+          <p>{{ errorMessage() }}</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="purchases.reload()">Try Again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (purchases.value(); as result) {
+    @if (result.items.length > 0) {
+      <div class="grid">
+        @for (bundle of result.items; track bundle.bundleId) {
+          <article class="card stack bundle">
+            <header class="bundle-heading">
+              <h2>{{ bundle.name }}</h2>
+              <span class="badge">{{ bundle.status }}</span>
+            </header>
+            <p>{{ bundle.description }}</p>
+            <p class="meta">{{ bundle.tourCount }} tours</p>
+            <dl class="purchase-info">
+              <div>
+                <dt class="meta">Purchased on</dt>
+                <dd>{{ bundle.purchasedAt | date: 'mediumDate' }}</dd>
+              </div>
+              <div>
+                <dt class="meta">Purchase price</dt>
+                <dd><strong>{{ bundle.priceInEc | number }} EC</strong></dd>
+              </div>
+            </dl>
+            <div class="page-actions">
+              <a
+                class="button button--primary"
+                [routerLink]="['/payment/bundles/purchased', bundle.bundleId]"
+                [attr.aria-label]="'View bundle: ' + bundle.name"
+                >View Bundle</a
+              >
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <h2>You haven't purchased any bundles yet</h2>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/payment/bundles">Explore Bundles</a>
+        </div>
+      </div>
+    }
+
+    @if (result.totalCount > pageSize) {
+      <app-wallet-pagination
+        label="Purchased bundles pagination"
+        [page]="page()"
+        [pageSize]="pageSize"
+        [totalCount]="result.totalCount"
+        (pageChange)="page.set($event)"
+      />
+    }
+  }
+</div>

@@ -1,5 +1,5 @@
 <div class="card stack">
-  <h1>Mapa</h1>
+  <h1>Map</h1>
 
   <app-location-map
     [locations]="locations()"
@@ -21,7 +21,7 @@
   />
 
   @if (route() !== 'none' && routeLength() !== null) {
-    <p>Dužina putanje: {{ routeLength()?.toFixed(2) }} km</p>
+    <p>Route length: {{ routeLength()?.toFixed(2) }} km</p>
   }
 
   <div class="buttons">
@@ -31,7 +31,7 @@
       [class.button--primary]="route() === 'none'"
       (click)="select('none')"
     >
-      Bez putanje
+      No route
     </button>
     <button
       class="button"
@@ -39,7 +39,7 @@
       [class.button--primary]="route() === 'straight'"
       (click)="select('straight')"
     >
-      Prave linije
+      Straight lines
     </button>
     <button
       class="button"
@@ -47,7 +47,7 @@
       [class.button--primary]="route() === 'streets'"
       (click)="select('streets')"
     >
-      Po ulicama
+      Along streets
     </button>
   </div>
 
@@ -58,7 +58,7 @@
       [class.button--primary]="maxPins() === null"
       (click)="selectLimit(null)"
     >
-      Bez granice
+      No limit
     </button>
     <button
       class="button"
@@ -66,7 +66,7 @@
       [class.button--primary]="maxPins() === 5"
       (click)="selectLimit(5)"
     >
-      Najviše 5
+      At most 5
     </button>
     <button
       class="button"
@@ -74,7 +74,7 @@
       [class.button--primary]="maxPins() === 1"
       (click)="selectLimit(1)"
     >
-      Najviše 1
+      At most 1
     </button>
   </div>
 
@@ -85,7 +85,7 @@
       [class.button--primary]="clickMode() === 'sequence'"
       (click)="clickMode.set('sequence')"
     >
-      Biranje niza
+      Choose sequence
     </button>
     <button
       class="button"
@@ -93,7 +93,7 @@
       [class.button--primary]="clickMode() === 'position'"
       (click)="clickMode.set('position')"
     >
-      Postavljanje pozicije
+      Set position
     </button>
     <button
       class="button"
@@ -101,7 +101,7 @@
       [class.button--primary]="clickMode() === 'circle'"
       (click)="clickMode.set('circle')"
     >
-      Biranje kruga
+      Choose circle
     </button>
     <button
       class="button"
@@ -109,13 +109,13 @@
       [class.button--primary]="clickMode() === 'pin'"
       (click)="clickMode.set('pin')"
     >
-      Biranje pina
+      Pick a pin
     </button>
   </div>
 
   @if (pickingCircle()) {
     <div class="field">
-      <label for="radius">Poluprečnik (m)</label>
+      <label for="radius">Radius (m)</label>
       <input id="radius" type="number" step="any" [formField]="radiusForm.radius" />
       @for (message of radiusForm.radius().errors(); track $index) {
         <p class="error">{{ message.message }}</p>
@@ -123,9 +123,9 @@
     </div>
 
     @if (circleCenter(); as center) {
-      <p>Centar kruga: {{ center.latitude.toFixed(5) }}, {{ center.longitude.toFixed(5) }}</p>
+      <p>Circle centre: {{ center.latitude.toFixed(5) }}, {{ center.longitude.toFixed(5) }}</p>
     } @else {
-      <p>Centar nije izabran.</p>
+      <p>No centre chosen.</p>
     }
 
     <div class="buttons">
@@ -135,7 +135,7 @@
         [disabled]="circleCenter() === null"
         (click)="circleCenter.set(null)"
       >
-        Ukloni krug
+        Remove circle
       </button>
     </div>
   }
@@ -143,15 +143,15 @@
   @if (pickingPin()) {
     @if (picked(); as picked) {
       <p>
-        Izabrana lokacija {{ picked.number }}: {{ picked.location.latitude.toFixed(5) }},
+        Picked location {{ picked.number }}: {{ picked.location.latitude.toFixed(5) }},
         {{ picked.location.longitude.toFixed(5) }}
       </p>
     } @else {
-      <p>Pin nije izabran.</p>
+      <p>No pin picked.</p>
     }
 
     <div class="buttons">
-      <button class="button" type="button" (click)="showOtherLocations()">Druge lokacije</button>
+      <button class="button" type="button" (click)="showOtherLocations()">Other locations</button>
     </div>
   }
 
@@ -159,9 +159,9 @@
     <p class="error">{{ positionError() }}</p>
   }
 
-  <h2>Izabrane lokacije</h2>
+  <h2>Chosen locations</h2>
   @if (locations().length === 0) {
-    <p>Nema izabranih lokacija.</p>
+    <p>No locations chosen.</p>
   } @else {
     <ol>
       @for (location of locations(); track $index) {

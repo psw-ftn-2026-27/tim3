@@ -1,4 +1,7 @@
-import json, math, os
+import json, math, os, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "contracts"))
+from contracts import render_row as contract_row, render_section as contract_section  # noqa: E402
 
 def load(name, default):
     p = os.path.join("parts", name)
@@ -12,6 +15,14 @@ tpl = load("template.json", {"status": "error", "errors": [], "ptype": None})
 dsc = load("description.json", {"status": "skip", "suspects": []})
 cov = load("coverage.json", {"status": "error", "threshold": 0.7})
 mnt = load("maintainability.json", {"status": "error", "methods": [], "classes": [], "thresholds": {}})
+# Red i odeljak granica sastavlja .github/scripts/boundaries/check.py, isti koji koristi i
+# odobrenje-kontrakta.yml, pa ovde samo ubacujemo gotov tekst.
+grn = load("granice.json", {"status": "error",
+                            "row": "<!--granice-->⚠️ **nije provereno** (greška u alatu)<!--/granice-->",
+                            "section": []})
+# Promena kontrakta je meka (P4): ima red i odeljak, ali nikad ne ulazi u presudu (hard_fail).
+ctr = load("contracts.json", {"status": "error"})
+ctr_txt = contract_row(ctr)
 
 MARK = {"ok": "✅", "suspect": "🟡", "critical": "🔴"}
 
@@ -97,7 +108,14 @@ out += ["| Provera | Status |", "|---|---|",
         f"| Šablon PRa | {tpl_txt} |",
         f"| Sadržaj opisa | {dsc_txt} |",
         f"| Pokrivenost novog koda | {cov_txt} |",
-        f"| Lakoća održavanja | {mnt_txt}{sonar_txt} |", ""]
+        f"| Lakoća održavanja | {mnt_txt}{sonar_txt} |",
+        f"| Granice modula | {grn['row']} |"]
+if ctr_txt:
+    out.append(f"| Promena kontrakta | {ctr_txt} |")
+out.append("")
+
+out += grn.get("section") or []
+out += contract_section(ctr)
 
 if bld["status"] in ("build", "tests"):
     naslov = ("### ❌ Projekat se ne prevodi, spajanje je blokirano"
@@ -269,6 +287,7 @@ open("comment.md", "w", encoding="utf-8").write("\n".join(out))
 
 hard_fail = (bld["status"] != "ok"
              or tpl["status"] != "ok"
-             or cov["status"] in ("fail", "error"))
+             or cov["status"] in ("fail", "error")
+             or grn["status"] != "ok")
 open("verdict.txt", "w").write("fail" if hard_fail else "ok")
 print("hard_fail:", hard_fail)

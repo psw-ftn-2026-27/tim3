@@ -1,0 +1,135 @@
+// The title history and the XP history fill the whole width of the shared grid, about 35% and 65%,
+// each as tall as its own content; on a narrow screen they stand one under the other.
+.grid {
+  align-items: start;
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+}
+
+// While the progress is loading or has failed, the XP history is alone and takes the whole width.
+.grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 48rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// The date and time of a gain stay on one line, so they are always read whole.
+.table td:last-child {
+  white-space: nowrap;
+}
+
+.grid h2,
+.current h2 {
+  margin: 0;
+}
+
+// The bar to the next title spans the whole section and fills in the accent colour of the primary button.
+progress {
+  accent-color: var(--color-accent);
+  width: 100%;
+}
+
+.titles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.titles li {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+}
+
+.paging {
+  display: flex;
+  gap: var(--space-3);
+}
+
+// The tabs are one glass pill; the open tab is a brighter pill inside it, as on the Games page.
+.tabs {
+  backdrop-filter: var(--glass-blur);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow), var(--highlight);
+  display: flex;
+  gap: var(--space-1);
+  isolation: isolate;
+  padding: var(--space-1);
+  width: fit-content;
+}
+
+.tab {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  position: relative;
+  transition: color 200ms ease;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab--active {
+  color: var(--color-games-ink);
+}
+
+// The bright pill is its own element behind the label, with a view-transition-name, so the
+// browser slides it to the chosen tab (shared/util/tab-transition.ts). Its name differs from the
+// Games page's pill, so navigating between the two pages does not slide one pill into the other.
+.tab-pill {
+  background: var(--color-games);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--highlight);
+  inset: -1px;
+  position: absolute;
+  view-transition-name: progress-tab;
+  z-index: 0;
+}
+
+// Each label has a view-transition-name of its own (in the template) and stands above the pill,
+// so during the slide the pill passes behind the text.
+.tab-label {
+  position: relative;
+  z-index: 1;
+}
+
+// The note about the goal limit sits beside New Goal; on a narrow screen the button wraps below it.
+.goals-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+.goals-head p {
+  margin: 0;
+}
+
+section h2 {
+  margin: 0;
+}
+
+// The goal cards use the shared grid's even columns, not the 35/65 split of the XP tab above,
+// and a single goal card keeps its column width.
+.goal-grid {
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.goal-grid > :only-child {
+  grid-column: auto;
+}

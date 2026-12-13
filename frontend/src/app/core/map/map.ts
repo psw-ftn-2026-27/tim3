@@ -10,7 +10,7 @@ import {
 } from '../../shared/map/location-map/location-map';
 import { UserPositioning } from './user-positioning';
 
-// Nekoliko poznatih mesta u Novom Sadu, samo za prikaz komponente.
+// A few well-known places in Novi Sad, only to show the component.
 const START_LOCATIONS: MapLocation[] = [
   { latitude: 45.2551, longitude: 19.8451 },
   { latitude: 45.2556, longitude: 19.8521 },
@@ -18,7 +18,7 @@ const START_LOCATIONS: MapLocation[] = [
   { latitude: 45.2461, longitude: 19.8517 },
 ];
 
-// Drugi skup mesta u Novom Sadu, kao rezultat nove pretrage u biranju pina.
+// Another set of places in Novi Sad, standing in for the result of a new search when picking a pin.
 const OTHER_LOCATIONS: MapLocation[] = [
   { latitude: 45.2517, longitude: 19.8618 },
   { latitude: 45.2396, longitude: 19.8227 },
@@ -32,33 +32,33 @@ const OTHER_LOCATIONS: MapLocation[] = [
   templateUrl: './map.html',
 })
 export class MapPage {
-  // Niz drži stranica: mapa javlja nov niz, a stranica ga vraća mapi kroz ulaz locations.
+  // The page holds the sequence: the map reports a new one, and the page passes it back through locations.
   protected readonly locations = signal<MapLocation[]>(START_LOCATIONS);
   protected readonly maxPins = signal<number | null>(null);
 
   protected readonly route = signal<RouteKind>('none');
-  // null dok mapa ne javi dužinu za izabranu vrstu prikaza (na primer dok čeka putanju po ulicama).
+  // null until the map reports the length for the chosen route (for example while it waits for the street route).
   protected readonly routeLength = signal<number | null>(null);
 
   private readonly userPositioning = inject(UserPositioning);
 
-  // Režim klika: uvek je uključen tačno jedan, pa se izbor kruga ili izbor pina i izbor niza
-  // ne uključuju zajedno.
+  // Click mode: exactly one is always on, so picking a circle or a pin is never on together
+  // with choosing a sequence.
   protected readonly clickMode = signal<'sequence' | 'position' | 'circle' | 'pin'>('sequence');
   protected readonly settingPosition = computed(() => this.clickMode() === 'position');
   protected readonly pickingCircle = computed(() => this.clickMode() === 'circle');
   protected readonly pickingPin = computed(() => this.clickMode() === 'pin');
 
-  // Indeks izabrane lokacije drži stranica: mapa javlja indeks u nizu locations, a stranica
-  // preko njega nalazi lokaciju. Svaka promena lokacija briše indeks, kao što mapa briše
-  // istaknut pin.
+  // The page holds the picked index: the map reports an index into locations, and the page
+  // finds the location through it. Every change of locations clears the index, just as the map
+  // clears the highlighted pin.
   protected readonly pickedIndex = signal<number | null>(null);
   protected readonly picked = computed(() => {
     const index = this.pickedIndex();
     return index === null ? null : { number: index + 1, location: this.locations()[index] };
   });
 
-  // Centar kruga drži stranica: mapa javlja mesto klika, a stranica ga vraća mapi kroz ulaz circle.
+  // The page holds the circle's centre: the map reports the click, and the page passes it back through circle.
   protected readonly circleCenter = signal<MapLocation | null>(null);
   protected readonly radiusForm = form(
     signal<{ radius: number | null }>({ radius: 500 }),
@@ -67,11 +67,11 @@ export class MapPage {
         const radius = value();
         return radius !== null && radius > 0
           ? null
-          : { kind: 'positive', message: 'Poluprečnik mora biti veći od 0.' };
+          : { kind: 'positive', message: 'The radius must be greater than 0.' };
       });
     },
   );
-  // Bez centra ili dok poluprečnik nije ispravan, stranica mapi ne predaje krug.
+  // Without a centre, or while the radius is not valid, the page passes no circle to the map.
   protected readonly circle = computed<MapCircle | null>(() => {
     const center = this.circleCenter();
     const radius = this.radiusForm.radius().value();
@@ -80,8 +80,8 @@ export class MapPage {
     }
     return { center, radiusInMetres: radius };
   });
-  // Sačuvana pozicija korisnika. Dok se učitava ili kada čitanje ne uspe, resurs nema
-  // vrednost i mapa ne crta pin.
+  // The user's saved position. While it loads, or when reading it fails, the resource has no
+  // value and the map draws no pin.
   protected readonly userPosition = httpResource<UserPositionDto>(
     () => '/api/maps/user-positions/me',
   );
@@ -92,7 +92,7 @@ export class MapPage {
     const position = this.userPosition.value();
     return { latitude: position.latitude, longitude: position.longitude };
   });
-  // Samo 404 znači da korisnik još nije postavio poziciju; 401 ili 500 to ne znače.
+  // Only 404 means the user has not set a position yet; 401 or 500 do not.
   protected readonly positionErrorStatus = computed(() => {
     const failure = this.userPosition.error();
     return failure instanceof HttpErrorResponse ? failure.status : null;
@@ -108,13 +108,13 @@ export class MapPage {
     this.routeLength.set(null);
   }
 
-  // Promena granice vraća niz na početni: četiri lokacije, a za granicu 1 praznu mapu.
+  // Changing the limit resets the sequence: four locations, or an empty map for a limit of 1.
   protected selectLimit(maxPins: number | null): void {
     if (maxPins === this.maxPins()) {
       return;
     }
     this.maxPins.set(maxPins);
-    // Kopija je nov niz, pa mapa briše istaknut pin i kada se vraća isti početni niz.
+    // A copy is a new array, so the map clears the highlighted pin even when the same start comes back.
     this.locations.set(maxPins === 1 ? [] : [...START_LOCATIONS]);
     this.routeLength.set(null);
     this.pickedIndex.set(null);
@@ -126,21 +126,21 @@ export class MapPage {
     this.pickedIndex.set(null);
   }
 
-  // Glumi novu pretragu: stranica predaje nov niz (kopiju, i kada je isti skup ponovo izabran),
-  // a changeLocations briše i izabran indeks.
+  // Stands in for a new search: the page passes a new array (a copy, even when the same set is
+  // chosen again), and changeLocations also clears the picked index.
   protected showOtherLocations(): void {
     this.changeLocations([...OTHER_LOCATIONS]);
   }
 
-  // Pin se premešta tek kada server sačuva poziciju i stranica je ponovo pročita; dok se
-  // to ne desi, pin ostaje na prethodnom mestu.
+  // The pin moves only after the server saves the position and the page reads it again; until
+  // then the pin stays where it was.
   protected async setPosition(position: MapLocation): Promise<void> {
     this.positionError.set(null);
     try {
       await this.userPositioning.setPosition(position);
       this.userPosition.reload();
     } catch {
-      this.positionError.set('Pozicija nije sačuvana.');
+      this.positionError.set('The position was not saved.');
     }
   }
 }

@@ -20,6 +20,7 @@ internal static class ShoppingCartSeed
     public static readonly Cart CartWithGiftCard;
     public static readonly Cart CartWithGiftCardThatExpired;
     public static readonly Cart UnfundedCartWithGiftCard;
+    public static readonly Cart CartWithTriedRiverWalk;
 
     static ShoppingCartSeed()
     {
@@ -74,12 +75,15 @@ internal static class ShoppingCartSeed
         purchasing.EnterGiftCard(
             UnfundedCartWithGiftCard, GiftCardSeed.CardInUnfundedGiftCardBuyerCart,
             GiftCardSeed.CardInUnfundedGiftCardBuyerCart.PurchasedAt.AddDays(1));
+
+        CartWithTriedRiverWalk = new Cart(TrialSeed.BuyerTryingRiverWalkId);
+        CartWithTriedRiverWalk.AddItem(ProductSeed.OtherAuthorRiverWalk);
     }
 
     public static Cart[] All =>
     [
         ExplorerCart, OtherExplorerCart, FundedCheckoutCart, FreeCheckoutCart, AlreadyPurchasedCart, ArchivedCheckoutCart,
         CartWithWinningAndLosingCoupon, CartOfBuyerWhoUsedGeneralCoupon, CartWithGiftCard, CartWithGiftCardThatExpired,
-        UnfundedCartWithGiftCard
+        UnfundedCartWithGiftCard, CartWithTriedRiverWalk
     ];
 }

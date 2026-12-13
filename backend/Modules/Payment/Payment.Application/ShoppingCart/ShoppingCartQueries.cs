@@ -13,41 +13,41 @@ public sealed class ShoppingCartQueries
     private readonly IShoppingCartRepository _carts;
     private readonly ICouponRepository _coupons;
     private readonly IGiftCardRepository _giftCards;
-    private readonly ITourPurchaseTokenRepository _purchases;
     private readonly IProductReadRepository _products;
+    private readonly CartContentsReader _contents;
     private readonly CartPricing _pricing;
 
     public ShoppingCartQueries(
         IShoppingCartRepository carts,
         ICouponRepository coupons,
         IGiftCardRepository giftCards,
-        ITourPurchaseTokenRepository purchases,
         IProductReadRepository products,
+        CartContentsReader contents,
         CartPricing pricing)
     {
         _carts = carts;
         _coupons = coupons;
         _giftCards = giftCards;
-        _purchases = purchases;
         _products = products;
+        _contents = contents;
         _pricing = pricing;
     }
 
-    // Discounts depend on the current moment, on the coupons the buyer has used and on the state of the gift card,
-    // so they are computed, never stored.
+    // Ownership, coupons and the chosen gift card determine the current quote, never a stored price.
     public async Task<ShoppingCartDto> GetMyCartAsync(Guid userId)
     {
         var cart = await _carts.GetByUserIdAsync(userId);
         if (cart is null)
         {
-            return new ShoppingCartDto([], [], null, 0, 0, 0);
+            return new ShoppingCartDto([], [], null, 0, 0, 0, 0, new CartConfirmationDto(null, 0, []));
         }
 
         var coupons = await _coupons.GetByIdsAsync(cart.CouponIds);
         var giftCard = cart.GiftCardId is null ? null : await _giftCards.GetByIdAsync(cart.GiftCardId.Value);
-        var usedCouponIds = (await _purchases.GetUsedCouponIdsAsync(userId)).ToHashSet();
-        var price = _pricing.Price(cart, coupons, usedCouponIds, giftCard, DateTime.UtcNow);
-        return ToDto(cart, coupons, price);
+        var usedCouponIds = await _contents.GetUsedCouponIdsAsync(userId);
+        var contents = await _contents.ReadAsync(userId, cart.Items.Select(item => item.BundleId));
+        var price = _pricing.Price(cart, coupons, usedCouponIds, giftCard, DateTime.UtcNow, contents);
+        return ToDto(cart, coupons, price, contents);
     }
 
     public async Task<ProductForCartDto> GetProductForCartAsync(Guid tourId)
@@ -56,49 +56,64 @@ public sealed class ShoppingCartQueries
             ?? throw new NotFoundException("The tour has no product on offer.");
     }
 
-    private static ShoppingCartDto ToDto(Cart cart, List<Coupon> coupons, CartPrice price)
+    private static ShoppingCartDto ToDto(Cart cart, List<Coupon> coupons, CartPrice price, CartContents contents)
     {
-        var items = cart.Items
-            .Select(item => new OrderItemDto(
+        var items = cart.Items.OrderBy(item => item.Sequence).Select(item =>
+        {
+            var personalized = price.PersonalizedPrices[item.ProductId];
+            return new OrderItemDto(
                 item.ProductId,
                 item.TourId,
                 item.Name,
                 item.PriceInEc,
-                item.PriceInEc - price.DiscountOn(item.TourId)))
-            .ToList();
+                personalized - price.DiscountOn(item.ProductId),
+                item.BundleId,
+                item.PriceInEc - personalized,
+                personalized,
+                price.GiftCardOn(item.ProductId),
+                item.BundleId is null
+                    ? []
+                    : contents.ToursFor(item).Select(tour =>
+                        new CartTourDto(tour.TourId, tour.Name, tour.PriceInEc, contents.OwnsTour(tour.TourId))).ToList());
+        }).ToList();
+        var confirmation = price.Confirmation(cart, contents);
+        var confirmationDto = new CartConfirmationDto(confirmation.AppliedGiftCardId, confirmation.UnusedGiftCardInEc,
+            confirmation.Items.Select(item => new CartConfirmationLineDto(item.ProductId, item.PriceInEc,
+                item.OwnershipDiscountInEc, item.CouponId, item.CouponDiscountInEc, item.GiftCardInEc,
+                item.TourIdsToAcquire)).ToArray());
         return new ShoppingCartDto(
             items,
             ToCouponDtos(cart, coupons, price),
             ToGiftCardDto(price.GiftCard),
             cart.TotalInEc,
             price.TotalAfterCouponsInEc,
-            price.TotalFromWalletInEc);
+            price.TotalFromWalletInEc,
+            items.Sum(item => (long)item.OwnershipDiscountInEc),
+            confirmationDto);
     }
 
     private static List<CartCouponDto> ToCouponDtos(Cart cart, List<Coupon> coupons, CartPrice price)
     {
-        return price.Coupons.Coupons
-            .Select(result => new CartCouponDto(
+        return price.Coupons.Coupons.Select(result =>
+        {
+            var item = cart.Items.SingleOrDefault(item => item.ProductId == result.ProductId);
+            return new CartCouponDto(
                 result.CouponId,
                 coupons.Single(coupon => coupon.Id == result.CouponId).Code.Value,
-                result.TourId is not null,
-                result.TourId,
-                cart.Items.SingleOrDefault(item => item.TourId == result.TourId)?.Name,
+                item is not null,
+                item?.TourId,
+                item?.Name,
                 result.DiscountInEc,
-                result.Reason))
-            .ToList();
+                result.Reason,
+                result.ProductId);
+        }).ToList();
     }
 
     private static CartGiftCardDto? ToGiftCardDto(PricedGiftCard? giftCard)
     {
         return giftCard is null
             ? null
-            : new CartGiftCardDto(
-                giftCard.GiftCardId,
-                giftCard.AmountInEc,
-                giftCard.IsApplied,
-                giftCard.AppliedInEc,
-                giftCard.UnusedInEc,
-                giftCard.Reason);
+            : new CartGiftCardDto(giftCard.GiftCardId, giftCard.AmountInEc, giftCard.IsApplied,
+                giftCard.AppliedInEc, giftCard.UnusedInEc, giftCard.Reason);
     }
 }

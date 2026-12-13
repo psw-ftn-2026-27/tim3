@@ -170,6 +170,17 @@ public sealed class Club : AggregateRoot
         OwnerId = newOwnerId;
     }
 
+    public bool IsOwnerOrModerator(Guid userId)
+    {
+        return OwnerId == userId
+            || _members.Any(member => member.UserId == userId && member.Role == ClubRole.Moderator);
+    }
+
+    public bool IsMember(Guid userId)
+    {
+        return _members.Any(member => member.UserId == userId);
+    }
+
     // P3: one user and one club have at most one open join request or invitation at a time.
     // The condition is the same for both callers; only the message depends on who reads it.
     private void EnsureNoOpenRequestOrInvitation(Guid userId, bool askedByOwner)
@@ -227,8 +238,7 @@ public sealed class Club : AggregateRoot
     // Like EnsureOwnedBy, a club the user neither owns nor moderates is treated as nonexistent.
     private void EnsureOwnedOrModeratedBy(Guid userId)
     {
-        var isModerator = _members.Any(member => member.UserId == userId && member.Role == ClubRole.Moderator);
-        if (OwnerId != userId && !isModerator)
+        if (!IsOwnerOrModerator(userId))
         {
             throw new NotFoundException($"Club {Id} does not exist.");
         }

@@ -38,6 +38,8 @@ public class OwnWalletQueryTests : BaseIntegrationTest
         wallet!.Balance.Should().Be(expected.Balance);
         wallet.Transactions.Items.Should().ContainSingle(transaction => transaction.Id == reversal.Id)
             .Which.Should().Be(new WalletTransactionDto(reversal.Id, reversal.Amount, reversal.OccurredAt, WalletTransactionKind.Reversal));
+        wallet.Transactions.Items.Should().ContainSingle(transaction => transaction.IsReversed)
+            .Which.Id.Should().Be(reversal.OriginalDepositId!.Value);
     }
 
     [Fact]

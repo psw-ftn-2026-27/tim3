@@ -87,4 +87,79 @@ public class ProductTests
 
         create.Should().Throw<DomainException>();
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Trial_offers_from_one_to_three_free_parts(int freeParts)
+    {
+        var authorId = Guid.NewGuid();
+        var product = new Product(Guid.NewGuid(), "City walk", authorId, 25);
+
+        product.OfferTrial(authorId, freeParts);
+
+        product.TrialOffer.Should().Be(new TrialOffer(freeParts));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void Trial_cannot_offer_fewer_than_one_or_more_than_three_free_parts(int freeParts)
+    {
+        var authorId = Guid.NewGuid();
+        var product = new Product(Guid.NewGuid(), "City walk", authorId, 25);
+
+        var offer = () => product.OfferTrial(authorId, freeParts);
+
+        offer.Should().Throw<DomainException>();
+        product.TrialOffer.Should().BeNull();
+    }
+
+    [Fact]
+    public void Trial_cannot_be_offered_for_a_free_product()
+    {
+        var authorId = Guid.NewGuid();
+        var product = new Product(Guid.NewGuid(), "City walk", authorId, 0);
+
+        var offer = () => product.OfferTrial(authorId, 1);
+
+        offer.Should().Throw<DomainException>();
+        product.TrialOffer.Should().BeNull();
+    }
+
+    [Fact]
+    public void Trial_cannot_be_offered_by_an_author_who_does_not_own_the_product()
+    {
+        var product = new Product(Guid.NewGuid(), "City walk", Guid.NewGuid(), 25);
+
+        var offer = () => product.OfferTrial(Guid.NewGuid(), 1);
+
+        offer.Should().Throw<DomainException>();
+        product.TrialOffer.Should().BeNull();
+    }
+
+    [Fact]
+    public void New_trial_offer_replaces_the_previous_one()
+    {
+        var authorId = Guid.NewGuid();
+        var product = new Product(Guid.NewGuid(), "City walk", authorId, 25);
+        product.OfferTrial(authorId, 1);
+
+        product.OfferTrial(authorId, 3);
+
+        product.TrialOffer.Should().Be(new TrialOffer(3));
+    }
+
+    [Fact]
+    public void Trial_cannot_be_withdrawn_by_an_author_who_does_not_own_the_product()
+    {
+        var authorId = Guid.NewGuid();
+        var product = new Product(Guid.NewGuid(), "City walk", authorId, 25);
+        product.OfferTrial(authorId, 2);
+
+        var withdrawal = () => product.WithdrawTrial(Guid.NewGuid());
+
+        withdrawal.Should().Throw<DomainException>();
+        product.TrialOffer.Should().Be(new TrialOffer(2));
+    }
 }

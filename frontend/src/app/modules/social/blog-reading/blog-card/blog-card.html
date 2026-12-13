@@ -9,6 +9,13 @@
 
   <p class="description">{{ blog().description }}</p>
 
+  @if (blog().tourId; as tourId) {
+    <div class="tour-links">
+      <a class="button" [routerLink]="['/social/tours', tourId]">{{ tourName() }}</a>
+      <a class="button" [routerLink]="['/exploration/tours', tourId]">Tour page</a>
+    </div>
+  }
+
   <div class="footer">
     <span class="badge">{{ blog().status }}</span>
     <a class="button button--primary" [routerLink]="['/social', blog().id]">Read more</a>

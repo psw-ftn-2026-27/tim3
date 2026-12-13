@@ -1,4 +1,5 @@
 using Games.Application.SocialChallenges;
+using Games.Application.ThematicChallenges;
 using Games.Domain.SocialChallenges;
 using Shared.Domain.Exceptions;
 
@@ -7,13 +8,16 @@ namespace Games.Application.SocialChallengeLifecycle;
 public sealed class SocialChallengeLifecycleService
 {
     private readonly ISocialChallengeRepository _socialChallengeRepository;
+    private readonly ThematicChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocialChallengeLifecycleService(
         ISocialChallengeRepository socialChallengeRepository,
+        ThematicChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork)
     {
         _socialChallengeRepository = socialChallengeRepository;
+        _chainGuard = chainGuard;
         _unitOfWork = unitOfWork;
     }
 
@@ -53,6 +57,7 @@ public sealed class SocialChallengeLifecycleService
     {
         var socialChallenge = await GetSocialChallengeAsync(socialChallengeId);
 
+        await _chainGuard.EnsureEditableAsync(socialChallenge.ThematicChallengeId);
         socialChallenge.EnsureDeletable();
         _socialChallengeRepository.Remove(socialChallenge);
         await _unitOfWork.SaveChangesAsync();

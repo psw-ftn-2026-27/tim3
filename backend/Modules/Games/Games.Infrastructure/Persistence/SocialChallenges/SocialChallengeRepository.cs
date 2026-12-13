@@ -18,6 +18,13 @@ internal sealed class SocialChallengeRepository : ISocialChallengeRepository
         return _dbContext.SocialChallenges.FirstOrDefaultAsync(socialChallenge => socialChallenge.Id == id);
     }
 
+    public Task<List<SocialChallenge>> GetByThematicChallengeAsync(Guid thematicChallengeId)
+    {
+        return _dbContext.SocialChallenges
+            .Where(socialChallenge => socialChallenge.ThematicChallengeId == thematicChallengeId)
+            .ToListAsync();
+    }
+
     public void Add(SocialChallenge socialChallenge)
     {
         _dbContext.SocialChallenges.Add(socialChallenge);

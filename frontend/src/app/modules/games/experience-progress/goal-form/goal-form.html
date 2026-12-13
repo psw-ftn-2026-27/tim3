@@ -1,0 +1,57 @@
+<form class="stack" (submit)="submitForm($event)">
+  <div class="field">
+    <label for="type">Goal</label>
+    <select id="type" [formField]="form.type">
+      <option value="CollectExperience">Collect XP</option>
+      <option value="SolveChallenges">Solve challenges</option>
+    </select>
+  </div>
+
+  @if (form.type().value() === 'SolveChallenges') {
+    <div class="field">
+      <label for="challengeType">Challenge type</label>
+      <select id="challengeType" [formField]="form.challengeType">
+        <option value="Quiz">Quiz</option>
+        <option value="LocationChallenge">Location challenge</option>
+        <option value="SocialChallenge">Social challenge</option>
+      </select>
+    </div>
+  }
+
+  <div class="field">
+    <label for="targetValue">
+      @if (form.type().value() === 'SolveChallenges') {
+        Challenges to solve
+      } @else {
+        XP to collect
+      }
+    </label>
+    <input id="targetValue" type="number" [formField]="form.targetValue" />
+    @if (form.targetValue().touched()) {
+      @for (message of form.targetValue().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="deadline">Deadline</label>
+    <input id="deadline" type="datetime-local" [formField]="form.deadline" />
+    @if (form.deadline().touched()) {
+      @for (message of form.deadline().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="actions">
+    <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+      Save
+    </button>
+    <button class="button" type="button" [disabled]="pending()" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

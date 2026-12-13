@@ -1,5 +1,7 @@
+using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
+using Games.Domain.ThematicChallengeParticipations;
 using Shared.Domain.Exceptions;
 
 namespace Games.Domain.QuizParticipations;
@@ -9,30 +11,38 @@ namespace Games.Domain.QuizParticipations;
 public sealed class QuizPlay
 {
     public const double MaxActivationDistanceInMetres = 20;
-    public static readonly TimeSpan MaxPositionAge = TimeSpan.FromSeconds(30);
 
-    public void Activate(Quiz quiz, QuizParticipation participation, Location position, DateTime positionSetAt, DateTime now)
+    private readonly ThematicChallengePlay _thematicChallengePlay;
+
+    public QuizPlay(ThematicChallengePlay thematicChallengePlay)
+    {
+        _thematicChallengePlay = thematicChallengePlay;
+    }
+
+    // The thematic challenge and the explorer's participation in it are null for a quiz outside a chain.
+    public void Activate(Quiz quiz, QuizParticipation participation, ThematicChallengeChain? chain, Position position,
+        DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
         if (quiz.Status != QuizStatus.Published || quiz.Location is null)
         {
             throw new DomainException("This quiz is not available.");
         }
-        if (now - positionSetAt > MaxPositionAge)
-        {
-            throw new DomainException("Please update your location.");
-        }
-        if (position.DistanceTo(quiz.Location) > MaxActivationDistanceInMetres)
+        position.EnsureFresh(now);
+        if (position.Location.DistanceTo(quiz.Location) > MaxActivationDistanceInMetres)
         {
             throw new DomainException("You're too far away.");
         }
+        _thematicChallengePlay.ActivateChainChallenge(quiz.ThematicChallengeId, quiz.Id, chain, now);
 
         participation.StartPass(quiz.Questions.Select(question => question.Id).ToList());
     }
 
-    public void Answer(Quiz quiz, QuizParticipation participation, Guid questionId, int answerIndex, DateTime now)
+    public void Answer(Quiz quiz, QuizParticipation participation, ExplorerExperience explorerExperience,
+        ThematicChallengeChain? chain, Guid questionId, int answerIndex, DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
+        _thematicChallengePlay.EnsureNotExpired(quiz.ThematicChallengeId, chain, now);
         var question = quiz.Questions.FirstOrDefault(question => question.Id == questionId)
             ?? throw new NotFoundException($"Question {questionId} does not exist.");
         if (answerIndex < 0 || answerIndex >= question.Answers.Count)
@@ -44,9 +54,13 @@ public sealed class QuizPlay
 
         // P4, P5: the end of the first pass solves the quiz with its XP times the share of correct
         // answers, rounded down. A later pass finds the quiz already solved, so it awards nothing (P6).
+        // The same XP is added to the explorer's total experience.
         if (participation.SolvedAt is null && participation.NextQuestionId() is null)
         {
-            participation.Solve(now, quiz.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count);
+            var experienceGained = quiz.Details.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count;
+            participation.Solve(now, experienceGained);
+            explorerExperience.AddExperience(experienceGained);
+            _thematicChallengePlay.RecordSolved(quiz.ThematicChallengeId, quiz.Id, explorerExperience, chain, now);
         }
     }
 

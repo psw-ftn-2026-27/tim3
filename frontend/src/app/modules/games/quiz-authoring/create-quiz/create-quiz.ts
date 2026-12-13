@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
@@ -13,6 +13,9 @@ import { QuizAuthoring } from '../quiz-authoring';
 export class CreateQuiz {
   private readonly quizAuthoring = inject(QuizAuthoring);
   private readonly router = inject(Router);
+
+  // Set only on the page that adds a quiz to a thematic challenge's chain.
+  readonly thematicChallengeId = input<string>();
 
   protected readonly form = form(
     signal({ title: '', description: '', experiencePoints: 10 }),
@@ -36,7 +39,9 @@ export class CreateQuiz {
         title: this.form.title().value(),
         description: this.form.description().value(),
         experiencePoints: this.form.experiencePoints().value(),
+        thematicChallengeId: this.thematicChallengeId() ?? null,
       });
+      // A quiz gets its questions on its own page, also when it is in a thematic challenge's chain.
       await this.router.navigate(['/games/quizzes', id]);
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not create the quiz.'));

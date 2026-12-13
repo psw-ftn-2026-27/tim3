@@ -5,10 +5,21 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ClubDetailsDto, ClubUserDto } from '../../api/social-api-types';
+import {
+  ActivityRating,
+  ClubActivityDto,
+  ClubDetailsDto,
+  ClubUserDto,
+} from '../../api/social-api-types';
 import { ClubMembership } from '../club-membership';
 
 const PAGE_SIZE = 20;
+
+const RATING_LABELS: Record<ActivityRating, string> = {
+  Active: 'Active',
+  ModeratelyActive: 'Moderately active',
+  Inactive: 'Inactive',
+};
 
 @Component({
   imports: [FormField, RouterLink],
@@ -28,6 +39,11 @@ export class ClubDetail {
     const failure = this.club.error();
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
+
+  // The activity loads on its own, so when it fails only the Activity card shows the error.
+  protected readonly activity = httpResource<ClubActivityDto>(
+    () => `/api/social/clubs/${this.id()}/activity`,
+  );
 
   // Hiding the buttons is only display; the server decides who may send or resolve a request.
   protected readonly isExplorer = computed(
@@ -72,6 +88,24 @@ export class ClubDetail {
   // The member whose row asks the owner to confirm the transfer of ownership.
   protected readonly confirmingOwnerId = signal<string | null>(null);
 
+  protected ratingLabel(rating: ActivityRating): string {
+    return RATING_LABELS[rating];
+  }
+
+  // "3.5"
+  protected average(participants: number): string {
+    return (Math.round(participants * 10) / 10).toString();
+  }
+
+  // "October 2026"
+  protected month(busiestMonth: string): string {
+    return new Date(busiestMonth).toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+
   protected async requestToJoin(): Promise<void> {
     this.clearErrors();
     this.pending.set(true);
@@ -104,6 +138,8 @@ export class ClubDetail {
     try {
       await this.clubMembership.acceptRequest(this.id(), requesterId);
       this.club.reload();
+      // A new member changes the share of members who take part, and so the rating.
+      this.activity.reload();
     } catch (failure) {
       this.resolveError.set(serverMessage(failure, 'Could not accept the join request.'));
     } finally {
@@ -130,6 +166,8 @@ export class ClubDetail {
     try {
       await this.clubMembership.removeMember(this.id(), memberId);
       this.reload();
+      // A removed member drops out of the most active members and of the rating.
+      this.activity.reload();
     } catch (failure) {
       this.memberError.set(serverMessage(failure, 'Could not remove the member.'));
     } finally {

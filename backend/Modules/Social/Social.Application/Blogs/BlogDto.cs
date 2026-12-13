@@ -13,4 +13,6 @@ public sealed record BlogDto(
     BlogStatus Status,
     List<CommentDto> Comments,
     VoteType? CurrentUserVote,
-    int Score);
+    int Score,
+    Guid? TourId,
+    string? TourName);

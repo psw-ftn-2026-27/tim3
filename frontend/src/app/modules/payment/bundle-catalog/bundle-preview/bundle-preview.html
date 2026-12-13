@@ -1,0 +1,125 @@
+<div class="stack">
+  <header class="page-head">
+    <h1>Bundle details</h1>
+    <div class="page-actions">
+      <a class="button" routerLink="/payment/bundles">Back to Bundle Catalog</a>
+    </div>
+  </header>
+
+  @if (preview.isLoading()) {
+    <p class="loading" role="status">Loading bundle...</p>
+  } @else if (preview.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to see this bundle</h2>
+          <p>Sign in to view the bundle and its included tours.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        }
+        @case (404) {
+          <h2>Bundle unavailable</h2>
+          <p>This bundle is no longer available in the catalog.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment/bundles"
+              >Back to Bundle Catalog</a
+            >
+          </div>
+        }
+        @default {
+          <h2>Could not load the bundle</h2>
+          <p>{{ errorMessage() }}</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="preview.reload()">Try Again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (preview.value(); as details) {
+    <article class="card stack">
+      <header class="bundle-heading">
+        <h2>{{ details.bundle.name }}</h2>
+        <span class="badge">{{ details.bundle.tourCount }} tours</span>
+      </header>
+      <p>{{ details.bundle.description }}</p>
+      <dl class="bundle-prices">
+        <div>
+          <dt class="meta">Regular price</dt>
+          <dd>{{ details.bundle.regularPriceInEc | number }} EC</dd>
+        </div>
+        <div>
+          <dt class="meta">Bundle price</dt>
+          <dd>
+            <strong>{{ details.bundle.priceInEc | number }} EC</strong>
+          </dd>
+        </div>
+        <div>
+          <dt class="meta">Savings</dt>
+          <dd>
+            {{ details.bundle.savingsInEc | number }} EC ({{
+              details.bundle.savingsPercent | number: '1.0-2'
+            }}%)
+          </dd>
+        </div>
+        @if (details.bundle.priceInEc > details.personalizedPriceInEc) {
+          <div>
+            <dt class="meta">Owned tours discount</dt>
+            <dd>−{{ details.bundle.priceInEc - details.personalizedPriceInEc | number }} EC</dd>
+          </div>
+        }
+        <div>
+          <dt class="meta">Your price</dt>
+          <dd><strong>{{ details.personalizedPriceInEc | number }} EC</strong></dd>
+        </div>
+      </dl>
+      @if (details.isPurchased) {
+        <p class="success" role="status">You already purchased this bundle.</p>
+      } @else {
+        @if (details.tours.length > 0 && ownedTourIds().size === details.tours.length) {
+          <p>You already own every tour in this bundle. Buying it for 0 EC adds no new tours.</p>
+        }
+        @if (addError()?.productId === details.productId) {
+          <p class="error" role="alert">{{ addError()?.message }}</p>
+        }
+        @if (addedProductId() === details.productId) {
+          <p class="success" role="status">Bundle added to your cart.</p>
+          <div class="page-actions">
+            <a class="button button--primary" routerLink="/payment/cart">View Cart</a>
+          </div>
+        } @else if (canBuy()) {
+          <div class="page-actions">
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="adding()"
+              (click)="addToCart(details)"
+            >
+              {{ adding() ? 'Adding…' : 'Add to Cart' }}
+            </button>
+          </div>
+        }
+      }
+    </article>
+    <section class="card stack" aria-labelledby="bundle-included-tours">
+      <h2 id="bundle-included-tours">Included tours</h2>
+      <ul class="tours">
+        @for (tour of details.tours; track tour.productId) {
+          <li>
+            <strong>{{ tour.name }}</strong>
+            <div class="tour-price">
+              <span>{{ tour.priceInEc | number }} EC</span>
+              @if (ownedTourIds().has(tour.tourId)) {
+                <span class="badge">Already owned</span>
+              } @else {
+                <span class="badge">Included in purchase</span>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">This bundle has no listed tours.</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

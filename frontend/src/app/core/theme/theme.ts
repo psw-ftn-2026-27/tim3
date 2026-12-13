@@ -23,7 +23,10 @@ export class Theme {
     const page = document.documentElement;
     page.style.setProperty('--reveal-x', `${box.left + box.width / 2}px`);
     page.style.setProperty('--reveal-y', `${box.top + box.height / 2}px`);
-    document.startViewTransition(() => this.switch());
+    // The class tells the styles that this transition is a theme switch, not a navigation.
+    page.classList.add('theme-switching');
+    const transition = document.startViewTransition(() => this.switch());
+    void transition.finished.then(() => page.classList.remove('theme-switching'));
   }
 
   private switch(): void {

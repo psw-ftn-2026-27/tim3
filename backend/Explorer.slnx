@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Administration/">
+    <Project Path="Modules/Administration/Administration.Tests/Administration.Tests.csproj" />
+    <Project Path="Modules/Administration/Administration/Administration.csproj" />
+  </Folder>
   <Folder Name="/Modules/Chats/">
     <Project Path="Modules/Chats/Chats.Tests/Chats.Tests.csproj" />
     <Project Path="Modules/Chats/Chats/Chats.csproj" />
@@ -34,6 +38,11 @@
     <Project Path="Modules/Media/Media.Tests/Media.Tests.csproj" />
     <Project Path="Modules/Media/Media/Media.csproj" />
   </Folder>
+  <Folder Name="/Modules/Notifications/">
+    <Project Path="Modules/Notifications/Notifications.Contracts/Notifications.Contracts.csproj" />
+    <Project Path="Modules/Notifications/Notifications.Tests/Notifications.Tests.csproj" />
+    <Project Path="Modules/Notifications/Notifications/Notifications.csproj" />
+  </Folder>
   <Folder Name="/Modules/Payment/">
     <Project Path="Modules/Payment/Payment.Api/Payment.Api.csproj" />
     <Project Path="Modules/Payment/Payment.Application/Payment.Application.csproj" />
@@ -49,6 +58,11 @@
     <Project Path="Modules/Social/Social.Domain/Social.Domain.csproj" />
     <Project Path="Modules/Social/Social.Infrastructure/Social.Infrastructure.csproj" />
     <Project Path="Modules/Social/Social.Tests/Social.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Weather/">
+    <Project Path="Modules/Weather/Weather.Contracts/Weather.Contracts.csproj" />
+    <Project Path="Modules/Weather/Weather.Tests/Weather.Tests.csproj" />
+    <Project Path="Modules/Weather/Weather/Weather.csproj" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="Shared/Shared.Api/Shared.Api.csproj" />

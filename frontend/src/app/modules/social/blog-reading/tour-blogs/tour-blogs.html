@@ -1,0 +1,65 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Stories for {{ tourName() }}</h1>
+
+    <div class="page-actions">
+      <a class="button" routerLink="/social">All blogs</a>
+      <a class="button button--primary" [routerLink]="['/exploration/tours', tourId()]">Tour page</a>
+    </div>
+  </div>
+
+  @if (tourBlogs.isLoading()) {
+    <p class="loading">Loading blogs...</p>
+  } @else if (tourBlogs.error()) {
+    @switch (tourBlogsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to read these blogs</h2>
+          <p>Blogs are shown to logged-in users, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load blogs</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="tourBlogs.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (blogs().length === 0) {
+    <div class="empty-state">
+      <h2>No blogs for this tour yet</h2>
+      <p>Blogs appear here when their authors link them to this tour.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/social">All blogs</a>
+      </div>
+    </div>
+  } @else {
+    @if (highlighted().length > 0) {
+      <section class="stack">
+        <h2>From people you follow</h2>
+        <div class="grid">
+          @for (blog of highlighted(); track blog.id) {
+            <app-blog-card [blog]="blog" />
+          }
+        </div>
+      </section>
+    }
+
+    <section class="stack">
+      @if (highlighted().length > 0) {
+        <h2>All stories</h2>
+      }
+      <div class="grid">
+        @for (blog of blogs(); track blog.id) {
+          <app-blog-card [blog]="blog" />
+        }
+      </div>
+    </section>
+  }
+</div>

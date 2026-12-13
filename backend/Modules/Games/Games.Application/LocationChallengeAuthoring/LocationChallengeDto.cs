@@ -6,4 +6,5 @@ public sealed record LocationChallengeDto(
     double StartLatitude,
     double StartLongitude,
     int ExperienceGained,
-    List<HiddenPointDto> HiddenPoints);
+    List<HiddenPointDto> HiddenPoints,
+    Guid? ThematicChallengeId);

@@ -1,5 +1,7 @@
+using Games.Application.ExplorerExperiences;
 using Games.Application.QuizParticipations;
 using Games.Application.Quizzes;
+using Games.Application.ThematicChallengeParticipations;
 using Games.Domain.Locations;
 using Games.Domain.QuizParticipations;
 using Games.Domain.Quizzes;
@@ -14,6 +16,8 @@ public sealed class QuizPlayingService
     private readonly IQuizParticipationRepository _participationRepository;
     private readonly IMapsApi _mapsApi;
     private readonly QuizPlay _quizPlay;
+    private readonly ExplorerExperienceLoader _explorerExperienceLoader;
+    private readonly ThematicChallengeChainLoader _chainLoader;
     private readonly IUnitOfWork _unitOfWork;
 
     public QuizPlayingService(
@@ -21,12 +25,16 @@ public sealed class QuizPlayingService
         IQuizParticipationRepository participationRepository,
         IMapsApi mapsApi,
         QuizPlay quizPlay,
+        ExplorerExperienceLoader explorerExperienceLoader,
+        ThematicChallengeChainLoader chainLoader,
         IUnitOfWork unitOfWork)
     {
         _quizRepository = quizRepository;
         _participationRepository = participationRepository;
         _mapsApi = mapsApi;
         _quizPlay = quizPlay;
+        _explorerExperienceLoader = explorerExperienceLoader;
+        _chainLoader = chainLoader;
         _unitOfWork = unitOfWork;
     }
 
@@ -37,13 +45,15 @@ public sealed class QuizPlayingService
             ?? throw new DomainException("Unable to access your location.");
         var existingParticipation = await _participationRepository.GetAsync(quizId, explorerId);
         var participation = existingParticipation ?? new QuizParticipation(quizId, explorerId);
+        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ThematicChallengeId);
 
-        _quizPlay.Activate(quiz, participation,
-            new Location(position.Latitude, position.Longitude), position.SetAt, DateTime.UtcNow);
+        _quizPlay.Activate(quiz, participation, chain,
+            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
         if (existingParticipation is null)
         {
             _participationRepository.Add(participation);
         }
+        await _chainLoader.StoreIfStartedAsync(chain);
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -53,8 +63,10 @@ public sealed class QuizPlayingService
         var quiz = await GetQuizAsync(quizId);
         var participation = await _participationRepository.GetAsync(quizId, explorerId)
             ?? throw new NotFoundException($"You have not started quiz {quizId}.");
+        var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
+        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ThematicChallengeId);
 
-        _quizPlay.Answer(quiz, participation, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
+        _quizPlay.Answer(quiz, participation, explorerExperience, chain, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

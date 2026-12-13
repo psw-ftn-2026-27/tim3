@@ -41,6 +41,16 @@ public class ChatTests
     }
 
     [Fact]
+    public void Muting_an_already_muted_user_changes_nothing()
+    {
+        var chat = TourChatWithMutedParticipant();
+
+        var changed = chat.Mute(Moderator, Participant, ModeratorOnly());
+
+        changed.Should().BeFalse();
+    }
+
+    [Fact]
     public void User_writes_again_after_being_unmuted()
     {
         var chat = TourChatWithMutedParticipant();

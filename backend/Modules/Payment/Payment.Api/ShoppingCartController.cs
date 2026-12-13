@@ -48,6 +48,20 @@ public sealed class ShoppingCartController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("items/products/{productId:guid}")]
+    public async Task<ActionResult<object>> AddProductToCart(Guid productId)
+    {
+        await _service.AddProductToCartAsync(User.GetUserId(), productId);
+        return NoContent();
+    }
+
+    [HttpDelete("items/products/{productId:guid}")]
+    public async Task<ActionResult<object>> RemoveProductFromCart(Guid productId)
+    {
+        await _service.RemoveProductFromCartAsync(User.GetUserId(), productId);
+        return NoContent();
+    }
+
     [HttpPost("coupons")]
     public async Task<ActionResult<object>> EnterCoupon(EnterCouponDto dto)
     {

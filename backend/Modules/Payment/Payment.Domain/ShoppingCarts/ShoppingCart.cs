@@ -29,16 +29,58 @@ public sealed class ShoppingCart : AggregateRoot
         UserId = userId;
     }
 
-    public void AddItem(Product product)
+    public void AddItem(Product product, CartContents? contents = null)
     {
-        if (_items.Any(item => item.TourId == product.TourId))
+        if (_items.Any(item => item.ProductId == product.Id
+            || (product.BundleId is null && item.TourId == product.TourId)))
         {
-            throw new DomainException("The tour is already in the cart.");
+            throw new DomainException(product.BundleId is null
+                ? "The tour is already in the cart."
+                : "The bundle is already in the cart.");
+        }
+
+        var item = new OrderItem(product, _revision + 1);
+        if (contents is not null)
+        {
+            EnsureNoOverlappingTours([.. _items, item], contents);
         }
 
         _revision++;
-        _items.Add(new OrderItem(
-            product.Id, product.TourId, product.Name, product.PriceInEc, product.AuthorId, _revision));
+        _items.Add(item);
+    }
+
+    internal void EnsureNoOverlappingTours(CartContents contents)
+    {
+        EnsureNoOverlappingTours(_items, contents);
+    }
+
+    private static void EnsureNoOverlappingTours(IReadOnlyList<OrderItem> items, CartContents contents)
+    {
+        var covered = new Dictionary<Guid, string>();
+        foreach (var item in items)
+        {
+            var conflicts = contents.UnownedToursFor(item)
+                .Where(tour => covered.ContainsKey(tour.TourId))
+                .Select(tour => $"'{tour.Name}' is already included in '{covered[tour.TourId]}'")
+                .ToList();
+            if (conflicts.Count != 0)
+            {
+                throw new DomainException($"Cannot add or purchase '{item.Name}': {string.Join("; ", conflicts)}.");
+            }
+
+            foreach (var tour in contents.UnownedToursFor(item))
+            {
+                covered[tour.TourId] = item.Name;
+            }
+        }
+    }
+
+    public void RemoveItemByProductId(Guid productId)
+    {
+        var item = _items.SingleOrDefault(item => item.ProductId == productId)
+            ?? throw new NotFoundException("The product is not in the cart.");
+        _items.Remove(item);
+        _revision++;
     }
 
     public void RemoveItem(Guid tourId)
