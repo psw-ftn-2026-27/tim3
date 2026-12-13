@@ -24,5 +24,46 @@
       XP
     }
   </p>
-  <p class="meta">{{ remaining() }} · until {{ deadline() }}</p>
+
+  @switch (mode()) {
+    @case ('edit') {
+      <app-goal-edit-form
+        [goal]="goal()"
+        [pending]="pending()"
+        [error]="error()"
+        (save)="save.emit($event)"
+        (cancelled)="cancelled.emit()"
+      />
+    }
+    @case ('delete') {
+      <p class="meta">{{ remaining() }} · until {{ deadline() }}</p>
+      <div class="stack">
+        <p>Delete this goal?</p>
+        <div class="actions">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending()"
+            (click)="deleteConfirmed.emit()"
+          >
+            Delete
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="cancelled.emit()">
+            Cancel
+          </button>
+        </div>
+      </div>
+    }
+    @default {
+      <p class="meta">{{ remaining() }} · until {{ deadline() }}</p>
+      <div class="actions">
+        <button class="button" type="button" (click)="editRequested.emit()">Edit</button>
+        <button class="button" type="button" (click)="deleteRequested.emit()">Delete</button>
+      </div>
+    }
+  }
+
+  @if (error() && mode() !== 'edit') {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
 </article>

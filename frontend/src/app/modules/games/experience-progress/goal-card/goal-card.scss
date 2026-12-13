@@ -8,3 +8,9 @@ progress {
   accent-color: var(--color-accent);
   width: 100%;
 }
+
+// Edit and Delete, or Delete and Cancel, stand side by side.
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}

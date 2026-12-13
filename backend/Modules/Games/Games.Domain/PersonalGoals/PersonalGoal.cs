@@ -15,6 +15,8 @@ public sealed class PersonalGoal : AggregateRoot
     public int TargetValue { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime Deadline { get; private set; }
+    // P5 of editing: the moment of the edit that set the target value to the progress, otherwise null.
+    public DateTime? FulfilledByEditAt { get; private set; }
 
     private PersonalGoal() { }
 
@@ -63,9 +65,47 @@ public sealed class PersonalGoal : AggregateRoot
         return progress;
     }
 
-    // P7: the time of the gain with which progress first reached the target value.
+    // Editing P1, P2, P3, P4, P5: only an active goal changes, the type and the challenge type never do, and a goal
+    // whose new target value equals its progress is fulfilled at the moment of the edit.
+    public void Edit(int targetValue, DateTime deadline, IReadOnlyList<ExperienceGain> gains, DateTime now)
+    {
+        EnsureActive(gains, now);
+        if (targetValue <= 0)
+        {
+            throw new DomainException("Target value must be greater than 0.");
+        }
+        var progress = Progress(gains);
+        if (targetValue < progress)
+        {
+            throw new DomainException("Target value cannot be less than the current progress.");
+        }
+        if (deadline <= now)
+        {
+            throw new DomainException("Deadline must be in the future.");
+        }
+
+        TargetValue = targetValue;
+        Deadline = deadline;
+        if (targetValue == progress)
+        {
+            FulfilledByEditAt = now;
+        }
+    }
+
+    // Deleting P1: only an active goal is deleted.
+    public void EnsureCanBeDeleted(IReadOnlyList<ExperienceGain> gains, DateTime now)
+    {
+        EnsureActive(gains, now);
+    }
+
+    // P7: the time of the gain with which progress first reached the target value, or the moment of the edit
+    // that set the target value to the progress.
     public DateTime? FulfilledAt(IReadOnlyList<ExperienceGain> gains)
     {
+        if (FulfilledByEditAt is not null)
+        {
+            return FulfilledByEditAt;
+        }
         var progress = 0;
         foreach (var gain in CountedGains(gains))
         {
@@ -86,6 +126,14 @@ public sealed class PersonalGoal : AggregateRoot
             return PersonalGoalStatus.Fulfilled;
         }
         return now > Deadline ? PersonalGoalStatus.Expired : PersonalGoalStatus.Active;
+    }
+
+    private void EnsureActive(IReadOnlyList<ExperienceGain> gains, DateTime now)
+    {
+        if (StatusAt(gains, now) != PersonalGoalStatus.Active)
+        {
+            throw new DomainException("Only an active goal can be changed or deleted.");
+        }
     }
 
     private IEnumerable<ExperienceGain> CountedGains(IReadOnlyList<ExperienceGain> gains) =>

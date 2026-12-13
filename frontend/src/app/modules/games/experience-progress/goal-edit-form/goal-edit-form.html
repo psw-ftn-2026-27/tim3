@@ -1,0 +1,38 @@
+<form class="stack" (submit)="submitForm($event)">
+  <div class="field">
+    <label for="targetValue-{{ goal().id }}">
+      @if (goal().type === 'SolveChallenges') {
+        Challenges to solve
+      } @else {
+        XP to collect
+      }
+    </label>
+    <input id="targetValue-{{ goal().id }}" type="number" [formField]="form.targetValue" />
+    @if (form.targetValue().touched()) {
+      @for (message of form.targetValue().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="deadline-{{ goal().id }}">Deadline</label>
+    <input id="deadline-{{ goal().id }}" type="datetime-local" [formField]="form.deadline" />
+    @if (form.deadline().touched()) {
+      @for (message of form.deadline().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="actions">
+    <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+      Save
+    </button>
+    <button class="button" type="button" [disabled]="pending()" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

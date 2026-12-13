@@ -129,4 +129,74 @@ public class PersonalGoalTests
 
         status.Should().Be(expectedStatus);
     }
+
+    [Theory]
+    [InlineData(100, -60)]
+    [InlineData(0, 1)]
+    public void Fulfilled_or_expired_goal_cannot_be_edited(int gainedExperience, int minutesAfterDeadline)
+    {
+        var goal = CreateGoal(PersonalGoalType.CollectExperience, null, 100);
+        List<ExperienceGain> gains = [new(ExperienceSource.Quiz, gainedExperience, CreatedAt.AddDays(1))];
+        var now = Deadline.AddMinutes(minutesAfterDeadline);
+
+        var editing = () => goal.Edit(200, now.AddDays(7), gains, now);
+
+        editing.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(100, -60)]
+    [InlineData(0, 1)]
+    public void Fulfilled_or_expired_goal_cannot_be_deleted(int gainedExperience, int minutesAfterDeadline)
+    {
+        var goal = CreateGoal(PersonalGoalType.CollectExperience, null, 100);
+        List<ExperienceGain> gains = [new(ExperienceSource.Quiz, gainedExperience, CreatedAt.AddDays(1))];
+        var now = Deadline.AddMinutes(minutesAfterDeadline);
+
+        var deletion = () => goal.EnsureCanBeDeleted(gains, now);
+
+        deletion.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, -5)]
+    [InlineData(40, 39)]
+    public void Edited_goal_does_not_accept_a_target_value_not_greater_than_zero_or_less_than_its_progress(
+        int gainedExperience, int targetValue)
+    {
+        var goal = CreateGoal(PersonalGoalType.CollectExperience, null, 100);
+        List<ExperienceGain> gains = [new(ExperienceSource.Quiz, gainedExperience, CreatedAt.AddDays(1))];
+        var now = CreatedAt.AddDays(2);
+
+        var editing = () => goal.Edit(targetValue, Deadline, gains, now);
+
+        editing.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Edited_goal_does_not_accept_a_deadline_that_is_not_after_the_moment_of_the_edit(int minutesAfterEdit)
+    {
+        var goal = CreateGoal(PersonalGoalType.CollectExperience, null, 100);
+        var now = CreatedAt.AddDays(2);
+
+        var editing = () => goal.Edit(200, now.AddMinutes(minutesAfterEdit), [], now);
+
+        editing.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Goal_whose_target_value_is_edited_to_its_progress_is_fulfilled_at_the_moment_of_the_edit()
+    {
+        var goal = CreateGoal(PersonalGoalType.CollectExperience, null, 100);
+        List<ExperienceGain> gains = [new(ExperienceSource.Quiz, 40, CreatedAt.AddDays(1))];
+        var now = CreatedAt.AddDays(2);
+
+        goal.Edit(40, Deadline, gains, now);
+
+        goal.StatusAt(gains, now).Should().Be(PersonalGoalStatus.Fulfilled);
+        goal.FulfilledAt(gains).Should().Be(now);
+    }
 }

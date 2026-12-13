@@ -6,13 +6,14 @@ import { serverMessage } from '../../../../shared/util/server-message';
 import { TabTransition } from '../../../../shared/util/tab-transition';
 import {
   CreateGoalDto,
+  EditGoalDto,
   ExperienceGainDto,
   ExperienceProgressDto,
   PersonalGoalDto,
   PersonalGoalsDto,
 } from '../../api/games-api-types';
 import { ExperienceProgress } from '../experience-progress';
-import { GoalCard } from '../goal-card/goal-card';
+import { GoalCard, GoalCardMode } from '../goal-card/goal-card';
 import { GoalForm } from '../goal-form/goal-form';
 
 const PAGE_SIZE = 10;
@@ -130,6 +131,60 @@ export class MyProgress {
       this.error.set(serverMessage(failure, 'Could not save the goal.'));
     } finally {
       this.pending.set(false);
+    }
+  }
+
+  // At most one active goal card is open, either in its edit form or in its delete confirmation.
+  protected readonly openedGoal = signal<{ goalId: string; mode: GoalCardMode } | null>(null);
+  protected readonly goalPending = signal(false);
+  // The message of a failed edit or delete, shown only in the card of that goal.
+  protected readonly goalError = signal<{ goalId: string; message: string } | null>(null);
+
+  protected cardMode(goalId: string): GoalCardMode {
+    const opened = this.openedGoal();
+    return opened?.goalId === goalId ? opened.mode : 'view';
+  }
+
+  protected cardError(goalId: string): string | null {
+    const error = this.goalError();
+    return error?.goalId === goalId ? error.message : null;
+  }
+
+  protected openGoal(goalId: string, mode: GoalCardMode): void {
+    this.goalError.set(null);
+    this.openedGoal.set({ goalId, mode });
+  }
+
+  protected closeGoal(): void {
+    this.goalError.set(null);
+    this.openedGoal.set(null);
+  }
+
+  protected async editGoal(goalId: string, dto: EditGoalDto): Promise<void> {
+    this.goalPending.set(true);
+    this.goalError.set(null);
+    try {
+      await this.experienceProgress.editGoal(goalId, dto);
+      this.openedGoal.set(null);
+      this.goals.reload();
+    } catch (failure) {
+      this.goalError.set({ goalId, message: serverMessage(failure, 'Could not save the goal.') });
+    } finally {
+      this.goalPending.set(false);
+    }
+  }
+
+  protected async deleteGoal(goalId: string): Promise<void> {
+    this.goalPending.set(true);
+    this.goalError.set(null);
+    try {
+      await this.experienceProgress.deleteGoal(goalId);
+      this.openedGoal.set(null);
+      this.goals.reload();
+    } catch (failure) {
+      this.goalError.set({ goalId, message: serverMessage(failure, 'Could not delete the goal.') });
+    } finally {
+      this.goalPending.set(false);
     }
   }
 
