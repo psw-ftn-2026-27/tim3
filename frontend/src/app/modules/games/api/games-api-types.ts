@@ -376,6 +376,11 @@ export interface CreateGoalDto {
   deadline: string;
 }
 
+export interface EditGoalDto {
+  targetValue: number;
+  deadline: string;
+}
+
 export type ChainChallengeState = 'Available' | 'Active' | 'Locked' | 'Solved';
 
 export interface CurrentThematicChallengeToSolveDto {

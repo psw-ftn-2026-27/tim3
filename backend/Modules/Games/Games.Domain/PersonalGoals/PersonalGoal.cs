@@ -15,6 +15,8 @@ public sealed class PersonalGoal : AggregateRoot
     public int TargetValue { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime Deadline { get; private set; }
+    // P5 of editing: the moment of the edit that set the target value to the progress, otherwise null.
+    public DateTime? FulfilledByEditAt { get; private set; }
 
     private PersonalGoal() { }
 
@@ -22,21 +24,10 @@ public sealed class PersonalGoal : AggregateRoot
     public PersonalGoal(Guid explorerId, PersonalGoalType type, ExperienceSource? challengeType, int targetValue,
         DateTime deadline, DateTime createdAt) : base(Guid.NewGuid())
     {
-        if (targetValue <= 0)
+        EnsureValid(targetValue, deadline, createdAt);
+        if ((type == PersonalGoalType.SolveChallenges) == (challengeType is null))
         {
-            throw new DomainException("Target value must be greater than 0.");
-        }
-        if (deadline <= createdAt)
-        {
-            throw new DomainException("Deadline must be in the future.");
-        }
-        if (type == PersonalGoalType.SolveChallenges && challengeType is null)
-        {
-            throw new DomainException("A goal to solve challenges needs a challenge type.");
-        }
-        if (type == PersonalGoalType.CollectExperience && challengeType is not null)
-        {
-            throw new DomainException("A goal to collect experience has no challenge type.");
+            throw new DomainException("A goal to solve challenges needs a challenge type, and a goal to collect experience has none.");
         }
 
         ExplorerId = explorerId;
@@ -63,9 +54,40 @@ public sealed class PersonalGoal : AggregateRoot
         return progress;
     }
 
-    // P7: the time of the gain with which progress first reached the target value.
+    // Editing P1, P2, P3, P4, P5: only an active goal changes, the type and the challenge type never do, and a goal
+    // whose new target value equals its progress is fulfilled at the moment of the edit.
+    public void Edit(int targetValue, DateTime deadline, IReadOnlyList<ExperienceGain> gains, DateTime now)
+    {
+        EnsureActive(gains, now);
+        EnsureValid(targetValue, deadline, now);
+        var progress = Progress(gains);
+        if (targetValue < progress)
+        {
+            throw new DomainException("Target value cannot be less than the current progress.");
+        }
+
+        TargetValue = targetValue;
+        Deadline = deadline;
+        if (targetValue == progress)
+        {
+            FulfilledByEditAt = now;
+        }
+    }
+
+    // Deleting P1: only an active goal is deleted.
+    public void EnsureCanBeDeleted(IReadOnlyList<ExperienceGain> gains, DateTime now)
+    {
+        EnsureActive(gains, now);
+    }
+
+    // P7: the time of the gain with which progress first reached the target value, or the moment of the edit
+    // that set the target value to the progress.
     public DateTime? FulfilledAt(IReadOnlyList<ExperienceGain> gains)
     {
+        if (FulfilledByEditAt is not null)
+        {
+            return FulfilledByEditAt;
+        }
         var progress = 0;
         foreach (var gain in CountedGains(gains))
         {
@@ -86,6 +108,27 @@ public sealed class PersonalGoal : AggregateRoot
             return PersonalGoalStatus.Fulfilled;
         }
         return now > Deadline ? PersonalGoalStatus.Expired : PersonalGoalStatus.Active;
+    }
+
+    // Both a new and an edited goal need a target value above 0 and a deadline after the given moment.
+    private static void EnsureValid(int targetValue, DateTime deadline, DateTime now)
+    {
+        if (targetValue <= 0)
+        {
+            throw new DomainException("Target value must be greater than 0.");
+        }
+        if (deadline <= now)
+        {
+            throw new DomainException("Deadline must be in the future.");
+        }
+    }
+
+    private void EnsureActive(IReadOnlyList<ExperienceGain> gains, DateTime now)
+    {
+        if (StatusAt(gains, now) != PersonalGoalStatus.Active)
+        {
+            throw new DomainException("Only an active goal can be changed or deleted.");
+        }
     }
 
     private IEnumerable<ExperienceGain> CountedGains(IReadOnlyList<ExperienceGain> gains) =>
