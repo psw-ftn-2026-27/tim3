@@ -188,6 +188,19 @@ public class PersonalGoalTests
     }
 
     [Fact]
+    public void Goal_whose_target_value_is_raised_above_its_progress_stays_active()
+    {
+        var goal = CreateGoal(PersonalGoalType.CollectExperience, null, 100);
+        List<ExperienceGain> gains = [new(ExperienceSource.Quiz, 40, CreatedAt.AddDays(1))];
+        var now = CreatedAt.AddDays(2);
+
+        goal.Edit(200, Deadline, gains, now);
+
+        goal.StatusAt(gains, now).Should().Be(PersonalGoalStatus.Active);
+        goal.TargetValue.Should().Be(200);
+    }
+
+    [Fact]
     public void Goal_whose_target_value_is_edited_to_its_progress_is_fulfilled_at_the_moment_of_the_edit()
     {
         var goal = CreateGoal(PersonalGoalType.CollectExperience, null, 100);
