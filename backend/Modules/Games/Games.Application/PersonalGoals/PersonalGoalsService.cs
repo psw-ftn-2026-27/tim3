@@ -1,6 +1,7 @@
 using Games.Application.ExplorerExperiences;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.PersonalGoals;
+using Shared.Domain.Exceptions;
 
 namespace Games.Application.PersonalGoals;
 
@@ -35,5 +36,35 @@ public sealed class PersonalGoalsService
         _personalGoalRepository.Add(goal);
         await _unitOfWork.SaveChangesAsync();
         return goal.Id;
+    }
+
+    public async Task EditGoalAsync(Guid explorerId, Guid personalGoalId, EditGoalDto dto)
+    {
+        var goal = await GetGoalAsync(explorerId, personalGoalId);
+        var gains = await _experienceGainsLoader.LoadAsync(explorerId);
+
+        goal.Edit(dto.TargetValue, dto.Deadline, gains, DateTime.UtcNow);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task DeleteGoalAsync(Guid explorerId, Guid personalGoalId)
+    {
+        var goal = await GetGoalAsync(explorerId, personalGoalId);
+        var gains = await _experienceGainsLoader.LoadAsync(explorerId);
+
+        goal.EnsureCanBeDeleted(gains, DateTime.UtcNow);
+        _personalGoalRepository.Remove(goal);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // P7: another explorer's goal is not found.
+    private async Task<PersonalGoal> GetGoalAsync(Guid explorerId, Guid personalGoalId)
+    {
+        var goal = await _personalGoalRepository.GetAsync(explorerId, personalGoalId);
+        if (goal is null)
+        {
+            throw new NotFoundException($"Personal goal {personalGoalId} does not exist.");
+        }
+        return goal;
     }
 }

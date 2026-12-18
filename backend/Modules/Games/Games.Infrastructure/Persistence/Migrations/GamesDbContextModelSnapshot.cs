@@ -137,6 +137,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ExplorerId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("FulfilledByEditAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("TargetValue")
                         .HasColumnType("integer");
 

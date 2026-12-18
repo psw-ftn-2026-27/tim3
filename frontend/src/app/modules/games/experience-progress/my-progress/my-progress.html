@@ -286,7 +286,17 @@
         } @else {
           <div class="grid goal-grid">
             @for (goal of goals.value().active; track goal.id) {
-              <app-goal-card [goal]="goal" />
+              <app-goal-card
+                [goal]="goal"
+                [mode]="cardMode(goal.id)"
+                [pending]="goalPending()"
+                [error]="cardError(goal.id)"
+                (editRequested)="openGoal(goal.id, 'edit')"
+                (deleteRequested)="openGoal(goal.id, 'delete')"
+                (save)="editGoal(goal.id, $event)"
+                (deleteConfirmed)="deleteGoal(goal.id)"
+                (cancelled)="closeGoal()"
+              />
             }
           </div>
         }

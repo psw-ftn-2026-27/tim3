@@ -30,4 +30,18 @@ public sealed class PersonalGoalsController : ControllerBase
     {
         return await _personalGoalsService.CreateGoalAsync(User.GetUserId(), dto);
     }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult> EditGoal(Guid id, EditGoalDto dto)
+    {
+        await _personalGoalsService.EditGoalAsync(User.GetUserId(), id, dto);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult> DeleteGoal(Guid id)
+    {
+        await _personalGoalsService.DeleteGoalAsync(User.GetUserId(), id);
+        return NoContent();
+    }
 }
