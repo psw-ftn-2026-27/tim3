@@ -1,24 +1,29 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 import { UserPositionDto } from '../../../shared/api/maps';
 import { PageResult } from '../../../shared/api/page-result';
 import { LocationMap, MapLocation } from '../../../shared/map/location-map/location-map';
+import { focusElement } from '../../../shared/util/focus-element';
 import { TabTransition } from '../../../shared/util/tab-transition';
 import {
   CurrentThematicChallengesToSolveDto,
+  LocationChallengeToSolveDto,
   PublishedQuizDto,
   PublishedSocialChallengeDto,
-  TotalExperienceDto,
 } from '../api/games-api-types';
-import { ExperienceBar } from '../location-challenge-solving/experience-bar/experience-bar';
+import { LocationChallengeSolving } from '../location-challenge-solving/location-challenge-solving';
 import { commandFailure, QuizPlaying } from '../quiz-playing/quiz-playing';
 import { SocialChallengePlaying } from '../social-challenge-playing/social-challenge-playing';
 import { CurrentThematicChallengeToSolveCard } from '../thematic-challenge-solving/current-thematic-challenge-to-solve-card/current-thematic-challenge-to-solve-card';
 
+const PAGE_SIZE = 20;
+
+type GamesTab = 'quizzes' | 'social' | 'location';
+
 @Component({
-  imports: [CurrentThematicChallengeToSolveCard, ExperienceBar, LocationMap, RouterLink],
+  imports: [CurrentThematicChallengeToSolveCard, LocationMap, RouterLink],
   selector: 'app-games-home',
   styleUrl: './games-home.scss',
   templateUrl: './games-home.html',
@@ -27,15 +32,18 @@ export class GamesHome {
   private readonly auth = inject(Auth);
   private readonly quizPlaying = inject(QuizPlaying);
   private readonly socialChallengePlaying = inject(SocialChallengePlaying);
+  private readonly locationChallengeSolving = inject(LocationChallengeSolving);
   private readonly router = inject(Router);
   private readonly tabTransition = inject(TabTransition);
 
-  // The tab the user is looking at; it starts on quizzes on every visit.
-  protected readonly tab = signal<'quizzes' | 'social' | 'location' | 'thematic'>('quizzes');
+  // The tab the route opens with (games.routes.ts); a click on a tab opens another one.
+  readonly startTab = input<GamesTab>('quizzes');
+  private readonly chosenTab = signal<GamesTab | null>(null);
+  protected readonly tab = computed(() => this.chosenTab() ?? this.startTab());
 
   // The open tab's pill slides to the chosen tab (shared/util/tab-transition.ts).
-  protected open(tab: 'quizzes' | 'social' | 'location' | 'thematic'): void {
-    this.tabTransition.run(() => this.tab.set(tab));
+  protected open(tab: GamesTab): void {
+    this.tabTransition.run(() => this.chosenTab.set(tab));
   }
 
   protected readonly isAdministrator = computed(
@@ -44,16 +52,6 @@ export class GamesHome {
 
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
-  );
-
-  // Only explorers earn XP, so the total is read only for them. The page is made anew on every visit,
-  // so the total is read from the server again after the explorer solves a challenge.
-  protected readonly experience = httpResource<TotalExperienceDto>(() =>
-    this.isExplorer() ? '/api/games/experience' : undefined,
-  );
-
-  protected readonly totalExperience = computed(
-    () => this.experience.value()?.totalExperience ?? 0,
   );
 
   // Only explorers solve thematic challenges, so the current weekly and monthly ones are read only for them.
@@ -66,8 +64,6 @@ export class GamesHome {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  protected readonly currentTitle = computed(() => this.experience.value()?.currentTitle ?? '');
-
   // Only explorers play quizzes, so the published quizzes and the position are read only for them.
   protected readonly quizzes = httpResource<PageResult<PublishedQuizDto>>(() =>
     this.isExplorer() ? '/api/games/quizzes/published?page=1&pageSize=20' : undefined,
@@ -78,7 +74,9 @@ export class GamesHome {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  protected readonly quizList = computed(() => this.quizzes.value()?.items ?? []);
+  protected readonly quizList = computed(() =>
+    this.quizzes.hasValue() ? this.quizzes.value().items : [],
+  );
 
   protected readonly quizLocations = computed<MapLocation[]>(() =>
     this.quizList().map((quiz) => ({
@@ -97,8 +95,8 @@ export class GamesHome {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  protected readonly socialChallengeList = computed(
-    () => this.socialChallenges.value()?.items ?? [],
+  protected readonly socialChallengeList = computed(() =>
+    this.socialChallenges.hasValue() ? this.socialChallenges.value().items : [],
   );
 
   protected readonly socialChallengeLocations = computed<MapLocation[]>(() =>
@@ -107,6 +105,49 @@ export class GamesHome {
       longitude: challenge.longitude,
     })),
   );
+
+  // Only explorers solve location challenges, so they are read only for them.
+  protected readonly locationPage = signal(1);
+  protected readonly locationChallenges = httpResource<PageResult<LocationChallengeToSolveDto>>(
+    () =>
+      this.isExplorer()
+        ? `/api/games/location-challenges/solving?page=${this.locationPage()}&pageSize=${PAGE_SIZE}`
+        : undefined,
+  );
+
+  protected readonly locationChallengesErrorStatus = computed(() => {
+    const failure = this.locationChallenges.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
+
+  protected readonly locationChallengeList = computed(() =>
+    this.locationChallenges.hasValue() ? this.locationChallenges.value().items : [],
+  );
+
+  protected readonly locationPageCount = computed(() =>
+    this.locationChallenges.hasValue()
+      ? Math.ceil(this.locationChallenges.value().totalCount / PAGE_SIZE)
+      : 0,
+  );
+
+  protected readonly startLocations = computed<MapLocation[]>(() =>
+    this.locationChallengeList().map((challenge) => ({
+      latitude: challenge.startLatitude,
+      longitude: challenge.startLongitude,
+    })),
+  );
+
+  // The one map of the page shows what the open tab lists.
+  protected readonly mapLocations = computed<MapLocation[]>(() => {
+    switch (this.tab()) {
+      case 'quizzes':
+        return this.quizLocations();
+      case 'social':
+        return this.socialChallengeLocations();
+      case 'location':
+        return this.startLocations();
+    }
+  });
 
   // The explorer's saved position. While it loads or when reading fails, the map draws no pin.
   protected readonly userPosition = httpResource<UserPositionDto>(() =>
@@ -129,8 +170,8 @@ export class GamesHome {
 
   protected readonly positionError = signal<string | null>(null);
 
-  // The map is folded away on every visit, so the quizzes are the first thing the explorer sees.
-  protected readonly mapOpen = signal(false);
+  // Nothing starts without a position, so the map is open on every visit.
+  protected readonly mapOpen = signal(true);
 
   protected readonly pending = signal(false);
   // The failed activation, shown on the card of the quiz the explorer tried to start.
@@ -138,14 +179,46 @@ export class GamesHome {
   // The failed activation, shown on the card of the social challenge the explorer tried to activate.
   protected readonly activateError = signal<{ challengeId: string; message: string } | null>(null);
 
+  // The failed activation, shown on the card of the location challenge.
+  protected readonly locationError = signal<{ challengeId: string; message: string } | null>(null);
+
+  constructor() {
+    // Administrators do not play, so Games opens on the quizzes they manage.
+    if (this.isAdministrator()) {
+      this.router.navigate(['/games/quizzes'], { replaceUrl: true });
+    }
+  }
+
+  protected isCompleted(quiz: PublishedQuizDto): boolean {
+    return quiz.isSolved && quiz.correctAnswerCount === quiz.questionCount;
+  }
+
+  // Opens the map and takes the explorer to it, from a card that could not start without a position.
+  protected goToMap(): void {
+    this.mapOpen.set(true);
+    focusElement('position-map');
+  }
+
+  // The server accepts a start only from a position younger than 30 seconds. The one the explorer
+  // set on this page is sent again before every start, so reading the page does not make it too old.
+  private readonly positionSetHere = signal<MapLocation | null>(null);
+
   // The pin moves only once the server has saved the position and the page has read it again.
   protected async setPosition(position: MapLocation): Promise<void> {
     this.positionError.set(null);
     try {
       await this.quizPlaying.setPosition(position);
+      this.positionSetHere.set(position);
       this.userPosition.reload();
     } catch (error) {
       this.positionError.set(commandFailure(error));
+    }
+  }
+
+  private async refreshPosition(): Promise<void> {
+    const position = this.positionSetHere();
+    if (position !== null) {
+      await this.quizPlaying.setPosition(position);
     }
   }
 
@@ -153,6 +226,7 @@ export class GamesHome {
     this.pending.set(true);
     this.startError.set(null);
     try {
+      await this.refreshPosition();
       await this.quizPlaying.activate(quizId);
       await this.router.navigate(['/games/quizzes', quizId, 'play']);
     } catch (error) {
@@ -166,10 +240,25 @@ export class GamesHome {
     this.pending.set(true);
     this.activateError.set(null);
     try {
+      await this.refreshPosition();
       await this.socialChallengePlaying.activate(challengeId);
       await this.router.navigate(['/games/challenges', challengeId, 'play']);
     } catch (error) {
       this.activateError.set({ challengeId, message: commandFailure(error) });
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async activateLocation(challengeId: string): Promise<void> {
+    this.pending.set(true);
+    this.locationError.set(null);
+    try {
+      await this.refreshPosition();
+      await this.locationChallengeSolving.activate(challengeId);
+      await this.router.navigate(['/games/location-challenges', challengeId, 'play']);
+    } catch (error) {
+      this.locationError.set({ challengeId, message: commandFailure(error) });
     } finally {
       this.pending.set(false);
     }

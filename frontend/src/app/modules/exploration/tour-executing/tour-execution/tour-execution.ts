@@ -22,6 +22,6 @@ export class TourExecution {
   });
 
   protected formatTime(iso: string): string {
-    return new Date(iso).toLocaleString('sr-RS');
+    return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   }
 }

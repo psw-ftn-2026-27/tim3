@@ -28,6 +28,8 @@ frontend/src/
     _base.scss               reset, body, headings, links
     _layout.scss             page container, stack, grid, page head helpers
     _components.scss         global classes: button, badge, card, form field, table,
+                             choices (radio buttons in place of a short select),
+                             section-tabs, avatar,
                              page states (loading, empty-state, empty, error,
                              success), meta
   app/
@@ -36,12 +38,15 @@ frontend/src/
                              the header and home read from modules),
                              auth (state, interceptor, login, register), home,
                              theme (light/dark toggle), consent (analytics
-                             cookie choice), app.routes.ts                    [platform]
+                             cookie choice), not-found (every address no route
+                             matches), app.routes.ts                          [platform]
     shared/
       analytics/             sends to Google Analytics with consent: page views and
                              events from modules; analytics-events.ts is the one
                              file under shared/ a module team may edit, in its own
                              PR, with platform review (see its README)        [platform]
+      cart/                  the cart outside Payment: the Cart service and the
+                             "Add to cart" button (app-add-to-cart)            [platform]
       util/
       api/                   shared types (PageResult, ProblemDetails),
                              mirror the server, no client-only fields          [platform]
@@ -102,7 +107,10 @@ right after a successful command (`shared/analytics/README.md`, in Serbian).
   `Contracts` and returns it in the module's own DTO, so the page reads only its own
   module's endpoints, and the page's DTO is mirrored in the module's own `api/`. There
   is no third way: a module never uses another module's component or type, never calls
-  another module's endpoints, and never shares state with it.
+  another module's endpoints, and never shares state with it. The one exception belongs to
+  the platform: `<app-add-to-cart>` in `shared/cart/` adds a tour to the Payment cart from any
+  page, so the user is not sent away. A module only places the component; it never injects
+  the `Cart` service behind it.
 - A module's route paths are its only surface toward other modules. Renaming or
   removing a path another module links to is a cross-team change; flag it.
 - The one legitimately shared state is the current user (identity, roles) in `core/`.
@@ -136,20 +144,30 @@ construct means adding a lesson, so treat it as a platform decision.
   `firstValueFrom` in the group's service for writes. Functional interceptors
   (`HttpInterceptorFn`, `withInterceptors`) in `core/`.
 - `httpResource()` outside a page is allowed only in platform components under `shared/`
-  (currently `LocationMap`, for the street route), because the fallback logic then lives
-  in one place. Feature modules keep their resources in pages.
-- One more platform exception: `core/header/explorer-status.ts` keeps the XP, the wallet
-  balance and the cart count as `httpResource()`s, because the header shows them on every
-  page. It and the home dashboard read the modules' existing endpoints; the fields they use
-  are listed in `core/module-data.ts`, so changing one of those fields is a cross-team
+  (currently `LocationMap`, for the street route) and in the `Cart` service in `shared/cart/`
+  (one copy of the cart for the header and every "Add to cart" button), because the logic
+  then lives in one place. Feature modules keep their resources in pages.
+- One more platform exception: `core/header/explorer-status.ts` keeps the XP and the wallet
+  balance as `httpResource()`s, because the header shows them on every page. It and the home dashboard read the modules' existing endpoints; the fields they use
+  are listed in `core/module-data.ts` (those of the cart in `shared/cart/cart.ts`), so changing one of those fields is a cross-team
   change. `App` reloads them on the router outlet's `(activate)` event, that is on every
-  page change. Feature modules never import or refresh them.
+  page change, and `core/header/status-interceptor.ts` after every successful Payment command,
+  so the header is right without a page change. Feature modules never import or refresh them.
 - Forms: Signal Forms (`form()`, `FormField`, validators from
   `@angular/forms/signals`). No Reactive Forms, no template-driven forms.
 - Routing: `router-outlet`, `routerLink`, `routerLinkActive` (with `ariaCurrentWhenActive`,
   only in the header), `loadChildren`, route parameters bound as
   signal inputs via `withComponentInputBinding`; `inject(Router)` only for navigation
   after a command, and in the analytics service in `shared/analytics/` to track page views.
+  The Games home is the one exception: it sends an administrator, who does not play, on to the
+  quizzes.
+- A route may give its page a starting choice through `data`, which arrives as an input like a
+  route parameter (`startTab` in `games.routes.ts`, `startSection` in `social.routes.ts`). Every
+  route that opens the page then gives it, because an input without a value is `undefined`.
+- A page that would lose unsaved work asks before the user leaves: its route has a
+  `canDeactivate` that calls the page's `canLeave()`, which opens a `<dialog>` in the page's own
+  template and answers with a `Promise<boolean>`. `create-tour` is the only example; adding
+  another one is a platform decision.
 - Navigation runs as a view transition (`withViewTransitions` in `app.config.ts`,
   platform-owned). The page swaps at once; an element that should move between two pages
   gets a `view-transition-name` in its component's `.scss`, and nothing else is needed. The
@@ -157,6 +175,9 @@ construct means adding a lesson, so treat it as a platform decision.
   navigating run their change through the platform `TabTransition` service
   (`shared/util/tab-transition.ts`); the Games home tabs are the example. No other
   view-transition code in feature modules.
+- When a click opens something elsewhere on the page (a form, a question, a new section), the
+  page takes the user there with `focusElement(id)` from `shared/util/focus-element.ts`: it
+  scrolls the element to the middle of the screen and focuses it.
 - No RxJS in student code. `Observable` appears only as the return type of `HttpClient`
   writes, immediately awaited. No NgRx, no facades.
 
@@ -178,7 +199,10 @@ Where a style goes, in order:
    Never `::ng-deep`.
 
 A new top-level page of a module is added to the module's row under the main nav, in
-`core/header/header.ts` (platform-owned). While a module is open, `--color-accent` is that
+`core/header/header.ts` (platform-owned). The Tours row also holds the Payment pages a user
+reaches while buying or selling tours (bundles, coupons, trial analytics); their code and
+addresses stay in Payment, whose own tabs hold only the wallet, gift cards and purchased
+bundles. While a module is open, `--color-accent` is that
 module's ink (`_tokens.scss`), so its primary buttons take the module's colour.
 
 The home page's drawn map animates with the scroll in plain CSS (`animation-timeline`,
@@ -194,6 +218,8 @@ field's own error inside `.field` without a role, a failed command with `role="a
 and `.success` (`role="status"`), and uses `.button`, `.badge`, `.card`, `.field`,
 `.table` and `.page-head` for what they cover. The guide to follow is
 `src/styles/README.md` (in Serbian): when to use each class, with an example to copy.
+Its section "Raspored stranice" holds the five layout rules (edit where the content is, open
+with content, what waits for an answer first, whole cards as links, nothing offered twice).
 Pages are reviewed against it, and a page never writes its own style for something a
 shared class already covers.
 

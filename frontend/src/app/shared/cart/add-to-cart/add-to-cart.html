@@ -1,0 +1,18 @@
+<!-- aria-disabled and not disabled, so the button keeps the keyboard focus after the click. -->
+<button
+  class="button"
+  [class.button--primary]="primary() && !inCart()"
+  [class.in-cart]="inCart()"
+  type="button"
+  [attr.aria-disabled]="pending() || inCart()"
+  (click)="add()"
+>
+  <span aria-live="polite">{{
+    inCart() ? '✓ In your cart' : pending() ? 'Adding…' : 'Add to cart'
+  }}</span>
+  <span class="tour-name">: {{ tourName() }}</span>
+</button>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

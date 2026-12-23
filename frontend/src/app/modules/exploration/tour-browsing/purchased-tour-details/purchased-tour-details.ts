@@ -2,22 +2,24 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { UserPositionDto } from '../../../../shared/api/maps';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
-import { LocationMap } from '../../../../shared/map/location-map/location-map';
+import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ActiveTourDto,
   PurchasedTourDetailsDto,
   TourReviewsDto,
 } from '../../api/exploration-api-types';
+import { StartPosition } from '../start-position/start-position';
 import { TourBrowsing } from '../tour-browsing';
-import { TourCard } from '../tour-card/tour-card';
+import { TourFacts } from '../tour-facts/tour-facts';
 import { TourReviews } from '../tour-reviews/tour-reviews';
 
 @Component({
   selector: 'app-purchased-tour-details',
-  imports: [RouterLink, TourCard, LocationMap, TourReviews, FormField, ImagePicker],
+  imports: [RouterLink, StartPosition, TourFacts, LocationMap, TourReviews, FormField, ImagePicker],
   templateUrl: './purchased-tour-details.html',
   styleUrl: './purchased-tour-details.scss',
 })
@@ -54,9 +56,22 @@ export class PurchasedTourDetails {
 
   protected readonly startPending = signal(false);
   protected readonly startError = signal<string | null>(null);
-  // An active tour and a missing position are both 400, so the server's message tells them
-  // apart and the page offers both ways out.
+  // A tour starts only from a position. When the server refuses the start, the page asks whether
+  // one is set, and if not, offers the map right here.
   protected readonly startRejected = signal(false);
+  private readonly userPosition = httpResource<UserPositionDto>(() =>
+    this.startRejected() ? '/api/maps/user-positions/me' : undefined,
+  );
+  // The position set on this page; null until then.
+  protected readonly newPosition = signal<MapLocation | null>(null);
+  protected readonly positionError = signal<string | null>(null);
+  protected readonly needsPosition = computed(() => {
+    const failure = this.userPosition.error();
+    return (
+      this.newPosition() !== null ||
+      (failure instanceof HttpErrorResponse && failure.status === 404)
+    );
+  });
 
   // The tourist's own review of this tour, or null while there is none. The list marks it, so
   // the page knows whether to offer writing a review or editing it without asking again.
@@ -88,10 +103,22 @@ export class PurchasedTourDetails {
       await this.tourBrowsing.startTour({ tourId: this.id() });
       await this.router.navigate(['/exploration/active']);
     } catch (failure) {
-      this.startError.set(serverMessage(failure, 'Tura nije mogla da se pokrene.'));
+      this.startError.set(serverMessage(failure, 'Could not start the tour.'));
       this.startRejected.set(failure instanceof HttpErrorResponse && failure.status === 400);
+      this.activeTour.reload();
     } finally {
       this.startPending.set(false);
+    }
+  }
+
+  protected async setPosition(position: MapLocation): Promise<void> {
+    this.positionError.set(null);
+    this.startError.set(null);
+    try {
+      await this.tourBrowsing.setPosition(position);
+      this.newPosition.set(position);
+    } catch (failure) {
+      this.positionError.set(serverMessage(failure, 'Could not save your position.'));
     }
   }
 
@@ -108,13 +135,15 @@ export class PurchasedTourDetails {
         : { rating: String(mine.rating), comment: mine.comment, images: [...mine.images] },
     );
     this.reviewFormOpen.set(true);
+    // The form is on the page only after the next render.
+    requestAnimationFrame(() => document.getElementById('review-rating')?.focus());
   }
 
   protected cancelReview(): void {
     this.reviewFormOpen.set(false);
   }
 
-  // A chosen file is not one of the review's images yet; it only turns on Upload.
+  // The picker sends a chosen image at once (sendOnChoose).
   protected selectImage(file: File | null): void {
     this.imageError.set(null);
     this.selectedImage.set(file);

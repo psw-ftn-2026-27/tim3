@@ -32,6 +32,15 @@ body {
   overflow-wrap: break-word;
 }
 
+// A long word without spaces breaks, so a name typed by a user never widens the page.
+h1,
+h2,
+h3,
+h4,
+p {
+  overflow-wrap: anywhere;
+}
+
 h1,
 h2 {
   font-family: var(--font-family-heading);

@@ -164,14 +164,16 @@ svg {
 }
 
 // The pages of a module are hidden until its main link is active (routerLinkActive adds
-// "active"). The row has the module's tone, and the open page is underlined in its ink.
+// "active"), or while one of the row's own links is open: the Tours row also leads to pages of
+// Payment. The row has the module's tone, and the open page is underlined in its ink.
 .module-pages {
   display: none;
 }
 
 header:has(.nav-links a.active[href='/exploration']) [data-module='exploration'],
 header:has(.nav-links a.active[href='/games']) [data-module='games'],
-header:has(.nav-links a.active[href='/social']) [data-module='social'] {
+header:has(.nav-links a.active[href='/social']) [data-module='social'],
+.module-pages:has(a.active) {
   display: block;
 }
 

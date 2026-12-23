@@ -1,4 +1,4 @@
-// Quiz details with the map on the left; the question form and the question list on the right.
+// Quiz details with the map on the left; the questions on the right, each edited in its own row.
 .layout {
   align-items: start;
   display: grid;
@@ -11,10 +11,6 @@
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.selected {
-  outline: 2px solid var(--color-accent);
 }
 
 .questions {
@@ -30,21 +26,4 @@
 .actions {
   display: flex;
   gap: var(--space-2);
-}
-
-.answer {
-  align-items: end;
-  display: flex;
-  gap: var(--space-3);
-}
-
-.answer .field {
-  flex: 1;
-}
-
-.correct {
-  align-items: center;
-  display: flex;
-  gap: var(--space-1);
-  padding-bottom: var(--space-2);
 }

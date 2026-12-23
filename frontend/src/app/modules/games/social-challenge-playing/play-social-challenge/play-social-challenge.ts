@@ -1,5 +1,5 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
@@ -29,6 +29,19 @@ export class PlaySocialChallenge {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
+  // The last state the server sent. A failed refresh empties the resource, so the page keeps the
+  // state here and goes on reporting the position while the connection is down.
+  protected readonly state = signal<SocialChallengeExecutionDto | null>(null);
+  // No session, no right or no execution: another try would not help, so the page shows why.
+  protected readonly loadFailed = computed(
+    () =>
+      this.execution.error() !== undefined &&
+      (this.state() === null || [401, 403, 404].includes(this.executionErrorStatus() ?? 0)),
+  );
+  protected readonly connectionLost = computed(
+    () => this.execution.error() !== undefined && !this.loadFailed(),
+  );
+
   // The explorer's saved position. While it loads or when reading fails, the map draws no pin.
   protected readonly userPosition = httpResource<UserPositionDto>(() => '/api/maps/user-positions/me');
 
@@ -51,8 +64,14 @@ export class PlaySocialChallenge {
   // Every 10 seconds the page reports the explorer's position while the execution is active,
   // then reads the execution again to show the new count. The timer stops when the explorer leaves the page.
   constructor() {
+    effect(() => {
+      if (this.execution.hasValue()) {
+        this.state.set(this.execution.value());
+      }
+    });
+
     const timer = setInterval(() => {
-      if (this.execution.value()?.status === 'Active') {
+      if (this.state()?.status === 'Active' && !this.loadFailed()) {
         void this.report();
       }
     }, REPORT_INTERVAL_MS);

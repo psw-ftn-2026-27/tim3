@@ -1,9 +1,0 @@
-@if (loading()) {
-  <p class="loading">Loading XP...</p>
-} @else if (failed()) {
-  <p class="meta" role="alert">Could not load your XP.</p>
-} @else {
-  <a class="xp-bar" routerLink="/games/progress">
-    <span class="xp-fill">{{ currentTitle() }} · {{ totalExperience() }} XP</span>
-  </a>
-}

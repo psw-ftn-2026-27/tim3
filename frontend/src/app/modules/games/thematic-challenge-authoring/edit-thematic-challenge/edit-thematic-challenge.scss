@@ -9,7 +9,7 @@
   margin: 0;
 }
 
-// Each challenge in the chain: its name and type on the left, Remove on the right.
+// Each challenge in the chain: its name and type on the left, Delete on the right.
 .chain {
   display: flex;
   flex-direction: column;
@@ -19,11 +19,20 @@
   padding: 0;
 }
 
+// The question about deleting is too long for the row, so it takes the line below.
 .chain li {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   justify-content: space-between;
+}
+
+.confirm {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .add-links {

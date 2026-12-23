@@ -1,3 +1,11 @@
+// The component's own element is inline by default; as a block with this column it keeps the
+// summary, the order and the reviews apart.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 // The average stands beside the five distribution rows.
 .summary {
   align-items: center;
@@ -58,8 +66,8 @@
 
 .reviews > li + li {
   border-top: 1px solid var(--color-border);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
 }
 
 .reviews h3,

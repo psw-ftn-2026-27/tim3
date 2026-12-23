@@ -1,16 +1,28 @@
 <div class="stack">
   <div class="page-head">
-    <h1>My purchased tours</h1>
+    <h1>My trips</h1>
+
     <div class="page-actions">
-      <a class="button" routerLink="/exploration">Browse tours</a>
-      @if (isExplorer()) {
-        <a class="button" routerLink="/exploration/active">Active tour</a>
-        <a class="button" routerLink="/payment/cart">Cart</a>
-      }
+      <a class="button" routerLink="/payment/bundles/purchased">Purchased bundles</a>
     </div>
   </div>
 
-  @if (tours.isLoading()) {
+  <!-- The tour in progress stands first; without one the server answers 404 and nothing is shown. -->
+  @if (activeTour.hasValue()) {
+    @let active = activeTour.value();
+    <section class="card active" aria-labelledby="active-title">
+      <div>
+        <p class="meta">You are on this tour</p>
+        <h2 id="active-title">{{ active.tourName }}</h2>
+        @if (active.nextKeyPoint; as next) {
+          <p class="meta">Next: {{ next.name }}</p>
+        }
+      </div>
+      <a class="button button--primary" routerLink="/exploration/active">Continue tour</a>
+    </section>
+  }
+
+  @if (tours.isLoading() && !tours.hasValue()) {
     <p class="loading">Loading purchased tours…</p>
   } @else if (tours.error()) {
     @switch (toursErrorStatus()) {
@@ -55,11 +67,7 @@
     } @else {
       <div class="grid">
         @for (tour of results.items; track tour.id) {
-          <app-tour-card
-            [tour]="tour"
-            [showBrowsingActions]="false"
-            [showPurchasedDetails]="true"
-          />
+          <app-tour-card [tour]="tour" [detailsLink]="'/exploration/purchased/' + tour.id" />
         }
       </div>
       @if (lastPage() > 1 || page() > 1) {

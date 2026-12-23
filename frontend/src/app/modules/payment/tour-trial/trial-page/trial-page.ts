@@ -39,7 +39,7 @@ export class TrialPage {
       await this.tourTrial.start(tourId);
       await this.router.navigate(['/exploration/tours', tourId]);
     } catch (failure) {
-      this.startError.set(serverMessage(failure, 'Proba nije mogla da se započne.'));
+      this.startError.set(serverMessage(failure, 'Could not start the trial.'));
     } finally {
       this.startPending.set(false);
     }

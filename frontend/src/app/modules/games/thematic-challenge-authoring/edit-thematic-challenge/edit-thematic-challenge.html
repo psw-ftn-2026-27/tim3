@@ -1,13 +1,13 @@
 <div class="stack">
-  <div class="page-head">
-    <h1>Edit thematic challenge</h1>
-
-    <div class="page-actions">
-      <a class="button" routerLink="/games/thematic-challenges">All thematic challenges</a>
-    </div>
+  <div>
+    <a class="button" routerLink="/games/thematic-challenges"
+      ><span aria-hidden="true">← </span>Back to thematic challenges</a
+    >
   </div>
 
-  @if (challenge.isLoading()) {
+  <h1>Edit thematic challenge</h1>
+
+  @if (challenge.isLoading() && !challenge.hasValue()) {
     <p class="loading">Loading thematic challenge...</p>
   } @else if (challenge.error()) {
     @switch (challengeErrorStatus()) {
@@ -82,14 +82,44 @@
               <a [routerLink]="editPath(chainChallenge)">{{ chainChallenge.name }}</a>
               <p class="meta">{{ typeLabel(chainChallenge) }} · {{ chainChallenge.experienceGained }} XP</p>
             </div>
-            <button
-              class="button"
-              type="button"
-              [disabled]="pending()"
-              (click)="removeFromChain(chainChallenge)"
-            >
-              Remove
-            </button>
+            @if (confirmingId() === chainChallenge.id) {
+              <div class="confirm">
+                <p>
+                  Delete this {{ typeLabel(chainChallenge).toLowerCase() }} permanently? It is not
+                  only taken out of the chain, and this cannot be undone.
+                </p>
+                <div class="add-links">
+                  <button
+                    id="confirm-delete"
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="removeFromChain(chainChallenge)"
+                  >
+                    Delete permanently
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="cancelDelete(chainChallenge)"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <button
+                class="button"
+                type="button"
+                [id]="'delete-' + chainChallenge.id"
+                [disabled]="pending()"
+                [attr.aria-label]="'Delete ' + chainChallenge.name"
+                (click)="askToDelete(chainChallenge)"
+              >
+                Delete
+              </button>
+            }
           </li>
         } @empty {
           <li class="empty">The chain has no challenges yet. Add the first one below.</li>

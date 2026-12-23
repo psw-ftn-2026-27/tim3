@@ -1,4 +1,10 @@
 <div class="card stack">
+  <div>
+    <a class="button" routerLink="/social/mine"
+      ><span aria-hidden="true">← </span>Back to My blogs</a
+    >
+  </div>
+
   <h1>Edit blog</h1>
 
   @if (blog.isLoading()) {
@@ -76,7 +82,7 @@
         @if (effectiveTour(); as tour) {
           <div class="selected-tour">
             <span>{{ tour.name }}</span>
-            <button class="button" type="button" (click)="removeTour()">Ukloni</button>
+            <button class="button" type="button" (click)="removeTour()">Remove</button>
           </div>
         } @else if (tourSearch().length > 0) {
           @if (tours.isLoading()) {
@@ -105,21 +111,28 @@
 
       <div class="field">
         <span class="field-label">Images</span>
-        @for (image of images(); track $index) {
-          <div class="image-row">
-            <span class="image-url">{{ image }}</span>
-            <button class="button" type="button" (click)="removeImage($index)">x</button>
-          </div>
-        } @empty {
-          <p class="empty">No images. Add one below.</p>
+        <p class="meta">The first image is the cover of the blog.</p>
+        @if (images().length > 0) {
+          <ul class="images">
+            @for (image of images(); track $index) {
+              <li>
+                <img class="thumbnail" [src]="image" alt="Image {{ $index + 1 }} of the blog" />
+                <button
+                  class="button"
+                  type="button"
+                  [attr.aria-label]="'Remove image ' + ($index + 1)"
+                  (click)="removeImage($index)"
+                >
+                  Remove
+                </button>
+              </li>
+            }
+          </ul>
         }
-      </div>
-
-      <div class="field">
-        <span class="field-label">Add image</span>
         <app-image-picker
           [file]="selected()"
           [pending]="uploading()"
+          [sendOnChoose]="true"
           (fileChange)="pickImage($event)"
           (send)="uploadImage()"
         />
@@ -129,7 +142,11 @@
         <p class="error" role="alert">{{ error() }}</p>
       }
 
-      <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="!form().valid() || pending()"
+      >
         Save
       </button>
     </form>

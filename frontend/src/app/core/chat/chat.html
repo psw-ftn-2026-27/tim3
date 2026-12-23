@@ -1,7 +1,10 @@
 <div class="chat stack">
-  <p>
-    <a [routerLink]="back().link">{{ back().label }}</a>
-  </p>
+  <!-- Stays on the screen while the user scrolls through the messages. -->
+  <div class="back">
+    <a class="button" [routerLink]="back().link" queryParamsHandling="preserve"
+      ><span aria-hidden="true">← </span>{{ back().label }}</a
+    >
+  </div>
 
   <div class="page-head">
     <h1>Chat</h1>

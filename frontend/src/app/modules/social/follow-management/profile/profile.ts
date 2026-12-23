@@ -1,34 +1,70 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormField, form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
+  BlogDto,
   ConnectedUserDto,
+  FoundUserDto,
   IncomingFollowRequestDto,
   ProfileSummaryDto,
   SentFollowRequestDto,
 } from '../../api/social-api-types';
+import { BlogCard } from '../../blog-reading/blog-card/blog-card';
 import { FollowManagement } from '../follow-management';
+import { ListPaging } from '../list-paging/list-paging';
 import { ProfileLoadError } from '../profile-load-error/profile-load-error';
 
 const PAGE_SIZE = 20;
+const SHOWN_BLOGS = 3;
+
+type ProfileSection = 'followers' | 'following' | 'sent' | 'find';
 
 @Component({
-  imports: [ProfileLoadError, RouterLink],
+  imports: [BlogCard, FormField, ListPaging, ProfileLoadError, RouterLink],
   selector: 'app-profile',
   styleUrl: './profile.scss',
   templateUrl: './profile.html',
 })
 export class Profile {
   private readonly followManagement = inject(FollowManagement);
+  private readonly auth = inject(Auth);
 
-  protected readonly section = signal<'followers' | 'following' | 'sent' | 'incoming' | null>(
-    null,
-  );
+  // The section the route opens with (social.routes.ts); a click on a tab opens another one.
+  readonly startSection = input<ProfileSection>('followers');
+  private readonly chosenSection = signal<ProfileSection | null>(null);
+  protected readonly section = computed(() => this.chosenSection() ?? this.startSection());
   protected readonly page = signal(1);
+  protected readonly pageSize = PAGE_SIZE;
+
+  protected readonly currentUserId = computed(() => this.auth.user()?.id ?? null);
+  // The server names a user by the part of the email before "@".
+  protected readonly username = computed(() => this.auth.user()?.email.split('@')[0] ?? '');
 
   protected readonly summary = httpResource<ProfileSummaryDto>(() => '/api/social/profile/summary');
+  protected readonly summaryErrorStatus = computed(() => {
+    const failure = this.summary.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
+
+  // Requests wait for an answer, so they load at once and stand above everything else.
+  protected readonly incomingPage = signal(1);
+  protected readonly incoming = httpResource<PageResult<IncomingFollowRequestDto>>(
+    () => `/api/social/follow-requests/incoming?page=${this.incomingPage()}&pageSize=${PAGE_SIZE}`,
+  );
+
+  protected readonly blogs = httpResource<BlogDto[]>(() => '/api/social/blogs/mine');
+  protected readonly shownBlogs = computed(() =>
+    this.blogs.hasValue()
+      ? this.blogs
+          .value()
+          .filter((blog) => blog.status !== 'Draft')
+          .slice(0, SHOWN_BLOGS)
+      : [],
+  );
 
   // Each list loads only while its section is open.
   protected readonly followers = httpResource<PageResult<ConnectedUserDto>>(() =>
@@ -64,38 +100,78 @@ export class Profile {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  protected readonly incoming = httpResource<PageResult<IncomingFollowRequestDto>>(() =>
-    this.section() === 'incoming'
-      ? `/api/social/follow-requests/incoming?page=${this.page()}&pageSize=${PAGE_SIZE}`
-      : undefined,
-  );
-
-  protected readonly incomingErrorStatus = computed(() => {
-    const failure = this.incoming.error();
-    return failure instanceof HttpErrorResponse ? failure.status : null;
-  });
-
   protected readonly pending = signal(false);
   protected readonly rowError = signal<{ rowId: string; message: string } | null>(null);
 
-  protected toggle(section: 'followers' | 'following' | 'sent' | 'incoming'): void {
+  protected readonly searchForm = form(signal({ text: '' }), (path) => {
+    required(path.text, { message: 'Enter a username.' });
+  });
+  protected readonly searchedText = signal<string | null>(null);
+
+  protected readonly found = httpResource<PageResult<FoundUserDto>>(() => {
+    const text = this.searchedText();
+    if (this.section() !== 'find' || text === null) {
+      return undefined;
+    }
+    return `/api/social/users?text=${encodeURIComponent(text)}&page=${this.page()}&pageSize=${PAGE_SIZE}`;
+  });
+
+  protected readonly foundErrorStatus = computed(() => {
+    const failure = this.found.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
+
+  protected open(section: ProfileSection): void {
     this.rowError.set(null);
     this.page.set(1);
-    this.section.update((open) => (open === section ? null : section));
+    this.chosenSection.set(section);
   }
 
-  protected hasNextPage(totalCount: number | undefined): boolean {
-    return this.page() * PAGE_SIZE < (totalCount ?? 0);
-  }
-
-  protected previousPage(): void {
+  protected goToPage(page: number): void {
     this.rowError.set(null);
-    this.page.update((page) => page - 1);
+    this.page.set(page);
   }
 
-  protected nextPage(): void {
+  protected search(event: Event): void {
+    event.preventDefault();
+    const text = this.searchForm.text().value().trim();
+    if (text === '') {
+      return;
+    }
+    this.goToPage(1);
+    this.searchedText.set(text);
+  }
+
+  protected async follow(user: FoundUserDto): Promise<void> {
+    this.pending.set(true);
     this.rowError.set(null);
-    this.page.update((page) => page + 1);
+    try {
+      await this.followManagement.follow({ recipientId: user.userId });
+    } catch (failure) {
+      this.rowError.set({
+        rowId: user.userId,
+        message: `${user.displayName}: ${serverMessage(failure, 'Could not send the follow request.')}`,
+      });
+    } finally {
+      this.pending.set(false);
+      this.reloadAll();
+    }
+  }
+
+  protected async cancelFound(user: FoundUserDto, requestId: string): Promise<void> {
+    this.pending.set(true);
+    this.rowError.set(null);
+    try {
+      await this.followManagement.cancel(requestId);
+    } catch (failure) {
+      this.rowError.set({
+        rowId: user.userId,
+        message: `${user.displayName}: ${serverMessage(failure, 'Could not cancel the follow request.')}`,
+      });
+    } finally {
+      this.pending.set(false);
+      this.reloadAll();
+    }
   }
 
   protected async remove(user: ConnectedUserDto): Promise<void> {
@@ -178,8 +254,13 @@ export class Profile {
     }
   }
 
+  // "Dec 8, 2026"
   protected date(iso: string): string {
-    return new Date(iso).toLocaleDateString('sr-RS');
+    return new Date(iso).toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   // Accepting adds a follower, so every command reloads both counts and the open list.
@@ -189,5 +270,6 @@ export class Profile {
     this.following.reload();
     this.sent.reload();
     this.incoming.reload();
+    this.found.reload();
   }
 }

@@ -4,9 +4,6 @@
 
     @if (isExplorer()) {
       <div class="page-actions">
-        <a class="button" routerLink="/payment/cart">Cart</a>
-        <a class="button" routerLink="/exploration/purchased">My purchased tours</a>
-        <a class="button" routerLink="/exploration/mine">My tours</a>
         <a class="button button--primary" routerLink="/exploration/create">Create tour</a>
       </div>
     }
@@ -18,15 +15,27 @@
       <input id="name-filter" type="search" [formField]="form.name" />
     </div>
 
-    <div class="field">
-      <label for="difficulty-filter">Difficulty</label>
-      <select id="difficulty-filter" [formField]="form.difficulty">
-        <option value="">All</option>
-        <option value="Easy">Easy</option>
-        <option value="Moderate">Moderate</option>
-        <option value="Hard">Hard</option>
-      </select>
-    </div>
+    <fieldset class="choices">
+      <legend>Difficulty</legend>
+      <div class="choices-options">
+        <label class="all">
+          <input type="radio" value="" [formField]="form.difficulty" />
+          All
+        </label>
+        <label>
+          <input type="radio" value="Easy" [formField]="form.difficulty" />
+          Easy
+        </label>
+        <label class="moderate">
+          <input type="radio" value="Moderate" [formField]="form.difficulty" />
+          Moderate
+        </label>
+        <label class="hard">
+          <input type="radio" value="Hard" [formField]="form.difficulty" />
+          Hard
+        </label>
+      </div>
+    </fieldset>
   </div>
 
   @if (tours.isLoading()) {
@@ -57,7 +66,7 @@
       <div class="empty-state">
         <h2>No tours match these filters</h2>
         <p>
-          Try a different name or select all difficulty levels.
+          Try a different name or set Difficulty to All.
           @if (isExplorer()) {
             You can also create your own tour.
           }
@@ -89,7 +98,12 @@
   } @else {
     <div class="grid">
       @for (tour of visibleTours(); track tour.id) {
-        <app-tour-card [tour]="tour" [priceInEc]="tour.priceInEc" [canAddToCart]="isExplorer()" />
+        <app-tour-card
+          [tour]="tour"
+          [priceInEc]="tour.priceInEc"
+          [detailsLink]="'/exploration/tours/' + tour.id"
+          [action]="action(tour)"
+        />
       }
     </div>
   }

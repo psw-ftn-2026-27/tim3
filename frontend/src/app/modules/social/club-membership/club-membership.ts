@@ -28,6 +28,15 @@ export class ClubMembership {
     );
   }
 
+  // Answered here as well as on the club list, so an invited explorer can join from the club.
+  async acceptInvitation(clubId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${clubId}/invitations/accept`, null));
+  }
+
+  async declineInvitation(clubId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${clubId}/invitations/decline`, null));
+  }
+
   async invite(clubId: string, inviteeId: string): Promise<void> {
     await firstValueFrom(
       this.http.post<void>(`${BASE_URL}/${clubId}/invitations/${inviteeId}`, null),
@@ -52,5 +61,9 @@ export class ClubMembership {
     await firstValueFrom(
       this.http.post<void>(`${BASE_URL}/${clubId}/members/${newOwnerId}/transfer-ownership`, null),
     );
+  }
+
+  async deleteClub(clubId: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${clubId}`));
   }
 }

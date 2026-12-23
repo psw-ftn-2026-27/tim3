@@ -78,8 +78,9 @@ export class LocationMap {
   // Click mode: while on, a click on the map reports the circle's centre instead of changing the sequence.
   // Setting the position wins, so while it is on a click does not report a centre.
   readonly pickingCircle = input(false);
-  // Picking a pin: a click on a pin highlights it and reports its index. Choosing a sequence wins,
-  // so with selectable, picking a pin is off; the same holds while setting the position.
+  // Picking a pin: a click on a pin highlights it and reports its index. Together with selectable,
+  // the pins stay numbered and draggable, and a click on one reports its index instead of removing
+  // it. Setting the position wins, so while it is on no index is reported.
   readonly pickingPin = input(false);
 
   readonly routeLength = output<number>();
@@ -126,9 +127,7 @@ export class LocationMap {
   // While the street route is on its way, the map says so, because until then only pins are shown.
   protected readonly findingStreetRoute = computed(
     () =>
-      this.route() === 'streets' &&
-      this.locations().length >= 2 &&
-      this.walkingRoute.isLoading(),
+      this.route() === 'streets' && this.locations().length >= 2 && this.walkingRoute.isLoading(),
   );
 
   // Any error from the request (no route found, the service does not answer, the user is not
@@ -297,8 +296,7 @@ export class LocationMap {
     if (previous === null || previous.circle !== circle) {
       return false;
     }
-    const sameLocations =
-      locations === previous.locations || locations === this.reportedLocations;
+    const sameLocations = locations === previous.locations || locations === this.reportedLocations;
     const positionKept =
       position === previous.position || (previous.position !== null && position !== null);
     return sameLocations && positionKept;
@@ -338,8 +336,9 @@ export class LocationMap {
       iconSize: [28, 28],
     });
     // The title shows on hover and is read by screen readers.
+    const picking = this.pickingPin();
     const title = editable
-      ? `Location ${index + 1}: drag to move, click to remove`
+      ? `Location ${index + 1}: drag to move, click to ${picking ? 'open' : 'remove'}`
       : `Location ${index + 1}`;
     const marker = L.marker(point, { draggable: editable, icon, interactive: editable, title });
     marker.addTo(this.layers);
@@ -348,7 +347,7 @@ export class LocationMap {
     }
     // While dragging, Leaflet moves only the pin; the sequence is reported when the user releases it.
     marker.on('dragend', () => this.moveLocation(index, marker.getLatLng()));
-    marker.on('click', () => this.removeLocation(index));
+    marker.on('click', () => (picking ? this.pinPicked.emit(index) : this.removeLocation(index)));
   }
 
   // Pins without numbers, for picking a pin. The highlighted pin changes on the map itself,

@@ -1,20 +1,22 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { TrialAnalyticsDto } from '../../api/payment-api-types';
-import { PaymentNavigation } from '../../own-wallet/payment-navigation/payment-navigation';
 
 const ANALYTICS_URL = '/api/payment/trials/analytics';
 
 @Component({
   selector: 'app-trial-analytics-page',
-  imports: [PaymentNavigation, RouterLink],
+  imports: [RouterLink],
   templateUrl: './trial-analytics-page.html',
   styleUrl: './trial-analytics-page.scss',
 })
 export class TrialAnalyticsPage {
   private readonly auth = inject(Auth);
+
+  // The tour whose page the author came from, from the address (?tourId=).
+  readonly tourId = input<string>();
 
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
@@ -37,7 +39,7 @@ export class TrialAnalyticsPage {
       return '—';
     }
     if (hours < 1) {
-      return 'manje od 1 h';
+      return 'less than 1 h';
     }
     const wholeHours = Math.round(hours);
     const days = Math.floor(wholeHours / 24);

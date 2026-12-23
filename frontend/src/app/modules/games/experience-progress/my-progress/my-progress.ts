@@ -3,7 +3,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TabTransition } from '../../../../shared/util/tab-transition';
 import {
   CreateGoalDto,
   EditGoalDto,
@@ -29,15 +28,6 @@ const MAX_ACTIVE_GOALS = 5;
 })
 export class MyProgress {
   private readonly experienceProgress = inject(ExperienceProgress);
-  private readonly tabTransition = inject(TabTransition);
-
-  // The tab the explorer is looking at; it starts on XP and titles on every visit.
-  protected readonly tab = signal<'experience' | 'goals'>('experience');
-
-  // The open tab's pill slides to the chosen tab (shared/util/tab-transition.ts).
-  protected open(tab: 'experience' | 'goals'): void {
-    this.tabTransition.run(() => this.tab.set(tab));
-  }
 
   // The total XP, the current and next title and the title history. It is read once per visit.
   protected readonly progress = httpResource<ExperienceProgressDto>(
@@ -97,16 +87,11 @@ export class MyProgress {
   // The active goals, the history of fulfilled and expired goals and the statistics, read once per visit.
   protected readonly goals = httpResource<PersonalGoalsDto>(() => '/api/games/personal-goals');
 
-  protected readonly goalsErrorStatus = computed(() => {
-    const failure = this.goals.error();
-    return failure instanceof HttpErrorResponse ? failure.status : null;
-  });
-
   protected readonly goalLimitReached = computed(
     () => (this.goals.value()?.active.length ?? 0) >= MAX_ACTIVE_GOALS,
   );
 
-  // The inline New Goal section is open; closing it discards the form, so it opens empty next time.
+  // The inline New goal section is open; closing it discards the form, so it opens empty next time.
   protected readonly formOpen = signal(false);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);

@@ -156,63 +156,62 @@
           }
         </section>
       </div>
-    }
-    <section class="stack">
-      @if (ownWallet.isLoading()) {
-        <p class="loading" role="status">Loading wallet…</p>
-      } @else if (ownWallet.error()) {
-        @switch (ownWalletErrorStatus()) {
-          @case (401) {
-            <div class="empty-state" role="alert">
-              <h2>Log in to see your wallet</h2>
-              <p>Your session has expired. Log in again.</p>
-              <div class="empty-state-actions">
-                <a class="button button--primary" routerLink="/login">Log in</a>
+    } @else {
+      <section class="stack">
+        @if (ownWallet.isLoading()) {
+          <p class="loading" role="status">Loading wallet…</p>
+        } @else if (ownWallet.error()) {
+          @switch (ownWalletErrorStatus()) {
+            @case (401) {
+              <div class="empty-state" role="alert">
+                <h2>Log in to see your wallet</h2>
+                <p>Your session has expired. Log in again.</p>
+                <div class="empty-state-actions">
+                  <a class="button button--primary" routerLink="/login">Log in</a>
+                </div>
               </div>
-            </div>
-          }
-          @default {
-            <div class="empty-state" role="alert">
-              <h2>Could not load your wallet</h2>
-              <p>Something went wrong on our side. Try again in a moment.</p>
-              <div class="empty-state-actions">
-                <button
-                  class="button"
-                  type="button"
-                  [disabled]="pending()"
-                  (click)="ownWallet.reload()"
-                >
-                  Try again
-                </button>
+            }
+            @default {
+              <div class="empty-state" role="alert">
+                <h2>Could not load your wallet</h2>
+                <p>Something went wrong on our side. Try again in a moment.</p>
+                <div class="empty-state-actions">
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="ownWallet.reload()"
+                  >
+                    Try again
+                  </button>
+                </div>
               </div>
-            </div>
+            }
           }
+        } @else if (ownWallet.value(); as wallet) {
+          <section class="card stack own-balance" aria-labelledby="own-wallet-title">
+            <h2 id="own-wallet-title">Available balance</h2>
+            <p class="balance" aria-live="polite">
+              <strong>{{ wallet.balance.toLocaleString('en-GB') }}</strong
+              ><span>EC</span>
+            </p>
+          </section>
+          <section class="card stack">
+            <app-wallet-history
+              [transactions]="wallet.transactions.items"
+              [showTourLinks]="isExplorer()"
+            />
+            <app-wallet-pagination
+              label="My transaction history pages"
+              [page]="ownPage()"
+              [pageSize]="pageSize"
+              [totalCount]="wallet.transactions.totalCount"
+              [disabled]="pending()"
+              (pageChange)="ownPage.set($event)"
+            />
+          </section>
         }
-      } @else if (ownWallet.value(); as wallet) {
-        <section class="card stack own-balance" aria-labelledby="own-wallet-title">
-          <h2 id="own-wallet-title">
-            {{ isAdministrator() ? 'My wallet balance' : 'Available balance' }}
-          </h2>
-          <p class="balance" aria-live="polite">
-            <strong>{{ wallet.balance.toLocaleString('en-GB') }}</strong
-            ><span>EC</span>
-          </p>
-        </section>
-        <section class="card stack">
-          <app-wallet-history
-            [transactions]="wallet.transactions.items"
-            [showTourLinks]="isExplorer()"
-          />
-          <app-wallet-pagination
-            label="My transaction history pages"
-            [page]="ownPage()"
-            [pageSize]="pageSize"
-            [totalCount]="wallet.transactions.totalCount"
-            [disabled]="pending()"
-            (pageChange)="ownPage.set($event)"
-          />
-        </section>
-      }
-    </section>
+      </section>
+    }
   }
 </div>

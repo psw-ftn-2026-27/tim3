@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { Analytics } from '../../../../shared/analytics/analytics';
 import { PageResult } from '../../../../shared/api/page-result';
+import { focusElement } from '../../../../shared/util/focus-element';
 import {
   PurchasedGiftCardDto,
   ReceivedGiftCardDto,
@@ -101,6 +102,18 @@ export class GiftCards {
     },
   );
 
+  // What the user was asked about. Another recipient or amount makes it another question, so the
+  // open one closes.
+  private readonly asked = signal<{ recipientId: string; amount: number } | null>(null);
+  protected readonly confirming = computed(() => {
+    const asked = this.asked();
+    return (
+      asked !== null &&
+      asked.recipientId === this.selectedRecipient()?.userId &&
+      asked.amount === this.buyForm.amount().value()
+    );
+  });
+
   protected readonly purchased = httpResource<PageResult<PurchasedGiftCardDto>>(() =>
     this.isExplorer()
       ? `${BASE_URL}/purchased?page=${this.purchasedPage()}&pageSize=${this.purchasedPageSize}`
@@ -147,8 +160,31 @@ export class GiftCards {
     this.selectedRecipient.set(recipient);
   }
 
-  protected async buy(event: Event): Promise<void> {
+  // Spending EC cannot be undone, so the page asks first.
+  protected askToBuy(event: Event): void {
     event.preventDefault();
+    const recipient = this.selectedRecipient();
+    const amount = this.buyForm.amount().value();
+    if (
+      this.writeBlocked() ||
+      !this.canBuy() ||
+      !recipient ||
+      amount === null ||
+      !this.buyForm().valid()
+    ) {
+      return;
+    }
+    this.buyError.set(null);
+    this.asked.set({ recipientId: recipient.userId, amount });
+    focusElement('confirm-gift-card');
+  }
+
+  protected cancelBuying(): void {
+    this.asked.set(null);
+    focusElement('buy-gift-card');
+  }
+
+  protected async buy(): Promise<void> {
     const recipient = this.selectedRecipient();
     const amount = this.buyForm.amount().value();
     if (
@@ -177,6 +213,7 @@ export class GiftCards {
       this.purchased.reload();
       this.wallet.reload();
     } catch (failure) {
+      this.asked.set(null);
       this.buyError.set(this.buyErrorMessage(failure));
     } finally {
       this.pending.set(false);
@@ -201,6 +238,7 @@ export class GiftCards {
     this.focusPurchaseTitle();
     this.buyError.set(null);
     this.showForm.set(false);
+    this.asked.set(null);
     this.selectedRecipient.set(null);
     this.searchText.set(null);
     this.searchForm().reset({ text: '' });

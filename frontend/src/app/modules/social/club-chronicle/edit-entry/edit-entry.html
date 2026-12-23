@@ -1,4 +1,10 @@
 <div class="card stack">
+  <div>
+    <a class="button" [routerLink]="['/social/clubs', id(), 'chronicle']"
+      ><span aria-hidden="true">← </span>Back to the chronicle</a
+    >
+  </div>
+
   <h1>Edit entry</h1>
 
   @if (entry.isLoading() || club.isLoading()) {

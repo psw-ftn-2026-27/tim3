@@ -1,71 +1,417 @@
-<div class="card stack">
-  <h1>Create tour</h1>
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/exploration/mine"
+      ><span aria-hidden="true">← </span>Back to My tours</a
+    >
+  </div>
 
-  <form class="stack" (submit)="submit($event)">
-    <div class="field">
-      <label for="name">Name</label>
-      <input id="name" type="text" [formField]="form.name" />
-      @if (form.name().touched()) {
-        @for (message of form.name().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
-        }
-      }
-    </div>
-
-    <div class="field">
-      <label for="description">Description</label>
-      <textarea id="description" rows="4" [formField]="form.description"></textarea>
-      @if (form.description().touched()) {
-        @for (message of form.description().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
-        }
-      }
-    </div>
-
-    <div class="field">
-      <label for="difficulty">Difficulty</label>
-      <select id="difficulty" [formField]="form.difficulty">
-        <option value="Easy">Easy</option>
-        <option value="Moderate">Moderate</option>
-        <option value="Hard">Hard</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label for="tags">Tags, separated by commas</label>
-      <input id="tags" type="text" [formField]="form.tags" />
-    </div>
-
-    <fieldset class="group-size">
-      <legend>Recommended group size</legend>
-
-      <div class="field">
-        <label for="group-size-from">From</label>
-        <input id="group-size-from" type="number" [formField]="form.groupSizeFrom" />
-        @if (form.groupSizeFrom().touched()) {
-          @for (message of form.groupSizeFrom().errors(); track $index) {
-            <p class="error">{{ message.message }}</p>
-          }
-        }
+  @if (loadFailed()) {
+    @if (loadErrorStatus() === 401) {
+      <div class="empty-state" role="alert">
+        <h2>Log in to edit your tour</h2>
+        <p>Your session may have expired.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/login">Log in</a>
+        </div>
       </div>
-
-      <div class="field">
-        <label for="group-size-to">To</label>
-        <input id="group-size-to" type="number" [formField]="form.groupSizeTo" />
-        @if (form.groupSizeTo().touched()) {
-          @for (message of form.groupSizeTo().errors(); track $index) {
-            <p class="error">{{ message.message }}</p>
-          }
-        }
+    } @else {
+      <div class="empty-state" role="alert">
+        <h2>Could not open the tour</h2>
+        <p>It may not exist, or it belongs to another author.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/exploration/mine">My tours</a>
+        </div>
       </div>
-    </fieldset>
-
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
     }
+  } @else if (savedTour() !== null && savedTour()?.status !== 'Draft') {
+    <div class="empty-state">
+      <h2>This tour is no longer a draft</h2>
+      <p>Only drafts can be edited.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/exploration/mine">My tours</a>
+      </div>
+    </div>
+  } @else if (!ready()) {
+    <p class="loading">Loading your draft…</p>
+  } @else {
+    <div class="page-head">
+      <h1>{{ savedTour()?.name ?? 'Create tour' }}</h1>
+      @if (savedTour(); as tour) {
+        <div class="page-actions">
+          <a
+            class="button"
+            [routerLink]="['/exploration/tours', tour.id]"
+            [queryParams]="{ from: 'mine' }"
+            >See it as visitors do</a
+          >
+        </div>
+      }
+    </div>
 
-    <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
-      Create
-    </button>
-  </form>
+    <div class="layout">
+      <div class="stack">
+        <section class="card stack" aria-labelledby="basics-title">
+          <h2 id="basics-title">Basics</h2>
+
+          @if (savedTour(); as tour) {
+            <div id="saved-tour" class="stack" tabindex="-1">
+              <p class="description">{{ tour.description }}</p>
+              <p class="meta">
+                {{ tour.difficulty }} · {{ tour.tags.join(', ') }}
+                @if (tour.recommendedGroupSize; as size) {
+                  · group of {{ size.from }}–{{ size.to }}
+                }
+              </p>
+              @if (descriptionLength() < 100) {
+                <p class="error" role="alert">
+                  This description is shorter than 100 characters, so the tour cannot be published,
+                  and a saved description cannot be changed. Create a new tour instead.
+                </p>
+              }
+              <p class="meta">These details are fixed once the draft is saved.</p>
+            </div>
+          } @else {
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" type="text" [formField]="form.name" />
+              @if (form.name().touched() || showErrors()) {
+                @for (message of form.name().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <label for="description">Description</label>
+              <textarea
+                id="description"
+                rows="4"
+                aria-describedby="description-count"
+                [formField]="form.description"
+              ></textarea>
+              <p id="description-count" class="meta">
+                {{ descriptionLength() }} characters, at least 100
+              </p>
+              @if (form.description().touched() || showErrors()) {
+                @for (message of form.description().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <fieldset class="choices difficulty">
+              <legend>Difficulty</legend>
+              <div class="choices-options">
+                <label class="easy">
+                  <input type="radio" value="Easy" [formField]="form.difficulty" />
+                  Easy
+                </label>
+                <label class="moderate">
+                  <input type="radio" value="Moderate" [formField]="form.difficulty" />
+                  Moderate
+                </label>
+                <label class="hard">
+                  <input type="radio" value="Hard" [formField]="form.difficulty" />
+                  Hard
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="row">
+              <div class="field tags">
+                <label for="tags">Tags, separated by commas</label>
+                <input
+                  id="tags"
+                  type="text"
+                  placeholder="history, nature"
+                  [formField]="form.tags"
+                />
+                @if (form.tags().touched() || showErrors()) {
+                  @for (message of form.tags().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <div class="field number">
+                <label for="group-size-from">Group from</label>
+                <input id="group-size-from" type="number" [formField]="form.groupSizeFrom" />
+                @if (form.groupSizeFrom().touched() || showErrors()) {
+                  @for (message of form.groupSizeFrom().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <div class="field number">
+                <label for="group-size-to">Group to</label>
+                <input id="group-size-to" type="number" [formField]="form.groupSizeTo" />
+                @if (form.groupSizeTo().touched() || showErrors()) {
+                  @for (message of form.groupSizeTo().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+            </div>
+            <p class="meta">
+              Check these before you save: a saved draft keeps them, and they cannot be changed
+              later.
+            </p>
+          }
+        </section>
+
+        <section class="card stack" aria-labelledby="key-points-title">
+          <h2 id="key-points-title" tabindex="-1">Key points</h2>
+          <p class="meta">
+            Click the map to add a point. Drag a pin to move it, or click it to open it.
+          </p>
+
+          <app-location-map
+            [locations]="mapLocations()"
+            [route]="'streets'"
+            [selectable]="true"
+            [pickingPin]="true"
+            (locationsChange)="changeLocations($event)"
+            (pinPicked)="openKeyPoint($event)"
+            (routeLength)="routeLength.set($event)"
+            (routeNotAlongStreets)="straightLine.set(true)"
+          />
+          @if (keyPoints().length > 1) {
+            <p class="meta" role="status">
+              @if (routeLength(); as kilometres) {
+                Length: {{ straightLine() ? 'about ' : '' }}{{ kilometres.toFixed(2) }} km
+              } @else {
+                Measuring the length…
+              }
+            </p>
+          }
+
+          @if (openPoint() !== null) {
+            <!-- novalidate: the page shows its own messages, not the browser's. -->
+            <form class="point-form stack" novalidate (submit)="confirmPoint($event)">
+              <h3>{{ addingPoint() ? 'New key point' : 'Edit key point' }}</h3>
+
+              <div class="field">
+                <label for="point-name">Point name</label>
+                <input id="point-name" type="text" [formField]="pointForm.name" />
+                @if (pointForm.name().touched() || showPointErrors()) {
+                  @for (message of pointForm.name().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <div class="field">
+                <label for="point-description">Point description</label>
+                <textarea
+                  id="point-description"
+                  rows="3"
+                  [formField]="pointForm.description"
+                ></textarea>
+                @if (pointForm.description().touched() || showPointErrors()) {
+                  @for (message of pointForm.description().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <div class="field">
+                <label for="point-secret">Secret, revealed on arrival (optional)</label>
+                <textarea id="point-secret" rows="2" [formField]="pointForm.secret"></textarea>
+              </div>
+
+              <div id="point-image" class="stack" tabindex="-1">
+                @if (pointForm.imageAddress().value()) {
+                  <img
+                    class="thumbnail"
+                    [src]="pointForm.imageAddress().value()"
+                    alt="Key point image"
+                  />
+                }
+                <app-image-picker
+                  [file]="selectedImage()"
+                  [pending]="uploading()"
+                  [sendOnChoose]="true"
+                  (fileChange)="selectImage($event)"
+                  (send)="sendImage()"
+                />
+                @if (imageError()) {
+                  <p class="error" role="alert">{{ imageError() }}</p>
+                } @else if (showPointErrors() && !uploading()) {
+                  @for (message of pointForm.imageAddress().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <label class="visible">
+                <input type="checkbox" [formField]="pointForm.visibleWithoutPurchase" />
+                Visible without purchase
+              </label>
+
+              <div class="actions">
+                <button class="button button--primary" type="submit" [disabled]="uploading()">
+                  {{ addingPoint() ? 'Add point' : 'Update point' }}
+                </button>
+                <button class="button" type="button" (click)="cancelPoint()">Cancel</button>
+              </div>
+            </form>
+          }
+
+          <ol class="points">
+            @for (point of keyPoints(); track $index) {
+              <li>
+                <img [src]="point.imageAddress" alt="" />
+                <span class="point-name">{{ $index + 1 }}. {{ point.name }}</span>
+                @if (point.visibleWithoutPurchase) {
+                  <span class="badge">Visible without purchase</span>
+                }
+                @if (openPoint() === null) {
+                  <span class="point-actions">
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Move ' + point.name + ' up'"
+                      [disabled]="$first"
+                      (click)="movePoint($index, -1)"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Move ' + point.name + ' down'"
+                      [disabled]="$last"
+                      (click)="movePoint($index, 1)"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Edit ' + point.name"
+                      (click)="openKeyPoint($index)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Remove ' + point.name"
+                      (click)="removePoint($index)"
+                    >
+                      Remove
+                    </button>
+                  </span>
+                }
+              </li>
+            } @empty {
+              <li class="empty">No key points yet. A tour needs at least 2.</li>
+            }
+          </ol>
+        </section>
+
+        <section class="card stack" aria-labelledby="transport-title">
+          <h2 id="transport-title">Transport time</h2>
+          <p class="meta">How long the tour takes. Fill in at least one, in minutes.</p>
+          <div class="row">
+            @for (transport of transports; track transport.mode) {
+              @if (savedMinutes(transport.mode); as minutes) {
+                <p class="saved-time">
+                  <strong>{{ transport.label }}</strong> {{ minutes }} min
+                </p>
+              } @else {
+                <div class="field number">
+                  <label [for]="'minutes-' + transport.mode">{{ transport.label }}</label>
+                  <input
+                    type="number"
+                    [id]="'minutes-' + transport.mode"
+                    [formField]="timesForm[transport.mode]"
+                  />
+                  @if (timesForm[transport.mode]().touched() || showErrors()) {
+                    @for (message of timesForm[transport.mode]().errors(); track $index) {
+                      <p class="error">{{ message.message }}</p>
+                    }
+                  }
+                </div>
+              }
+            }
+          </div>
+        </section>
+
+        <section class="card stack" aria-labelledby="price-title">
+          <h2 id="price-title">Price</h2>
+          <fieldset class="choices">
+            <legend>Free or paid</legend>
+            <div class="choices-options">
+              <label>
+                <input id="price-free" type="radio" value="Free" [formField]="priceForm.price" />
+                Free
+              </label>
+              <label>
+                <input type="radio" value="Paid" [formField]="priceForm.price" />
+                Paid
+              </label>
+            </div>
+          </fieldset>
+          @if (showErrors()) {
+            @for (message of priceForm.price().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+          @if (priceForm.price().value() === 'Paid') {
+            <div class="field number">
+              <label for="amount">Price in EC</label>
+              <input id="amount" type="number" [formField]="priceForm.amount" />
+              @if (priceForm.amount().touched() || showErrors()) {
+                @for (message of priceForm.amount().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+          }
+          <p class="meta">The price is set when you publish. It is not saved with a draft.</p>
+        </section>
+      </div>
+
+      <aside class="card stack">
+        <app-tour-checklist [items]="checklist()" (pick)="goTo($event)" />
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        @if (success()) {
+          <p class="success" role="status">{{ success() }}</p>
+        }
+
+        <div class="actions">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending()"
+            (click)="publish()"
+          >
+            {{ pending() ? 'Saving…' : 'Publish tour' }}
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="saveDraft($event)">
+            Save draft
+          </button>
+        </div>
+      </aside>
+    </div>
+  }
 </div>
+
+<!-- Escape means staying, like the first button. -->
+<dialog
+  id="leave-dialog"
+  aria-labelledby="leave-title"
+  (cancel)="$event.preventDefault(); answerLeave(false)"
+>
+  <div class="card stack">
+    <h2 id="leave-title">Leave without saving?</h2>
+    <p>The changes you made since the last save will be lost.</p>
+    <div class="actions">
+      <button class="button button--primary" type="button" (click)="answerLeave(false)">
+        Keep editing
+      </button>
+      <button class="button" type="button" (click)="answerLeave(true)">Leave without saving</button>
+    </div>
+  </div>
+</dialog>

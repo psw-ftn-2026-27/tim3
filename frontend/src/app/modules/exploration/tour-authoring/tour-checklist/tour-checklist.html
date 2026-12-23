@@ -1,0 +1,17 @@
+<h2>Ready to publish?</h2>
+<p class="meta" role="status">{{ doneCount() }} of {{ items().length }} done</p>
+<div class="track" aria-hidden="true">
+  <div class="fill" [style.width.%]="(100 * doneCount()) / items().length"></div>
+</div>
+
+<ul>
+  @for (item of items(); track item.target) {
+    <li>
+      <button type="button" [class.done]="item.done" (click)="pick.emit(item)">
+        <span class="mark" aria-hidden="true">{{ item.done ? '✓' : '' }}</span>
+        {{ item.label }}
+        <span class="state">{{ item.done ? '(done)' : '(missing)' }}</span>
+      </button>
+    </li>
+  }
+</ul>

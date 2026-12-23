@@ -1,5 +1,11 @@
 <div class="stack">
-  @if (tour.isLoading()) {
+  <div>
+    <a class="button" routerLink="/exploration/mine"
+      ><span aria-hidden="true">← </span>Back to My tours</a
+    >
+  </div>
+
+  @if (tour.isLoading() && !tour.hasValue()) {
     <p class="loading">Loading key points...</p>
   } @else if (tour.error()) {
     @switch (tourErrorStatus()) {
@@ -42,33 +48,156 @@
     }
   } @else if (tour.value(); as current) {
     <div class="page-head">
-      <h1>Key points of {{ current.name }}</h1>
+      <h1>{{ current.name }}</h1>
 
       <div class="page-actions">
-        <a class="button" routerLink="/exploration/mine">Back to My tours</a>
+        <a
+          class="button"
+          [routerLink]="['/exploration/tours', id()]"
+          [queryParams]="{ from: 'mine' }"
+          >See it as visitors do</a
+        >
+        @switch (current.status) {
+          @case ('Draft') {
+            <a class="button button--primary" [routerLink]="['/exploration/mine', id(), 'edit']"
+              >Continue editing</a
+            >
+          }
+          @case ('Published') {
+            <button class="button" type="button" [disabled]="pending()" (click)="openArchive()">
+              Archive
+            </button>
+          }
+          @case ('Archived') {
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="pending()"
+              (click)="reactivate()"
+            >
+              Publish again
+            </button>
+          }
+        }
       </div>
     </div>
 
-    @if (!isDraft()) {
-      <p class="meta">
-        The tour is {{ current.status }}. Key points can be changed only while a tour is a draft.
-      </p>
+    <p>
+      <span class="badge">{{ current.status }}</span>
+    </p>
+
+    @if (panel() === 'archive') {
+      <div class="card stack">
+        <h3 id="panel-title" tabindex="-1">Archive this tour?</h3>
+        <p class="meta">Explorers will no longer find it. You can publish it again at any time.</p>
+        <div class="actions">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending()"
+            (click)="archive()"
+          >
+            Archive tour
+          </button>
+          <button class="button" type="button" (click)="panel.set(null)">Cancel</button>
+        </div>
+      </div>
+    }
+    @if (error() && panel() !== 'transport') {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="success" role="status">{{ success() }}</p>
     }
 
-    <div class="card stack">
-      <app-location-map
-        [locations]="locations()"
-        [route]="'streets'"
-        [circle]="trialCircle()"
-        (routeLength)="routeLength.set($event)"
-        (routeNotAlongStreets)="straightLine.set(true)"
-      />
-      @if (lengthText(); as text) {
-        <p>Length: {{ text }}</p>
-      } @else {
-        <p class="meta">Measuring the length...</p>
-      }
-    </div>
+    <section class="card stack">
+      <h2>Key points</h2>
+
+      <app-location-map [locations]="locations()" [route]="'streets'" [circle]="trialCircle()" />
+      <p class="meta">Length: {{ lengthText() }}</p>
+
+      <ol class="key-points">
+        @for (point of current.keyPoints; track point.id) {
+          <li>
+            <img [src]="point.imageAddress" alt="" />
+            <div>
+              <div class="key-point">
+                <strong>{{ $index + 1 }}. {{ point.name }}</strong>
+                @if (point.visibleWithoutPurchase) {
+                  <span class="badge">Visible without purchase</span>
+                }
+                @if (freeKeyPoints(); as free) {
+                  <span class="badge">{{ $index < free ? 'Free' : 'Locked' }}</span>
+                }
+              </div>
+              @if (point.secret) {
+                <p class="meta">Secret: {{ point.secret }}</p>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">The tour has no key points yet.</li>
+        }
+      </ol>
+    </section>
+
+    @if (transportTimes(); as times) {
+      <section class="card stack">
+        <h2>Transport time</h2>
+        @if (times.length > 0) {
+          <p>
+            @for (time of times; track time.transport) {
+              {{ $first ? '' : '· ' }}{{ time.transport }} {{ time.minutes }} min
+            }
+          </p>
+        } @else {
+          <p class="empty">No transport times yet.</p>
+        }
+        @if (panel() === 'transport') {
+          <form class="stack" (submit)="addTransportTime($event)">
+            <fieldset class="choices">
+              <legend>Transport</legend>
+              <div class="choices-options">
+                @for (mode of missingModes(); track mode) {
+                  <label>
+                    <input type="radio" [value]="mode" [formField]="timeForm.transport" />
+                    {{ mode }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+            <div class="field">
+              <label for="minutes">Minutes</label>
+              <input id="minutes" type="number" [formField]="timeForm.minutes" />
+              @if (timeForm.minutes().touched()) {
+                @for (message of timeForm.minutes().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+            @if (error()) {
+              <p class="error" role="alert">{{ error() }}</p>
+            }
+            <div class="actions">
+              <button
+                class="button button--primary"
+                type="submit"
+                [disabled]="!timeForm().valid() || pending()"
+              >
+                Add time
+              </button>
+              <button class="button" type="button" (click)="panel.set(null)">Cancel</button>
+            </div>
+          </form>
+        } @else if (current.status === 'Published' && missingModes().length > 0) {
+          <div>
+            <button class="button" type="button" [disabled]="pending()" (click)="openTransport()">
+              Add transport time
+            </button>
+          </div>
+        }
+      </section>
+    }
 
     <section class="card stack">
       <h2>Free trial</h2>
@@ -151,174 +280,10 @@
       }
 
       <div>
-        <a class="button" routerLink="/payment/trial-analytics">Pogledaj analitiku</a>
+        <a class="button" routerLink="/payment/trial-analytics" [queryParams]="{ tourId: id() }"
+          >View trial analytics</a
+        >
       </div>
     </section>
-
-    <div class="card stack">
-      <h2>Key points</h2>
-
-      <ol class="key-points">
-        @for (point of keyPoints(); track $index) {
-          <li>
-            <div class="key-point">
-              <span>{{ $index + 1 }}. {{ point.name }}</span>
-              @if (point.visibleWithoutPurchase) {
-                <span class="badge">Visible without purchase</span>
-              }
-              @if (freeKeyPoints(); as free) {
-                <span class="badge">{{ $index < free ? 'Free' : 'Locked' }}</span>
-              }
-            </div>
-            @if (isDraft()) {
-              <div class="actions">
-                <button class="button" type="button" [disabled]="listLocked()" (click)="openEdit($index)">
-                  Edit
-                </button>
-                <button class="button" type="button" [disabled]="listLocked()" (click)="remove($index)">
-                  Delete
-                </button>
-                <button
-                  class="button"
-                  type="button"
-                  [disabled]="listLocked() || $first"
-                  (click)="move($index, -1)"
-                >
-                  Up
-                </button>
-                <button
-                  class="button"
-                  type="button"
-                  [disabled]="listLocked() || $last"
-                  (click)="move($index, 1)"
-                >
-                  Down
-                </button>
-              </div>
-            } @else if (point.secret) {
-              <p class="meta">Secret: {{ point.secret }}</p>
-            }
-          </li>
-        } @empty {
-          <li class="empty">
-            The tour has no key points yet.
-            @if (isDraft()) {
-              Add the first one with Add key point.
-            }
-          </li>
-        }
-      </ol>
-
-      @if (isDraft()) {
-        <div class="actions">
-          <button class="button" type="button" [disabled]="listLocked()" (click)="openAdd()">
-            Add key point
-          </button>
-        </div>
-      }
-    </div>
-
-    @if (isDraft() && formOpen()) {
-      <form class="card stack" (submit)="confirm($event)">
-        <h2>{{ editingIndex() === null ? 'Add key point' : 'Edit key point' }}</h2>
-
-        <div class="field">
-          <label for="name">Name</label>
-          <input id="name" type="text" [formField]="pointForm.name" />
-          @if (pointForm.name().touched()) {
-            @for (message of pointForm.name().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
-            }
-          }
-        </div>
-
-        <div class="field">
-          <label for="description">Description</label>
-          <textarea id="description" rows="4" [formField]="pointForm.description"></textarea>
-          @if (pointForm.description().touched()) {
-            @for (message of pointForm.description().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
-            }
-          }
-        </div>
-
-        <div class="field">
-          <label for="secret">Secret (optional)</label>
-          <textarea id="secret" rows="2" [formField]="pointForm.secret"></textarea>
-        </div>
-
-        <label class="visible">
-          <input type="checkbox" [formField]="pointForm.visibleWithoutPurchase" />
-          Visible without purchase
-        </label>
-
-        <div class="field">
-          <app-image-picker
-            [file]="selectedImage()"
-            [pending]="uploading()"
-            (fileChange)="selectImage($event)"
-            (send)="sendImage()"
-          />
-          @if (imageError()) {
-            <p class="error" role="alert">{{ imageError() }}</p>
-          }
-          @if (pointForm.imageAddress().value()) {
-            <img class="thumbnail" [src]="pointForm.imageAddress().value()" alt="Key point image" />
-          }
-          @if (pointForm.imageAddress().touched()) {
-            @for (message of pointForm.imageAddress().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
-            }
-          }
-        </div>
-
-        <div class="field">
-          <p class="meta">Location: click the map to place or move the pin.</p>
-          <app-location-map
-            [locations]="pointLocations()"
-            [selectable]="true"
-            [maxPins]="1"
-            (locationsChange)="chooseLocation($event)"
-          />
-          @if (pointForm.location().touched()) {
-            @for (message of pointForm.location().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
-            }
-          }
-        </div>
-
-        <div class="actions">
-          <button
-            class="button button--primary"
-            type="submit"
-            [disabled]="!pointForm().valid() || uploading()"
-          >
-            Confirm
-          </button>
-          <button class="button" type="button" (click)="cancel()">Cancel</button>
-        </div>
-      </form>
-    }
-
-    @if (success()) {
-      <p class="success" role="status">{{ success() }}</p>
-    }
-
-    @if (isDraft()) {
-      @if (saveError()) {
-        <p class="error" role="alert">{{ saveError() }}</p>
-      }
-
-      <div class="actions">
-        <button
-          class="button button--primary"
-          type="button"
-          [disabled]="formOpen() || routeLength() === null || pending()"
-          (click)="save()"
-        >
-          Save key points
-        </button>
-      </div>
-    }
   }
 </div>

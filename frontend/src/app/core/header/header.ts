@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Auth } from '../auth/auth';
 import { UnreadNotifications } from '../notifications/unread-notifications';
 import { Theme } from '../theme/theme';
@@ -17,6 +17,7 @@ import { UserMenu } from './user-menu/user-menu';
   templateUrl: './header.html',
 })
 export class Header {
+  private readonly router = inject(Router);
   protected readonly auth = inject(Auth);
   protected readonly theme = inject(Theme);
   protected readonly status = inject(ExplorerStatus);
@@ -46,7 +47,8 @@ export class Header {
   ];
 
   // The pages of each module that this user may open, shown while the module is open.
-  // Payment has its own tabs, so it is not here.
+  // Bundles, coupons and trial analytics belong to Payment, but the user reaches them from Tours,
+  // where tours are bought and sold. The wallet's own pages have tabs in Payment.
   protected readonly modules = computed(() => {
     const loggedIn = this.auth.isLoggedIn();
     const explorer = this.status.isExplorer();
@@ -57,16 +59,29 @@ export class Header {
         label: 'Tours',
         links: [
           { path: '/exploration', label: 'Browse', exact: true, shown: true },
-          { path: '/exploration/purchased', label: 'Purchased', exact: false, shown: explorer },
-          { path: '/exploration/active', label: 'Active tour', exact: false, shown: explorer },
+          { path: '/payment/bundles', label: 'Bundles', exact: true, shown: explorer },
+          { path: '/exploration/purchased', label: 'My trips', exact: false, shown: explorer },
           { path: '/exploration/mine', label: 'My tours', exact: false, shown: explorer },
+          {
+            path: '/payment/bundles/manage',
+            label: 'My bundles',
+            exact: false,
+            shown: explorer,
+          },
+          { path: '/payment/coupons', label: 'My coupons', exact: false, shown: explorer },
+          {
+            path: '/payment/trial-analytics',
+            label: 'Trial analytics',
+            exact: false,
+            shown: explorer,
+          },
         ],
       },
       {
         name: 'games',
         label: 'Games',
         links: [
-          { path: '/games', label: 'Overview', exact: true, shown: true },
+          { path: '/games', label: 'Play', exact: true, shown: !administrator },
           { path: '/games/progress', label: 'My progress', exact: false, shown: explorer },
           { path: '/games/quizzes', label: 'Quizzes', exact: false, shown: administrator },
           {
@@ -96,7 +111,6 @@ export class Header {
           { path: '/social', label: 'Blogs', exact: true, shown: true },
           { path: '/social/mine', label: 'My blogs', exact: false, shown: loggedIn },
           { path: '/social/clubs', label: 'Clubs', exact: false, shown: loggedIn },
-          { path: '/social/users', label: 'People', exact: false, shown: explorer },
           { path: '/social/profile', label: 'My profile', exact: false, shown: explorer },
         ],
       },
@@ -136,7 +150,13 @@ export class Header {
     this.theme.toggle(event.currentTarget as HTMLElement);
   }
 
-  protected logout(): void {
+  // Leaves the page before logging out, so no private data stays on the screen. A page with unsaved
+  // changes may keep the user, and then they stay logged in. On the home page there is nowhere to
+  // go: the router would answer false there too, so it is not asked.
+  protected async logout(): Promise<void> {
+    if (this.router.url !== '/' && (await this.router.navigate(['/'])) === false) {
+      return;
+    }
     this.auth.logout();
     this.unreadNotifications.clear();
   }

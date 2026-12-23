@@ -1,27 +1,27 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { FormField, form, required } from '@angular/forms/signals';
+import { FormField, form, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
-import { ImageUploading } from '../../../../shared/images/image-uploading';
 import {
   LocationMap,
   MapCircle,
   MapLocation,
 } from '../../../../shared/map/location-map/location-map';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { KeyPointInputDto, TourKeyPointsDto } from '../../api/exploration-api-types';
+import { TourDto, TourKeyPointsDto, TransportMode } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
 
+// Where the author manages a tour: its key points, transport times and free trial, archiving it
+// and publishing it again. A draft is edited on the tour editor's page.
 @Component({
-  imports: [FormField, ImagePicker, LocationMap, RouterLink],
+  imports: [FormField, LocationMap, RouterLink],
   selector: 'app-key-points',
   styleUrl: './key-points.scss',
   templateUrl: './key-points.html',
 })
 export class KeyPoints {
   private readonly tourAuthoring = inject(TourAuthoring);
-  private readonly imageUploading = inject(ImageUploading);
 
   readonly id = input.required<string>();
 
@@ -34,71 +34,45 @@ export class KeyPoints {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  // Key points can be changed only while the tour is a draft; any other status is read-only.
-  protected readonly isDraft = computed(() => this.tour.value()?.status === 'Draft');
-
-  // The author's local changes, sent to the server only on Save. Null while there are none,
-  // so the page shows the saved key points.
-  private readonly editedKeyPoints = signal<KeyPointInputDto[] | null>(null);
-
-  protected readonly keyPoints = computed<KeyPointInputDto[]>(
-    () =>
-      this.editedKeyPoints() ??
-      (this.tour.value()?.keyPoints ?? []).map((point) => ({
-        name: point.name,
-        description: point.description,
-        imageAddress: point.imageAddress,
-        location: point.location,
-        secret: point.secret,
-        visibleWithoutPurchase: point.visibleWithoutPurchase,
-      })),
+  // The key points come without the transport times, so those are read from the author's tours.
+  private readonly myTours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly transportTimes = computed(() =>
+    this.myTours.hasValue()
+      ? (this.myTours.value().find((tour) => tour.id === this.id())?.transportTimes ?? null)
+      : null,
+  );
+  // The server takes one time for each transport.
+  protected readonly missingModes = computed(() =>
+    TRANSPORT_MODES.filter(
+      (mode) => !(this.transportTimes() ?? []).some((time) => time.transport === mode),
+    ),
   );
 
-  // Every key point in the list has a location, because Confirm requires one.
-  protected readonly locations = computed<MapLocation[]>(() =>
-    this.keyPoints().flatMap((point) => (point.location === null ? [] : [point.location])),
-  );
-
-  // The length the overview map reports for the current list; null until it arrives.
-  protected readonly routeLength = signal<number | null>(null);
-  protected readonly straightLine = signal(false);
-
-  protected readonly lengthText = computed(() => {
-    const kilometres = this.routeLength();
-    if (kilometres === null) {
-      return null;
-    }
-    return this.straightLine()
-      ? `about ${kilometres.toFixed(2)} km (straight line)`
-      : `${kilometres.toFixed(2)} km`;
-  });
-
-  protected readonly pointForm = form(signal(EMPTY_POINT), (path) => {
-    required(path.name, { message: 'Name is required.' });
-    required(path.description, { message: 'Description is required.' });
-    required(path.imageAddress, { message: 'Image is required.' });
-    required(path.location, { message: 'Location is required. Click the map to place it.' });
-  });
-
-  protected readonly pointLocations = computed<MapLocation[]>(() => {
-    const location = this.pointForm.location().value();
-    return location === null ? [] : [location];
-  });
-
-  protected readonly formOpen = signal(false);
-  // The key point the form changes, or null while the form adds a new one.
-  protected readonly editingIndex = signal<number | null>(null);
-
-  protected readonly selectedImage = signal<File | null>(null);
-  protected readonly uploading = signal(false);
-  protected readonly imageError = signal<string | null>(null);
-
+  // At most one of the two is open: the question before archiving, or the form of a new time.
+  protected readonly panel = signal<'archive' | 'transport' | null>(null);
   protected readonly pending = signal(false);
-  protected readonly saveError = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
 
-  // While the form is open or the list is being saved, the list itself does not change.
-  protected readonly listLocked = computed(() => this.formOpen() || this.pending());
+  protected readonly timeForm = form(
+    signal({ transport: 'Walking' as TransportMode, minutes: null as number | null }),
+    (path) => {
+      required(path.minutes, { message: 'Minutes are required.' });
+      min(path.minutes, 1, { message: 'Minutes must be at least 1.' });
+    },
+  );
+
+  protected readonly locations = computed<MapLocation[]>(() =>
+    (this.tour.value()?.keyPoints ?? []).map((point) => point.location),
+  );
+
+  protected readonly lengthText = computed(() => {
+    const length = this.tour.value()?.length;
+    if (length === undefined) {
+      return '';
+    }
+    return `${length.isStraightLine ? 'about ' : ''}${length.kilometres.toFixed(2)} km`;
+  });
 
   // A trial can be turned on only for a published tour that costs more than 0 EC.
   protected readonly trialAvailable = computed(() => {
@@ -162,124 +136,63 @@ export class KeyPoints {
     return metres === null ? null : `${Math.round(metres)} m`;
   });
 
-  protected openAdd(): void {
+  protected openArchive(): void {
     this.clearMessages();
-    this.clearImage();
-    this.editingIndex.set(null);
-    this.pointForm().reset(EMPTY_POINT);
-    this.formOpen.set(true);
+    this.panel.set('archive');
+    focusElement('panel-title');
   }
 
-  protected openEdit(index: number): void {
-    const point = this.keyPoints()[index];
+  protected openTransport(): void {
     this.clearMessages();
-    this.clearImage();
-    this.editingIndex.set(index);
-    this.pointForm().reset({
-      name: point.name,
-      description: point.description,
-      secret: point.secret ?? '',
-      visibleWithoutPurchase: point.visibleWithoutPurchase,
-      imageAddress: point.imageAddress,
-      location: point.location,
-    });
-    this.formOpen.set(true);
+    this.timeForm().reset({ transport: this.missingModes()[0], minutes: null });
+    this.panel.set('transport');
+    focusElement('minutes');
   }
 
-  protected cancel(): void {
-    this.formOpen.set(false);
+  protected async archive(): Promise<void> {
+    await this.run(() => this.tourAuthoring.archive(this.id()), 'Tour archived.');
   }
 
-  // A chosen file is not the key point's image yet; it only turns on Upload.
-  protected selectImage(file: File | null): void {
-    this.imageError.set(null);
-    this.selectedImage.set(file);
+  protected async reactivate(): Promise<void> {
+    await this.run(() => this.tourAuthoring.reactivate(this.id()), 'Tour is published again.');
   }
 
-  // The key point keeps the address of its last successful upload, so a failed upload
-  // leaves an existing image in place.
-  protected async sendImage(): Promise<void> {
-    const file = this.selectedImage();
-    if (file === null) {
-      return;
-    }
-    this.uploading.set(true);
-    this.imageError.set(null);
-    try {
-      const saved = await this.imageUploading.upload(file);
-      this.pointForm.imageAddress().value.set(saved.address);
-      this.selectedImage.set(null);
-    } catch (failure) {
-      this.imageError.set(serverMessage(failure, 'Could not upload the image.'));
-    } finally {
-      this.uploading.set(false);
-      this.pointForm.imageAddress().markAsTouched();
-    }
-  }
-
-  protected chooseLocation(locations: MapLocation[]): void {
-    this.pointForm.location().value.set(locations[0] ?? null);
-    this.pointForm.location().markAsTouched();
-  }
-
-  protected confirm(event: Event): void {
+  protected async addTransportTime(event: Event): Promise<void> {
     event.preventDefault();
-    if (!this.pointForm().valid() || this.uploading()) {
+    const minutes = this.timeForm.minutes().value();
+    if (minutes === null || !this.timeForm().valid()) {
       return;
     }
-    const point: KeyPointInputDto = {
-      name: this.pointForm.name().value(),
-      description: this.pointForm.description().value(),
-      imageAddress: this.pointForm.imageAddress().value(),
-      location: this.pointForm.location().value(),
-      secret: this.pointForm.secret().value() === '' ? null : this.pointForm.secret().value(),
-      visibleWithoutPurchase: this.pointForm.visibleWithoutPurchase().value(),
-    };
-    const index = this.editingIndex();
-    if (index === null) {
-      this.changeList([...this.keyPoints(), point]);
-    } else {
-      this.changeList(this.keyPoints().map((current, i) => (i === index ? point : current)));
-    }
-    this.formOpen.set(false);
+    const transport = this.timeForm.transport().value();
+    // The new time appears in the section itself, so no success message is needed.
+    await this.run(
+      () => this.tourAuthoring.addTransportTime(this.id(), { transport, minutes }),
+      null,
+    );
   }
 
-  protected remove(index: number): void {
-    this.clearMessages();
-    this.changeList(this.keyPoints().filter((_, i) => i !== index));
-  }
-
-  // Swaps the key point with its neighbour above (-1) or below (+1).
-  protected move(index: number, step: -1 | 1): void {
-    const list = [...this.keyPoints()];
-    const point = list[index];
-    list[index] = list[index + step];
-    list[index + step] = point;
-    this.clearMessages();
-    this.changeList(list);
-  }
-
-  protected async save(): Promise<void> {
-    const kilometres = this.routeLength();
-    if (kilometres === null) {
+  private async run(command: () => Promise<void>, done: string | null): Promise<void> {
+    if (this.pending()) {
       return;
     }
     this.pending.set(true);
     this.clearMessages();
     try {
-      await this.tourAuthoring.defineKeyPoints(this.id(), {
-        keyPoints: this.keyPoints(),
-        length: { kilometres, isStraightLine: this.straightLine() },
-      });
-      this.editedKeyPoints.set(null);
-      this.clearLength();
+      await command();
+      this.panel.set(null);
+      this.success.set(done);
       this.tour.reload();
-      this.success.set('Key points saved.');
+      this.myTours.reload();
     } catch (failure) {
-      this.saveError.set(serverMessage(failure, 'Could not save the key points.'));
+      this.error.set(serverMessage(failure, 'Something went wrong. Try again.'));
     } finally {
       this.pending.set(false);
     }
+  }
+
+  private clearMessages(): void {
+    this.error.set(null);
+    this.success.set(null);
   }
 
   // Opens the trial form with the saved count, or with 1 while the trial is off.
@@ -325,30 +238,6 @@ export class KeyPoints {
     }
   }
 
-  // A changed list gets a new route, so the old length and its straight-line mark no longer
-  // apply until the overview map reports the new ones.
-  private changeList(list: KeyPointInputDto[]): void {
-    this.editedKeyPoints.set(list);
-    this.clearLength();
-  }
-
-  private clearLength(): void {
-    this.routeLength.set(null);
-    this.straightLine.set(false);
-  }
-
-  // A newly opened form starts without a chosen file or an upload error.
-  private clearImage(): void {
-    this.selectedImage.set(null);
-    this.imageError.set(null);
-  }
-
-  // The next change, or opening the form, clears the messages of the previous save.
-  private clearMessages(): void {
-    this.saveError.set(null);
-    this.success.set(null);
-  }
-
   // The next trial command, or opening the trial form, clears the previous trial messages.
   private clearTrialMessages(): void {
     this.trialError.set(null);
@@ -359,18 +248,10 @@ export class KeyPoints {
 // A key point is reached within 50 metres, so the circle shows where the trial ends.
 const KEY_POINT_REACH_IN_METRES = 50;
 
+const TRANSPORT_MODES: TransportMode[] = ['Walking', 'Bicycle', 'Car'];
+
 const MAX_FREE_KEY_POINTS = 3;
 
 function freeKeyPointsText(count: number): string {
   return count === 1 ? '1 free key point' : `${count} free key points`;
 }
-
-// A new key point is not visible without purchase until the author marks it.
-const EMPTY_POINT = {
-  name: '',
-  description: '',
-  secret: '',
-  visibleWithoutPurchase: false,
-  imageAddress: '',
-  location: null as MapLocation | null,
-};

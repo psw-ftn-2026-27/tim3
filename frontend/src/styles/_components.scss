@@ -213,6 +213,88 @@ article.card:hover {
   cursor: not-allowed;
 }
 
+// A choice of a few options, all visible at once, in place of a drop-down list: radio buttons
+// inside one glass pill. A component may set its own --choice-tone (the chosen option's
+// background) and --choice-ink (its text) on a label.
+.choices {
+  border: none;
+  margin-inline: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.choices legend {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.choices-options {
+  background: var(--glass-field);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-1);
+}
+
+.choices label {
+  align-items: center;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  position: relative;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+// The radio button covers its label invisibly, so the keyboard and screen readers still use it.
+.choices input {
+  cursor: inherit;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+.choices label:hover {
+  color: var(--color-text);
+}
+
+.choices label:has(:checked) {
+  background: var(--choice-tone, var(--color-exploration));
+  color: var(--choice-ink, var(--color-exploration-ink));
+}
+
+.choices label:has(:focus-visible) {
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+.choices label:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 40rem) {
+  .choices-options {
+    display: flex;
+  }
+
+  .choices label {
+    flex: 1;
+    justify-content: center;
+    padding-inline: var(--space-2);
+  }
+}
+
 // The table sits on a glass pane: muted column titles over a hairline, the first column
 // (the name) in ink, the other cells smaller and muted. Rows turn to soft glass under the
 // pointer, calmer than cards and buttons on purpose.
@@ -290,6 +372,9 @@ article.card:hover {
   font-size: var(--font-size-sm);
   font-weight: 600;
   gap: 0.375rem;
+  // A very long tag is cut off instead of widening the page.
+  max-width: 100%;
+  overflow: hidden;
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   white-space: nowrap;
 }
@@ -461,4 +546,60 @@ article.card:hover {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   margin: 0;
+}
+
+// Tabs that split one subject over a few pages or sections (a profile, a club): the open tab
+// is a brighter pill inside one glass pill. A tab is a link when it has its own page, and a
+// button when it only changes the section.
+.section-tabs {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow), var(--highlight);
+  display: flex;
+  gap: var(--space-1);
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-1);
+  width: fit-content;
+}
+
+.section-tab {
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  text-decoration: none;
+}
+
+.section-tab:hover {
+  color: var(--color-text);
+}
+
+.section-tab--active {
+  background: var(--color-social);
+  color: var(--color-text);
+}
+
+// A person's initial in a circle, beside their username.
+.avatar {
+  align-items: center;
+  background: var(--color-social);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--color-text);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  height: 2.25rem;
+  justify-content: center;
+  text-transform: uppercase;
+  width: 2.25rem;
 }

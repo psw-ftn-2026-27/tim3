@@ -1,0 +1,24 @@
+<dl class="facts">
+  <div>
+    <dt>Difficulty</dt>
+    <dd>{{ difficulty() }}</dd>
+  </div>
+  @if (lengthText()) {
+    <div>
+      <dt>Length</dt>
+      <dd>{{ lengthText() }}</dd>
+    </div>
+  }
+  @if (groupSize(); as size) {
+    <div>
+      <dt>Group size</dt>
+      <dd>{{ size.from === size.to ? size.from : size.from + '–' + size.to }}</dd>
+    </div>
+  }
+  @for (time of transportTimes(); track time.transport) {
+    <div>
+      <dt>{{ time.transport }}</dt>
+      <dd>{{ time.minutes }} min</dd>
+    </div>
+  }
+</dl>

@@ -4,14 +4,13 @@ import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { BundleSummaryDto } from '../../api/payment-api-types';
-import { PaymentNavigation } from '../../own-wallet/payment-navigation/payment-navigation';
 import { WalletPagination } from '../../own-wallet/wallet-pagination/wallet-pagination';
 import { BUNDLE_AUTHORING_URL, BundleAuthoring } from '../bundle-authoring';
 import { BundleAction, BundleCard } from '../bundle-card/bundle-card';
 
 @Component({
   selector: 'app-my-bundles',
-  imports: [BundleCard, PaymentNavigation, RouterLink, WalletPagination],
+  imports: [BundleCard, RouterLink, WalletPagination],
   templateUrl: './my-bundles.html',
   styleUrl: './my-bundles.scss',
 })

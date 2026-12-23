@@ -1,0 +1,38 @@
+<header class="head" [class.head--image]="images().length > 0">
+  @if (images().length > 0) {
+    <img class="cover" [src]="images()[0]" alt="" />
+  }
+  <h1>{{ name() }}</h1>
+</header>
+
+<nav class="section-tabs" aria-label="Club">
+  <a
+    class="section-tab"
+    [routerLink]="['/social/clubs', clubId()]"
+    [class.section-tab--active]="current() === 'about'"
+    [attr.aria-current]="current() === 'about' ? 'page' : null"
+  >
+    About
+  </a>
+  <a
+    class="section-tab"
+    [routerLink]="['/social/clubs', clubId(), 'members']"
+    [class.section-tab--active]="current() === 'members'"
+    [attr.aria-current]="current() === 'members' ? 'page' : null"
+  >
+    Members
+    @if (waitingRequests() > 0) {
+      <span class="count"
+        >{{ waitingRequests() }}<span class="visually-hidden"> join requests</span></span
+      >
+    }
+  </a>
+  <a
+    class="section-tab"
+    [routerLink]="['/social/clubs', clubId(), 'chronicle']"
+    [class.section-tab--active]="current() === 'chronicle'"
+    [attr.aria-current]="current() === 'chronicle' ? 'page' : null"
+  >
+    Chronicle
+  </a>
+</nav>

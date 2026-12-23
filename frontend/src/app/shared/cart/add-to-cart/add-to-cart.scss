@@ -1,0 +1,28 @@
+// The page may stretch the button by giving this element a width.
+:host {
+  display: block;
+}
+
+.button {
+  width: 100%;
+}
+
+.in-cart {
+  border-color: transparent;
+  color: var(--color-exploration-ink);
+  cursor: default;
+}
+
+// Read by screen readers only, because many tours on one page have the same button.
+.tour-name {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.error {
+  margin: var(--space-2) 0 0;
+}

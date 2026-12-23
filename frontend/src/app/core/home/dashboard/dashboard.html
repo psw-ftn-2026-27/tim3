@@ -78,6 +78,31 @@
     </div>
   }
 
+  @if (ownTours.hasValue()) {
+    <section>
+      <div class="section-head">
+        <h2>Tours you make</h2>
+        <a routerLink="/exploration/mine">My tours</a>
+      </div>
+
+      <div class="grid">
+        @for (draft of drafts(); track draft.id) {
+          <a class="card exploration" [routerLink]="['/exploration/mine', draft.id, 'edit']">
+            <p class="kicker">Finish your draft</p>
+            <h3>{{ draft.name }}</h3>
+            <p class="meta description">{{ draft.description }}</p>
+          </a>
+        } @empty {
+          <a class="card exploration" routerLink="/exploration/create">
+            <p class="kicker">Become an author</p>
+            <h3>Create a tour</h3>
+            <p class="meta">Lead others through places you know, and sell the tour for EC.</p>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
   <section>
     <div class="section-head">
       <h2>Tours to discover</h2>

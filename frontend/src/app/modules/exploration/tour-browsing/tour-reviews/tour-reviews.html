@@ -4,7 +4,9 @@
   <div class="summary">
     <div>
       <p class="average">{{ averageText() }}</p>
-      <p class="meta">{{ reviews().reviewCount }} reviews</p>
+      <p class="meta">
+        {{ reviews().reviewCount }} {{ reviews().reviewCount === 1 ? 'review' : 'reviews' }}
+      </p>
     </div>
 
     <ul class="distribution">
@@ -18,15 +20,17 @@
     </ul>
   </div>
 
-  <div class="field sort">
-    <label for="review-sort">Sort by</label>
-    <select id="review-sort" [formField]="form.sort">
-      <option value="newest">Newest</option>
-      <option value="oldest">Oldest</option>
-      <option value="highest">Highest rating</option>
-      <option value="lowest">Lowest rating</option>
-    </select>
-  </div>
+  @if (reviews().reviewCount > 1) {
+    <div class="field sort">
+      <label for="review-sort">Sort by</label>
+      <select id="review-sort" [formField]="form.sort">
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="highest">Highest rating</option>
+        <option value="lowest">Lowest rating</option>
+      </select>
+    </div>
+  }
 
   <ul class="reviews">
     @for (review of sortedReviews(); track review.id) {

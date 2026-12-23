@@ -41,7 +41,7 @@ export class EditBlog {
   protected readonly selectedTour = signal<AvailableTourDto | null>(null);
 
   // A pick counts only while the box still shows its name; editing or emptying the box unlinks
-  // it, matching "Ukloni". This keeps box and selection in step without an effect.
+  // it, matching "Remove". This keeps box and selection in step without an effect.
   protected readonly effectiveTour = computed(() => {
     const tour = this.selectedTour();
     return tour !== null && tour.name === this.tourSearch() ? tour : null;
@@ -81,8 +81,9 @@ export class EditBlog {
   constructor() {
     effect(() => {
       // Seed the editable form once the author's blog arrives from the server.
-      const blog = this.blog.value();
-      if (blog && !this.prefilled) {
+      // The value of a failed request cannot be read, so hasValue() is asked first.
+      const blog = this.blog.hasValue() ? this.blog.value() : null;
+      if (blog !== null && !this.prefilled) {
         this.prefilled = true;
         if (blog.tourId) {
           this.selectedTour.set({ tourId: blog.tourId, name: blog.tourName ?? '' });
@@ -145,7 +146,9 @@ export class EditBlog {
         images: this.images(),
         tourId: this.effectiveTour()?.tourId ?? null,
       });
-      await this.router.navigate(['/social', this.id()]);
+      // A draft has no page of its own yet, so the author returns to their blogs.
+      const isDraft = this.blog.hasValue() && this.blog.value().status === 'Draft';
+      await this.router.navigate(isDraft ? ['/social/mine'] : ['/social', this.id()]);
     } catch (failure) {
       // The server rejects an unavailable tour (P2) with 400; show that next to the tour field.
       if (linkedTour && failure instanceof HttpErrorResponse && failure.status === 400) {

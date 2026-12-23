@@ -5,7 +5,6 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { CouponDto, ProductForCouponDto } from '../../api/payment-api-types';
-import { PaymentNavigation } from '../../own-wallet/payment-navigation/payment-navigation';
 import { CouponAuthoring } from '../coupon-authoring';
 import { CouponList } from '../coupon-list/coupon-list';
 
@@ -13,7 +12,7 @@ const BASE_URL = '/api/payment/coupons';
 const ALL_PRODUCTS = '';
 
 @Component({
-  imports: [CouponList, FormField, PaymentNavigation, RouterLink],
+  imports: [CouponList, FormField, RouterLink],
   selector: 'app-my-coupons',
   templateUrl: './my-coupons.html',
   styleUrl: './my-coupons.scss',

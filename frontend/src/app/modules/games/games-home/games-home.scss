@@ -70,21 +70,7 @@ h1 {
   z-index: 1;
 }
 
-// Tiles glow apricot under the pointer.
-.tile {
-  --card-glow: var(--glow-games);
-  --card-shadow: var(--shadow-games);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-5);
-}
-
-.tile h2 {
-  margin: 0;
-}
-
-// The empty state of the social and location tabs gets a games decoration on top of the shared .empty-state:
+// The "Log in to play" card gets a games decoration on top of the shared .empty-state:
 // an apricot glow at the top and a small dot in apricot, lilac and mint rings above the heading.
 .empty-card {
   background:
@@ -141,4 +127,38 @@ h1 {
 
 .quiz-card-actions {
   margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+// With the map open, it stands beside the cards and stays in view while they scroll; on a
+// narrow screen it is above them.
+.play--map {
+  align-items: start;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.play--map .quiz-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.map {
+  position: sticky;
+  top: 7rem;
+}
+
+.paging {
+  display: flex;
+  gap: var(--space-3);
+}
+
+@media (max-width: 60rem) {
+  .play--map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map {
+    position: static;
+  }
 }

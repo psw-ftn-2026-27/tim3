@@ -1,8 +1,7 @@
 .tags,
-.times,
 .key-points {
   list-style: none;
-  margin: 0;
+  margin-bottom: 0;
   padding: 0;
 }
 
@@ -12,12 +11,86 @@
   gap: var(--space-2);
 }
 
-.times {
-  color: var(--color-text-muted);
+// The story of the tour on the left, the price and the facts always in sight on the right.
+.layout {
+  align-items: start;
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr) 19rem;
+}
+
+.story {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+aside {
+  grid-column: 2;
+  position: sticky;
+  top: 8rem;
+}
+
+aside .button {
+  display: block;
+  text-align: center;
+  width: 100%;
+}
+
+aside p {
+  margin-bottom: 0;
+}
+
+// On a narrow screen the price comes first and the story follows it.
+@media (max-width: 60rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story,
+  aside {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+  }
+}
+
+.story > section + section {
+  border-top: 1px solid var(--color-hairline);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+}
+
+.story h2 {
+  font-size: var(--font-size-xl);
+  margin-top: 0;
+}
+
+.description {
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  margin-block: 0;
+}
+
+.price {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+aside .chat {
+  align-items: center;
   display: flex;
-  flex-direction: column;
-  font-size: var(--font-size-sm);
-  gap: var(--space-1);
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.chat svg {
+  fill: none;
+  height: 1.125rem;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 1.125rem;
 }
 
 .key-points > li + li {

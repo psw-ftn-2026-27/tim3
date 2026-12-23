@@ -1,4 +1,14 @@
 <div class="stack">
+  <div>
+    @if (play.hasValue() && play.value().thematicChallengeId; as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'play']"
+        ><span aria-hidden="true">← </span>Back to thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games"><span aria-hidden="true">← </span>Back to quizzes</a>
+    }
+  </div>
+
   @if (play.isLoading() && !play.hasValue()) {
     <p class="loading">Loading the quiz...</p>
   } @else if (play.error()) {
@@ -41,22 +51,7 @@
       }
     }
   } @else if (play.value(); as state) {
-    <div class="page-head">
-      <h1>{{ state.title }}</h1>
-
-      <div class="page-actions">
-        @if (state.thematicChallengeId) {
-          <a
-            class="button"
-            [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
-          >
-            ← Back to thematic challenge
-          </a>
-        } @else {
-          <a class="button" routerLink="/games">Back to quizzes</a>
-        }
-      </div>
-    </div>
+    <h1>{{ state.title }}</h1>
 
     @if (state.pass > 1) {
       <p class="meta">

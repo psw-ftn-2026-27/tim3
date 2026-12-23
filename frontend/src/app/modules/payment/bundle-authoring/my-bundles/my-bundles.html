@@ -1,14 +1,12 @@
 <div class="stack">
   <header class="page-head">
-    <h1>My Bundles</h1>
+    <h1>My bundles</h1>
     @if (bundles.hasValue() && bundles.value().totalCount > 0) {
       <a class="button button--primary" routerLink="/payment/bundles/manage/create"
         >Create bundle</a
       >
     }
   </header>
-
-  <app-payment-navigation current="bundles" />
 
   @if (draftSaved() === 'true' && showSavedMessage()) {
     <p class="success" role="status">Bundle draft saved.</p>

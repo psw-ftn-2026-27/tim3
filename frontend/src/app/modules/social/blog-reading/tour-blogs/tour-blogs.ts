@@ -22,9 +22,17 @@ export class TourBlogs {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
-  protected readonly tourName = computed(() => this.tourBlogs.value()?.tourName ?? 'this tour');
+  // The value of a failed request cannot be read, so hasValue() is asked first; the title is
+  // shown even then.
+  protected readonly tourName = computed(() =>
+    this.tourBlogs.hasValue() ? this.tourBlogs.value().tourName : 'this tour',
+  );
 
-  protected readonly highlighted = computed(() => this.tourBlogs.value()?.highlighted ?? []);
+  protected readonly highlighted = computed(() =>
+    this.tourBlogs.hasValue() ? this.tourBlogs.value().highlighted : [],
+  );
 
-  protected readonly blogs = computed(() => this.tourBlogs.value()?.blogs.items ?? []);
+  protected readonly blogs = computed(() =>
+    this.tourBlogs.hasValue() ? this.tourBlogs.value().blogs.items : [],
+  );
 }

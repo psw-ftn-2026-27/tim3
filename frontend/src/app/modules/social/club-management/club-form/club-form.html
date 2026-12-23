@@ -1,0 +1,68 @@
+<form class="stack" (submit)="submitForm($event)">
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" type="text" [formField]="form.name" />
+    @if (form.name().touched()) {
+      @for (message of form.name().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="description">Description</label>
+    <textarea id="description" rows="6" [formField]="form.description"></textarea>
+    @if (form.description().touched()) {
+      @for (message of form.description().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <section class="stack">
+    <h2>Images</h2>
+    <p class="meta">The first image is the cover of the club.</p>
+
+    @if (form.images().value().length > 0) {
+      <ul class="images">
+        @for (image of form.images().value(); track $index) {
+          <li>
+            <img class="thumbnail" [src]="image" alt="Image {{ $index + 1 }} of the club" />
+            <button
+              class="button"
+              type="button"
+              [attr.aria-label]="'Remove image ' + ($index + 1)"
+              (click)="removeImage($index)"
+            >
+              Remove
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <app-image-picker
+      [file]="selectedImage()"
+      [pending]="imagePending()"
+      [sendOnChoose]="true"
+      (fileChange)="selectedImage.set($event)"
+      (send)="sendImage()"
+    />
+
+    @if (imageError()) {
+      <p class="error" role="alert">{{ imageError() }}</p>
+    }
+  </section>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <button
+    class="button button--primary"
+    type="submit"
+    [disabled]="!form().valid() || pending() || imagePending()"
+  >
+    Save
+  </button>
+</form>

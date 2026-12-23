@@ -6,6 +6,7 @@ import { Chat } from './chat/chat';
 import { Images } from './images/images';
 import { MapPage } from './map/map';
 import { Caches } from './caches/caches';
+import { NotFound } from './not-found/not-found';
 import { Notifications } from './notifications/notifications';
 import { NotificationPreferences } from './notifications/notification-settings/notification-preferences/notification-preferences';
 
@@ -38,4 +39,6 @@ export const routes: Routes = [
     path: 'payment',
     loadChildren: () => import('../modules/payment/payment.routes').then((m) => m.paymentRoutes),
   },
+  // The last one, because it matches every address.
+  { path: '**', component: NotFound },
 ];

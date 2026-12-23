@@ -1,5 +1,17 @@
 <div class="stack">
-  @if (quiz.isLoading()) {
+  <div>
+    @if (quiz.hasValue() && quiz.value().thematicChallengeId; as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
+        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games/quizzes"
+        ><span aria-hidden="true">← </span>Back to quizzes</a
+      >
+    }
+  </div>
+
+  @if (quiz.isLoading() && !quiz.hasValue()) {
     <p class="loading">Loading quiz...</p>
   } @else if (quiz.error()) {
     @switch (quizErrorStatus()) {
@@ -47,19 +59,18 @@
     <!-- A quiz in a chain is published, retired and archived only together with its thematic challenge. -->
     @if (current.thematicChallengeId) {
       <p>This quiz is in the chain of a thematic challenge.</p>
-      <div>
-        <a
-          class="button"
-          [routerLink]="['/games/thematic-challenges', current.thematicChallengeId, 'edit']"
-        >
-          ← Back to the thematic challenge
-        </a>
-      </div>
     }
 
     <div class="actions">
-      @if (!current.thematicChallengeId && (current.status === 'Draft' || current.status === 'Retired')) {
-        <button class="button button--primary" type="button" [disabled]="pending()" (click)="publish()">
+      @if (
+        !current.thematicChallengeId && (current.status === 'Draft' || current.status === 'Retired')
+      ) {
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="publish()"
+        >
           Publish
         </button>
       }
@@ -83,7 +94,12 @@
       <div class="card stack">
         <p>Are you sure you want to delete the quiz {{ current.title }}? This cannot be undone.</p>
         <div class="actions">
-          <button class="button button--primary" type="button" [disabled]="pending()" (click)="remove()">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending()"
+            (click)="remove()"
+          >
             Delete permanently
           </button>
           <button class="button" type="button" [disabled]="pending()" (click)="cancelDelete()">
@@ -126,7 +142,11 @@
 
             <div class="field">
               <label for="experience-points">Experience points (XP)</label>
-              <input id="experience-points" type="number" [formField]="detailsForm.experiencePoints" />
+              <input
+                id="experience-points"
+                type="number"
+                [formField]="detailsForm.experiencePoints"
+              />
               @if (detailsForm.experiencePoints().touched()) {
                 @for (message of detailsForm.experiencePoints().errors(); track $index) {
                   <p class="error">{{ message.message }}</p>
@@ -167,98 +187,75 @@
       </div>
 
       <div class="layout__main stack">
-        @if (isDraft()) {
-          <form class="card stack" (submit)="saveQuestion($event)">
-            <h2>{{ selectedQuestionId() ? 'Edit question' : 'Add question' }}</h2>
-
-            @if (questionError()) {
-              <p class="error" role="alert">{{ questionError() }}</p>
-            }
-
-            <div class="field">
-              <label for="question-text">Question</label>
-              <textarea id="question-text" rows="2" [formField]="questionForm.text"></textarea>
-              @if (questionForm.text().touched()) {
-                @for (message of questionForm.text().errors(); track $index) {
-                  <p class="error">{{ message.message }}</p>
-                }
-              }
-            </div>
-
-            @for (answer of questionForm.answers; track $index) {
-              <div class="answer">
-                <div class="field">
-                  <label [for]="'answer-' + $index">Answer {{ $index + 1 }}</label>
-                  <input [id]="'answer-' + $index" type="text" [formField]="answer.text" />
-                </div>
-                <label class="correct">
-                  <input type="checkbox" [formField]="answer.isCorrect" />
-                  Correct
-                </label>
-              </div>
-            }
-
-            <div class="actions">
-              <button
-                class="button button--primary"
-                type="submit"
-                [disabled]="!questionForm().valid() || pending()"
-              >
-                Save
-              </button>
-              @if (selectedQuestionId()) {
-                <button class="button" type="button" (click)="cancelQuestionEdit()">Cancel</button>
-              }
-            </div>
-          </form>
-        }
-
         <h2>Questions ({{ current.questions.length }})</h2>
 
         <ol class="questions">
           @for (question of current.questions; track question.id) {
-            <li class="card stack" [class.selected]="question.id === selectedQuestionId()">
-              <p>{{ $index + 1 }}. {{ question.text }}</p>
-              <ul>
-                @for (answer of question.answers; track $index) {
-                  <li>
-                    {{ answer.text }}
-                    @if (answer.isCorrect) {
-                      <span class="meta">(correct)</span>
-                    }
-                  </li>
+            <li class="card stack">
+              @if (question.id === openQuestion()) {
+                <app-question-form
+                  [question]="question"
+                  [pending]="pending()"
+                  [error]="questionError()"
+                  (save)="saveQuestion($event)"
+                  (cancelled)="closeQuestion()"
+                />
+              } @else {
+                <p>{{ $index + 1 }}. {{ question.text }}</p>
+                <ul>
+                  @for (answer of question.answers; track $index) {
+                    <li>
+                      {{ answer.text }}
+                      @if (answer.isCorrect) {
+                        <span class="meta">(correct)</span>
+                      }
+                    </li>
+                  }
+                </ul>
+                @if (removeError()?.questionId === question.id) {
+                  <p class="error" role="alert">{{ removeError()?.message }}</p>
                 }
-              </ul>
-              @if (isDraft()) {
-                <div class="actions">
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="selectQuestion(question)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="removeQuestion(question.id)"
-                  >
-                    Remove
-                  </button>
-                </div>
+                @if (isDraft() && openQuestion() === null) {
+                  <div class="actions">
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="openQuestionForm(question.id)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="removeQuestion(question.id)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                }
               }
             </li>
           } @empty {
-            <li class="empty">
-              The quiz has no questions yet.
-              @if (isDraft()) {
-                Add the first one with the question form.
-              }
-            </li>
+            <li class="empty">The quiz has no questions yet.</li>
           }
         </ol>
+
+        @if (openQuestion() === 'new') {
+          <section class="card">
+            <app-question-form
+              [pending]="pending()"
+              [error]="questionError()"
+              (save)="saveQuestion($event)"
+              (cancelled)="closeQuestion()"
+            />
+          </section>
+        } @else if (isDraft() && openQuestion() === null) {
+          <button class="button" type="button" (click)="openQuestionForm('new')">
+            Add question
+          </button>
+        }
       </div>
     </div>
   }

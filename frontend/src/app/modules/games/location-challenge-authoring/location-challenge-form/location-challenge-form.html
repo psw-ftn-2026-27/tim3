@@ -19,108 +19,110 @@
     }
   </div>
 
-  <div class="buttons">
-    <button
-      class="button"
-      type="button"
-      [class.button--primary]="mode() === 'start'"
-      (click)="mode.set('start')"
-    >
-      Start location
-    </button>
-    <button
-      class="button"
-      type="button"
-      [class.button--primary]="mode() === 'point'"
-      (click)="mode.set('point')"
-    >
-      New point
-    </button>
-    <button
-      class="button"
-      type="button"
-      [class.button--primary]="mode() === 'overview'"
-      (click)="mode.set('overview')"
-    >
-      Overview
-    </button>
-  </div>
+  <p class="meta">
+    @if (startLocation() === null) {
+      Click the map to place the start location, pin 1.
+    } @else {
+      Click the map to add a hidden point where its photo was taken. Drag a pin to move it, or click
+      a hidden point to open it.
+    }
+  </p>
 
   <div class="map-and-points">
+    <app-location-map
+      [locations]="mapLocations()"
+      [selectable]="true"
+      [pickingPin]="true"
+      (locationsChange)="changeLocations($event)"
+      (pinPicked)="pickPin($event)"
+    />
+
     <div class="stack">
-      <app-location-map
-        [locations]="mapLocations()"
-        [selectable]="mode() !== 'overview'"
-        [maxPins]="1"
-        (locationsChange)="changeMapLocations($event)"
-      />
+      @if (openPoint() !== null) {
+        <section id="point-form" class="point-form stack" tabindex="-1">
+          <h2>{{ addingPoint() ? 'New hidden point' : 'Edit hidden point' }}</h2>
 
-      @switch (mode()) {
-        @case ('start') {
-          <p class="meta">
-            @if (startLocation(); as start) {
-              Start location: {{ start.latitude.toFixed(5) }}, {{ start.longitude.toFixed(5) }}
-            } @else {
-              Click the map to pick the start location.
-            }
-          </p>
-        }
-        @case ('point') {
-          <p class="meta">
-            @if (newPin(); as pin) {
-              Point location: {{ pin.latitude.toFixed(5) }}, {{ pin.longitude.toFixed(5) }}
-            } @else {
-              Click the map to pick the location the photo was taken from.
-            }
-          </p>
-
+          @if (photo() && !selectedPhoto()) {
+            <img class="thumbnail" [src]="photo()" alt="Photo of the hidden point" />
+          }
           <app-image-picker
             [file]="selectedPhoto()"
             [pending]="photoPending()"
-            (fileChange)="selectedPhoto.set($event)"
+            [sendOnChoose]="true"
+            (fileChange)="choosePhoto($event)"
             (send)="sendPhoto()"
           />
 
           @if (photoError()) {
             <p class="error" role="alert">{{ photoError() }}</p>
+          } @else if (!photo() && !photoPending()) {
+            <p class="meta">Choose the photo players will see.</p>
           }
 
-          @if (photoAddress()) {
-            <p class="meta">The photo is uploaded.</p>
-          } @else {
-            <p class="meta">Pick a photo and upload it before adding the point.</p>
-          }
-
-          <button class="button" type="button" [disabled]="!canAddPoint()" (click)="addPoint()">
-            Add point
-          </button>
-        }
-        @case ('overview') {
-          <p class="meta">The map shows the start location and all hidden points.</p>
-        }
+          <div class="buttons">
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="!canConfirmPoint()"
+              (click)="confirmPoint()"
+            >
+              {{ addingPoint() ? 'Add point' : 'Update point' }}
+            </button>
+            <button class="button" type="button" [disabled]="photoPending()" (click)="closePoint()">
+              Cancel
+            </button>
+          </div>
+        </section>
       }
-    </div>
 
-    <div class="stack">
-      <h2>Hidden points</h2>
-      <ul class="points">
+      <h2>Points</h2>
+      <ol class="points">
+        @if (startLocation()) {
+          <li>
+            <span class="number" aria-hidden="true">1</span>
+            <span class="point-name">Start location</span>
+          </li>
+        }
         @for (point of hiddenPoints(); track $index) {
           <li>
-            <img class="thumbnail" [src]="point.photo" alt="Photo of the hidden point" />
-            <div class="stack">
-              <p class="meta">{{ point.latitude.toFixed(5) }}, {{ point.longitude.toFixed(5) }}</p>
-              <button class="button" type="button" (click)="removePoint($index)">Remove</button>
-            </div>
+            <span class="number" aria-hidden="true">{{ $index + 2 }}</span>
+            <img class="thumbnail" [src]="point.photo" alt="" />
+            <span class="point-name">Hidden point {{ $index + 1 }}</span>
+            @if (openPoint() === null) {
+              <span class="buttons">
+                <button
+                  class="button"
+                  type="button"
+                  [attr.aria-label]="'Edit hidden point ' + ($index + 1)"
+                  (click)="openHiddenPoint($index)"
+                >
+                  Edit
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [attr.aria-label]="'Remove hidden point ' + ($index + 1)"
+                  (click)="removePoint($index)"
+                >
+                  Remove
+                </button>
+              </span>
+            }
           </li>
-        } @empty {
-          <li class="empty">No points yet. Add the first one in “New point” mode.</li>
         }
-      </ul>
+      </ol>
+      @if (hiddenPoints().length === 0) {
+        <p class="empty">No hidden points yet. A challenge needs at least one.</p>
+      }
     </div>
   </div>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (openPoint() !== null) {
+    <p class="meta">Finish or cancel the open point before you save.</p>
   }
 
   <button class="button button--primary" type="submit" [disabled]="!canSave()">Save</button>

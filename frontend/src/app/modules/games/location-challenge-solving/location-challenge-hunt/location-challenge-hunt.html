@@ -1,5 +1,17 @@
 <div class="stack">
-  @if (hunt.isLoading()) {
+  <div>
+    @if (hunt.hasValue() && hunt.value().thematicChallengeId; as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'play']"
+        ><span aria-hidden="true">← </span>Back to thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games/location-challenges/play"
+        ><span aria-hidden="true">← </span>Back to location challenges</a
+      >
+    }
+  </div>
+
+  @if (hunt.isLoading() && !hunt.hasValue()) {
     <p class="loading">Loading challenge...</p>
   } @else if (hunt.error()) {
     @switch (huntErrorStatus()) {
@@ -43,22 +55,7 @@
       }
     }
   } @else if (hunt.value(); as value) {
-    <div class="page-head">
-      <h1>{{ value.name }}</h1>
-
-      <div class="page-actions">
-        @if (value.thematicChallengeId) {
-          <a
-            class="button"
-            [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'play']"
-          >
-            ← Back to thematic challenge
-          </a>
-        } @else {
-          <a class="button" routerLink="/games/location-challenges/play">All location challenges</a>
-        }
-      </div>
-    </div>
+    <h1>{{ value.name }}</h1>
 
     <div class="map-and-points">
       <div class="stack">

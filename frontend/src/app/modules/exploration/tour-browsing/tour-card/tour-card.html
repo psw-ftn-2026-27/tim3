@@ -4,6 +4,16 @@
   [class.moderate]="tour().difficulty === 'Moderate'"
   [class.hard]="tour().difficulty === 'Hard'"
 >
+  <!-- Tours have no picture of their own, so a drawn route stands in its place. -->
+  <span class="cover" aria-hidden="true">
+    <svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice">
+      <path d="M10 66C50 20 70 74 105 44S150 8 188 22" />
+      <circle cx="10" cy="66" r="4" />
+      <circle cx="105" cy="44" r="4" />
+      <circle cx="188" cy="22" r="4" />
+    </svg>
+  </span>
+
   <!-- A tinted pill with a signal meter: one, two or three bars filled by difficulty. -->
   <span class="difficulty">
     <span class="bars" aria-hidden="true">
@@ -25,7 +35,9 @@
     }
   </span>
 
-  <h2>{{ tour().name }}</h2>
+  <h2>
+    <a [routerLink]="detailsLink()">{{ tour().name }}</a>
+  </h2>
 
   @if (tour().status === 'Archived') {
     <span class="badge">Archived</span>
@@ -39,8 +51,6 @@
     } @else {
       <p class="meta">Group size: {{ size.from }}–{{ size.to }}</p>
     }
-  } @else {
-    <p class="meta">Group size: not specified</p>
   }
 
   @if (tour().tags.length > 0) {
@@ -53,20 +63,7 @@
 
   <ul class="times">
     @for (time of tour().transportTimes; track time.transport) {
-      <li>
-        @switch (time.transport) {
-          @case ('Walking') {
-            Walking
-          }
-          @case ('Bicycle') {
-            Bicycle
-          }
-          @case ('Car') {
-            Car
-          }
-        }
-        : {{ time.minutes }} min
-      </li>
+      <li>{{ time.transport }}: {{ time.minutes }} min</li>
     } @empty {
       <li class="empty">No transport times yet. Check back later.</li>
     }
@@ -74,40 +71,28 @@
 
   @let price = priceInEc();
   @if (price !== undefined) {
-    <p>
-      <strong>
-        @switch (price) {
-          @case (null) {
-            Price unavailable
+    <div class="offer">
+      @if (price === null) {
+        <p class="meta">Not for sale yet</p>
+      } @else {
+        <p class="price">{{ price === 0 ? 'Free' : price + ' EC' }}</p>
+        @switch (action()) {
+          @case ('buy') {
+            <app-add-to-cart [tourId]="tour().id" [tourName]="tour().name" />
           }
-          @case (0) {
-            Free (0 EC)
+          @case ('open') {
+            <a
+              class="button"
+              [routerLink]="['/exploration/purchased', tour().id]"
+              [attr.aria-label]="'Open tour: ' + tour().name"
+              >Open tour</a
+            >
           }
-          @default {
-            Price: {{ price }} EC
+          @case ('own') {
+            <p class="meta">Your tour</p>
           }
         }
-      </strong>
-    </p>
-  }
-
-  @if (showPurchasedDetails()) {
-    <div class="page-actions">
-      <a class="button button--primary" [routerLink]="['/exploration/purchased', tour().id]">
-        View purchased tour
-      </a>
-    </div>
-  } @else if (showBrowsingActions()) {
-    <div class="page-actions">
-      <a class="button button--primary" [routerLink]="['/exploration/tours', tour().id]"
-        >View tour</a
-      >
-      @if (canAddToCart() && price !== null && price !== undefined) {
-        <a class="button" routerLink="/payment/cart" [queryParams]="{ tourId: tour().id }">
-          Select for cart
-        </a>
       }
-      <a class="button" [routerLink]="['/chat/tours', tour().id]">Chat</a>
     </div>
   }
 </article>

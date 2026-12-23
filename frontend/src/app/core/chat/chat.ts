@@ -42,8 +42,9 @@ export class Chat {
 
   // The page the user came from, for the link back.
   protected readonly back = computed(() => {
-    if (this.tourId()) {
-      return { link: '/exploration', label: 'Back to tours' };
+    const tourId = this.tourId();
+    if (tourId) {
+      return { link: `/exploration/tours/${tourId}`, label: 'Back to the tour' };
     }
     if (this.challengeId()) {
       return { link: '/games/challenges', label: 'Back to challenges' };

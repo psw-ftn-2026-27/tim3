@@ -3,13 +3,12 @@
     <h1>My tours</h1>
 
     <div class="page-actions">
-      <a class="button" routerLink="/exploration">All tours</a>
       <a class="button button--primary" routerLink="/exploration/create">Create tour</a>
     </div>
   </div>
 
-  @if (tours.isLoading()) {
-    <p class="loading">Loading your tours...</p>
+  @if (tours.isLoading() && !tours.hasValue()) {
+    <p class="loading">Loading your tours…</p>
   } @else if (tours.error()) {
     @switch (toursErrorStatus()) {
       @case (401) {
@@ -49,201 +48,48 @@
       </div>
     </div>
   } @else {
-    <div class="table-wrapper">
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Difficulty</th>
-            <th scope="col">Group size</th>
-            <th scope="col">Status</th>
-            <th scope="col">Transport times</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (tour of tours.value() ?? []; track tour.id) {
-            <tr>
-              <td>{{ tour.name }}</td>
-              <td>{{ tour.difficulty }}</td>
-              <td>
-                @if (tour.recommendedGroupSize; as size) {
-                  @if (size.from === size.to) {
-                    {{ size.from }}
-                  } @else {
-                    {{ size.from }}–{{ size.to }}
-                  }
-                } @else {
-                  <span class="meta">not specified</span>
-                }
-              </td>
-              <td>
-                <span class="badge">{{ tour.status }}</span>
-                @if (tour.archivedAt) {
-                  <br />
-                  <span class="meta">{{ archivedAt(tour.archivedAt) }}</span>
-                }
-              </td>
-              <td>
-                @for (time of tour.transportTimes; track time.transport) {
-                  <span class="time">{{ time.transport }} {{ time.minutes }} min</span>
-                } @empty {
-                  <span class="empty">
-                    none
-                    @if (tour.status !== 'Archived') {
-                      (use Add time)
-                    }
-                  </span>
-                }
-              </td>
-              <td class="actions">
-                <a class="button" [routerLink]="['/exploration/mine', tour.id, 'key-points']">
-                  Key points
-                </a>
-                <a class="button" [routerLink]="['/exploration/tours', tour.id]">Preview</a>
-                @if (tour.status !== 'Archived') {
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="select(tour.id)"
-                  >
-                    Add time
-                  </button>
-                }
-                @if (tour.status === 'Draft') {
-                  <button
-                    class="button button--primary"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="selectForPublish(tour.id)"
-                  >
-                    Publish
-                  </button>
-                }
-                @if (tour.status === 'Published') {
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="archive(tour.id)"
-                  >
-                    Archive
-                  </button>
-                }
-                @if (tour.status === 'Archived') {
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="reactivate(tour.id)"
-                  >
-                    Reactivate
-                  </button>
-                }
-              </td>
-            </tr>
-            @if (rowError()?.rowId === tour.id) {
-              <tr>
-                <td colspan="6">
-                  <p class="error" role="alert">{{ rowError()?.message }}</p>
-                </td>
-              </tr>
-            }
-            @if (publishTourId() === tour.id) {
-              <tr>
-                <td colspan="6">
-                  <form class="stack publish-form" (submit)="publish($event)">
-                    <h2>Publish {{ tour.name }}</h2>
-
-                    <fieldset class="price" [disabled]="pending()">
-                      <legend>Price</legend>
-                      <label>
-                        <input type="radio" value="Free" [formField]="publishForm.price" />
-                        Free (0 EC)
-                      </label>
-                      <label>
-                        <input type="radio" value="Paid" [formField]="publishForm.price" />
-                        Paid
-                      </label>
-                    </fieldset>
-
-                    @if (publishForm.price().value() === 'Paid') {
-                      <div class="field">
-                        <label for="amount">Price in EC</label>
-                        <input
-                          id="amount"
-                          type="number"
-                          step="1"
-                          [formField]="publishForm.amount"
-                        />
-                        @if (publishForm.amount().touched()) {
-                          @for (message of publishForm.amount().errors(); track $index) {
-                            <p class="error">{{ message.message }}</p>
-                          }
-                        }
-                      </div>
-                    }
-
-                    @if (formError()) {
-                      <p class="error" role="alert">{{ formError() }}</p>
-                    }
-
-                    <button
-                      class="button button--primary"
-                      type="submit"
-                      [disabled]="!publishForm().valid() || pending()"
-                    >
-                      Publish
-                    </button>
-                  </form>
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-
-  @if (success()) {
-    <p class="success" role="status">{{ success() }}</p>
-  }
-
-  @if (selectedTourId()) {
-    <form class="card stack" (submit)="addTransportTime($event)">
-      <h2>Add transport time</h2>
-
-      <div class="field">
-        <label for="transport">Transport</label>
-        <select id="transport" [formField]="form.transport">
-          <option value="Walking">Walking</option>
-          <option value="Bicycle">Bicycle</option>
-          <option value="Car">Car</option>
-        </select>
+    <fieldset class="choices">
+      <legend>Show</legend>
+      <div class="choices-options">
+        <label><input type="radio" value="" [formField]="filterForm.status" />All</label>
+        <label><input type="radio" value="Draft" [formField]="filterForm.status" />Drafts</label>
+        <label>
+          <input type="radio" value="Published" [formField]="filterForm.status" />Published
+        </label>
+        <label>
+          <input type="radio" value="Archived" [formField]="filterForm.status" />Archived
+        </label>
       </div>
+    </fieldset>
 
-      <div class="field">
-        <label for="minutes">Minutes</label>
-        <input id="minutes" type="number" [formField]="form.minutes" />
-        @if (form.minutes().touched()) {
-          @for (message of form.minutes().errors(); track $index) {
-            <p class="error">{{ message.message }}</p>
-          }
-        }
-      </div>
+    <ul class="tours">
+      @for (tour of visibleTours(); track tour.id) {
+        <li class="card">
+          <div class="head">
+            <h2>
+              <a [routerLink]="tourLink(tour)">{{ tour.name }}</a>
+            </h2>
+            <span class="badge">{{ tour.status }}</span>
+          </div>
 
-      @if (formError()) {
-        <p class="error" role="alert">{{ formError() }}</p>
+          <p class="description">{{ tour.description }}</p>
+
+          <p class="meta">
+            {{ tour.difficulty }}
+            @if (tour.recommendedGroupSize; as size) {
+              · group of {{ size.from === size.to ? size.from : size.from + '–' + size.to }}
+            }
+            @for (time of tour.transportTimes; track time.transport) {
+              · {{ time.transport }} {{ time.minutes }} min
+            }
+            @if (tour.archivedAt; as archivedAt) {
+              · archived {{ date(archivedAt) }}
+            }
+          </p>
+        </li>
+      } @empty {
+        <li class="empty">No tours with this status.</li>
       }
-
-      <button
-        class="button button--primary"
-        type="submit"
-        [disabled]="!form().valid() || pending()"
-      >
-        Save
-      </button>
-    </form>
+    </ul>
   }
 </div>

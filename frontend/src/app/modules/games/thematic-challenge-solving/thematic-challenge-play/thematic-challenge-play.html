@@ -1,4 +1,8 @@
 <div class="stack">
+  <div>
+    <a class="button" routerLink="/games"><span aria-hidden="true">← </span>Back to Games</a>
+  </div>
+
   @if (play.isLoading() && !play.hasValue()) {
     <p class="loading">Loading the thematic challenge...</p>
   } @else if (play.error()) {
@@ -44,13 +48,7 @@
       }
     }
   } @else if (play.value(); as value) {
-    <div class="page-head">
-      <h1>{{ value.name }}</h1>
-
-      <div class="page-actions">
-        <a class="button" routerLink="/games">Games</a>
-      </div>
-    </div>
+    <h1>{{ value.name }}</h1>
 
     <p class="meta">
       {{ value.placeName }} ({{ value.placeKind }}) · {{ value.experienceGained }} XP bonus for the
@@ -85,6 +83,7 @@
           <button
             class="node"
             type="button"
+            [id]="'challenge-' + item.challenge.id"
             [class.node--available]="item.challenge.state === 'Available'"
             [class.node--active]="item.challenge.state === 'Active'"
             [class.node--locked]="item.challenge.state === 'Locked'"
@@ -104,6 +103,12 @@
           <p class="meta">
             {{ typeName(item.challenge) }} · {{ item.challenge.experienceGained }} XP
           </p>
+          @if (startError()?.challengeId === item.challenge.id) {
+            <div class="refusal">
+              <p class="error" role="alert">{{ startError()?.message }}</p>
+              <button class="button" type="button" (click)="goToMap()">Set your position</button>
+            </div>
+          }
         </div>
       }
     </div>
@@ -142,6 +147,9 @@
       <p class="error" role="alert">{{ error() }}</p>
     }
 
+    <p id="position-map" class="meta" tabindex="-1">
+      Click the map to set your position, then start a challenge.
+    </p>
     <app-location-map
       [locations]="locations()"
       [positionSettable]="true"
@@ -150,8 +158,6 @@
       [positionMissing]="positionMissing()"
       (positionSet)="setPosition($event)"
     />
-
-    <p class="meta">Click the map to set your position.</p>
 
     @if (positionError()) {
       <p class="error" role="alert">{{ positionError() }}</p>

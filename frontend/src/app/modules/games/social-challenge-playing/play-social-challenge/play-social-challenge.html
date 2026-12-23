@@ -1,7 +1,17 @@
 <div class="stack">
-  @if (execution.isLoading() && !execution.hasValue()) {
+  <div>
+    @if (state()?.thematicChallengeId; as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'play']"
+        ><span aria-hidden="true">← </span>Back to thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games"><span aria-hidden="true">← </span>Back to challenges</a>
+    }
+  </div>
+
+  @if (execution.isLoading() && state() === null) {
     <p class="loading">Loading the challenge...</p>
-  } @else if (execution.error()) {
+  } @else if (loadFailed()) {
     @switch (executionErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
@@ -42,23 +52,14 @@
         </div>
       }
     }
-  } @else if (execution.value(); as state) {
-    <div class="page-head">
-      <h1>Social challenge</h1>
+  } @else if (state(); as state) {
+    <h1>Social challenge</h1>
 
-      <div class="page-actions">
-        @if (state.thematicChallengeId) {
-          <a
-            class="button"
-            [routerLink]="['/games/thematic-challenges', state.thematicChallengeId, 'play']"
-          >
-            ← Back to thematic challenge
-          </a>
-        } @else {
-          <a class="button" routerLink="/games">Back to challenges</a>
-        }
-      </div>
-    </div>
+    @if (connectionLost()) {
+      <p class="error" role="alert">
+        The connection was lost, so your position may not count. Trying again every 10 seconds.
+      </p>
+    }
 
     @switch (state.status) {
       @case ('Active') {

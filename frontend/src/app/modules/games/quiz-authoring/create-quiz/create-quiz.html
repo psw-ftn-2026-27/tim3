@@ -1,4 +1,16 @@
 <div class="card stack">
+  <div>
+    @if (thematicChallengeId(); as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
+        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games/quizzes"
+        ><span aria-hidden="true">← </span>Back to quizzes</a
+      >
+    }
+  </div>
+
   <h1>New quiz</h1>
 
   <form class="stack" (submit)="submit($event)">
