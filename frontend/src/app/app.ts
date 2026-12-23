@@ -1,9 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Auth } from './core/auth/auth';
+import { Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { Consent } from './core/consent/consent';
+import { ExplorerStatus } from './core/header/explorer-status';
+import { Header } from './core/header/header';
 import { UnreadNotifications } from './core/notifications/unread-notifications';
-import { Theme } from './core/theme/theme';
 import { Analytics } from './shared/analytics/analytics';
 
 // Elements that light up under the pointer, and the cards among them that also tilt.
@@ -11,7 +11,7 @@ const GLASS = '.button, .card, .table tbody tr';
 const TILTING = 'a.card, article.card';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Header, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -20,27 +20,14 @@ const TILTING = 'a.card, article.card';
     '(document:pointerdown)': 'pressCard()',
     '(document:pointerup)': 'releaseCard()',
     '(document:pointerout)': 'leaveWindow($event)',
-    '(document:keydown.escape)': 'closeMenu()',
   },
 })
 export class App {
-  protected readonly auth = inject(Auth);
-  protected readonly theme = inject(Theme);
   protected readonly consent = inject(Consent);
-  protected readonly unreadNotifications = inject(UnreadNotifications);
+  protected readonly status = inject(ExplorerStatus);
+  private readonly unreadNotifications = inject(UnreadNotifications);
   // Injected only to start page-view tracking for the whole visit.
   private readonly analytics = inject(Analytics);
-
-  // Position and width of the shared pill behind the nav links, in pixels.
-  protected readonly indicatorLeft = signal(0);
-  protected readonly indicatorWidth = signal(0);
-  protected readonly indicatorShown = signal(false);
-  // True when the pill moves from one link to another instead of appearing.
-  protected readonly indicatorSliding = signal(false);
-
-  // Whether the side panel with the links is open. Only a phone or a tablet shows the panel
-  // and the button that opens it (see app.scss); Escape, a link or a click beside it closes it.
-  protected readonly menuOpen = signal(false);
 
   // The glass element under the pointer, and whether the mouse button is held on it.
   private lit: HTMLElement | null = null;
@@ -52,46 +39,6 @@ export class App {
   constructor() {
     void this.unreadNotifications.reload();
     void this.unreadNotifications.connect();
-  }
-
-  protected moveIndicator(event: Event) {
-    const link = event.target as HTMLElement;
-    // A visible pill glides to the new link; a hidden one appears under it and grows from its centre.
-    this.indicatorSliding.set(this.indicatorShown());
-    this.indicatorLeft.set(link.offsetLeft);
-    this.indicatorWidth.set(link.offsetWidth);
-    this.indicatorShown.set(true);
-  }
-
-  protected hideIndicator() {
-    this.indicatorSliding.set(false);
-    this.indicatorShown.set(false);
-  }
-
-  protected hideIndicatorOnBlur(event: FocusEvent) {
-    // Moving focus from one nav link to the next keeps the pill, so it can glide.
-    const links = event.currentTarget as HTMLElement;
-    if (!links.contains(event.relatedTarget as Node | null)) {
-      this.hideIndicator();
-    }
-  }
-
-  protected toggleMenu() {
-    this.menuOpen.update((open) => !open);
-  }
-
-  protected closeMenu() {
-    this.menuOpen.set(false);
-  }
-
-  protected logout() {
-    this.closeMenu();
-    this.auth.logout();
-    this.unreadNotifications.clear();
-  }
-
-  protected toggleTheme(event: Event) {
-    this.theme.toggle(event.currentTarget as HTMLElement);
   }
 
   // The light follows the pointer: the element under it gets the pointer position

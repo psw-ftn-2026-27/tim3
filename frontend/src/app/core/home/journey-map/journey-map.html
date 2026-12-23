@@ -1,0 +1,43 @@
+<svg viewBox="0 0 440 560" preserveAspectRatio="xMidYMid slice">
+  <!-- Parks, the river with its bridge, and the streets. -->
+  <path
+    class="park"
+    d="M-10 40C60 10 130 50 120 110S30 190 -10 160zM310 380c60-30 140-10 150 50s-70 90-130 70-80-90-20-120z"
+  />
+  <path class="river" d="M-20 250C80 200 130 230 200 180S330 60 460 40" />
+  <path
+    class="street"
+    d="M-10 420H450M-10 330H450M130 -10V570M250 -10V570M370 -10V570M-10 500L450 300M20 -10L330 570"
+  />
+
+  <!-- The whole route is dotted, and the part already walked is drawn over it. -->
+  <path class="route" d="M70 480C120 400 60 340 150 310S290 330 300 250 230 130 350 90" />
+  <path
+    class="walked"
+    pathLength="1"
+    d="M70 480C120 400 60 340 150 310S290 330 300 250 230 130 350 90"
+  />
+
+  <circle class="point" cx="70" cy="480" r="9" />
+  <circle class="point tour" cx="150" cy="310" r="9" />
+  <circle class="point game" cx="300" cy="250" r="9" />
+  <circle class="point club" cx="350" cy="90" r="9" />
+  <circle class="walker" r="7" />
+
+  <!-- What waits at each point: a secret, a solved quiz and a club. -->
+  <g class="note note-tour" transform="translate(40 222)">
+    <rect width="176" height="58" rx="14" />
+    <text class="note-title" x="16" y="25">Clock tower</text>
+    <text x="16" y="44">Secret revealed</text>
+  </g>
+  <g class="note note-game" transform="translate(222 278)">
+    <rect width="176" height="58" rx="14" />
+    <text class="note-title" x="16" y="25">Quiz solved</text>
+    <text x="16" y="44">+50 XP</text>
+  </g>
+  <g class="note note-club" transform="translate(222 118)">
+    <rect width="176" height="58" rx="14" />
+    <text class="note-title" x="16" y="25">Weekend walkers</text>
+    <text x="16" y="44">Your club is here</text>
+  </g>
+</svg>

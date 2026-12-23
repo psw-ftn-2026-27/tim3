@@ -1,0 +1,119 @@
+// The chips are laid out in the header's row as if they were its own children.
+:host {
+  display: contents;
+}
+
+a {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+svg {
+  fill: none;
+  height: 1.125rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 1.125rem;
+}
+
+// The title and the XP stand above a thin bar that fills up on the way to the next title.
+.experience {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 9rem;
+}
+
+.experience-text {
+  display: flex;
+  font-size: 0.75rem;
+  gap: var(--space-3);
+  justify-content: space-between;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.track {
+  background: var(--line);
+  border-radius: var(--radius-pill);
+  height: 0.375rem;
+  overflow: hidden;
+}
+
+.fill {
+  background: var(--games-gradient);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transition: width 900ms var(--ease-out);
+}
+
+.wallet {
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  gap: var(--space-2);
+  height: 2rem;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.cart {
+  align-items: center;
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  position: relative;
+  width: 2rem;
+}
+
+.wallet:hover {
+  border-color: var(--line-strong);
+}
+
+.cart:hover,
+.experience:hover .experience-text {
+  color: var(--color-exploration-ink);
+}
+
+.count {
+  animation: pop 320ms var(--ease-spring);
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+  color: var(--color-accent-text);
+  font-size: 0.6875rem;
+  line-height: 1;
+  min-width: 1.125rem;
+  padding: 0.1875rem var(--space-1);
+  position: absolute;
+  right: -0.25rem;
+  text-align: center;
+  top: -0.25rem;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+// On a phone only the numbers stay: the title's name and "EC" are left out.
+@media (max-width: 40rem) {
+  .experience {
+    min-width: 3.5rem;
+  }
+
+  .experience-title,
+  .unit {
+    display: none;
+  }
+
+  .wallet {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+}

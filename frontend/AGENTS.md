@@ -31,7 +31,10 @@ frontend/src/
                              page states (loading, empty-state, empty, error,
                              success), meta
   app/
-    core/                    auth (state, interceptor, login, register), home,
+    core/                    header (main links, XP, wallet, cart, account menu,
+                             the pages of the open module), module-data.ts (what
+                             the header and home read from modules),
+                             auth (state, interceptor, login, register), home,
                              theme (light/dark toggle), consent (analytics
                              cookie choice), app.routes.ts                    [platform]
     shared/
@@ -135,10 +138,16 @@ construct means adding a lesson, so treat it as a platform decision.
 - `httpResource()` outside a page is allowed only in platform components under `shared/`
   (currently `LocationMap`, for the street route), because the fallback logic then lives
   in one place. Feature modules keep their resources in pages.
+- One more platform exception: `core/header/explorer-status.ts` keeps the XP, the wallet
+  balance and the cart count as `httpResource()`s, because the header shows them on every
+  page. It and the home dashboard read the modules' existing endpoints; the fields they use
+  are listed in `core/module-data.ts`, so changing one of those fields is a cross-team
+  change. `App` reloads them on the router outlet's `(activate)` event, that is on every
+  page change. Feature modules never import or refresh them.
 - Forms: Signal Forms (`form()`, `FormField`, validators from
   `@angular/forms/signals`). No Reactive Forms, no template-driven forms.
 - Routing: `router-outlet`, `routerLink`, `routerLinkActive` (with `ariaCurrentWhenActive`,
-  only in the main nav), `loadChildren`, route parameters bound as
+  only in the header), `loadChildren`, route parameters bound as
   signal inputs via `withComponentInputBinding`; `inject(Router)` only for navigation
   after a command, and in the analytics service in `shared/analytics/` to track page views.
 - Navigation runs as a view transition (`withViewTransitions` in `app.config.ts`,
@@ -167,6 +176,14 @@ Where a style goes, in order:
    global class is shared code and follows the same promotion rule as `shared/`.
 3. Everything else: the component's own `.scss`, under default (emulated) encapsulation.
    Never `::ng-deep`.
+
+A new top-level page of a module is added to the module's row under the main nav, in
+`core/header/header.ts` (platform-owned). While a module is open, `--color-accent` is that
+module's ink (`_tokens.scss`), so its primary buttons take the module's colour.
+
+The home page's drawn map animates with the scroll in plain CSS (`animation-timeline`,
+`core/home/journey-map/`). It is decoration owned by the platform, not part of the subset;
+feature modules do not animate by scroll.
 
 Every page shows its states with the shared classes `.loading`, `.empty-state` (a
 page-level list with no items, or a resource that could not load with `role="alert"`: a
