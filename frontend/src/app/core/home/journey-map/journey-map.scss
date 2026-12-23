@@ -1,0 +1,155 @@
+:host {
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  display: block;
+  overflow: hidden;
+}
+
+svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.park {
+  fill: var(--color-success-bg);
+}
+
+.river {
+  fill: none;
+  stroke: var(--color-exploration);
+  stroke-width: 46;
+}
+
+.street {
+  fill: none;
+  stroke: var(--color-hairline);
+  stroke-width: 5;
+}
+
+.route,
+.walked {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.route {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 1 10;
+  stroke-width: 3;
+}
+
+// The path's length counts as 1 (pathLength), so an offset of 1 hides it and 0 draws it whole.
+.walked {
+  stroke: var(--color-games-ink);
+  stroke-dasharray: 1;
+  stroke-width: 5;
+}
+
+.point {
+  fill: var(--color-surface);
+  stroke: var(--color-text);
+  stroke-width: 4;
+}
+
+.tour {
+  stroke: var(--color-exploration-ink);
+}
+
+.game {
+  stroke: var(--color-games-ink);
+}
+
+.club {
+  stroke: var(--color-violet);
+}
+
+// Moves along the same path as the route; it stands at the end unless it is animated.
+.walker {
+  fill: var(--color-games-ink);
+  offset-distance: 100%;
+  offset-path: path('M70 480C120 400 60 340 150 310S290 330 300 250 230 130 350 90');
+}
+
+.note rect {
+  fill: var(--color-surface);
+  stroke: var(--color-hairline);
+}
+
+.note text {
+  fill: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.note .note-title {
+  fill: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+// Without this block the map is a still picture with the whole route drawn. That is what users
+// who ask for less motion see, and browsers that cannot animate by scroll.
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: --story) {
+    .walked,
+    .walker,
+    .note {
+      animation: draw linear both;
+      animation-range: contain 0% contain 100%;
+      animation-timeline: --story;
+    }
+
+    .walker {
+      animation-name: walk;
+    }
+
+    // Each note appears when the walker reaches its point.
+    .note {
+      animation-name: appear;
+    }
+
+    .note-tour {
+      animation-range: contain 30% contain 38%;
+    }
+
+    .note-game {
+      animation-range: contain 62% contain 70%;
+    }
+
+    .note-club {
+      animation-range: contain 92% contain 99%;
+    }
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes walk {
+  from {
+    offset-distance: 0%;
+  }
+
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

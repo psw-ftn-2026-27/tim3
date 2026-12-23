@@ -4,6 +4,8 @@
   border-radius: var(--radius);
   display: block;
   height: clamp(18rem, 55vh, 32rem);
+  // Leaflet's layers stack only inside the map, never above the header or the bottom bar.
+  isolation: isolate;
   position: relative;
 }
 

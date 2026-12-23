@@ -111,7 +111,9 @@
   --font-size-xl: 1.75rem;
   --font-size-2xl: 3.5rem;
 
-  --container-width: 60rem;
+  --container-width: 72rem;
+  // The bar with the main links at the bottom of a phone or a tablet.
+  --bottom-bar-height: 4rem;
 }
 
 // Dark theme: the same tokens with night values. app/core/theme/theme.ts sets data-theme on
@@ -169,4 +171,18 @@
 
   --shadow: 0 10px 40px -16px rgba(0, 0, 0, 0.6);
   --shadow-button: 0 14px 28px -16px rgba(0, 0, 0, 0.7);
+}
+
+// While a module is open, its primary buttons and other accents take the module's ink instead
+// of black (or white in the dark theme). The open module is the active link in the main nav.
+body:has(.nav-links a.active[href='/exploration']) {
+  --color-accent: var(--color-exploration-ink);
+}
+
+body:has(.nav-links a.active[href='/games']) {
+  --color-accent: var(--color-games-ink);
+}
+
+body:has(.nav-links a.active[href='/social']) {
+  --color-accent: var(--color-violet);
 }

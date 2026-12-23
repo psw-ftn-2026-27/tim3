@@ -1,0 +1,42 @@
+<!-- The map stays on the right while the steps scroll past it, and the route on it is drawn
+     as far as the page is scrolled (see landing.scss and journey-map.scss). -->
+<div class="story">
+  <div class="steps">
+    <section class="step">
+      <h1>Every place has a story</h1>
+      <p class="lead">
+        Explorer turns a walk through a city into an adventure: follow guided tours, solve
+        challenges on the map and share the way with other explorers.
+      </p>
+      <div class="actions">
+        <a class="button button--primary" routerLink="/register">Start exploring</a>
+        <a routerLink="/login">I already have an account</a>
+      </div>
+    </section>
+
+    <section class="step exploration">
+      <h2>Follow a tour, point by point</h2>
+      <p class="lead">
+        Every key point you reach reveals its secret and the next part of the story.
+      </p>
+    </section>
+
+    <section class="step games">
+      <h2>Play where you stand</h2>
+      <p class="lead">
+        Solve quizzes and hunt for hidden locations. Every challenge brings XP, and XP brings new
+        titles.
+      </p>
+    </section>
+
+    <section class="step social">
+      <h2>Share it with your club</h2>
+      <p class="lead">Join a club, write about your tours and meet others on the way.</p>
+      <div class="actions">
+        <a class="button button--primary" routerLink="/register">Create a free account</a>
+      </div>
+    </section>
+  </div>
+
+  <app-journey-map class="map" />
+</div>

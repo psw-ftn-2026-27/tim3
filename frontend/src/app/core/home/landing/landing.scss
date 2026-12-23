@@ -1,0 +1,87 @@
+// The name of the scroll timeline: it runs from 0% when the top of the story reaches the top
+// of the screen to 100% when its end reaches the bottom. journey-map.scss animates by it.
+.story {
+  display: grid;
+  gap: calc(var(--space-6) * 2);
+  grid-template-columns: 1fr minmax(0, 30rem);
+  view-timeline-name: --story;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  justify-content: center;
+  min-height: 78vh;
+}
+
+.step h1 {
+  font-size: calc(var(--font-size-2xl) * 1.35);
+  margin: 0;
+}
+
+.step h2 {
+  font-size: calc(var(--font-size-xl) * 1.5);
+  margin: 0;
+}
+
+.exploration h2 {
+  color: var(--color-exploration-ink);
+}
+
+.games h2 {
+  color: var(--color-games-ink);
+}
+
+.social h2 {
+  color: var(--color-violet);
+}
+
+.lead {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
+  margin: 0;
+  max-width: 32rem;
+}
+
+.actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  padding-top: var(--space-2);
+}
+
+.map {
+  align-self: start;
+  // The proportions of the drawing, so none of it is cut off, in the middle of the screen.
+  aspect-ratio: 440 / 560;
+  max-height: calc(100vh - 7.5rem);
+  position: sticky;
+  top: max(5.5rem, calc(50vh - 17.5rem));
+}
+
+// On a phone or a tablet the map is a band under the header, and the steps scroll below it.
+@media (max-width: 64rem) {
+  .story {
+    gap: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map {
+    aspect-ratio: auto;
+    height: 44vh;
+    order: -1;
+    // Right under the header, so no text shows between them.
+    top: 3.75rem;
+    z-index: 1;
+  }
+
+  .step {
+    min-height: 55vh;
+  }
+
+  .step h1 {
+    font-size: calc(var(--font-size-2xl) * 0.8);
+  }
+}

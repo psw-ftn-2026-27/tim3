@@ -1,0 +1,157 @@
+<div class="dashboard">
+  <h1>Welcome back, {{ name() }}</h1>
+
+  @if (status.isExplorer()) {
+    <div class="grid">
+      @if (activeTour(); as tour) {
+        <a class="card stack exploration" routerLink="/exploration/active">
+          <p class="kicker">Continue your tour</p>
+          <h2>{{ tour.tourName }}</h2>
+          <p class="meta">
+            {{ tour.reachedKeyPoints.length }}
+            {{ tour.reachedKeyPoints.length === 1 ? 'point' : 'points' }} reached
+            @if (tour.nextKeyPoint; as next) {
+              · next: {{ next.name }}
+            }
+          </p>
+        </a>
+      } @else {
+        <a class="card stack exploration" routerLink="/exploration/purchased">
+          <p class="kicker">No tour in progress</p>
+          <h2>Start your next tour</h2>
+          <p class="meta">Pick one of your purchased tours and set off.</p>
+        </a>
+      }
+
+      @if (status.experience(); as experience) {
+        <a class="card stack games" routerLink="/games/progress">
+          <p class="kicker">Your title</p>
+          <h2>{{ experience.currentTitle.name }}</h2>
+          <span class="track">
+            <span class="fill" [style.width.%]="status.titleProgress()"></span>
+          </span>
+          <p class="meta">
+            @if (experience.nextTitle; as next) {
+              {{ next.requiredExperience - experience.totalExperience }} XP to {{ next.name }}
+            } @else {
+              You hold the highest title.
+            }
+          </p>
+        </a>
+      }
+
+      @if (challenge(); as challenge) {
+        <a
+          class="card stack games"
+          [routerLink]="['/games/thematic-challenges', challenge.id, 'play']"
+        >
+          <p class="kicker">Current challenge</p>
+          <h2>{{ challenge.name }}</h2>
+          <p class="meta">
+            {{ challenge.isSolved ? 'Solved' : 'Open until ' + date(challenge.deadline) }}
+          </p>
+        </a>
+      } @else {
+        <a class="card stack games" routerLink="/games">
+          <p class="kicker">Earn XP</p>
+          <h2>Play a challenge</h2>
+          <p class="meta">Quizzes and hidden locations are waiting on the map.</p>
+        </a>
+      }
+    </div>
+  }
+
+  @if (isAdministrator()) {
+    <div class="grid">
+      <a class="card stack games" routerLink="/games">
+        <h2>Challenges</h2>
+        <p class="meta">Create and publish quizzes and challenges.</p>
+      </a>
+      <a class="card stack" routerLink="/payment">
+        <h2>Wallets</h2>
+        <p class="meta">See users' balances and deposit EC.</p>
+      </a>
+      <a class="card stack" routerLink="/admin/caches">
+        <h2>Caches</h2>
+        <p class="meta">See how often each server cache saves a lookup, and clear one.</p>
+      </a>
+    </div>
+  }
+
+  <section>
+    <div class="section-head">
+      <h2>Tours to discover</h2>
+      <a routerLink="/exploration">All tours</a>
+    </div>
+
+    @if (tours.isLoading()) {
+      <p class="loading">Loading tours...</p>
+    } @else if (tours.error()) {
+      <div class="empty-state" role="alert">
+        <h2>Could not load tours</h2>
+        <p>Something went wrong on our side. Try again in a moment.</p>
+        <div class="empty-state-actions">
+          <button class="button" type="button" (click)="tours.reload()">Try again</button>
+        </div>
+      </div>
+    } @else {
+      <div class="grid">
+        @for (tour of tours.value()?.items ?? []; track tour.id) {
+          <a class="card tour exploration" [routerLink]="['/exploration/tours', tour.id]">
+            <span
+              class="cover"
+              aria-hidden="true"
+              [class.moderate]="tour.difficulty === 'Moderate'"
+              [class.hard]="tour.difficulty === 'Hard'"
+            >
+              <svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice">
+                <path d="M10 66C50 20 70 74 105 44S150 8 188 22" />
+                <circle cx="10" cy="66" r="4" />
+                <circle cx="105" cy="44" r="4" />
+                <circle cx="188" cy="22" r="4" />
+              </svg>
+            </span>
+            <h3>{{ tour.name }}</h3>
+            <p class="meta description">{{ tour.description }}</p>
+            <p class="meta">{{ tour.difficulty }}</p>
+          </a>
+        } @empty {
+          <p class="empty">No tours published yet. Check back later.</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>From the community</h2>
+      <a routerLink="/social">All blogs</a>
+    </div>
+
+    @if (blogs.isLoading()) {
+      <p class="loading">Loading blogs...</p>
+    } @else if (blogs.error()) {
+      <div class="empty-state" role="alert">
+        <h2>Could not load blogs</h2>
+        <p>Something went wrong on our side. Try again in a moment.</p>
+        <div class="empty-state-actions">
+          <button class="button" type="button" (click)="blogs.reload()">Try again</button>
+        </div>
+      </div>
+    } @else {
+      <div class="grid">
+        @for (blog of blogs.value()?.items ?? []; track blog.id) {
+          <a class="card social" [routerLink]="['/social', blog.id]">
+            <h3>{{ blog.title }}</h3>
+            <p class="meta">
+              {{ date(blog.createdAt) }} · {{ blog.comments.length }}
+              {{ blog.comments.length === 1 ? 'comment' : 'comments' }}
+            </p>
+          </a>
+        } @empty {
+          <p class="empty">No blogs published yet. Write the first one in Social.</p>
+        }
+      </div>
+    }
+  </section>
+</div>

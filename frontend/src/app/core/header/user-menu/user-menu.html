@@ -1,0 +1,40 @@
+<button
+  class="avatar"
+  type="button"
+  aria-controls="user-menu"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="'Account menu for ' + email()"
+  (click)="open.set(!open())"
+>
+  {{ initial() }}
+</button>
+
+@if (open()) {
+  <!-- Covers the page while the menu is open, so a click anywhere beside the menu closes it. -->
+  <button
+    class="backdrop"
+    type="button"
+    tabindex="-1"
+    aria-label="Close menu"
+    (click)="close()"
+  ></button>
+
+  <div class="menu" id="user-menu">
+    <p class="email">{{ email() }}</p>
+
+    @if (isExplorer()) {
+      <div class="group">
+        @for (link of links; track link.path) {
+          <a class="item" [routerLink]="link.path" (click)="close()">{{ link.label }}</a>
+        }
+      </div>
+    }
+
+    <div class="group">
+      <button class="item" type="button" (click)="switchTheme($event)">
+        {{ dark() ? 'Light theme' : 'Dark theme' }}
+      </button>
+      <button class="item" type="button" (click)="leave()">Log out</button>
+    </div>
+  </div>
+}

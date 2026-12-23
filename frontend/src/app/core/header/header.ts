@@ -1,0 +1,143 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Auth } from '../auth/auth';
+import { UnreadNotifications } from '../notifications/unread-notifications';
+import { Theme } from '../theme/theme';
+import { ExplorerStatus } from './explorer-status';
+import { StatusChips } from './status-chips/status-chips';
+import { UserMenu } from './user-menu/user-menu';
+
+// The bar at the top of every page: the main links, the explorer's XP, wallet and cart, the
+// bell and the account menu. Under it are the pages of the open module. On a phone or a tablet
+// the main links move to a bar at the bottom of the screen (see header.scss).
+@Component({
+  imports: [RouterLink, RouterLinkActive, StatusChips, UserMenu],
+  selector: 'app-header',
+  styleUrl: './header.scss',
+  templateUrl: './header.html',
+})
+export class Header {
+  protected readonly auth = inject(Auth);
+  protected readonly theme = inject(Theme);
+  protected readonly status = inject(ExplorerStatus);
+  protected readonly unreadNotifications = inject(UnreadNotifications);
+
+  // The icon is the path of a 24 x 24 line drawing; only the bar at the bottom shows it.
+  protected readonly links = [
+    { path: '/', label: 'Home', exact: true, icon: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z' },
+    {
+      path: '/exploration',
+      label: 'Tours',
+      exact: false,
+      icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+    },
+    {
+      path: '/games',
+      label: 'Games',
+      exact: false,
+      icon: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 16a3 3 0 0 0 5.1 2.1L9 16h6l1.9 2.1A3 3 0 0 0 22 16l-.7-7.4a4 4 0 0 0-4-3.6z',
+    },
+    {
+      path: '/social',
+      label: 'Social',
+      exact: false,
+      icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+    },
+  ];
+
+  // The pages of each module that this user may open, shown while the module is open.
+  // Payment has its own tabs, so it is not here.
+  protected readonly modules = computed(() => {
+    const loggedIn = this.auth.isLoggedIn();
+    const explorer = this.status.isExplorer();
+    const administrator = this.auth.user()?.roles.includes('administrator') ?? false;
+    return [
+      {
+        name: 'exploration',
+        label: 'Tours',
+        links: [
+          { path: '/exploration', label: 'Browse', exact: true, shown: true },
+          { path: '/exploration/purchased', label: 'Purchased', exact: false, shown: explorer },
+          { path: '/exploration/active', label: 'Active tour', exact: false, shown: explorer },
+          { path: '/exploration/mine', label: 'My tours', exact: false, shown: explorer },
+        ],
+      },
+      {
+        name: 'games',
+        label: 'Games',
+        links: [
+          { path: '/games', label: 'Overview', exact: true, shown: true },
+          { path: '/games/progress', label: 'My progress', exact: false, shown: explorer },
+          { path: '/games/quizzes', label: 'Quizzes', exact: false, shown: administrator },
+          {
+            path: '/games/challenges',
+            label: 'Social challenges',
+            exact: false,
+            shown: administrator,
+          },
+          {
+            path: '/games/location-challenges',
+            label: 'Location challenges',
+            exact: false,
+            shown: administrator,
+          },
+          {
+            path: '/games/thematic-challenges',
+            label: 'Thematic challenges',
+            exact: false,
+            shown: administrator,
+          },
+        ],
+      },
+      {
+        name: 'social',
+        label: 'Social',
+        links: [
+          { path: '/social', label: 'Blogs', exact: true, shown: true },
+          { path: '/social/mine', label: 'My blogs', exact: false, shown: loggedIn },
+          { path: '/social/clubs', label: 'Clubs', exact: false, shown: loggedIn },
+          { path: '/social/users', label: 'People', exact: false, shown: explorer },
+          { path: '/social/profile', label: 'My profile', exact: false, shown: explorer },
+        ],
+      },
+    ].map((module) => ({ ...module, links: module.links.filter((link) => link.shown) }));
+  });
+
+  // Position and width of the shared pill behind the main links, in pixels.
+  protected readonly indicatorLeft = signal(0);
+  protected readonly indicatorWidth = signal(0);
+  protected readonly indicatorShown = signal(false);
+  // True when the pill moves from one link to another instead of appearing.
+  protected readonly indicatorSliding = signal(false);
+
+  protected moveIndicator(event: Event): void {
+    const link = event.currentTarget as HTMLElement;
+    // A visible pill glides to the new link; a hidden one appears under it and grows from its centre.
+    this.indicatorSliding.set(this.indicatorShown());
+    this.indicatorLeft.set(link.offsetLeft);
+    this.indicatorWidth.set(link.offsetWidth);
+    this.indicatorShown.set(true);
+  }
+
+  protected hideIndicator(): void {
+    this.indicatorSliding.set(false);
+    this.indicatorShown.set(false);
+  }
+
+  protected hideIndicatorOnBlur(event: FocusEvent): void {
+    // Moving focus from one link to the next keeps the pill, so it can glide.
+    const links = event.currentTarget as HTMLElement;
+    if (!links.contains(event.relatedTarget as Node | null)) {
+      this.hideIndicator();
+    }
+  }
+
+  protected toggleTheme(event: Event): void {
+    this.theme.toggle(event.currentTarget as HTMLElement);
+  }
+
+  protected logout(): void {
+    this.auth.logout();
+    this.unreadNotifications.clear();
+  }
+}

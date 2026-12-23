@@ -1,0 +1,86 @@
+:host {
+  display: inline-flex;
+  position: relative;
+}
+
+.avatar {
+  background: var(--color-social);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  height: 2.25rem;
+  padding: 0;
+  width: 2.25rem;
+}
+
+.avatar:hover {
+  border-color: var(--line-strong);
+}
+
+.backdrop {
+  background: none;
+  border: 0;
+  cursor: default;
+  inset: 0;
+  position: fixed;
+}
+
+// Solid, not glass: the menu opens over any page, and its text must stay readable.
+.menu {
+  animation: open 180ms var(--ease-out);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  min-width: 13rem;
+  padding: var(--space-2);
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+.email {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  margin: 0;
+  max-width: 16rem;
+  overflow-wrap: anywhere;
+  padding: var(--space-2) var(--space-3);
+}
+
+.group {
+  border-top: 1px solid var(--color-hairline);
+  display: grid;
+  padding-block: var(--space-2);
+}
+
+.group:last-child {
+  padding-bottom: 0;
+}
+
+.item {
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.item:hover {
+  background: var(--color-fill);
+}

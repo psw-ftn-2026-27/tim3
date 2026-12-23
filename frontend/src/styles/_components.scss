@@ -21,7 +21,7 @@
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 600;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--space-4);
   transition:
     box-shadow 500ms var(--ease-out),
     border-color 400ms ease,
@@ -64,6 +64,24 @@
   cursor: not-allowed;
 }
 
+// A link beside a page title leads to another page, so it is quiet text and not one more
+// button. The main action (.button--primary) and commands (<button>) keep the button look.
+.page-head a.button:not(.button--primary) {
+  backdrop-filter: none;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  margin-right: var(--space-3);
+  padding-inline: 0;
+}
+
+.page-head a.button:not(.button--primary):hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
 // Cards are frosted glass. A card that is a link or an article tilts toward the pointer and
 // glows in --card-glow; any other card (a form, a section) only brightens under the pointer.
 .card {
@@ -97,8 +115,6 @@ article.card {
     ),
     var(--glass-button);
   color: var(--color-text);
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
-    translateY(var(--lift, 0px)) scale(var(--scale));
   transition:
     transform 280ms var(--ease-out),
     box-shadow 480ms var(--ease-out),
@@ -106,8 +122,12 @@ article.card {
     --scale 420ms var(--ease-spring);
 }
 
+// Only the card under the pointer is transformed: a browser draws the text of a transformed
+// card as a picture, which is slightly blurred.
 a.card:hover,
 article.card:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translateY(var(--lift, 0px)) scale(var(--scale));
   box-shadow:
     0 40px 80px -30px rgb(var(--card-shadow) / 0.55),
     0 0 0 1.5px rgb(var(--card-glow)),
@@ -297,6 +317,26 @@ article.card:hover {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   margin: 0;
+}
+
+// A small ring turns before the text while the data is on its way.
+.loading::before {
+  animation: loading-turn 800ms linear infinite;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  border-top-color: var(--color-exploration-ink);
+  content: '';
+  display: inline-block;
+  height: 0.875rem;
+  margin-right: var(--space-2);
+  vertical-align: -0.125rem;
+  width: 0.875rem;
+}
+
+@keyframes loading-turn {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 // The font weight is set on .empty and .error, so a message in a table's first (bold) cell

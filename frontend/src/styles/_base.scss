@@ -28,6 +28,8 @@ body {
   line-height: 1.5;
   margin: 0;
   min-height: 100vh;
+  // A word longer than its line breaks instead of running out of its card or off the page.
+  overflow-wrap: break-word;
 }
 
 h1,
@@ -91,6 +93,7 @@ p a:not(.button) {
   *,
   *::before,
   *::after {
+    animation: none !important;
     transition: none !important;
   }
 }

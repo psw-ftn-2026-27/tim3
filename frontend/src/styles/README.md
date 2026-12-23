@@ -277,6 +277,8 @@ Vrh stranice: naslov levo, akcije cele stranice desno, a na uskom ekranu akcije 
 </div>
 ```
 
+Link (`<a class="button">`) pored naslova vodi na drugu stranicu, pa se u `.page-head` prikazuje kao miran tekst, a ne kao dugme. Izgled dugmeta zadržavaju glavna akcija (`.button--primary`) i komande (`<button>`). Klasa u šablonu je i dalje `.button`. Stranice koje već stoje u redu ispod glavne navigacije i korpa, koja je u zaglavlju, ne moraju da se ponavljaju pored naslova.
+
 ### `.stack`, `.grid` i `.container`
 
 `.stack` daje razmak između elemenata poređanih jedan ispod drugog: na korenu stranice, u kartici i u formi. `.grid` slaže kartice u kolone koje se prilagođavaju širini ekrana. `.container` već postoji u okviru aplikacije (`app.html`), pa ga stranica ne dodaje (`tour-list.html`):
