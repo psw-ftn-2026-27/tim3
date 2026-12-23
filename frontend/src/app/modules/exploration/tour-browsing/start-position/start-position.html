@@ -1,0 +1,29 @@
+<section class="card stack" aria-labelledby="start-position-title">
+  <h2 id="start-position-title">Where are you now?</h2>
+  <p role="status">
+    {{
+      position() === null
+        ? 'Click your place on the map. The tour needs it to start.'
+        : 'Your position is saved. You can start the tour, or click again to move it.'
+    }}
+  </p>
+  <app-location-map
+    [positionSettable]="true"
+    [settingPosition]="true"
+    [position]="position()"
+    (positionSet)="positionSet.emit($event)"
+  />
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div>
+    <button
+      class="button button--primary"
+      type="button"
+      [disabled]="position() === null || pending()"
+      (click)="start.emit()"
+    >
+      {{ pending() ? 'Starting…' : 'Start tour' }}
+    </button>
+  </div>
+</section>

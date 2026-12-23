@@ -1,60 +1,65 @@
 <div class="stack">
+  @if (tourId(); as tourId) {
+    <div>
+      <a class="button" [routerLink]="['/exploration/tours', tourId]"
+        ><span aria-hidden="true">← </span>Back to the tour</a
+      >
+    </div>
+  }
+
   <div class="page-head">
-    <h1>Proba ture</h1>
-    @if (tourId(); as tourId) {
-      <div class="page-actions">
-        <a class="button" [routerLink]="['/exploration/tours', tourId]">Nazad na turu</a>
-      </div>
-    }
+    <h1>Tour trial</h1>
   </div>
 
   @if (!tourId()) {
     <div class="empty-state" role="alert">
-      <h2>Tura nije izabrana</h2>
-      <p>Probu započinješ sa stranice ture. Izaberi jednu od objavljenih tura.</p>
+      <h2>No tour chosen</h2>
+      <p>A trial starts from a tour's page. Pick one of the published tours.</p>
       <div class="empty-state-actions">
-        <a class="button button--primary" routerLink="/exploration">Sve ture</a>
+        <a class="button button--primary" routerLink="/exploration">All tours</a>
       </div>
     </div>
   } @else if (offer.isLoading()) {
-    <p class="loading">Učitavanje probe…</p>
+    <p class="loading">Loading the trial…</p>
   } @else if (offer.error()) {
     @switch (offerErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
-          <h2>Prijavi se da probaš turu</h2>
-          <p>Probu započinje prijavljeni turista, a tvoja sesija je možda istekla.</p>
+          <h2>Log in to try the tour</h2>
+          <p>Trials are for logged-in explorers, and your session may have expired.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         </div>
       }
       @case (403) {
         <div class="empty-state" role="alert">
-          <h2>Ture probaju turisti</h2>
-          <p>Probu može da započne samo turistički nalog. Možeš da pregledaš objavljene ture.</p>
+          <h2>Only explorers can try tours</h2>
+          <p>
+            You need an explorer account to start a trial. You can still browse the published tours.
+          </p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/exploration">Sve ture</a>
+            <a class="button button--primary" routerLink="/exploration">All tours</a>
           </div>
         </div>
       }
       @case (404) {
         <div class="empty-state" role="alert">
-          <h2>Tura nema probu</h2>
-          <p>Ova tura ne nudi probu. Vrati se na turu, a možeš i da je dodaš u korpu.</p>
+          <h2>This tour has no trial</h2>
+          <p>Go back to the tour, where you can add it to your cart.</p>
           <div class="empty-state-actions">
             <a class="button button--primary" [routerLink]="['/exploration/tours', tourId()]"
-              >Nazad na turu</a
+              >Back to the tour</a
             >
           </div>
         </div>
       }
       @default {
         <div class="empty-state" role="alert">
-          <h2>Proba nije mogla da se učita</h2>
-          <p>Nešto nije u redu na našoj strani. Pokušaj ponovo za koji trenutak.</p>
+          <h2>Could not load the trial</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="offer.reload()">Pokušaj ponovo</button>
+            <button class="button" type="button" (click)="offer.reload()">Try again</button>
           </div>
         </div>
       }
@@ -62,9 +67,9 @@
   } @else if (offer.value(); as current) {
     <section class="card stack">
       <h2>{{ current.name }}</h2>
-      <p class="meta">Cena ture: {{ current.priceInEc }} EC</p>
-      <p>Besplatnih ključnih tačaka od početka ture: {{ current.freeParts }}</p>
-      <p>Proba traje {{ current.durationInDays }} dana od početka. Posle toga turu možeš da kupiš.</p>
+      <p class="meta">Tour price: {{ current.priceInEc }} EC</p>
+      <p>Free key points from the start of the tour: {{ current.freeParts }}</p>
+      <p>The trial lasts {{ current.durationInDays }} days. After that you can buy the tour.</p>
 
       <div>
         <button
@@ -73,7 +78,7 @@
           [disabled]="startPending()"
           (click)="start(current.tourId)"
         >
-          Započni probu
+          Start trial
         </button>
       </div>
 

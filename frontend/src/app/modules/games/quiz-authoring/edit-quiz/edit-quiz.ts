@@ -3,14 +3,14 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { AnswerDto, QuestionDto, QuizDto } from '../../api/games-api-types';
+import { AnswerDto, QuizDto } from '../../api/games-api-types';
+import { QuestionForm } from '../question-form/question-form';
 import { QuizAuthoring } from '../quiz-authoring';
 
-const MAX_ANSWERS = 4;
-
 @Component({
-  imports: [FormField, LocationMap, RouterLink],
+  imports: [FormField, LocationMap, QuestionForm, RouterLink],
   selector: 'app-edit-quiz',
   styleUrl: './edit-quiz.scss',
   templateUrl: './edit-quiz.html',
@@ -29,7 +29,9 @@ export class EditQuiz {
   });
 
   // A quiz can be changed only as a draft; any other status shows the page read-only.
-  protected readonly isDraft = computed(() => this.quiz.value()?.status === 'Draft');
+  protected readonly isDraft = computed(
+    () => this.quiz.hasValue() && this.quiz.value().status === 'Draft',
+  );
 
   protected readonly detailsForm = form(
     signal({ title: '', description: '', experiencePoints: 10 }),
@@ -50,20 +52,18 @@ export class EditQuiz {
 
   // The saved location, shown read-only when the quiz is not a draft.
   protected readonly savedLocations = computed<MapLocation[]>(() => {
-    const location = this.quiz.value()?.location;
+    const location = this.quiz.hasValue() ? this.quiz.value().location : null;
     return location ? [location] : [];
   });
 
-  protected readonly questionForm = form(signal(this.questionModel(null)), (path) => {
-    required(path.text, { message: 'Question text is required.' });
-  });
-
-  // The question being edited, or null while the form adds a new question.
-  protected readonly selectedQuestionId = signal<string | null>(null);
+  // The id of the question whose form is open, 'new' while adding one, or null while none is open.
+  protected readonly openQuestion = signal<string | null>(null);
 
   protected readonly pending = signal(false);
   protected readonly detailsError = signal<string | null>(null);
   protected readonly questionError = signal<string | null>(null);
+  // A failed removal shows in the row of its question.
+  protected readonly removeError = signal<{ questionId: string; message: string } | null>(null);
   protected readonly transitionError = signal<string | null>(null);
   // The message for the last successful status transition; the next command clears it.
   protected readonly transitionMessage = signal<string | null>(null);
@@ -75,8 +75,9 @@ export class EditQuiz {
   constructor() {
     effect(() => {
       // Seed the details form once the author's quiz arrives from the server.
-      const quiz = this.quiz.value();
-      if (quiz && !this.prefilled) {
+      // The value of a failed request cannot be read, so hasValue() is asked first.
+      const quiz = this.quiz.hasValue() ? this.quiz.value() : null;
+      if (quiz !== null && !this.prefilled) {
         this.prefilled = true;
         this.detailsForm().reset({
           title: quiz.title,
@@ -93,12 +94,7 @@ export class EditQuiz {
     this.pending.set(true);
     this.clearMessages();
     try {
-      await this.quizAuthoring.updateDetails(this.id(), {
-        title: this.detailsForm.title().value(),
-        description: this.detailsForm.description().value(),
-        experiencePoints: this.detailsForm.experiencePoints().value(),
-        location: this.location(),
-      });
+      await this.sendDetails();
       this.quiz.reload();
     } catch (failure) {
       this.detailsError.set(serverMessage(failure, 'Could not save the quiz.'));
@@ -107,39 +103,40 @@ export class EditQuiz {
     }
   }
 
-  protected selectQuestion(question: QuestionDto): void {
-    this.questionError.set(null);
-    this.selectedQuestionId.set(question.id);
-    this.questionForm().reset(this.questionModel(question));
+  private async sendDetails(): Promise<void> {
+    await this.quizAuthoring.updateDetails(this.id(), {
+      title: this.detailsForm.title().value(),
+      description: this.detailsForm.description().value(),
+      experiencePoints: this.detailsForm.experiencePoints().value(),
+      location: this.location(),
+    });
   }
 
-  protected cancelQuestionEdit(): void {
-    this.questionError.set(null);
-    this.selectedQuestionId.set(null);
-    this.questionForm().reset(this.questionModel(null));
+  protected openQuestionForm(questionId: string): void {
+    this.clearMessages();
+    this.openQuestion.set(questionId);
+    focusElement('question-text');
   }
 
-  protected async saveQuestion(event: Event): Promise<void> {
-    event.preventDefault();
+  protected closeQuestion(): void {
+    this.questionError.set(null);
+    this.openQuestion.set(null);
+  }
+
+  protected async saveQuestion(dto: { text: string; answers: AnswerDto[] }): Promise<void> {
+    const questionId = this.openQuestion();
+    if (questionId === null) {
+      return;
+    }
     this.pending.set(true);
     this.clearMessages();
-    const dto = {
-      text: this.questionForm.text().value(),
-      // An answer field left empty and unmarked is not one of the offered answers.
-      answers: this.questionForm
-        .answers()
-        .value()
-        .filter((answer) => answer.text !== '' || answer.isCorrect),
-    };
     try {
-      const questionId = this.selectedQuestionId();
-      if (questionId === null) {
+      if (questionId === 'new') {
         await this.quizAuthoring.addQuestion(this.id(), dto);
       } else {
         await this.quizAuthoring.updateQuestion(this.id(), questionId, dto);
       }
-      this.selectedQuestionId.set(null);
-      this.questionForm().reset(this.questionModel(null));
+      this.openQuestion.set(null);
       this.quiz.reload();
     } catch (failure) {
       this.questionError.set(serverMessage(failure, 'Could not save the question.'));
@@ -153,23 +150,38 @@ export class EditQuiz {
     this.clearMessages();
     try {
       await this.quizAuthoring.removeQuestion(this.id(), questionId);
-      if (this.selectedQuestionId() === questionId) {
-        this.selectedQuestionId.set(null);
-        this.questionForm().reset(this.questionModel(null));
-      }
       this.quiz.reload();
     } catch (failure) {
-      this.questionError.set(serverMessage(failure, 'Could not remove the question.'));
+      this.removeError.set({
+        questionId,
+        message: serverMessage(failure, 'Could not remove the question.'),
+      });
     } finally {
       this.pending.set(false);
     }
   }
 
+  // A published quiz can no longer be changed, so publishing a draft first saves its details. An
+  // unfinished question is the administrator's to save or cancel.
   protected async publish(): Promise<void> {
-    this.pending.set(true);
     this.clearMessages();
     this.confirmingDelete.set(false);
+    if (this.isDraft() && !this.detailsForm().valid()) {
+      this.detailsForm().markAsTouched();
+      this.transitionError.set('Correct the quiz details before publishing.');
+      focusElement(this.detailsForm.title().valid() ? 'experience-points' : 'title');
+      return;
+    }
+    if (this.isDraft() && this.openQuestion() !== null) {
+      this.questionError.set('Save or cancel this question before publishing the quiz.');
+      focusElement('question-text');
+      return;
+    }
+    this.pending.set(true);
     try {
+      if (this.isDraft()) {
+        await this.sendDetails();
+      }
       await this.quizAuthoring.publish(this.id());
       this.transitionMessage.set('Quiz successfully published.');
       this.quiz.reload();
@@ -224,7 +236,9 @@ export class EditQuiz {
     this.pending.set(true);
     this.clearMessages();
     try {
-      const thematicChallengeId = this.quiz.value()?.thematicChallengeId ?? null;
+      const thematicChallengeId = this.quiz.hasValue()
+        ? this.quiz.value().thematicChallengeId
+        : null;
       await this.quizAuthoring.remove(this.id());
       // A deleted quiz has no page to show, so the administrator returns to all quizzes,
       // or to its thematic challenge when the quiz was in a chain.
@@ -245,17 +259,8 @@ export class EditQuiz {
   private clearMessages(): void {
     this.detailsError.set(null);
     this.questionError.set(null);
+    this.removeError.set(null);
     this.transitionError.set(null);
     this.transitionMessage.set(null);
-  }
-
-  // The question form always has four answer fields; unused ones stay empty.
-  private questionModel(question: QuestionDto | null): { text: string; answers: AnswerDto[] } {
-    const answers: AnswerDto[] = [];
-    for (let index = 0; index < MAX_ANSWERS; index++) {
-      const answer = question?.answers[index];
-      answers.push({ text: answer?.text ?? '', isCorrect: answer?.isCorrect ?? false });
-    }
-    return { text: question?.text ?? '', answers };
   }
 }

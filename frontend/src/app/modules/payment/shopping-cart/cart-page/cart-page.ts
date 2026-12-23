@@ -1,9 +1,10 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { Analytics } from '../../../../shared/analytics/analytics';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   CouponNotAppliedReason,
@@ -14,12 +15,11 @@ import {
   ShoppingCartDto,
   WalletDto,
 } from '../../api/payment-api-types';
-import { PaymentNavigation } from '../../own-wallet/payment-navigation/payment-navigation';
 import { CART_URL, ShoppingCart } from '../shopping-cart';
 
 @Component({
   selector: 'app-cart-page',
-  imports: [FormField, RouterLink, PaymentNavigation],
+  imports: [FormField, RouterLink],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
 })
@@ -73,7 +73,16 @@ export class CartPage {
       (!this.cart.hasValue() || !this.cart.value().items.some((item) => item.tourId === selectedId))
     );
   });
+  private readonly selectedTourReady = computed(
+    () => this.awaitingSelectedTour() && this.selectedProduct.hasValue() && this.cart.hasValue(),
+  );
   protected readonly purchasing = signal(false);
+  // The question before the purchase belongs to the cart it was asked about: any change loads the
+  // cart again, and the question closes.
+  private readonly askedCart = signal<ShoppingCartDto | null>(null);
+  protected readonly confirmingPurchase = computed(
+    () => this.cart.hasValue() && this.askedCart() === this.cart.value(),
+  );
   protected readonly missingEc = computed(() => {
     if (
       this.cart.isLoading() ||
@@ -103,7 +112,12 @@ export class CartPage {
   protected readonly addError = signal<{ tourId: string; message: string } | null>(null);
   protected readonly removeError = signal<{ productId: string; message: string } | null>(null);
   protected readonly checkoutError = signal<string | null>(null);
-  protected readonly receipt = signal<{ paidFromWallet: number; hasBundles: boolean } | null>(null);
+  protected readonly receipt = signal<{
+    paidFromWallet: number;
+    hasBundles: boolean;
+    // The tour, when the purchase was exactly one tour.
+    tourId: string | null;
+  } | null>(null);
   protected readonly showCouponOptions = signal(false);
   protected readonly showGiftCardOptions = signal(false);
   protected readonly applyingCoupon = signal(false);
@@ -122,6 +136,16 @@ export class CartPage {
   protected readonly giftCardForm = form(signal({ giftCardId: '' }), (path) => {
     required(path.giftCardId, { message: 'Choose a gift card.' });
   });
+
+  // A link with ?tourId= only offers the tour, so the page leads the user to "Add to cart". The
+  // button appears when the resources arrive, not after a command, so effect() moves the focus.
+  constructor() {
+    effect(() => {
+      if (this.selectedTourReady()) {
+        requestAnimationFrame(() => document.getElementById('add-selected-tour')?.focus());
+      }
+    });
+  }
 
   protected async add(tourId: string, name: string): Promise<void> {
     if (this.pending() || this.cart.isLoading() || !this.cart.hasValue()) {
@@ -312,6 +336,25 @@ export class CartPage {
     return new Date(iso).toLocaleDateString('en-GB');
   }
 
+  // Spending EC cannot be undone, so the page asks first. An order without any price is not asked about.
+  protected askToPurchase(): void {
+    if (this.checkoutBlocked() || !this.cart.hasValue()) {
+      return;
+    }
+    if (this.cart.value().totalInEc === 0) {
+      void this.checkout();
+      return;
+    }
+    this.checkoutError.set(null);
+    this.askedCart.set(this.cart.value());
+    focusElement('confirm-purchase');
+  }
+
+  protected cancelPurchase(): void {
+    this.askedCart.set(null);
+    focusElement('buy');
+  }
+
   protected async checkout(): Promise<void> {
     if (this.checkoutBlocked() || !this.cart.hasValue()) {
       return;
@@ -336,6 +379,7 @@ export class CartPage {
       this.receipt.set({
         paidFromWallet: seenTotalInEc,
         hasBundles: contents.items.some((item) => item.bundleId !== null),
+        tourId: contents.items.length === 1 ? contents.items[0].tourId : null,
       });
       this.focusCartTitle();
       this.clearTourSelection(selectedTourId);
@@ -347,6 +391,7 @@ export class CartPage {
           : message,
       );
     } finally {
+      this.askedCart.set(null);
       this.cart.reload();
       this.wallet.reload();
       this.giftCards.reload();

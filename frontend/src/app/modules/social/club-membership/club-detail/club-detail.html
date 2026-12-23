@@ -1,7 +1,9 @@
 <div class="stack">
-  <p><a class="button" routerLink="/social/clubs">Back to clubs</a></p>
+  <div>
+    <a class="button" routerLink="/social/clubs"><span aria-hidden="true">← </span>Back to clubs</a>
+  </div>
 
-  @if (club.isLoading()) {
+  @if (club.isLoading() && !club.hasValue()) {
     <p class="loading">Loading club...</p>
   } @else if (club.error()) {
     @switch (clubErrorStatus()) {
@@ -35,26 +37,31 @@
     }
   } @else {
     @if (club.value(); as details) {
-      <section class="card stack">
-        <h1>{{ details.name }}</h1>
+      <app-club-header
+        [clubId]="details.id"
+        [name]="details.name"
+        [images]="details.images"
+        current="about"
+        [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
+      />
 
+      <section class="card stack">
         <p>{{ details.description }}</p>
 
-        @if (details.images.length) {
+        <!-- The first image is the cover above; the others stand here. -->
+        @if (details.images.length > 1) {
           <div class="images">
-            @for (image of details.images; track $index) {
-              <img class="thumbnail" [src]="image" alt="Image of club {{ details.name }}" />
+            @for (image of details.images.slice(1); track $index) {
+              <img class="photo" [src]="image" alt="Image of club {{ details.name }}" />
             }
           </div>
         }
 
-        <div class="actions">
-          <a class="button" [routerLink]="['/social/clubs', details.id, 'chronicle']">Chronicle</a>
-        </div>
-
         @switch (details.membership) {
           @case ('Member') {
-            <p class="meta">You are a member of this club.</p>
+            <p class="meta">
+              {{ isOwner() ? 'You own this club.' : 'You are a member of this club.' }}
+            </p>
           }
           @case ('Pending') {
             <p class="meta">Your join request is pending.</p>
@@ -77,17 +84,71 @@
               @if (requestError()) {
                 <p class="error" role="alert">{{ requestError() }}</p>
               }
+              @if (isInvited()) {
+                <p>You are invited to join this club.</p>
+                <div class="actions">
+                  <button
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="acceptInvitation()"
+                  >
+                    Accept invitation
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="declineInvitation()"
+                  >
+                    Decline
+                  </button>
+                </div>
+              } @else if (!receivedInvitations.isLoading()) {
+                <div class="actions">
+                  <button
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="requestToJoin()"
+                  >
+                    Request to join
+                  </button>
+                </div>
+              }
+            }
+          }
+        }
+
+        @if (isOwner()) {
+          <div class="actions">
+            <a class="button" [routerLink]="['/social/clubs', details.id, 'edit']">Edit club</a>
+            @if (!confirmingDelete()) {
+              <button class="button" type="button" [disabled]="pending()" (click)="askToDelete()">
+                Delete club
+              </button>
+            }
+          </div>
+          @if (confirmingDelete()) {
+            <div class="stack" id="delete-club" tabindex="-1">
+              <p>Delete {{ details.name }}? The club and its chronicle disappear for good.</p>
               <div class="actions">
                 <button
                   class="button button--primary"
                   type="button"
                   [disabled]="pending()"
-                  (click)="requestToJoin()"
+                  (click)="deleteClub()"
                 >
-                  Request to join
+                  Delete
+                </button>
+                <button class="button" type="button" (click)="confirmingDelete.set(false)">
+                  Cancel
                 </button>
               </div>
-            }
+            </div>
+          }
+          @if (deleteError()) {
+            <p class="error" role="alert">{{ deleteError() }}</p>
           }
         }
       </section>
@@ -107,7 +168,9 @@
           </div>
         } @else {
           @if (activity.value(); as stats) {
-            <p><span class="badge">{{ ratingLabel(stats.rating) }}</span></p>
+            <p>
+              <span class="badge">{{ ratingLabel(stats.rating) }}</span>
+            </p>
 
             <dl class="stats">
               <dt>Total outings</dt>
@@ -129,7 +192,10 @@
                 @for (member of stats.mostActiveMembers; track member.userId) {
                   <li class="request">
                     <span>{{ member.displayName }}</span>
-                    <span class="meta">{{ member.participations }} {{ member.participations === 1 ? 'outing' : 'outings' }}</span>
+                    <span class="meta"
+                      >{{ member.participations }}
+                      {{ member.participations === 1 ? 'outing' : 'outings' }}</span
+                    >
                   </li>
                 } @empty {
                   <li class="empty">No current member has taken part yet.</li>
@@ -143,242 +209,6 @@
           }
         }
       </section>
-
-      <section class="card stack">
-        <h2>Members</h2>
-
-        @if (memberError()) {
-          <p class="error" role="alert">{{ memberError() }}</p>
-        }
-
-        <ul class="users">
-          @for (member of details.members; track member.userId) {
-            <li class="request">
-              <span>
-                {{ member.displayName }}
-                @if (member.role !== 'Member') {
-                  <span class="badge">{{ member.role }}</span>
-                }
-              </span>
-              @if (confirmingOwnerId() === member.userId) {
-                <div class="stack">
-                  <p>Make {{ member.displayName }} the owner? You become a regular member.</p>
-                  <div class="actions">
-                    <button
-                      class="button button--primary"
-                      type="button"
-                      [disabled]="pending()"
-                      (click)="transferOwnership(member.userId)"
-                    >
-                      Confirm
-                    </button>
-                    <button class="button" type="button" (click)="confirmingOwnerId.set(null)">
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              } @else if (isOwner() && member.role !== 'Owner') {
-                <div class="actions">
-                  @if (member.role === 'Member') {
-                    <button
-                      class="button"
-                      type="button"
-                      [disabled]="pending()"
-                      (click)="promoteToModerator(member.userId)"
-                    >
-                      Make moderator
-                    </button>
-                  }
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="confirmingOwnerId.set(member.userId)"
-                  >
-                    Make owner
-                  </button>
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="removeMember(member.userId)"
-                  >
-                    Remove
-                  </button>
-                </div>
-              } @else if (canModerate() && member.role === 'Member') {
-                <button
-                  class="button"
-                  type="button"
-                  [disabled]="pending()"
-                  (click)="removeMember(member.userId)"
-                >
-                  Remove
-                </button>
-              }
-            </li>
-          } @empty {
-            <li class="empty">
-              The club has no members yet.
-              @if (canModerate()) {
-                Accept join requests below.
-              } @else {
-                Explorers join by sending a join request.
-              }
-            </li>
-          }
-        </ul>
-      </section>
-
-      @if (canModerate()) {
-        <section class="card stack">
-          <h2>Join requests</h2>
-
-          @if (resolveError()) {
-            <p class="error" role="alert">{{ resolveError() }}</p>
-          }
-
-          <ul class="users">
-            @for (requester of details.pendingRequests; track requester.userId) {
-              <li class="request">
-                <span>{{ requester.displayName }}</span>
-                <div class="actions">
-                  <button
-                    class="button button--primary"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="accept(requester.userId)"
-                  >
-                    Accept
-                  </button>
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="reject(requester.userId)"
-                  >
-                    Reject
-                  </button>
-                </div>
-              </li>
-            } @empty {
-              <li class="empty">
-                There are no pending join requests. New requests from explorers appear here.
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
-      @if (isOwner()) {
-        <section class="card stack">
-          <h2>Pending invitations</h2>
-
-          @if (invitationError()) {
-            <p class="error">{{ invitationError() }}</p>
-          }
-
-          @if (invitations.isLoading()) {
-            <p>Loading invitations...</p>
-          } @else if (invitations.error()) {
-            <p class="error">Could not load the invitations.</p>
-          } @else {
-            <ul class="users">
-              @for (invitee of invitations.value() ?? []; track invitee.userId) {
-                <li class="request">
-                  <span>{{ invitee.displayName }}</span>
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="withdrawInvitation(invitee.userId)"
-                  >
-                    Withdraw
-                  </button>
-                </li>
-              } @empty {
-                <li class="meta">There are no pending invitations.</li>
-              }
-            </ul>
-          }
-        </section>
-
-        <section class="card stack">
-          <h2>Invite explorers</h2>
-
-          <form class="search" (submit)="search($event)">
-            <div class="field">
-              <label for="invitee-text">Username</label>
-              <input id="invitee-text" type="search" [formField]="form.text" />
-            </div>
-            <button class="button button--primary" type="submit" [disabled]="!form().valid()">
-              Search
-            </button>
-          </form>
-
-          @if (searchedText() === null) {
-            <p>You have not searched yet.</p>
-          } @else if (invitees.isLoading()) {
-            <p>Loading explorers...</p>
-          } @else if (invitees.error()) {
-            <p class="error">Could not load explorers. Log in and try again.</p>
-          } @else {
-            <table class="table">
-              <thead>
-                <tr>
-                  <th scope="col">Username</th>
-                  <th scope="col">Invitation</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (user of invitees.value()?.items ?? []; track user.userId) {
-                  <tr>
-                    <td>{{ user.displayName }}</td>
-                    <td>
-                      <button
-                        class="button button--primary"
-                        type="button"
-                        [disabled]="pending()"
-                        (click)="invite(user)"
-                      >
-                        Invite
-                      </button>
-                    </td>
-                  </tr>
-                  @if (inviteError()?.userId === user.userId) {
-                    <tr>
-                      <td colspan="2"><p class="error">{{ inviteError()?.message }}</p></td>
-                    </tr>
-                  }
-                } @empty {
-                  <tr>
-                    <td colspan="2">No explorers match the search.</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-
-            <div class="paging">
-              <button
-                class="button"
-                type="button"
-                [disabled]="page() === 1 || pending()"
-                (click)="previousPage()"
-              >
-                Previous
-              </button>
-              <button
-                class="button"
-                type="button"
-                [disabled]="!hasNextPage() || pending()"
-                (click)="nextPage()"
-              >
-                Next
-              </button>
-            </div>
-          }
-        </section>
-      }
     }
   }
 </div>

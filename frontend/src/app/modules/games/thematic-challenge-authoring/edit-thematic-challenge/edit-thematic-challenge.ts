@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ChainChallengeDto,
@@ -39,6 +40,9 @@ export class EditThematicChallenge {
   protected readonly error = signal<string | null>(null);
   // A failed removal from the chain shows above the chain.
   protected readonly chainError = signal<string | null>(null);
+
+  // The challenge whose row asks to confirm the deletion.
+  protected readonly confirmingId = signal<string | null>(null);
 
   // The address of a newly uploaded image; the server stores only the address.
   protected readonly imageAddress = signal<string | null>(null);
@@ -106,6 +110,18 @@ export class EditThematicChallenge {
     }
   }
 
+  // The question and the button replace each other, so the focus moves to the new one.
+  protected askToDelete(challenge: ChainChallengeDto): void {
+    this.chainError.set(null);
+    this.confirmingId.set(challenge.id);
+    focusElement('confirm-delete');
+  }
+
+  protected cancelDelete(challenge: ChainChallengeDto): void {
+    this.confirmingId.set(null);
+    focusElement('delete-' + challenge.id);
+  }
+
   // Removing a challenge from the chain deletes it.
   protected async removeFromChain(challenge: ChainChallengeDto): Promise<void> {
     this.pending.set(true);
@@ -115,7 +131,8 @@ export class EditThematicChallenge {
       await this.thematicChallengeAuthoring.removeFromChain(challenge);
       this.challenge.reload();
     } catch (failure) {
-      this.chainError.set(serverMessage(failure, 'Could not remove the challenge from the chain.'));
+      this.confirmingId.set(null);
+      this.chainError.set(serverMessage(failure, 'Could not delete the challenge.'));
     } finally {
       this.pending.set(false);
     }

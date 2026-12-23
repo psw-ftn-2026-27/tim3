@@ -11,16 +11,17 @@
       <h1 id="payment-cart-title" tabindex="-1">
         {{ paid === null ? 'Shopping cart' : 'Purchase complete' }}
       </h1>
-      @if (paid === null && canViewCart()) {
-        <div class="page-actions">
-          <a class="button" routerLink="/exploration/purchased">My purchased tours</a>
-        </div>
-      }
     </div>
 
     @if (paid !== null) {
       <p class="success" role="status">
-        {{ order?.hasBundles ? 'Your bundle purchase is complete.' : 'Your tours are ready to explore.' }}
+        @if (order?.hasBundles) {
+          Your bundle purchase is complete.
+        } @else if (order?.tourId) {
+          Your tour is ready to explore.
+        } @else {
+          Your tours are ready to explore.
+        }
       </p>
       <dl class="totals">
         <div class="total">
@@ -29,11 +30,17 @@
         </div>
       </dl>
       <div class="page-actions receipt-actions">
-        <a class="button button--primary" routerLink="/exploration/purchased"
-          >View purchased tours</a
-        >
+        @if (order?.tourId; as boughtTourId) {
+          <a class="button button--primary" [routerLink]="['/exploration/purchased', boughtTourId]"
+            >Open your tour</a
+          >
+        } @else {
+          <a class="button button--primary" routerLink="/exploration/purchased"
+            >Go to My trips</a
+          >
+        }
         @if (order?.hasBundles) {
-          <a class="button" routerLink="/payment/bundles/purchased">View Purchased Bundles</a>
+          <a class="button" routerLink="/payment/bundles/purchased">View purchased bundles</a>
         }
         <a class="button" routerLink="/exploration">Continue exploring</a>
       </div>
@@ -42,8 +49,6 @@
 
   @if (paid === null) {
     @if (canViewCart()) {
-      <app-payment-navigation current="cart" />
-
       <div class="cart-status" role="status">
         @if (cartNotice(); as notice) {
           <p class="success">{{ notice }}</p>
@@ -92,7 +97,7 @@
             selectedProduct.hasValue() && !selectedProduct.isLoading()
               ? selectedProduct.value()
               : null;
-          <h2 id="selected-tour-title">Selected tour</h2>
+          <h2 id="selected-tour-title">Add this tour to your cart</h2>
           @if (product) {
             <div class="selection-tour">
               <strong class="tour-name">{{ product.name }}</strong>
@@ -101,11 +106,12 @@
             @if (addError()?.tourId === product.tourId) {
               <p class="error" role="alert">{{ addError()?.message }}</p>
             }
-            <p class="meta">Add this tour or continue with your current cart before buying.</p>
+            <p class="meta">This tour is not in your cart yet. Add it, then complete the purchase.</p>
           }
           <div class="page-actions">
             @if (product) {
               <button
+                id="add-selected-tour"
                 class="button button--primary"
                 type="button"
                 [disabled]="pending() || cart.isLoading() || !cart.hasValue()"
@@ -171,195 +177,215 @@
           </div>
         }
 
-        @if (hasItems || (!awaitingSelectedTour() && !cart.isLoading())) {
-          <div class="stack" [class.cart-layout]="hasItems">
-            @if (hasItems) {
-              <section class="stack" aria-labelledby="cart-items-title">
-                <h2 id="cart-items-title">Your items ({{ contents.items.length }})</h2>
-                <ul class="stack cart-items">
-                  @for (item of contents.items; track item.productId) {
-                    <li class="card stack">
-                      <div class="cart-item">
-                        <div>
-                          <h3 class="tour-name">{{ item.name }}</h3>
-                          @if (item.bundleId) {
-                            <p class="meta"><span class="badge">Bundle</span> · {{ item.tours.length }} tours</p>
-                          }
-                        </div>
-                        <div class="item-price amount">
-                          @if (item.discountedPriceInEc < item.priceInEc) {
-                            <s class="original-price">{{ item.priceInEc }} EC</s>
-                          }
-                          <strong>{{ item.discountedPriceInEc }} EC</strong>
-                        </div>
-                        <button
-                          class="button"
-                          type="button"
-                          [attr.aria-label]="'Remove ' + (item.bundleId ? 'bundle ' : 'tour ') + item.name"
-                          [disabled]="pending() || cart.isLoading()"
-                          (click)="remove(item)"
-                        >
-                          {{ removingProductId() === item.productId ? 'Removing…' : 'Remove' }}
-                        </button>
-                      </div>
-                      @if (item.bundleId) {
-                        <dl class="totals bundle-breakdown">
-                          <div>
-                            <dt>Bundle price</dt>
-                            <dd class="amount">{{ item.priceInEc }} EC</dd>
-                          </div>
-                          @if (item.ownershipDiscountInEc > 0) {
-                            <div>
-                              <dt>Owned tours discount</dt>
-                              <dd class="amount">−{{ item.ownershipDiscountInEc }} EC</dd>
-                            </div>
-                          }
-                          <div>
-                            <dt>Your bundle price</dt>
-                            <dd class="amount">{{ item.personalizedPriceInEc }} EC</dd>
-                          </div>
-                          @if (item.discountedPriceInEc < item.personalizedPriceInEc) {
-                            <div>
-                              <dt>Coupon discount</dt>
-                              <dd class="amount">−{{ item.personalizedPriceInEc - item.discountedPriceInEc }} EC</dd>
-                            </div>
-                          }
-                          @if (item.giftCardInEc > 0) {
-                            <div>
-                              <dt>Gift card</dt>
-                              <dd class="amount">−{{ item.giftCardInEc }} EC</dd>
-                            </div>
-                          }
-                        </dl>
-                        @if (ownsAllBundleTours(item)) {
-                          <p class="meta">
-                            You already own every tour in this bundle. Buying it for 0 EC adds no new tours.
-                          </p>
+        @if (hasItems) {
+          <div class="stack cart-layout">
+            <section class="stack" aria-labelledby="cart-items-title">
+              <h2 id="cart-items-title">Your items ({{ contents.items.length }})</h2>
+              <ul class="stack cart-items">
+                @for (item of contents.items; track item.productId) {
+                  <li class="card stack">
+                    <div class="cart-item">
+                      <div>
+                        <h3 class="tour-name">{{ item.name }}</h3>
+                        @if (item.bundleId) {
+                          <p class="meta"><span class="badge">Bundle</span> · {{ item.tours.length }} tours</p>
                         }
-                        <ul class="bundle-tours" aria-label="Tours in this bundle">
-                          @for (tour of item.tours; track tour.tourId) {
-                            <li>
-                              {{ tour.name }}
-                              <span class="badge">{{ tour.isOwned ? 'Already owned' : 'Included in purchase' }}</span>
-                            </li>
-                          }
-                        </ul>
+                      </div>
+                      <div class="item-price amount">
+                        @if (item.discountedPriceInEc < item.priceInEc) {
+                          <s class="original-price">{{ item.priceInEc }} EC</s>
+                        }
+                        <strong>{{ item.discountedPriceInEc }} EC</strong>
+                      </div>
+                      <button
+                        class="button"
+                        type="button"
+                        [attr.aria-label]="'Remove ' + (item.bundleId ? 'bundle ' : 'tour ') + item.name"
+                        [disabled]="pending() || cart.isLoading()"
+                        (click)="remove(item)"
+                      >
+                        {{ removingProductId() === item.productId ? 'Removing…' : 'Remove' }}
+                      </button>
+                    </div>
+                    @if (item.bundleId) {
+                      <dl class="totals bundle-breakdown">
+                        <div>
+                          <dt>Bundle price</dt>
+                          <dd class="amount">{{ item.priceInEc }} EC</dd>
+                        </div>
+                        @if (item.ownershipDiscountInEc > 0) {
+                          <div>
+                            <dt>Owned tours discount</dt>
+                            <dd class="amount">−{{ item.ownershipDiscountInEc }} EC</dd>
+                          </div>
+                        }
+                        <div>
+                          <dt>Your bundle price</dt>
+                          <dd class="amount">{{ item.personalizedPriceInEc }} EC</dd>
+                        </div>
+                        @if (item.discountedPriceInEc < item.personalizedPriceInEc) {
+                          <div>
+                            <dt>Coupon discount</dt>
+                            <dd class="amount">−{{ item.personalizedPriceInEc - item.discountedPriceInEc }} EC</dd>
+                          </div>
+                        }
+                        @if (item.giftCardInEc > 0) {
+                          <div>
+                            <dt>Gift card</dt>
+                            <dd class="amount">−{{ item.giftCardInEc }} EC</dd>
+                          </div>
+                        }
+                      </dl>
+                      @if (ownsAllBundleTours(item)) {
+                        <p class="meta">
+                          You already own every tour in this bundle. Buying it for 0 EC adds no new tours.
+                        </p>
                       }
-                      @if (removeError()?.productId === item.productId) {
-                        <p class="error" role="alert">{{ removeError()?.message }}</p>
-                      }
-                    </li>
-                  }
-                </ul>
-              </section>
-            }
+                      <ul class="bundle-tours" aria-label="Tours in this bundle">
+                        @for (tour of item.tours; track tour.tourId) {
+                          <li>
+                            {{ tour.name }}
+                            <span class="badge">{{ tour.isOwned ? 'Already owned' : 'Included in purchase' }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    @if (removeError()?.productId === item.productId) {
+                      <p class="error" role="alert">{{ removeError()?.message }}</p>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
 
             <div class="stack">
-              @if (hasItems) {
-                <section class="card stack" aria-labelledby="checkout-title">
-                  <h2 id="checkout-title">Order summary</h2>
-                  <dl class="totals">
+              <section class="card stack" aria-labelledby="checkout-title">
+                <h2 id="checkout-title">Order summary</h2>
+                <dl class="totals">
+                  <div>
+                    <dt>Subtotal</dt>
+                    <dd class="amount">{{ contents.totalInEc }} EC</dd>
+                  </div>
+                  @if (contents.ownershipDiscountInEc > 0) {
                     <div>
-                      <dt>Subtotal</dt>
-                      <dd class="amount">{{ contents.totalInEc }} EC</dd>
+                      <dt>Owned tours discount</dt>
+                      <dd class="amount">−{{ contents.ownershipDiscountInEc }} EC</dd>
                     </div>
-                    @if (contents.ownershipDiscountInEc > 0) {
-                      <div>
-                        <dt>Owned tours discount</dt>
-                        <dd class="amount">−{{ contents.ownershipDiscountInEc }} EC</dd>
-                      </div>
-                    }
-                    @if (couponDiscount > 0) {
-                      <div>
-                        <dt>Coupon discount</dt>
-                        <dd class="amount">−{{ couponDiscount }} EC</dd>
-                      </div>
-                    }
-                    @if (giftCard?.isApplied) {
-                      <div>
-                        <dt>Gift card</dt>
-                        <dd class="amount">−{{ giftCard.appliedInEc }} EC</dd>
-                      </div>
-                    }
-                    <div class="total">
-                      <dt>Total to pay</dt>
-                      <dd class="amount" aria-live="polite">
-                        {{ contents.totalFromWalletInEc }} EC
-                      </dd>
+                  }
+                  @if (couponDiscount > 0) {
+                    <div>
+                      <dt>Coupon discount</dt>
+                      <dd class="amount">−{{ couponDiscount }} EC</dd>
                     </div>
-                    @if (wallet.hasValue() && !wallet.isLoading()) {
-                      @let balance = wallet.value().balance;
+                  }
+                  @if (giftCard?.isApplied) {
+                    <div>
+                      <dt>Gift card</dt>
+                      <dd class="amount">−{{ giftCard.appliedInEc }} EC</dd>
+                    </div>
+                  }
+                  <div class="total">
+                    <dt>Total to pay</dt>
+                    <dd class="amount" aria-live="polite">
+                      {{ contents.totalFromWalletInEc }} EC
+                    </dd>
+                  </div>
+                  @if (wallet.hasValue() && !wallet.isLoading()) {
+                    @let balance = wallet.value().balance;
+                    <div>
+                      <dt>Wallet balance</dt>
+                      <dd class="amount">{{ balance }} EC</dd>
+                    </div>
+                    @if (!cart.isLoading() && missingEc() === 0) {
                       <div>
-                        <dt>Wallet balance</dt>
-                        <dd class="amount">{{ balance }} EC</dd>
+                        <dt>Balance after purchase</dt>
+                        <dd class="amount">{{ balance - contents.totalFromWalletInEc }} EC</dd>
                       </div>
-                      @if (!cart.isLoading() && missingEc() === 0) {
-                        <div>
-                          <dt>Balance after purchase</dt>
-                          <dd class="amount">{{ balance - contents.totalFromWalletInEc }} EC</dd>
+                    }
+                  }
+                </dl>
+                @if (giftCard?.isApplied && giftCard.unusedInEc > 0) {
+                  <p class="checkout-warning">
+                    <strong>{{ giftCard.unusedInEc }} EC</strong> of this gift card will be lost
+                    if you complete the purchase.
+                  </p>
+                }
+                @if (missingEc() > 0) {
+                  <p class="checkout-warning" role="status">
+                    <strong>You need {{ missingEc() }} more EC.</strong> An administrator can add
+                    funds to your wallet.
+                  </p>
+                }
+                @if (wallet.isLoading()) {
+                  <p class="loading" role="status">Updating wallet balance…</p>
+                } @else if (wallet.error()) {
+                  <div class="empty-state" role="alert">
+                    @switch (walletErrorStatus()) {
+                      @case (401) {
+                        <h3>Log in to see your wallet</h3>
+                        <p>Your session has expired. Log in again.</p>
+                        <div class="empty-state-actions">
+                          <a class="button button--primary" routerLink="/login">Log in</a>
+                        </div>
+                      }
+                      @case (403) {
+                        <h3>The wallet is available to explorers</h3>
+                        <p>You need an explorer account to see your balance.</p>
+                      }
+                      @default {
+                        <h3>Could not load the wallet balance</h3>
+                        <p>Try again in a moment.</p>
+                        <div class="empty-state-actions">
+                          <button class="button" type="button" (click)="wallet.reload()">
+                            Try again
+                          </button>
                         </div>
                       }
                     }
-                  </dl>
-                  @if (giftCard?.isApplied && giftCard.unusedInEc > 0) {
-                    <p class="checkout-warning">
-                      <strong>{{ giftCard.unusedInEc }} EC</strong> of this gift card will be lost
-                      if you complete the purchase.
-                    </p>
-                  }
-                  @if (missingEc() > 0) {
-                    <p class="checkout-warning" role="status">
-                      <strong>You need {{ missingEc() }} more EC.</strong> An administrator can add
-                      funds to your wallet.
-                    </p>
-                  }
-                  @if (wallet.isLoading()) {
-                    <p class="loading" role="status">Updating wallet balance…</p>
-                  } @else if (wallet.error()) {
-                    <div class="empty-state" role="alert">
-                      @switch (walletErrorStatus()) {
-                        @case (401) {
-                          <h3>Log in to see your wallet</h3>
-                          <p>Your session has expired. Log in again.</p>
-                          <div class="empty-state-actions">
-                            <a class="button button--primary" routerLink="/login">Log in</a>
-                          </div>
-                        }
-                        @case (403) {
-                          <h3>The wallet is available to explorers</h3>
-                          <p>You need an explorer account to see your balance.</p>
-                        }
-                        @default {
-                          <h3>Could not load the wallet balance</h3>
-                          <p>Try again in a moment.</p>
-                          <div class="empty-state-actions">
-                            <button class="button" type="button" (click)="wallet.reload()">
-                              Try again
-                            </button>
-                          </div>
-                        }
-                      }
-                    </div>
-                  }
-                  @if (checkoutError(); as error) {
-                    <p class="error" role="alert">{{ error }}</p>
-                  }
+                  </div>
+                }
+                @if (checkoutError(); as error) {
+                  <p class="error" role="alert">{{ error }}</p>
+                }
+                @if (confirmingPurchase()) {
+                  <p>
+                    Buy {{ contents.items.length }}
+                    {{ contents.items.length === 1 ? 'item' : 'items' }} for
+                    <strong>{{ contents.totalFromWalletInEc }} EC</strong>? This cannot be undone.
+                  </p>
                   <button
+                    id="confirm-purchase"
                     class="button button--primary checkout-button"
                     type="button"
                     [disabled]="checkoutBlocked()"
                     (click)="checkout()"
                   >
-                    @if (purchasing()) {
-                      Purchasing…
-                    } @else if (contents.totalFromWalletInEc === 0) {
+                    {{ purchasing() ? 'Purchasing…' : 'Confirm purchase' }}
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="cancelPurchase()"
+                  >
+                    Cancel
+                  </button>
+                } @else {
+                  <button
+                    id="buy"
+                    class="button button--primary checkout-button"
+                    type="button"
+                    [disabled]="checkoutBlocked()"
+                    (click)="askToPurchase()"
+                  >
+                    @if (contents.totalFromWalletInEc === 0) {
                       Complete purchase
                     } @else {
                       Buy for {{ contents.totalFromWalletInEc }} EC
                     }
                   </button>
-                </section>
-              }
+                }
+              </section>
 
               <div class="stack">
                 <div class="page-actions">
@@ -530,9 +556,7 @@
               </div>
             </div>
           </div>
-          @if (hasItems) {
-            <a class="button" routerLink="/exploration">Continue exploring</a>
-          }
+          <a class="button" routerLink="/exploration">Continue exploring</a>
         }
       }
     } @else {

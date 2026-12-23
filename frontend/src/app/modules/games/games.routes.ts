@@ -5,7 +5,6 @@ import { CreateLocationChallenge } from './location-challenge-authoring/create-l
 import { EditLocationChallenge } from './location-challenge-authoring/edit-location-challenge/edit-location-challenge';
 import { LocationChallengeList } from './location-challenge-authoring/location-challenge-list/location-challenge-list';
 import { LocationChallengeHunt } from './location-challenge-solving/location-challenge-hunt/location-challenge-hunt';
-import { LocationChallengesToSolve } from './location-challenge-solving/location-challenges-to-solve/location-challenges-to-solve';
 import { AllQuizzes } from './quiz-authoring/all-quizzes/all-quizzes';
 import { CreateQuiz } from './quiz-authoring/create-quiz/create-quiz';
 import { EditQuiz } from './quiz-authoring/edit-quiz/edit-quiz';
@@ -20,7 +19,7 @@ import { ThematicChallengeList } from './thematic-challenge-authoring/thematic-c
 import { ThematicChallengePlay } from './thematic-challenge-solving/thematic-challenge-play/thematic-challenge-play';
 
 export const gamesRoutes: Routes = [
-  { path: '', component: GamesHome },
+  { path: '', component: GamesHome, data: { startTab: 'quizzes' } },
   { path: 'progress', component: MyProgress },
   { path: 'quizzes', component: AllQuizzes },
   { path: 'quizzes/create', component: CreateQuiz },
@@ -33,7 +32,8 @@ export const gamesRoutes: Routes = [
   { path: 'location-challenges', component: LocationChallengeList },
   { path: 'location-challenges/create', component: CreateLocationChallenge },
   { path: 'location-challenges/:id/edit', component: EditLocationChallenge },
-  { path: 'location-challenges/play', component: LocationChallengesToSolve },
+  // Location challenges are played from a tab of the Games page; this path opens that tab.
+  { path: 'location-challenges/play', component: GamesHome, data: { startTab: 'location' } },
   { path: 'location-challenges/:id/play', component: LocationChallengeHunt },
   { path: 'thematic-challenges', component: ThematicChallengeList },
   { path: 'thematic-challenges/create', component: CreateThematicChallenge },

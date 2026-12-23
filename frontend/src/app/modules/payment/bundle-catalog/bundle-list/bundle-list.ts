@@ -10,20 +10,12 @@ import {
 } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { BundleSummaryDto } from '../../api/payment-api-types';
-import { PaymentNavigation } from '../../own-wallet/payment-navigation/payment-navigation';
 import { WalletPagination } from '../../own-wallet/wallet-pagination/wallet-pagination';
 import { BundleCatalogCard } from '../bundle-catalog-card/bundle-catalog-card';
 
 @Component({
   selector: 'app-bundle-list',
-  imports: [
-    BundleCatalogCard,
-    FormField,
-    LocationMap,
-    PaymentNavigation,
-    RouterLink,
-    WalletPagination,
-  ],
+  imports: [BundleCatalogCard, FormField, LocationMap, RouterLink, WalletPagination],
   templateUrl: './bundle-list.html',
   styleUrl: './bundle-list.scss',
 })

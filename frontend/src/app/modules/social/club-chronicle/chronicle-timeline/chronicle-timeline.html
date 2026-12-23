@@ -1,5 +1,9 @@
 <div class="stack">
-  @if (club.isLoading() || chronicle.isLoading()) {
+  <div>
+    <a class="button" routerLink="/social/clubs"><span aria-hidden="true">← </span>Back to clubs</a>
+  </div>
+
+  @if (club.isLoading()) {
     <p class="loading">Loading chronicle...</p>
   } @else if (club.error()) {
     @switch (clubErrorStatus()) {
@@ -54,11 +58,18 @@
     }
   } @else {
     @if (club.value(); as details) {
+      <app-club-header
+        [clubId]="details.id"
+        [name]="details.name"
+        [images]="details.images"
+        current="chronicle"
+        [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
+      />
+
       <div class="page-head">
-        <h1>{{ details.name }} chronicle</h1>
+        <h2>Chronicle</h2>
 
         <div class="page-actions">
-          <a class="button" [routerLink]="['/social/clubs', details.id]">Back to club</a>
           @if (canModerate()) {
             <a
               class="button button--primary"
@@ -155,15 +166,15 @@
       } @else {
         @for (year of years(); track year.year) {
           <section class="stack">
-            <h2>{{ year.year }}</h2>
+            <h3>{{ year.year }}</h3>
 
             @for (month of year.months; track month.month) {
               <section class="stack">
-                <h3>{{ month.month }}</h3>
+                <h4>{{ month.month }}</h4>
 
                 @for (entry of month.entries; track entry.id) {
                   <article class="card stack">
-                    <h4>{{ entry.title }}</h4>
+                    <h5>{{ entry.title }}</h5>
                     @if (entry.kind === 'Competition') {
                       <p class="placement">
                         @switch (entry.placement) {

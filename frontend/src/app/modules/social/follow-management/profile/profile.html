@@ -1,82 +1,146 @@
 <div class="stack">
-  <p><a routerLink="/social">Back to blogs</a></p>
+  @if (summaryErrorStatus() === 401 || summaryErrorStatus() === 403) {
+    <h1>My profile</h1>
+    <app-profile-load-error
+      [status]="summaryErrorStatus()"
+      what="profile"
+      (retry)="summary.reload()"
+    />
+  } @else {
+    <header class="card profile-head">
+      <span class="avatar avatar--large" aria-hidden="true">{{ username().charAt(0) }}</span>
+      <div>
+        <h1>{{ username() }}</h1>
+        @if (summary.hasValue()) {
+          <p class="counts">
+            <strong>{{ summary.value().followerCount }}</strong>
+            {{ summary.value().followerCount === 1 ? 'follower' : 'followers' }}
+            <span aria-hidden="true">&nbsp;·&nbsp;</span>
+            <strong>{{ summary.value().followingCount }}</strong> following
+          </p>
+        }
+      </div>
+    </header>
 
-  <h1>My profile</h1>
-
-  <div class="sections">
-    <button
-      class="button"
-      type="button"
-      [disabled]="pending()"
-      (click)="toggle('followers')"
-    >
-      @if (!summary.error() && summary.value(); as counts) {
-        Followers: {{ counts.followerCount }}
-      } @else {
-        Followers
+    <!-- Shown only while somebody waits for an answer. -->
+    @if (incoming.error()) {
+      <p class="error" role="alert">Could not load the follow requests.</p>
+    } @else if (incoming.value(); as result) {
+      @if (result.totalCount > 0) {
+        <section class="card stack" aria-labelledby="requests-title">
+          <h2 id="requests-title">Follow requests ({{ result.totalCount }})</h2>
+          <ul class="people">
+            @for (request of result.items; track request.id) {
+              <li class="person">
+                <span class="avatar" aria-hidden="true">{{
+                  request.senderDisplayName.charAt(0)
+                }}</span>
+                <span class="person-name">
+                  {{ request.senderDisplayName }}
+                  <span class="meta">{{ date(request.sentAt) }}</span>
+                </span>
+                <button
+                  class="button button--primary"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="accept(request)"
+                >
+                  Accept
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="reject(request)"
+                >
+                  Decline
+                </button>
+                @if (rowError()?.rowId === request.id) {
+                  <p class="error" role="alert">{{ rowError()?.message }}</p>
+                }
+              </li>
+            }
+          </ul>
+          <app-list-paging
+            [page]="incomingPage()"
+            [pageSize]="pageSize"
+            [totalCount]="result.totalCount"
+            [pending]="pending()"
+            (pageChange)="incomingPage.set($event)"
+          />
+        </section>
       }
-    </button>
-    <button
-      class="button"
-      type="button"
-      [disabled]="pending()"
-      (click)="toggle('following')"
-    >
-      @if (!summary.error() && summary.value(); as counts) {
-        Following: {{ counts.followingCount }}
-      } @else {
-        Following
-      }
-    </button>
-    <button
-      class="button"
-      type="button"
-      [disabled]="pending()"
-      (click)="toggle('sent')"
-    >
-      Sent requests
-    </button>
-    <button
-      class="button"
-      type="button"
-      [disabled]="pending()"
-      (click)="toggle('incoming')"
-    >
-      Incoming requests
-    </button>
-  </div>
+    }
 
-  @switch (section()) {
-    @case ('followers') {
-      <h2>Followers</h2>
+    <section class="card stack" aria-labelledby="people-title">
+      <h2 id="people-title">People</h2>
 
-      @if (followers.isLoading()) {
-        <p class="loading">Loading followers...</p>
-      } @else if (followers.error()) {
-        <app-profile-load-error
-          [status]="followersErrorStatus()"
-          what="followers"
-          (retry)="followers.reload()"
-        />
-      } @else if ((followers.value()?.totalCount ?? 0) === 0) {
-        <div class="empty-state">
-          <h2>You have no followers yet</h2>
-          <p>Users who follow you appear here.</p>
-        </div>
-      } @else {
-        <div class="table-wrapper">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Username</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (user of followers.value()?.items ?? []; track user.userId) {
-                <tr>
-                  <td>{{ user.displayName }}</td>
-                  <td>
+      <div class="section-tabs">
+        <button
+          class="section-tab"
+          type="button"
+          [class.section-tab--active]="section() === 'followers'"
+          [attr.aria-pressed]="section() === 'followers'"
+          (click)="open('followers')"
+        >
+          Followers
+        </button>
+        <button
+          class="section-tab"
+          type="button"
+          [class.section-tab--active]="section() === 'following'"
+          [attr.aria-pressed]="section() === 'following'"
+          (click)="open('following')"
+        >
+          Following
+        </button>
+        <button
+          class="section-tab"
+          type="button"
+          [class.section-tab--active]="section() === 'sent'"
+          [attr.aria-pressed]="section() === 'sent'"
+          (click)="open('sent')"
+        >
+          Sent requests
+        </button>
+        <button
+          class="section-tab"
+          type="button"
+          [class.section-tab--active]="section() === 'find'"
+          [attr.aria-pressed]="section() === 'find'"
+          (click)="open('find')"
+        >
+          Find people
+        </button>
+      </div>
+
+      @switch (section()) {
+        @case ('followers') {
+          @if (followers.isLoading() && !followers.hasValue()) {
+            <p class="loading">Loading followers...</p>
+          } @else if (followers.error()) {
+            <app-profile-load-error
+              [status]="followersErrorStatus()"
+              what="followers"
+              (retry)="followers.reload()"
+            />
+          } @else if (followers.value(); as result) {
+            @if (result.totalCount === 0) {
+              <div class="empty-state">
+                <h2>You have no followers yet</h2>
+                <p>People who follow you appear here.</p>
+              </div>
+            } @else {
+              <ul class="people">
+                @for (user of result.items; track user.userId) {
+                  <li class="person">
+                    <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    <span class="person-name">
+                      {{ user.displayName }}
+                    </span>
+                    <a class="button" [routerLink]="['/chat/users', currentUserId(), user.userId]"
+                      >Message</a
+                    >
                     <button
                       class="button"
                       type="button"
@@ -85,72 +149,54 @@
                     >
                       Remove
                     </button>
-                  </td>
-                </tr>
-                @if (rowError()?.rowId === user.userId) {
-                  <tr>
-                    <td colspan="2"><p class="error" role="alert">{{ rowError()?.message }}</p></td>
-                  </tr>
+                    @if (rowError()?.rowId === user.userId) {
+                      <p class="error" role="alert">{{ rowError()?.message }}</p>
+                    }
+                  </li>
                 }
-              }
-            </tbody>
-          </table>
-        </div>
+              </ul>
+              <app-list-paging
+                [page]="page()"
+                [pageSize]="pageSize"
+                [totalCount]="result.totalCount"
+                [pending]="pending()"
+                (pageChange)="goToPage($event)"
+              />
+            }
+          }
+        }
 
-        <div class="paging">
-          <button
-            class="button"
-            type="button"
-            [disabled]="page() === 1 || pending()"
-            (click)="previousPage()"
-          >
-            Previous
-          </button>
-          <button
-            class="button"
-            type="button"
-            [disabled]="!hasNextPage(followers.value()?.totalCount) || pending()"
-            (click)="nextPage()"
-          >
-            Next
-          </button>
-        </div>
-      }
-    }
-
-    @case ('following') {
-      <h2>Following</h2>
-
-      @if (following.isLoading()) {
-        <p class="loading">Loading followed users...</p>
-      } @else if (following.error()) {
-        <app-profile-load-error
-          [status]="followingErrorStatus()"
-          what="followed users"
-          (retry)="following.reload()"
-        />
-      } @else if ((following.value()?.totalCount ?? 0) === 0) {
-        <div class="empty-state">
-          <h2>You are not following anyone</h2>
-          <p>Find users and follow the ones whose blogs you want to read.</p>
-          <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/social/users">Find users</a>
-          </div>
-        </div>
-      } @else {
-        <div class="table-wrapper">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Username</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (user of following.value()?.items ?? []; track user.userId) {
-                <tr>
-                  <td>{{ user.displayName }}</td>
-                  <td>
+        @case ('following') {
+          @if (following.isLoading() && !following.hasValue()) {
+            <p class="loading">Loading followed people...</p>
+          } @else if (following.error()) {
+            <app-profile-load-error
+              [status]="followingErrorStatus()"
+              what="followed people"
+              (retry)="following.reload()"
+            />
+          } @else if (following.value(); as result) {
+            @if (result.totalCount === 0) {
+              <div class="empty-state">
+                <h2>You are not following anyone</h2>
+                <p>Follow people whose blogs you want to read.</p>
+                <div class="empty-state-actions">
+                  <button class="button button--primary" type="button" (click)="open('find')">
+                    Find people
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <ul class="people">
+                @for (user of result.items; track user.userId) {
+                  <li class="person">
+                    <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    <span class="person-name">
+                      {{ user.displayName }}
+                    </span>
+                    <a class="button" [routerLink]="['/chat/users', currentUserId(), user.userId]"
+                      >Message</a
+                    >
                     <button
                       class="button"
                       type="button"
@@ -159,76 +205,54 @@
                     >
                       Unfollow
                     </button>
-                  </td>
-                </tr>
-                @if (rowError()?.rowId === user.userId) {
-                  <tr>
-                    <td colspan="2"><p class="error" role="alert">{{ rowError()?.message }}</p></td>
-                  </tr>
+                    @if (rowError()?.rowId === user.userId) {
+                      <p class="error" role="alert">{{ rowError()?.message }}</p>
+                    }
+                  </li>
                 }
-              }
-            </tbody>
-          </table>
-        </div>
+              </ul>
+              <app-list-paging
+                [page]="page()"
+                [pageSize]="pageSize"
+                [totalCount]="result.totalCount"
+                [pending]="pending()"
+                (pageChange)="goToPage($event)"
+              />
+            }
+          }
+        }
 
-        <div class="paging">
-          <button
-            class="button"
-            type="button"
-            [disabled]="page() === 1 || pending()"
-            (click)="previousPage()"
-          >
-            Previous
-          </button>
-          <button
-            class="button"
-            type="button"
-            [disabled]="!hasNextPage(following.value()?.totalCount) || pending()"
-            (click)="nextPage()"
-          >
-            Next
-          </button>
-        </div>
-      }
-    }
-
-    @case ('sent') {
-      <h2>Sent requests</h2>
-
-      @if (sent.isLoading()) {
-        <p class="loading">Loading sent requests...</p>
-      } @else if (sent.error()) {
-        <app-profile-load-error
-          [status]="sentErrorStatus()"
-          what="sent requests"
-          (retry)="sent.reload()"
-        />
-      } @else if ((sent.value()?.totalCount ?? 0) === 0) {
-        <div class="empty-state">
-          <h2>You have not sent any follow requests</h2>
-          <p>Find users to follow; the requests you send appear here.</p>
-          <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/social/users">Find users</a>
-          </div>
-        </div>
-      } @else {
-        <div class="table-wrapper">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Username</th>
-                <th scope="col">Sent</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (request of sent.value()?.items ?? []; track request.id) {
-                <tr>
-                  <td>{{ request.recipientDisplayName }}</td>
-                  <td>{{ date(request.sentAt) }}</td>
-                  <td>{{ request.status }}</td>
-                  <td>
+        @case ('sent') {
+          @if (sent.isLoading() && !sent.hasValue()) {
+            <p class="loading">Loading sent requests...</p>
+          } @else if (sent.error()) {
+            <app-profile-load-error
+              [status]="sentErrorStatus()"
+              what="sent requests"
+              (retry)="sent.reload()"
+            />
+          } @else if (sent.value(); as result) {
+            @if (result.totalCount === 0) {
+              <div class="empty-state">
+                <h2>You have not sent any follow requests</h2>
+                <p>The requests you send appear here.</p>
+                <div class="empty-state-actions">
+                  <button class="button button--primary" type="button" (click)="open('find')">
+                    Find people
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <ul class="people">
+                @for (request of result.items; track request.id) {
+                  <li class="person">
+                    <span class="avatar" aria-hidden="true">{{
+                      request.recipientDisplayName.charAt(0)
+                    }}</span>
+                    <span class="person-name">
+                      {{ request.recipientDisplayName }}
+                      <span class="meta">{{ request.status }} · {{ date(request.sentAt) }}</span>
+                    </span>
                     @if (request.status === 'Pending') {
                       <button
                         class="button"
@@ -236,121 +260,153 @@
                         [disabled]="pending()"
                         (click)="cancel(request)"
                       >
-                        Cancel
+                        Cancel request
                       </button>
                     }
-                  </td>
-                </tr>
-                @if (rowError()?.rowId === request.id) {
-                  <tr>
-                    <td colspan="4"><p class="error" role="alert">{{ rowError()?.message }}</p></td>
-                  </tr>
+                    @if (rowError()?.rowId === request.id) {
+                      <p class="error" role="alert">{{ rowError()?.message }}</p>
+                    }
+                  </li>
                 }
-              }
-            </tbody>
-          </table>
-        </div>
+              </ul>
+              <app-list-paging
+                [page]="page()"
+                [pageSize]="pageSize"
+                [totalCount]="result.totalCount"
+                [pending]="pending()"
+                (pageChange)="goToPage($event)"
+              />
+            }
+          }
+        }
 
-        <div class="paging">
-          <button
-            class="button"
-            type="button"
-            [disabled]="page() === 1 || pending()"
-            (click)="previousPage()"
-          >
-            Previous
-          </button>
-          <button
-            class="button"
-            type="button"
-            [disabled]="!hasNextPage(sent.value()?.totalCount) || pending()"
-            (click)="nextPage()"
-          >
-            Next
-          </button>
-        </div>
-      }
-    }
+        @case ('find') {
+          <form class="search" (submit)="search($event)">
+            <div class="field">
+              <label for="people-text">Username</label>
+              <input id="people-text" type="search" [formField]="searchForm.text" />
+            </div>
+            <button class="button button--primary" type="submit" [disabled]="!searchForm().valid()">
+              Search
+            </button>
+          </form>
 
-    @case ('incoming') {
-      <h2>Incoming requests</h2>
-
-      @if (incoming.isLoading()) {
-        <p class="loading">Loading incoming requests...</p>
-      } @else if (incoming.error()) {
-        <app-profile-load-error
-          [status]="incomingErrorStatus()"
-          what="incoming requests"
-          (retry)="incoming.reload()"
-        />
-      } @else if ((incoming.value()?.totalCount ?? 0) === 0) {
-        <div class="empty-state">
-          <h2>You have no pending incoming requests</h2>
-          <p>Follow requests from other users appear here.</p>
-        </div>
-      } @else {
-        <div class="table-wrapper">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Username</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (request of incoming.value()?.items ?? []; track request.id) {
-                <tr>
-                  <td>{{ request.senderDisplayName }}</td>
-                  <td>
-                    <div class="actions">
-                      <button
-                        class="button button--primary"
-                        type="button"
-                        [disabled]="pending()"
-                        (click)="accept(request)"
+          @if (searchedText() === null) {
+            <p class="empty">Search by username to follow people or send them a message.</p>
+          } @else if (found.isLoading() && !found.hasValue()) {
+            <p class="loading">Loading people...</p>
+          } @else if (found.error()) {
+            <app-profile-load-error
+              [status]="foundErrorStatus()"
+              what="people"
+              (retry)="found.reload()"
+            />
+          } @else if (found.value(); as result) {
+            @if (result.totalCount === 0) {
+              <div class="empty-state">
+                <h2>Nobody matches your search</h2>
+                <p>Try a different username in the search above.</p>
+              </div>
+            } @else {
+              <ul class="people">
+                @for (user of result.items; track user.userId) {
+                  <li class="person">
+                    <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    <span class="person-name">
+                      {{ user.displayName }}
+                      @switch (user.relation.kind) {
+                        @case ('Self') {
+                          <span class="meta">This is you</span>
+                        }
+                        @case ('Pending') {
+                          <span class="meta">Request sent</span>
+                        }
+                        @case ('Following') {
+                          <span class="meta">You follow them</span>
+                        }
+                        @case ('BlockedUntil') {
+                          @if (user.relation.availableFrom; as availableFrom) {
+                            <span class="meta">
+                              They declined your request. You can ask again from
+                              {{ date(availableFrom) }}.
+                            </span>
+                          }
+                        }
+                      }
+                    </span>
+                    @switch (user.relation.kind) {
+                      @case ('CanFollow') {
+                        <button
+                          class="button button--primary"
+                          type="button"
+                          [disabled]="pending()"
+                          (click)="follow(user)"
+                        >
+                          Follow
+                        </button>
+                      }
+                      @case ('Pending') {
+                        @if (user.relation.requestId; as requestId) {
+                          <button
+                            class="button"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="cancelFound(user, requestId)"
+                          >
+                            Cancel request
+                          </button>
+                        }
+                      }
+                    }
+                    <!-- A user cannot message themselves, so their own row has no link. -->
+                    @if (user.userId !== currentUserId()) {
+                      <a class="button" [routerLink]="['/chat/users', currentUserId(), user.userId]"
+                        >Message</a
                       >
-                        Accept
-                      </button>
-                      <button
-                        class="button"
-                        type="button"
-                        [disabled]="pending()"
-                        (click)="reject(request)"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                @if (rowError()?.rowId === request.id) {
-                  <tr>
-                    <td colspan="2"><p class="error" role="alert">{{ rowError()?.message }}</p></td>
-                  </tr>
+                    }
+                    @if (rowError()?.rowId === user.userId) {
+                      <p class="error" role="alert">{{ rowError()?.message }}</p>
+                    }
+                  </li>
                 }
-              }
-            </tbody>
-          </table>
-        </div>
-
-        <div class="paging">
-          <button
-            class="button"
-            type="button"
-            [disabled]="page() === 1 || pending()"
-            (click)="previousPage()"
-          >
-            Previous
-          </button>
-          <button
-            class="button"
-            type="button"
-            [disabled]="!hasNextPage(incoming.value()?.totalCount) || pending()"
-            (click)="nextPage()"
-          >
-            Next
-          </button>
-        </div>
+              </ul>
+              <app-list-paging
+                [page]="page()"
+                [pageSize]="pageSize"
+                [totalCount]="result.totalCount"
+                [pending]="pending()"
+                (pageChange)="goToPage($event)"
+              />
+            }
+          }
+        }
       }
+    </section>
+
+    @if (blogs.hasValue()) {
+      <section class="stack" aria-labelledby="blogs-title">
+        <div class="page-head">
+          <h2 id="blogs-title">My blogs</h2>
+          <div class="page-actions">
+            <a class="button" routerLink="/social/mine">All my blogs</a>
+          </div>
+        </div>
+        @if (shownBlogs().length === 0) {
+          <div class="empty-state">
+            <h2>You have not published a blog yet</h2>
+            <p>Your published blogs appear here.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/social/create">Write a blog</a>
+            </div>
+          </div>
+        } @else {
+          <div class="grid">
+            @for (blog of shownBlogs(); track blog.id) {
+              <app-blog-card [blog]="blog" />
+            }
+          </div>
+        }
+      </section>
     }
   }
 </div>

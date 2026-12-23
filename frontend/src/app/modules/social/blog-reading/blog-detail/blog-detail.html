@@ -1,7 +1,9 @@
-<div class="stack">
-  <p><a class="button" routerLink="/social">Back to blogs</a></p>
+<div class="stack page">
+  <div>
+    <a class="button" routerLink="/social"><span aria-hidden="true">← </span>Back to blogs</a>
+  </div>
 
-  @if (detail.isLoading()) {
+  @if (detail.isLoading() && !detail.hasValue()) {
     <p class="loading">Loading blog...</p>
   } @else if (detail.error()) {
     @switch (detailErrorStatus()) {
@@ -36,50 +38,67 @@
   } @else {
     @if (detail.value(); as blog) {
       <section class="card stack">
-        <h1>{{ blog.title }}</h1>
+        @if (blog.images.length > 0) {
+          <img class="cover" [src]="blog.images[0]" alt="" />
+        }
+
+        <div class="page-head">
+          <h1>{{ blog.title }}</h1>
+          @if (isAuthor() && blog.status !== 'Closed') {
+            <div class="page-actions">
+              <a class="button" [routerLink]="['/social', blog.id, 'edit']">Edit</a>
+            </div>
+          }
+        </div>
 
         <p class="meta">
-          <span class="badge">{{ blog.status }}</span>
-          Poslednja izmena: {{ lastModified(blog.lastModifiedAt) }}
-          · {{ scoreLabel() }}
+          {{ date(blog.createdAt) }}
+          @if (blog.status !== 'Published') {
+            <span class="badge">{{ blog.status }}</span>
+          }
         </p>
-
-        @if (blog.tourId; as tourId) {
-          <div class="tour-links">
-            <a class="button" [routerLink]="['/social/tours', tourId]">
-              {{ blog.tourName ?? 'Linked tour' }}
-            </a>
-            <a class="button" [routerLink]="['/exploration/tours', tourId]">Tour page</a>
-          </div>
-        }
 
         <div class="description" [innerHTML]="descriptionHtml()"></div>
 
-        @if (blog.images.length) {
+        <!-- The first image is the cover above; the others stand under the text. -->
+        @if (blog.images.length > 1) {
           <div class="images">
-            @for (image of blog.images; track $index) {
-              <img class="blog-image" [src]="image" alt="Slika bloga" />
+            @for (image of blog.images.slice(1); track $index) {
+              <img class="photo" [src]="image" alt="Image {{ $index + 2 }} of the blog" />
             }
           </div>
+        }
+
+        @if (blog.tourId; as tourId) {
+          <p class="tour">
+            About the tour
+            <a [routerLink]="['/exploration/tours', tourId]">{{ blog.tourName ?? 'Linked tour' }}</a
+            >. <a [routerLink]="['/social/tours', tourId]">More blogs about it</a>
+          </p>
         }
 
         @if (blog.status === 'Published') {
           <div class="votes">
             <button
-              class="button"
+              class="button vote"
               type="button"
+              aria-label="Upvote"
               [class.button--primary]="blog.currentUserVote === 'Up'"
+              [attr.aria-pressed]="blog.currentUserVote === 'Up'"
               (click)="vote('Up')"
             >
-              Upvote
+              <span aria-hidden="true">▲</span>
             </button>
+            <span>{{ scoreLabel() }}</span>
             <button
-              class="button"
+              class="button vote"
               type="button"
+              aria-label="Downvote"
               [class.button--primary]="blog.currentUserVote === 'Down'"
+              [attr.aria-pressed]="blog.currentUserVote === 'Down'"
               (click)="vote('Down')"
             >
-              Downvote
+              <span aria-hidden="true">▼</span>
             </button>
           </div>
           @if (error()) {

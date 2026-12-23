@@ -17,7 +17,11 @@ export class ClubManagement {
     await firstValueFrom(this.http.put<void>(`${BASE_URL}/${id}`, dto));
   }
 
-  async delete(id: string): Promise<void> {
-    await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${id}`));
+  async acceptInvitation(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/invitations/accept`, null));
+  }
+
+  async declineInvitation(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/invitations/decline`, null));
   }
 }

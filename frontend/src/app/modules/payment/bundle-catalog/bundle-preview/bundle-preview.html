@@ -1,10 +1,11 @@
 <div class="stack">
-  <header class="page-head">
-    <h1>Bundle details</h1>
-    <div class="page-actions">
-      <a class="button" routerLink="/payment/bundles">Back to Bundle Catalog</a>
-    </div>
-  </header>
+  <div>
+    <a class="button" routerLink="/payment/bundles"
+      ><span aria-hidden="true">← </span>Back to all bundles</a
+    >
+  </div>
+
+  <h1>Bundle details</h1>
 
   @if (preview.isLoading()) {
     <p class="loading" role="status">Loading bundle...</p>
@@ -23,7 +24,7 @@
           <p>This bundle is no longer available in the catalog.</p>
           <div class="empty-state-actions">
             <a class="button button--primary" routerLink="/payment/bundles"
-              >Back to Bundle Catalog</a
+              >Back to bundles</a
             >
           </div>
         }

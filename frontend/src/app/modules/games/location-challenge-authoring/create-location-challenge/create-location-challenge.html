@@ -1,4 +1,16 @@
 <div class="card stack">
+  <div>
+    @if (thematicChallengeId(); as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
+        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games/location-challenges"
+        ><span aria-hidden="true">← </span>Back to location challenges</a
+      >
+    }
+  </div>
+
   <h1>New location challenge</h1>
 
   <app-location-challenge-form

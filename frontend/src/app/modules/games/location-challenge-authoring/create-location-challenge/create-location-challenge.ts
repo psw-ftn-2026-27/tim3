@@ -1,5 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { UpdateLocationChallengeDto } from '../../api/games-api-types';
@@ -7,7 +7,7 @@ import { LocationChallengeAuthoring } from '../location-challenge-authoring';
 import { LocationChallengeForm } from '../location-challenge-form/location-challenge-form';
 
 @Component({
-  imports: [LocationChallengeForm],
+  imports: [LocationChallengeForm, RouterLink],
   selector: 'app-create-location-challenge',
   styleUrl: './create-location-challenge.scss',
   templateUrl: './create-location-challenge.html',

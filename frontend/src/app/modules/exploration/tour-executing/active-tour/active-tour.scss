@@ -1,3 +1,23 @@
+// Where to go next is the most important thing on the page, so it has the module's tone.
+.next {
+  background: var(--color-exploration);
+}
+
+.next .meta,
+.distance {
+  color: var(--color-exploration-ink);
+}
+
+.next h2,
+.distance {
+  font-size: var(--font-size-xl);
+}
+
+.next h2,
+.next p:not(.success, .error) {
+  margin-bottom: 0;
+}
+
 // A reached key point: its name and the time it was reached in one row, its secret below.
 .reached-point-head {
   display: flex;
@@ -7,7 +27,7 @@
   justify-content: space-between;
 }
 
-.reached-point h4,
+.reached-point h3,
 .reached-point p {
   margin: 0;
 }

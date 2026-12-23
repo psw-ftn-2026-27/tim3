@@ -1,4 +1,17 @@
 <div class="stack">
+  <!-- My tours adds ?from=mine to its links, so the author returns there and not to Browse. -->
+  <div>
+    @if (from() === 'mine') {
+      <a class="button" routerLink="/exploration/mine"
+        ><span aria-hidden="true">← </span>Back to My tours</a
+      >
+    } @else {
+      <a class="button" routerLink="/exploration"
+        ><span aria-hidden="true">← </span>Back to all tours</a
+      >
+    }
+  </div>
+
   @if (tour.isLoading()) {
     <p class="loading">Loading tour...</p>
   } @else if (tour.error()) {
@@ -34,29 +47,6 @@
   } @else if (tour.value(); as current) {
     <div class="page-head">
       <h1>{{ current.name }}</h1>
-
-      <div class="page-actions">
-        <a class="button" routerLink="/exploration">All tours</a>
-        @if (isExplorer() && current.status === 'Published' && current.priceInEc !== null) {
-          <a class="button" routerLink="/payment/cart" [queryParams]="{ tourId: id() }"
-            >Select for cart</a
-          >
-        }
-        @if (isExplorer() && trialOffer() !== null) {
-          <a class="button" routerLink="/payment/trial" [queryParams]="{ tourId: id() }"
-            >{{ trialLinkText() }}</a
-          >
-        }
-        @if (current.isOwnTour) {
-          <a class="button" routerLink="/exploration/mine">Back to My tours</a>
-          <a
-            class="button button--primary"
-            [routerLink]="['/exploration/mine', id(), 'key-points']"
-          >
-            Edit key points
-          </a>
-        }
-      </div>
     </div>
 
     @if (current.status === 'Draft') {
@@ -65,107 +55,161 @@
       <p class="meta">This tour is archived. Tourists cannot see it.</p>
     }
 
-    @if (current.trial?.state === 'Active') {
-      <section class="card stack">
-        <p>Na probi si do {{ trialExpiresAt() }}</p>
-        <div>
-          <button
-            class="button button--primary"
-            type="button"
-            [disabled]="startPending()"
-            (click)="startTour()"
-          >
-            Pokreni turu
-          </button>
-        </div>
-        @if (startError()) {
-          <p class="error" role="alert">{{ startError() }}</p>
-          <p>
-            Već imaš aktivnu turu? <a routerLink="/exploration/active">Idi na aktivnu turu</a>.
-            Želiš celu turu?
-            <a routerLink="/payment/cart" [queryParams]="{ tourId: id() }">Dodaj u korpu</a>.
-          </p>
-        }
-      </section>
-    } @else if (current.trial?.state === 'Expired') {
-      <p class="meta">Proba je istekla</p>
+    @if (needsPosition()) {
+      <app-start-position
+        [position]="newPosition()"
+        [pending]="startPending()"
+        [error]="positionError()"
+        (positionSet)="setPosition($event)"
+        (start)="startTour()"
+      />
     }
 
-    <div class="card stack">
-      <p class="meta">Difficulty: {{ current.difficulty }}</p>
-
-      <p>{{ current.description }}</p>
-      @if (current.priceInEc !== null) {
-        <p class="meta">{{ current.priceInEc }} EC</p>
-      }
-
-      @if (current.tags.length > 0) {
-        <ul class="tags">
-          @for (tag of current.tags; track tag) {
-            <li class="badge">{{ tag }}</li>
-          }
-        </ul>
-      }
-
-      @if (current.recommendedGroupSize; as size) {
-        @if (size.from === size.to) {
-          <p class="meta">Group size: {{ size.from }}</p>
+    <div class="layout">
+      <!-- The price, the facts and everything the visitor can do with the tour. -->
+      <aside class="card stack" aria-label="Price and details">
+        @if (current.priceInEc === null) {
+          <p class="meta">Not for sale yet</p>
         } @else {
-          <p class="meta">Group size: {{ size.from }}–{{ size.to }}</p>
+          <p class="price">{{ current.priceInEc === 0 ? 'Free' : current.priceInEc + ' EC' }}</p>
         }
-      } @else {
-        <p class="meta">Group size: not specified</p>
-      }
 
-      <ul class="times">
-        @for (time of current.transportTimes; track time.transport) {
-          <li>{{ time.transport }}: {{ time.minutes }} min</li>
-        } @empty {
-          <li class="empty">No transport times yet. Check back later.</li>
-        }
-      </ul>
-
-      <p>Length: {{ lengthText() }}</p>
-    </div>
-
-    <div class="card stack">
-      <h2>Key points</h2>
-
-      @if (current.keyPoints.length === 0) {
-        <p class="empty">Key points are revealed after purchase.</p>
-      } @else {
-        <app-location-map [locations]="locations()" [route]="'none'" />
-
-        <ol class="key-points">
-          @for (point of current.keyPoints; track $index) {
-            <li class="key-point">
-              <img class="thumbnail" [src]="point.imageAddress" [alt]="point.name" />
-              <div>
-                <h3>{{ $index + 1 }}. {{ point.name }}</h3>
-                <p>{{ point.description }}</p>
-              </div>
-            </li>
+        <!-- During a trial the main action is "Start tour". -->
+        @if (current.trial?.state === 'Active') {
+          @if (isActiveTour()) {
+            <a class="button button--primary" routerLink="/exploration/active">Continue tour</a>
+          } @else {
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="startPending()"
+              (click)="startTour()"
+            >
+              {{ startPending() ? 'Starting…' : 'Start tour' }}
+            </button>
           }
-        </ol>
-      }
-    </div>
+          <p class="meta">Your trial lasts until {{ trialExpiresAt() }}.</p>
+          @if (startError()) {
+            <p class="error" role="alert">{{ startError() }}</p>
+            @if (activeTour.hasValue()) {
+              <p><a routerLink="/exploration/active">Go to your active tour</a> to continue it.</p>
+            }
+          }
+        }
+        @if (isPurchased()) {
+          <a class="button button--primary" [routerLink]="['/exploration/purchased', id()]"
+            >Open tour</a
+          >
+        } @else if (
+          isExplorer() &&
+          !purchased.isLoading() &&
+          !current.isOwnTour &&
+          current.status === 'Published' &&
+          current.priceInEc !== null
+        ) {
+          <app-add-to-cart
+            [tourId]="id()"
+            [tourName]="current.name"
+            [primary]="current.trial?.state !== 'Active'"
+          />
+        }
+        @if (isExplorer() && trialOffer() !== null) {
+          <a class="button" routerLink="/payment/trial" [queryParams]="{ tourId: id() }">{{
+            trialLinkText()
+          }}</a>
+        }
+        @if (current.trial?.state === 'Expired') {
+          <p class="meta">Your trial has expired.</p>
+        }
+        @if (current.isOwnTour) {
+          @if (current.status === 'Draft') {
+            <a class="button button--primary" [routerLink]="['/exploration/mine', id(), 'edit']"
+              >Edit tour</a
+            >
+          } @else {
+            <a class="button" [routerLink]="['/exploration/mine', id(), 'key-points']"
+              >Manage tour</a
+            >
+          }
+        }
 
-    <div class="card stack">
-      <h2>Reviews</h2>
+        <a class="button chat" [routerLink]="['/chat/tours', id()]" queryParamsHandling="preserve">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a8 8 0 0 1-8 8H4l2-3.5A8 8 0 1 1 21 12z" />
+          </svg>
+          Chat about this tour
+        </a>
 
-      @if (reviews.isLoading()) {
-        <p class="loading">Loading reviews...</p>
-      } @else if (reviews.error()) {
-        <div class="empty-state" role="alert">
-          <h2>Could not load the reviews</h2>
-          <p>Something went wrong on our side. Try again in a moment.</p>
-          <div class="empty-state-actions">
-            <button class="button" type="button" (click)="reviews.reload()">Try again</button>
-          </div>
-        </div>
-      } @else if (reviews.value(); as tourReviews) {
-        <app-tour-reviews [reviews]="tourReviews" />
-      }
+        <app-tour-facts
+          [difficulty]="current.difficulty"
+          [groupSize]="current.recommendedGroupSize"
+          [transportTimes]="current.transportTimes"
+          [lengthText]="lengthText()"
+        />
+      </aside>
+
+      <!-- One flowing text without boxes, so its edge lines up with the title and the menu. -->
+      <div class="story">
+        <section class="stack" aria-label="About this tour">
+          <p class="description">{{ current.description }}</p>
+
+          @if (current.tags.length > 0) {
+            <ul class="tags" aria-label="Tags">
+              @for (tag of current.tags; track tag) {
+                <li class="badge">{{ tag }}</li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="stack">
+          <h2>Key points</h2>
+
+          @if (current.keyPoints.length === 0) {
+            <!-- The server sends only the key points visible without purchase, to the author too. -->
+            @if (current.isOwnTour) {
+              <p class="empty">
+                Visitors see no key points yet. Add key points and mark the ones to show before
+                purchase.
+              </p>
+            } @else {
+              <p class="empty">Key points are revealed after purchase.</p>
+            }
+          } @else {
+            <app-location-map [locations]="locations()" [route]="'none'" />
+
+            <ol class="key-points">
+              @for (point of current.keyPoints; track $index) {
+                <li class="key-point">
+                  <img class="thumbnail" [src]="point.imageAddress" [alt]="point.name" />
+                  <div>
+                    <h3>{{ $index + 1 }}. {{ point.name }}</h3>
+                    <p>{{ point.description }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+
+        <section class="stack">
+          <h2>Reviews</h2>
+
+          @if (reviews.isLoading()) {
+            <p class="loading">Loading reviews...</p>
+          } @else if (reviews.error()) {
+            <div class="empty-state" role="alert">
+              <h2>Could not load the reviews</h2>
+              <p>Something went wrong on our side. Try again in a moment.</p>
+              <div class="empty-state-actions">
+                <button class="button" type="button" (click)="reviews.reload()">Try again</button>
+              </div>
+            </div>
+          } @else if (reviews.value(); as tourReviews) {
+            <app-tour-reviews [reviews]="tourReviews" />
+          }
+        </section>
+      </div>
     </div>
   }
 </div>

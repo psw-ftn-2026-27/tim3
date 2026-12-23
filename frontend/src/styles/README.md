@@ -24,7 +24,7 @@ Dok resurs stiže sa servera. Kratka siva rečenica stoji na mestu podataka, a z
 } @else {
   <div class="grid">
     @for (tour of visibleTours(); track tour.id) {
-      <app-tour-card [tour]="tour" />
+      <app-tour-card [tour]="tour" [detailsLink]="'/exploration/tours/' + tour.id" />
     }
   </div>
 }
@@ -165,7 +165,7 @@ Kada komanda ne uspe (čuvanje forme, radnja u redu tabele). Uvek ima `role="ale
 }
 ```
 
-ili u redu ispod reda tabele na kom je kliknuo (`my-tours.html`):
+ili u redu ispod reda tabele na kom je kliknuo (`all-quizzes.html`), odnosno iznad odeljka koji komanda menja (`key-points.html`):
 
 ```html
 @if (rowError()?.rowId === tour.id) {
@@ -179,7 +179,7 @@ Resurs koji ne može da se učita nije `.error`, nego `.empty-state` sa `role="a
 
 ### `.success`
 
-Kada komanda uspe, a njen rezultat se ne vidi tamo gde je korisnik završio radnju, na primer kada se forma posle čuvanja zatvori. Ima `role="status"` i prikazuje se kao zelen blok sa oznakom „Success". Kada se rezultat vidi na mestu radnje (nov status u redu tabele), poruka o uspehu se ne prikazuje. Sledeća komanda briše poruku, pa komanda na početku postavlja signal poruke na `null` (`my-tours.html`):
+Kada komanda uspe, a njen rezultat se ne vidi tamo gde je korisnik završio radnju, na primer kada se forma posle čuvanja zatvori. Ima `role="status"` i prikazuje se kao zelen blok sa oznakom „Success". Kada se rezultat vidi na mestu radnje (nov status u redu tabele), poruka o uspehu se ne prikazuje. Sledeća komanda briše poruku, pa komanda na početku postavlja signal poruke na `null` (`key-points.html`):
 
 ```html
 @if (success()) {
@@ -191,7 +191,7 @@ Kada komanda uspe, a njen rezultat se ne vidi tamo gde je korisnik završio radn
 
 ### `.button` i `.badge`
 
-Akcija je dugme, stanje je oznaka. Sve na šta korisnik klikne da nešto uradi ili ode na drugu stranicu je `.button`: `<button>` za komandu, `<a>` sa `routerLink` za odlazak na stranicu. Glavna akcija (slanje forme, „Publish", „Create tour") dobija i `.button--primary`. Stanje ili oznaka („Draft", „Published", tag) je `.badge`; nije klikabilna i nema hover, pa nikada nije akcija (`my-tours.html`):
+Akcija je dugme, stanje je oznaka. Sve na šta korisnik klikne da nešto uradi ili ode na drugu stranicu je `.button`: `<button>` za komandu, `<a>` sa `routerLink` za odlazak na stranicu. Glavna akcija (slanje forme, „Publish", „Create tour") dobija i `.button--primary`. Stanje ili oznaka („Draft", „Published", tag) je `.badge`; nije klikabilna i nema hover, pa nikada nije akcija (na primer u redu tabele):
 
 ```html
 <td>
@@ -228,18 +228,30 @@ Svako polje forme: `<label>` i kontrola (`input`, `select` ili `textarea`) u jed
 
 ```html
 <div class="field">
-  <label for="difficulty">Difficulty</label>
-  <select id="difficulty" [formField]="form.difficulty">
-    <option value="Easy">Easy</option>
-    <option value="Moderate">Moderate</option>
-    <option value="Hard">Hard</option>
-  </select>
+  <label for="name">Name</label>
+  <input id="name" type="text" [formField]="form.name" />
 </div>
 ```
 
+### `.choices`
+
+Izbor jedne od nekoliko poznatih mogućnosti (do pet kratkih), koje se sve vide odjednom, umesto padajuće liste. To su radio dugmad u jednoj staklenoj traci, pa tastatura i čitač ekrana rade kao i inače (`create-tour.html`, `tour-list.html`). Za duže spiskove ostaje `select` u `.field`:
+
+```html
+<fieldset class="choices">
+  <legend>Difficulty</legend>
+  <div class="choices-options">
+    <label><input type="radio" value="Easy" [formField]="form.difficulty" />Easy</label>
+    <label><input type="radio" value="Hard" [formField]="form.difficulty" />Hard</label>
+  </div>
+</fieldset>
+```
+
+Boja izabrane mogućnosti menja se svojstvima `--choice-tone` (pozadina) i `--choice-ink` (tekst) na labeli.
+
 ### `.table` i `.table-wrapper`
 
-Spisak sa više kolona koje korisnik poredi (moje ture, svi kvizovi). Tabela uvek stoji u `.table-wrapper`, pa na telefonu široka tabela skroluje u stranu unutar omotača, a ne cela stranica. Prva kolona je naziv stavke. Kada je spisak prazan, umesto tabele stoji `.empty-state`, pa tabela nema red za prazan spisak (`my-tours.html`):
+Spisak sa više kolona koje korisnik poredi (svi kvizovi). Tabela uvek stoji u `.table-wrapper`, pa na telefonu široka tabela skroluje u stranu unutar omotača, a ne cela stranica. Prva kolona je naziv stavke. Kada je spisak prazan, umesto tabele stoji `.empty-state`, pa tabela nema red za prazan spisak:
 
 ```html
 <div class="table-wrapper">
@@ -264,20 +276,29 @@ Spisak sa više kolona koje korisnik poredi (moje ture, svi kvizovi). Tabela uve
 
 ### `.page-head` i `.page-actions`
 
-Vrh stranice: naslov levo, akcije cele stranice desno, a na uskom ekranu akcije prelaze ispod naslova. Akcije koje važe za celu stranicu („All tours", „Create tour") stoje ovde, a ne razbacane po stranici (`my-tours.html`):
+Vrh stranice: naslov levo, akcije cele stranice desno, a na uskom ekranu akcije prelaze ispod naslova. Akcije koje važe za celu stranicu („Create tour") stoje ovde, a ne razbacane po stranici (`my-tours.html`):
 
 ```html
 <div class="page-head">
   <h1>My tours</h1>
 
   <div class="page-actions">
-    <a class="button" routerLink="/exploration">All tours</a>
     <a class="button button--primary" routerLink="/exploration/create">Create tour</a>
   </div>
 </div>
 ```
 
 Link (`<a class="button">`) pored naslova vodi na drugu stranicu, pa se u `.page-head` prikazuje kao miran tekst, a ne kao dugme. Izgled dugmeta zadržavaju glavna akcija (`.button--primary`) i komande (`<button>`). Klasa u šablonu je i dalje `.button`. Stranice koje već stoje u redu ispod glavne navigacije i korpa, koja je u zaglavlju, ne moraju da se ponavljaju pored naslova.
+
+Stranica koja se otvara sa spiska ima iznad naslova dugme za povratak. Tekst kaže kuda vodi, a dugme stoji van `@if` blokova stanja, pa se vidi i dok se stranica učitava i kada učitavanje ne uspe (`key-points.html`):
+
+```html
+<div>
+  <a class="button" routerLink="/exploration/mine"
+    ><span aria-hidden="true">← </span>Back to My tours</a
+  >
+</div>
+```
 
 ### `.stack`, `.grid` i `.container`
 
@@ -291,7 +312,7 @@ Link (`<a class="button">`) pored naslova vodi na drugu stranicu, pa se u `.page
 
   <div class="grid">
     @for (tour of visibleTours(); track tour.id) {
-      <app-tour-card [tour]="tour" />
+      <app-tour-card [tour]="tour" [detailsLink]="'/exploration/tours/' + tour.id" />
     }
   </div>
 </div>
@@ -305,6 +326,14 @@ Sitan sivi tekst sa dodatnim podacima o stavci: datum, broj komentara, ocena, ve
 <p class="meta">{{ published() }} · {{ commentCount() }} · {{ score() }}</p>
 ```
 
+### `.section-tabs`
+
+Delovi jedne celine koji stoje na istom mestu: „About", „Members" i „Chronicle" jednog kluba ili spiskovi na profilu. Svaki deo je `.section-tab`, a otvoreni dobija i `.section-tab--active`. To je `<a>` kada deo ima svoju adresu (`club-header.html`), a `<button>` kada stranica samo menja prikaz (`profile.html`).
+
+### `.avatar`
+
+Početno slovo imena u krugu, umesto slike osobe. Ime stoji pored, pa krug ima `aria-hidden="true"` (`profile.html`).
+
 ### Link u tekstu
 
 Link unutar rečenice je podvučen, pa korisnik vidi da može da klikne. Klasa nije potrebna: dovoljno je da `<a>` stoji u `<p>`. Link koji stoji sam (navigacija, naslov kartice) i link kao dugme (`class="button"`) nisu podvučeni (`login.html`):
@@ -312,6 +341,16 @@ Link unutar rečenice je podvučen, pa korisnik vidi da može da klikne. Klasa n
 ```html
 <p>No account yet? <a routerLink="/register">Register</a></p>
 ```
+
+## Raspored stranice
+
+Pet pravila važe za svaku stranicu, da korisnik ne mora da traži gde se nešto radi:
+
+1. Uređivanje se otvara tamo gde je sadržaj: na mestu stavke (`edit-quiz.html`) ili na svojoj stranici (`edit-club`). Forma se ne otvara na dnu stranice.
+2. Stranica odmah prikazuje sadržaj. Prazna stranica koja čeka klik na dugme nije početno stanje.
+3. Ono što čeka odgovor korisnika stoji na vrhu, sa brojem u naslovu („Follow requests (2)").
+4. Kartica u spisku je cela link ka stavci (`tour-card`, `club-card`). Dugme na kartici je samo za komandu.
+5. Isto se ne nudi dva puta: link koji već stoji u redu ispod glavne navigacije ne ponavlja se pored naslova.
 
 ## Pravila
 

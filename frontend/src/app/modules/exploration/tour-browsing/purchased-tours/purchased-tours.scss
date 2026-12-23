@@ -1,0 +1,11 @@
+.active {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.active h2 {
+  margin: var(--space-1) 0;
+}

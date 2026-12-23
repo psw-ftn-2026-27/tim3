@@ -1,16 +1,10 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-export type PaymentPage =
-  | 'wallet'
-  | 'cart'
-  | 'gift-cards'
-  | 'coupons'
-  | 'trial-analytics'
-  | 'bundles'
-  | 'bundle-catalog'
-  | 'purchased-bundles';
+export type PaymentPage = 'wallet' | 'gift-cards' | 'purchased-bundles';
 
+// The pages about the user's own money and purchases. The cart is in the header; the bundle
+// catalog and the author's pages are in the Tours menu (core/header).
 @Component({
   selector: 'app-payment-navigation',
   imports: [RouterLink],
@@ -22,12 +16,7 @@ export class PaymentNavigation {
 
   protected readonly pages: { page: PaymentPage; label: string; link: string }[] = [
     { page: 'wallet', label: 'My wallet', link: '/payment' },
-    { page: 'cart', label: 'Cart', link: '/payment/cart' },
     { page: 'gift-cards', label: 'Gift cards', link: '/payment/gift-cards' },
-    { page: 'coupons', label: 'My coupons', link: '/payment/coupons' },
-    { page: 'trial-analytics', label: 'Analitika proba', link: '/payment/trial-analytics' },
-    { page: 'bundles', label: 'My Bundles', link: '/payment/bundles/manage' },
-    { page: 'bundle-catalog', label: 'Bundle Catalog', link: '/payment/bundles' },
-    { page: 'purchased-bundles', label: 'Purchased Bundles', link: '/payment/bundles/purchased' },
+    { page: 'purchased-bundles', label: 'Purchased bundles', link: '/payment/bundles/purchased' },
   ];
 }

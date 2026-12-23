@@ -58,6 +58,17 @@ export class ActiveTour {
     return [position, nextKeyPoint.location];
   });
 
+  // How far the next key point is in a straight line; null while either end is unknown.
+  protected readonly distanceText = computed(() => {
+    const position = this.position();
+    const nextKeyPoint = this.activeTour.value()?.nextKeyPoint ?? null;
+    if (position === null || nextKeyPoint === null) {
+      return null;
+    }
+    const metres = distanceInMetres(position, nextKeyPoint.location);
+    return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
+  });
+
   // What the page knew about the active tour just before the last check. The execution id
   // outlives the active tour, so the page knows where to go once the tour is over.
   private readonly executionId = signal<string | null>(null);
@@ -73,11 +84,13 @@ export class ActiveTour {
     if (reached.length <= known) {
       return null;
     }
-    return `Stigao si do ${reached[reached.length - 1].name}.`;
+    return `You reached ${reached[reached.length - 1].name}.`;
   });
 
   protected readonly checkError = signal<string | null>(null);
 
+  // "Leave tour" first asks for confirmation in its place.
+  protected readonly confirmingLeave = signal(false);
   protected readonly abandonPending = signal(false);
   protected readonly abandonError = signal<string | null>(null);
 
@@ -105,8 +118,21 @@ export class ActiveTour {
       await this.tourExecuting.setPosition(position);
       this.userPosition.reload();
     } catch (failure) {
-      this.positionError.set(serverMessage(failure, 'Pozicija nije mogla da se sačuva.'));
+      this.positionError.set(serverMessage(failure, 'Could not save your position.'));
     }
+  }
+
+  // The question and the button replace each other, so the focus moves to the new one after the
+  // next render.
+  protected askToLeave(): void {
+    this.abandonError.set(null);
+    this.confirmingLeave.set(true);
+    requestAnimationFrame(() => document.getElementById('leave-question')?.focus());
+  }
+
+  protected stayOnTour(): void {
+    this.confirmingLeave.set(false);
+    requestAnimationFrame(() => document.getElementById('leave-tour')?.focus());
   }
 
   // A tourist on a trial has no purchased tour page, so they return to the public tour page.
@@ -121,7 +147,7 @@ export class ActiveTour {
         await this.router.navigate(['/exploration/tours', active.tourId]);
       }
     } catch (failure) {
-      this.abandonError.set(serverMessage(failure, 'Tura nije mogla da se napusti.'));
+      this.abandonError.set(serverMessage(failure, 'Could not leave the tour.'));
       this.activeTour.reload();
     } finally {
       this.abandonPending.set(false);
@@ -129,7 +155,7 @@ export class ActiveTour {
   }
 
   protected reachedAt(iso: string): string {
-    return new Date(iso).toLocaleString('sr-RS');
+    return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   // Only a page that shows an active tour checks; while the explorer abandons it, there is
@@ -146,10 +172,21 @@ export class ActiveTour {
       this.checkError.set(null);
     } catch (failure) {
       if (!(failure instanceof HttpErrorResponse && failure.status === 404)) {
-        this.checkError.set(serverMessage(failure, 'Provera pozicije nije uspela.'));
+        this.checkError.set(serverMessage(failure, 'Could not check your position.'));
       }
     } finally {
       this.activeTour.reload();
     }
   }
+}
+
+// The haversine formula: the distance between two points on a sphere the size of the Earth.
+function distanceInMetres(from: MapLocation, to: MapLocation): number {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeHalf = Math.sin(radians(to.latitude - from.latitude) / 2);
+  const longitudeHalf = Math.sin(radians(to.longitude - from.longitude) / 2);
+  const a =
+    latitudeHalf ** 2 +
+    Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * longitudeHalf ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(a));
 }

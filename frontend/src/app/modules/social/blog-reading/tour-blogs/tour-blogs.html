@@ -1,10 +1,15 @@
 <div class="stack">
+  <div>
+    <a class="button" routerLink="/social"><span aria-hidden="true">← </span>Back to blogs</a>
+  </div>
+
   <div class="page-head">
     <h1>Stories for {{ tourName() }}</h1>
 
     <div class="page-actions">
-      <a class="button" routerLink="/social">All blogs</a>
-      <a class="button button--primary" [routerLink]="['/exploration/tours', tourId()]">Tour page</a>
+      <a class="button button--primary" [routerLink]="['/exploration/tours', tourId()]"
+        >Tour page</a
+      >
     </div>
   </div>
 

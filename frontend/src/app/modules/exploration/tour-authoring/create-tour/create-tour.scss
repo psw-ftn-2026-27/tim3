@@ -1,23 +1,169 @@
-.card {
-  margin-inline: auto;
-  max-width: 32rem;
+// The parts of the tour on the left, the checklist with the main buttons always in sight.
+.layout {
+  align-items: start;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr) 18rem;
 }
 
-.group-size {
-  border: none;
+aside {
+  position: sticky;
+  top: 8rem;
+}
+
+.easy {
+  --choice-tone: var(--color-exploration);
+  --choice-ink: var(--color-exploration-ink);
+}
+
+.moderate {
+  --choice-tone: var(--color-games);
+  --choice-ink: var(--color-games-ink);
+}
+
+.hard {
+  --choice-tone: var(--color-social);
+  --choice-ink: var(--color-violet);
+}
+
+.row {
+  align-items: flex-start;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
+}
+
+.row .tags {
+  flex: 1 1 14rem;
+}
+
+.number {
+  width: 8rem;
+}
+
+.description {
+  max-width: 44rem;
+}
+
+.saved-time {
+  margin: 0;
+  width: 8rem;
+}
+
+.saved-time strong {
+  display: block;
+  font-size: var(--font-size-sm);
+}
+
+.point-form {
+  border-left: 3px solid var(--color-exploration-ink);
+  padding-left: var(--space-4);
+}
+
+.visible {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.thumbnail {
+  border-radius: var(--radius);
+  display: block;
+  max-height: 8rem;
+  max-width: 12rem;
+  object-fit: cover;
+}
+
+.points {
+  list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.group-size legend {
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  margin-bottom: var(--space-1);
-  padding: 0;
+.points li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
 }
 
-.group-size .field {
-  flex: 1;
+.points li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.points img {
+  border-radius: var(--space-2);
+  height: 2.5rem;
+  object-fit: cover;
+  width: 3.5rem;
+}
+
+.point-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.point-actions {
+  margin-left: auto;
+}
+
+.point-actions button {
+  background: none;
+  border: none;
+  border-radius: var(--space-2);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+.point-actions button:hover:not(:disabled) {
+  background: var(--color-fill);
+  color: var(--color-text);
+}
+
+.point-actions button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+@media (max-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  aside {
+    position: static;
+  }
+}
+
+.row + .meta {
+  margin-top: var(--space-3);
+}
+
+dialog {
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  color: var(--color-text);
+  margin: auto;
+  padding: 0;
+  width: min(28rem, calc(100% - var(--space-5)));
+}
+
+dialog::backdrop {
+  background: var(--backdrop);
 }

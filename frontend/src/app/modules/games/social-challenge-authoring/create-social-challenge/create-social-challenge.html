@@ -1,4 +1,16 @@
 <div class="card stack">
+  <div>
+    @if (thematicChallengeId(); as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
+        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games/challenges"
+        ><span aria-hidden="true">← </span>Back to social challenges</a
+      >
+    }
+  </div>
+
   <h1>New challenge</h1>
 
   <app-social-challenge-form [pending]="pending()" [error]="error()" (save)="create($event)" />

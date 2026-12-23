@@ -13,6 +13,8 @@ let nextInputNumber = 0;
 export class ImagePicker {
   readonly file = input<File | null>(null);
   readonly pending = input(false);
+  // While on, a chosen image is sent at once, so there is no separate Upload button.
+  readonly sendOnChoose = input(false);
 
   readonly fileChange = output<File | null>();
   readonly send = output<void>();
@@ -44,5 +46,8 @@ export class ImagePicker {
     }
     this.error.set(null);
     this.fileChange.emit(file);
+    if (this.sendOnChoose()) {
+      this.send.emit();
+    }
   }
 }

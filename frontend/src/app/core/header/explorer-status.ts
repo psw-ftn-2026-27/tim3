@@ -1,16 +1,19 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
+import { Cart } from '../../shared/cart/cart';
 import { Auth } from '../auth/auth';
-import { CartData, ExperienceData, WalletData } from '../module-data';
+import { ExperienceData, WalletData } from '../module-data';
 
 // The XP, the wallet balance and the number of tours in the cart, shown in the header on every
 // page. They outlive every page, so they live here. Each one loads by itself after login and
 // disappears after logout, because its address depends on the current user; App calls reload()
-// on every page change, so a purchase or a solved quiz shows on the next page at the latest.
+// on every page change, so a solved quiz shows on the next page at the latest, and
+// statusInterceptor after every Payment command, so a purchase shows at once.
 // A value that could not be loaded is null, and the header leaves it out.
 @Injectable({ providedIn: 'root' })
 export class ExplorerStatus {
   private readonly auth = inject(Auth);
+  private readonly cart = inject(Cart);
 
   // Administrators have a wallet, but no XP and no cart.
   readonly isExplorer = computed(() => this.auth.user()?.roles.includes('explorer') ?? false);
@@ -21,9 +24,6 @@ export class ExplorerStatus {
   private readonly walletResource = httpResource<WalletData>(() =>
     this.auth.isLoggedIn() ? '/api/payment/wallet/me?page=1&pageSize=1' : undefined,
   );
-  private readonly cartResource = httpResource<CartData>(() =>
-    this.isExplorer() ? '/api/payment/cart' : undefined,
-  );
 
   readonly experience = computed(() =>
     this.experienceResource.hasValue() ? this.experienceResource.value() : null,
@@ -31,9 +31,7 @@ export class ExplorerStatus {
   readonly balance = computed(() =>
     this.walletResource.hasValue() ? this.walletResource.value().balance : null,
   );
-  readonly cartCount = computed(() =>
-    this.cartResource.hasValue() ? this.cartResource.value().items.length : null,
-  );
+  readonly cartCount = this.cart.count;
 
   // How far the explorer is from the current title to the next one, from 0 to 100.
   // With the highest title there is nothing left to fill, so the bar is full.
@@ -53,6 +51,6 @@ export class ExplorerStatus {
   reload(): void {
     this.experienceResource.reload();
     this.walletResource.reload();
-    this.cartResource.reload();
+    this.cart.reload();
   }
 }

@@ -1,10 +1,11 @@
 <div class="stack">
-  <header class="page-head">
-    <h1>Purchased bundle</h1>
-    <div class="page-actions">
-      <a class="button" routerLink="/payment/bundles/purchased">Back to Purchased Bundles</a>
-    </div>
-  </header>
+  <div>
+    <a class="button" routerLink="/payment/bundles/purchased"
+      ><span aria-hidden="true">← </span>Back to purchased bundles</a
+    >
+  </div>
+
+  <h1>Purchased bundle</h1>
 
   @if (purchase.isLoading()) {
     <p class="loading" role="status">Loading purchased bundle...</p>

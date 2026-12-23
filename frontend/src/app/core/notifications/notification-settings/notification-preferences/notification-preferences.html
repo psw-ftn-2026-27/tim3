@@ -1,11 +1,11 @@
 <div class="settings stack">
-  <div class="page-head">
-    <h1>Notification settings</h1>
-
-    <div class="page-actions">
-      <a class="button" routerLink="/notifications">Back to notifications</a>
-    </div>
+  <div>
+    <a class="button" routerLink="/notifications"
+      ><span aria-hidden="true">← </span>Back to notifications</a
+    >
   </div>
+
+  <h1>Notification settings</h1>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>

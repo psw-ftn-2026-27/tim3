@@ -1,4 +1,16 @@
 <div class="card stack">
+  <div>
+    @if (challenge.hasValue() && challenge.value().thematicChallengeId; as chainId) {
+      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
+        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+      >
+    } @else {
+      <a class="button" routerLink="/games/location-challenges"
+        ><span aria-hidden="true">← </span>Back to location challenges</a
+      >
+    }
+  </div>
+
   <h1>Edit location challenge</h1>
 
   @if (challenge.isLoading()) {
@@ -49,14 +61,6 @@
   } @else if (challenge.value(); as value) {
     @if (value.thematicChallengeId) {
       <p>This challenge is in the chain of a thematic challenge.</p>
-      <div>
-        <a
-          class="button"
-          [routerLink]="['/games/thematic-challenges', value.thematicChallengeId, 'edit']"
-        >
-          ← Back to the thematic challenge
-        </a>
-      </div>
     }
 
     <app-location-challenge-form

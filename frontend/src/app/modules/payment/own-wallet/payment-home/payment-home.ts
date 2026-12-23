@@ -73,8 +73,9 @@ export class PaymentHome {
     },
   );
 
+  // An administrator manages other users' wallets here and does not see their own.
   protected readonly ownWallet = httpResource<WalletDto>(() =>
-    this.auth.isLoggedIn()
+    this.auth.isLoggedIn() && !this.isAdministrator()
       ? `${BASE_URL}/me?page=${this.ownPage()}&pageSize=${this.pageSize}`
       : undefined,
   );

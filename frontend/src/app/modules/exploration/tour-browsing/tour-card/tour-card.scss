@@ -32,6 +32,49 @@
   flex-direction: column;
   gap: var(--space-3);
   height: 100%;
+  position: relative;
+}
+
+// The whole card is one link: the link in the title stretches over it.
+.card h2 a::after {
+  border-radius: var(--radius-lg);
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.card h2 a:focus-visible {
+  outline: none;
+}
+
+.card:has(h2 a:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.cover {
+  background: var(--tone);
+  border-radius: var(--radius);
+  color: var(--ink);
+  height: 7rem;
+  overflow: hidden;
+}
+
+.cover svg {
+  height: 100%;
+  width: 100%;
+}
+
+.cover path {
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.cover circle {
+  fill: currentColor;
 }
 
 .difficulty {
@@ -91,11 +134,17 @@
   margin: 0;
 }
 
-// The description takes the free space, so the tags and times line up across a row of cards.
 .description {
   color: var(--color-text-muted);
-  flex: 1;
   margin: 0;
+}
+
+// In a list the description is cut after three lines; the tour's own page shows all of it.
+.card .description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  display: -webkit-box;
+  overflow: hidden;
 }
 
 .tags,
@@ -118,5 +167,27 @@
   flex-direction: column;
   font-size: var(--font-size-sm);
   gap: var(--space-1);
+  // The free space goes above the times, so they line up across a row of cards.
+  margin-top: auto;
   padding-top: var(--space-3);
+}
+
+.offer {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  justify-content: space-between;
+}
+
+.price {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  margin: 0;
+}
+
+// Above the stretched link, so a click on it adds to the cart and does not open the tour.
+app-add-to-cart {
+  position: relative;
+  z-index: 1;
 }

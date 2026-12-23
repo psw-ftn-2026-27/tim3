@@ -1,0 +1,21 @@
+@if (lastPage() > 1 || page() > 1) {
+  <div class="paging">
+    <button
+      class="button"
+      type="button"
+      [disabled]="page() === 1 || pending()"
+      (click)="pageChange.emit(page() - 1)"
+    >
+      Previous
+    </button>
+    <p class="meta" role="status">Page {{ page() }} of {{ lastPage() }}</p>
+    <button
+      class="button"
+      type="button"
+      [disabled]="page() >= lastPage() || pending()"
+      (click)="pageChange.emit(page() + 1)"
+    >
+      Next
+    </button>
+  </div>
+}

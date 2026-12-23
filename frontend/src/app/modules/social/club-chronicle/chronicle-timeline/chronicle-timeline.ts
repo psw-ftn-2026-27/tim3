@@ -10,12 +10,13 @@ import {
   ClubDetailsDto,
   EntryKind,
 } from '../../api/social-api-types';
+import { ClubHeader } from '../../club-membership/club-header/club-header';
 import { ClubChronicle } from '../club-chronicle';
 
 const PAGE_SIZE = 20;
 
 @Component({
-  imports: [RouterLink],
+  imports: [ClubHeader, RouterLink],
   selector: 'app-chronicle-timeline',
   styleUrl: './chronicle-timeline.scss',
   templateUrl: './chronicle-timeline.html',
@@ -54,9 +55,11 @@ export class ChronicleTimeline {
   });
 
   // Hiding the buttons is only display; the server decides who may add, edit or delete an entry.
-  protected readonly isOwner = computed(() => this.club.value()?.ownerId === this.auth.user()?.id);
+  protected readonly isOwner = computed(
+    () => this.club.hasValue() && this.club.value().ownerId === this.auth.user()?.id,
+  );
   protected readonly canModerate = computed(
-    () => this.isOwner() || this.club.value()?.role === 'Moderator',
+    () => this.isOwner() || (this.club.hasValue() && this.club.value().role === 'Moderator'),
   );
 
   // The server sends the entries from the newest to the oldest outing, so the page only has to

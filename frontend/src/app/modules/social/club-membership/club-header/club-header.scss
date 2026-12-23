@@ -1,0 +1,62 @@
+// The component's own element is inline by default; as a block it keeps the space the page's
+// .stack puts around it.
+:host {
+  display: block;
+}
+
+.head {
+  margin-bottom: var(--space-4);
+}
+
+// The name stands on the image, over a dark shade that keeps it readable on any photo.
+.head--image {
+  border-radius: var(--radius-lg);
+  display: grid;
+  overflow: hidden;
+}
+
+.head--image > * {
+  grid-area: 1 / 1;
+}
+
+.head--image::after {
+  background: linear-gradient(transparent 35%, rgb(0 0 0 / 0.7));
+  content: '';
+  grid-area: 1 / 1;
+}
+
+.cover {
+  height: clamp(9rem, 22vw, 15rem);
+  object-fit: cover;
+  width: 100%;
+}
+
+h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.head--image h1 {
+  align-self: end;
+  color: #fff;
+  padding: var(--space-5);
+  z-index: 1;
+}
+
+.count {
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+  color: var(--color-accent-text);
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+}
+
+// Read by screen readers, not shown: what the number on the tab counts.
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

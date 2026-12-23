@@ -25,10 +25,9 @@ export class UserMenu {
   protected readonly links = [
     { path: '/social/profile', label: 'My profile' },
     { path: '/games/progress', label: 'My progress' },
-    { path: '/exploration/purchased', label: 'Purchased tours' },
+    { path: '/exploration/purchased', label: 'My trips' },
     { path: '/exploration/mine', label: 'My tours' },
     { path: '/payment/gift-cards', label: 'Gift cards' },
-    { path: '/payment/coupons', label: 'My coupons' },
   ];
 
   protected close(): void {

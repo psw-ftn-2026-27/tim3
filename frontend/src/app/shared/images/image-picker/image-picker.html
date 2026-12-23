@@ -4,6 +4,7 @@
     type="file"
     accept="image/jpeg,image/png,image/webp"
     [id]="inputId"
+    [disabled]="sendOnChoose() && pending()"
     (change)="select($event)"
   />
   <label class="button" [for]="inputId">Choose image</label>
@@ -13,14 +14,20 @@
     <p class="meta">Selected image: {{ file()?.name }}</p>
   }
 
-  <button
-    class="button button--primary"
-    type="button"
-    [disabled]="file() === null || pending()"
-    (click)="send.emit()"
-  >
-    Upload
-  </button>
+  @if (sendOnChoose()) {
+    @if (pending()) {
+      <p class="loading" role="status">Uploading the image…</p>
+    }
+  } @else {
+    <button
+      class="button button--primary"
+      type="button"
+      [disabled]="file() === null || pending()"
+      (click)="send.emit()"
+    >
+      Upload
+    </button>
+  }
 
   @if (error()) {
     <p class="error">{{ error() }}</p>

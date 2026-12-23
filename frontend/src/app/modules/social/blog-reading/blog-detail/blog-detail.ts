@@ -27,13 +27,18 @@ export class BlogDetail {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
+  // Hiding the link is only display; the server decides who may edit the blog.
+  protected readonly isAuthor = computed(
+    () => this.detail.hasValue() && this.detail.value().authorId === this.auth.user()?.id,
+  );
+
   protected readonly descriptionHtml = computed(() => {
-    const blog = this.detail.value();
+    const blog = this.detail.hasValue() ? this.detail.value() : null;
     return blog ? (marked.parse(blog.description) as string) : '';
   });
 
   protected readonly scoreLabel = computed(() => {
-    const blog = this.detail.value();
+    const blog = this.detail.hasValue() ? this.detail.value() : null;
     if (!blog) {
       return '';
     }
@@ -95,8 +100,13 @@ export class BlogDetail {
     }
   }
 
-  protected lastModified(iso: string): string {
-    return new Date(iso).toLocaleString('sr-RS');
+  // "Nov 9, 2026"
+  protected date(iso: string): string {
+    return new Date(iso).toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   private clearErrors(): void {

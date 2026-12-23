@@ -16,6 +16,28 @@
   } @else {
     <app-payment-navigation current="gift-cards" />
 
+    <section class="card stack" aria-labelledby="received-gift-cards-title">
+      <h2 id="received-gift-cards-title">Received cards</h2>
+      @if (received.isLoading()) {
+        <p class="loading" role="status">Loading received gift cards…</p>
+      } @else if (received.error(); as failure) {
+        <app-gift-card-load-error
+          [failure]="failure"
+          title="Could not load received gift cards"
+          (retry)="received.reload()"
+        />
+      } @else if (received.value(); as giftCards) {
+        <app-received-gift-card-list [giftCards]="giftCards.items" />
+        <app-wallet-pagination
+          label="Received gift card pages"
+          [page]="receivedPage()"
+          [pageSize]="receivedPageSize"
+          [totalCount]="giftCards.totalCount"
+          (pageChange)="receivedPage.set($event)"
+        />
+      }
+    </section>
+
     <section class="card stack" aria-labelledby="buy-gift-card-title">
       <div class="page-head">
         <h2 id="buy-gift-card-title" tabindex="-1">Buy a gift card</h2>
@@ -104,7 +126,7 @@
           <form
             class="stack"
             novalidate
-            (submit)="buy($event)"
+            (submit)="askToBuy($event)"
             aria-labelledby="gift-details-title"
           >
             <h3 id="gift-details-title">Gift card details</h3>
@@ -150,26 +172,53 @@
             @if (buyError(); as error) {
               <p class="error" role="alert">{{ error }}</p>
             }
-            <div class="page-actions">
-              <button
-                class="button button--primary"
-                type="submit"
-                [disabled]="
-                  writeBlocked() || !canBuy() || !selectedRecipient() || !buyForm().valid()
-                "
-              >
-                @if (pending()) {
-                  Purchasing…
-                } @else if (buyForm().valid() && buyForm.amount().value() !== null) {
-                  Buy gift card for {{ buyForm.amount().value() }} EC
-                } @else {
-                  Buy gift card
-                }
-              </button>
-              <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
-                Cancel
-              </button>
-            </div>
+            @if (confirming()) {
+              <p>
+                Send a <strong>{{ buyForm.amount().value() }} EC</strong> gift card to
+                <strong>{{ selectedRecipient()?.displayName }}</strong
+                >? You will have {{ (balance() ?? 0) - (buyForm.amount().value() ?? 0) }} EC left.
+                This cannot be undone.
+              </p>
+              <div class="page-actions">
+                <button
+                  id="confirm-gift-card"
+                  class="button button--primary"
+                  type="button"
+                  [disabled]="writeBlocked()"
+                  (click)="buy()"
+                >
+                  {{ pending() ? 'Purchasing…' : 'Confirm purchase' }}
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="cancelBuying()"
+                >
+                  Cancel
+                </button>
+              </div>
+            } @else {
+              <div class="page-actions">
+                <button
+                  id="buy-gift-card"
+                  class="button button--primary"
+                  type="submit"
+                  [disabled]="
+                    writeBlocked() || !canBuy() || !selectedRecipient() || !buyForm().valid()
+                  "
+                >
+                  @if (buyForm().valid() && buyForm.amount().value() !== null) {
+                    Buy gift card for {{ buyForm.amount().value() }} EC
+                  } @else {
+                    Buy gift card
+                  }
+                </button>
+                <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
+                  Cancel
+                </button>
+              </div>
+            }
           </form>
         </div>
       }
@@ -195,28 +244,6 @@
           [totalCount]="giftCards.totalCount"
           [disabled]="pending()"
           (pageChange)="purchasedPage.set($event)"
-        />
-      }
-    </section>
-
-    <section class="card stack" aria-labelledby="received-gift-cards-title">
-      <h2 id="received-gift-cards-title">Received cards</h2>
-      @if (received.isLoading()) {
-        <p class="loading" role="status">Loading received gift cards…</p>
-      } @else if (received.error(); as failure) {
-        <app-gift-card-load-error
-          [failure]="failure"
-          title="Could not load received gift cards"
-          (retry)="received.reload()"
-        />
-      } @else if (received.value(); as giftCards) {
-        <app-received-gift-card-list [giftCards]="giftCards.items" />
-        <app-wallet-pagination
-          label="Received gift card pages"
-          [page]="receivedPage()"
-          [pageSize]="receivedPageSize"
-          [totalCount]="giftCards.totalCount"
-          (pageChange)="receivedPage.set($event)"
         />
       }
     </section>

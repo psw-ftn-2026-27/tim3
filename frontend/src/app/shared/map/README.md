@@ -226,7 +226,7 @@ protected search(): void {
 />
 ```
 
-Picking a pin and choosing a sequence are not turned on together on the same map. If a page turns on both anyway (`selectable` and `pickingPin`), choosing a sequence wins: pins are numbered and no index is reported, and a click on a pin removes it as in sequence choosing while neither circle picking nor position setting is on. Setting the position also wins: while it is on (`positionSettable` and `settingPosition`), a click on a pin reports no index. Picking a pin and picking a circle can go together, as E23 uses them: a click on the empty map reports the circle's centre, and a click on a pin reports the index and no centre.
+Picking a pin can be turned on together with choosing a sequence (`selectable` and `pickingPin`), as the tour editor does: pins stay numbered and draggable, a click on the empty map adds a pin, and a click on a pin reports its index instead of removing it. Setting the position wins: while it is on (`positionSettable` and `settingPosition`), a click on a pin reports no index. Picking a pin and picking a circle can go together, as E23 uses them: a click on the empty map reports the circle's centre, and a click on a pin reports the index and no centre.
 
 On the `/map` page pin picking is turned on with the "Pick a pin" button; below the map it shows the picked location or "No pin picked.", and the "Other locations" button stands in for a new search.
 

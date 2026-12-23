@@ -694,7 +694,7 @@ describe('LocationMap', () => {
     expect(count('.map-pin--picked')).toBe(0);
   });
 
-  it('with both sequence choosing and pin picking a click on a pin removes it as in sequence choosing and reports no index', () => {
+  it('with both sequence choosing and pin picking a click on a pin reports its index and keeps the pin', () => {
     pickPins(
       [
         { latitude: 0, longitude: 0 },
@@ -706,8 +706,8 @@ describe('LocationMap', () => {
 
     currentPins()[0].fire('click');
     fixture.detectChanges();
-    expect(changes).toEqual([[{ latitude: 0, longitude: 1 }]]);
-    expect(picks).toEqual([]);
-    expect(count('.map-pin--picked')).toBe(0);
+    expect(changes).toEqual([]);
+    expect(picks).toEqual([0]);
+    expect(pinNumbers()).toEqual(['1', '2']);
   });
 });

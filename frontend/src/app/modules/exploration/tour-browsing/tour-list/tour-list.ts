@@ -4,7 +4,7 @@ import { FormField, form } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
-import { PublishedTourDto } from '../../api/exploration-api-types';
+import { PublishedTourDto, TourDto } from '../../api/exploration-api-types';
 import { TourCard } from '../tour-card/tour-card';
 
 @Component({
@@ -25,6 +25,26 @@ export class TourList {
   protected readonly tours = httpResource<PageResult<PublishedTourDto>>(
     () => '/api/exploration/tours/published?page=1&pageSize=20',
   );
+
+  // A bought tour is opened instead of sold again. 100 is the largest page the server returns.
+  private readonly purchased = httpResource<PageResult<TourDto>>(() =>
+    this.isExplorer() ? '/api/exploration/tours/purchased?page=1&pageSize=100' : undefined,
+  );
+  private readonly purchasedIds = computed(
+    () =>
+      new Set(this.purchased.hasValue() ? this.purchased.value().items.map(({ id }) => id) : []),
+  );
+
+  // What the visitor can do with a tour from its card.
+  protected action(tour: PublishedTourDto): 'none' | 'buy' | 'open' | 'own' {
+    if (!this.isExplorer() || this.purchased.isLoading()) {
+      return 'none';
+    }
+    if (tour.authorId === this.auth.user()?.id) {
+      return 'own';
+    }
+    return this.purchasedIds().has(tour.id) ? 'open' : 'buy';
+  }
 
   protected readonly toursErrorStatus = computed(() => {
     const failure = this.tours.error();

@@ -1,59 +1,99 @@
 <div class="stack">
+  <div>
+    <a class="button" routerLink="/exploration/purchased"
+      ><span aria-hidden="true">← </span>Back to My trips</a
+    >
+  </div>
+
   <div class="page-head">
-    <h1>Aktivna tura</h1>
-    <div class="page-actions">
-      <a class="button" routerLink="/exploration/purchased">Moje kupljene ture</a>
-    </div>
+    <h1>Active tour</h1>
   </div>
 
   @if (activeTour.isLoading() && !activeTour.hasValue()) {
-    <p class="loading">Učitavanje aktivne ture…</p>
+    <p class="loading">Loading your active tour…</p>
   } @else if (activeTour.error()) {
     @switch (activeTourErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
-          <h2>Prijavi se da vidiš aktivnu turu</h2>
-          <p>Za pristup aktivnoj turi potrebna je aktivna prijava.</p>
+          <h2>Log in to see your active tour</h2>
+          <p>You need to be logged in, and your session may have expired.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         </div>
       }
       @case (403) {
         <div class="empty-state" role="alert">
-          <h2>Ture pokreću turisti</h2>
-          <p>Možeš da se vratiš na ponudu tura.</p>
+          <h2>Only explorers can go on tours</h2>
+          <p>You can still browse the published tours.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/exploration">Ponuda tura</a>
+            <a class="button button--primary" routerLink="/exploration">Browse tours</a>
           </div>
         </div>
       }
       @case (404) {
         <div class="empty-state" role="alert">
-          <h2>Nemaš aktivnu turu</h2>
-          <p>Turu pokrećeš sa detalja kupljene ture.</p>
+          <h2>You have no active tour</h2>
+          <p>Open one of your purchased tours and choose Start tour.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/exploration/purchased"
-              >Moje kupljene ture</a
-            >
+            <a class="button button--primary" routerLink="/exploration/purchased">My trips</a>
           </div>
         </div>
       }
       @default {
         <div class="empty-state" role="alert">
-          <h2>Aktivna tura nije mogla da se učita</h2>
-          <p>Pokušaj ponovo za koji trenutak.</p>
+          <h2>Could not load your active tour</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="activeTour.reload()">
-              Pokušaj ponovo
-            </button>
+            <button class="button" type="button" (click)="activeTour.reload()">Try again</button>
           </div>
         </div>
       }
     }
   } @else if (activeTour.value(); as active) {
+    <section class="card stack next" aria-labelledby="next-key-point">
+      <p class="meta">{{ active.tourName }}</p>
+
+      @if (active.nextKeyPoint; as nextKeyPoint) {
+        <h2 id="next-key-point">Next: {{ nextKeyPoint.name }}</h2>
+
+        @if (distanceText(); as distance) {
+          <p>
+            <strong class="distance">{{ distance }}</strong> away in a straight line
+          </p>
+        } @else if (positionMissing()) {
+          <p>Click the map to set your position and see how far it is.</p>
+        }
+
+        @if (nextKeyPoint.isLocked) {
+          <p>
+            This key point is locked, because the free part of the tour is over. You can still see
+            the way to it on the map.
+          </p>
+          <div>
+            <a
+              class="button button--primary"
+              routerLink="/payment/cart"
+              [queryParams]="{ tourId: active.tourId }"
+              >Buy the tour to continue</a
+            >
+          </div>
+        }
+      } @else {
+        <h2 id="next-key-point">No next key point</h2>
+      }
+
+      @if (reachedMessage()) {
+        <p class="success" role="status">{{ reachedMessage() }}</p>
+      }
+
+      @if (checkError()) {
+        <p class="error" role="alert">{{ checkError() }}</p>
+      }
+    </section>
+
     <section class="card stack">
-      <h2>{{ active.tourName }}</h2>
+      <h2>Map</h2>
 
       <app-location-map
         [locations]="locations()"
@@ -65,48 +105,21 @@
         (positionSet)="setPosition($event)"
       />
 
-      <p class="meta">Klikni na mapu da postaviš svoju poziciju.</p>
+      <p class="meta">Click the map to set your position.</p>
 
       @if (positionError()) {
         <p class="error" role="alert">{{ positionError() }}</p>
       }
+    </section>
 
-      @if (checkError()) {
-        <p class="error" role="alert">{{ checkError() }}</p>
-      }
-
-      @if (active.nextKeyPoint; as nextKeyPoint) {
-        @if (nextKeyPoint.isLocked) {
-          <p>
-            Sledeća na redu je {{ nextKeyPoint.name }}, ali je zaključana. Besplatni deo ture je
-            završen, a put do nje i dalje vidiš na mapi.
-          </p>
-          <div>
-            <a
-              class="button button--primary"
-              routerLink="/payment/cart"
-              [queryParams]="{ tourId: active.tourId }"
-              >Kupi turu da nastaviš</a
-            >
-          </div>
-        } @else {
-          <p>Sledeća ključna tačka: {{ nextKeyPoint.name }}</p>
-        }
-      } @else {
-        <p class="meta">Nema sledeće ključne tačke.</p>
-      }
-
-      @if (reachedMessage()) {
-        <p class="success" role="status">{{ reachedMessage() }}</p>
-      }
-
-      <h3>Dostignute tačke</h3>
+    <section class="card stack">
+      <h2>Reached key points</h2>
       @if (active.reachedKeyPoints.length > 0) {
         <ol class="stack">
           @for (point of active.reachedKeyPoints; track $index) {
             <li class="reached-point">
               <div class="reached-point-head">
-                <h4>{{ point.name }}</h4>
+                <h3>{{ point.name }}</h3>
                 <span class="meta">{{ reachedAt(point.reachedAt) }}</span>
               </div>
               @if (point.secret) {
@@ -116,23 +129,37 @@
           }
         </ol>
       } @else {
-        <p class="empty">Još nisi stigao ni do jedne tačke. Priđi sledećoj tački na mapi.</p>
-      }
-
-      <div>
-        <button
-          class="button"
-          type="button"
-          [disabled]="abandonPending()"
-          (click)="abandon(active)"
-        >
-          Napusti turu
-        </button>
-      </div>
-
-      @if (abandonError()) {
-        <p class="error" role="alert">{{ abandonError() }}</p>
+        <p class="empty">No key points reached yet. Move closer to the next one on the map.</p>
       }
     </section>
+
+    @if (confirmingLeave()) {
+      <section class="card stack" aria-labelledby="leave-question">
+        <h2 id="leave-question" tabindex="-1">Leave this tour?</h2>
+        <p>The tour ends here. If you start it again, you begin from the first key point.</p>
+        @if (abandonError()) {
+          <p class="error" role="alert">{{ abandonError() }}</p>
+        }
+        <div class="page-actions">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="abandonPending()"
+            (click)="abandon(active)"
+          >
+            {{ abandonPending() ? 'Leaving…' : 'Yes, leave tour' }}
+          </button>
+          <button class="button" type="button" [disabled]="abandonPending()" (click)="stayOnTour()">
+            Stay on tour
+          </button>
+        </div>
+      </section>
+    } @else {
+      <div>
+        <button id="leave-tour" class="button" type="button" (click)="askToLeave()">
+          Leave tour
+        </button>
+      </div>
+    }
   }
 </div>

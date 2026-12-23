@@ -1,12 +1,28 @@
-// The name search is wider than the difficulty filter.
+// The name search takes the space that the difficulty options leave.
 .filters {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 48rem) {
   .filters {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+// The chosen difficulty has the colour of its tour cards; Easy keeps the default mint.
+.all {
+  --choice-tone: var(--color-hairline);
+  --choice-ink: var(--color-text);
+}
+
+.moderate {
+  --choice-tone: var(--color-games);
+  --choice-ink: var(--color-games-ink);
+}
+
+.hard {
+  --choice-tone: var(--color-social);
+  --choice-ink: var(--color-violet);
 }

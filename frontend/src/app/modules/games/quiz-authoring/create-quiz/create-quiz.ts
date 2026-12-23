@@ -1,11 +1,11 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormField, form, max, min, required } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { QuizAuthoring } from '../quiz-authoring';
 
 @Component({
-  imports: [FormField],
+  imports: [FormField, RouterLink],
   selector: 'app-create-quiz',
   styleUrl: './create-quiz.scss',
   templateUrl: './create-quiz.html',

@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Analytics } from '../../../../shared/analytics/analytics';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { BlogDto } from '../../api/social-api-types';
 import { BlogAuthoring } from '../blog-authoring';
@@ -27,6 +28,15 @@ export class MyBlogs {
   // A failed command shows under the row whose button started it.
   protected readonly rowError = signal<{ rowId: string; message: string } | null>(null);
 
+  // The blog whose row asks the author to confirm, because an archived blog never opens again.
+  protected readonly confirmingArchiveId = signal<string | null>(null);
+
+  protected askToArchive(blogId: string): void {
+    this.rowError.set(null);
+    this.confirmingArchiveId.set(blogId);
+    focusElement('archive-question');
+  }
+
   protected async publish(blogId: string): Promise<void> {
     this.pending.set(true);
     this.rowError.set(null);
@@ -45,6 +55,7 @@ export class MyBlogs {
   }
 
   protected async archive(blogId: string): Promise<void> {
+    this.confirmingArchiveId.set(null);
     this.pending.set(true);
     this.rowError.set(null);
     try {

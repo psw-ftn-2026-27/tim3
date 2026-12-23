@@ -28,17 +28,20 @@ export interface WalletData {
   balance: number;
 }
 
-// Payment: GET /api/payment/cart
-export interface CartData {
-  items: unknown[];
-}
-
 // Exploration: GET /api/exploration/tours/published
 export interface TourData {
   id: string;
   name: string;
   description: string;
   difficulty: 'Easy' | 'Moderate' | 'Hard';
+}
+
+// Exploration: GET /api/exploration/tours/mine
+export interface OwnTourData {
+  id: string;
+  name: string;
+  description: string;
+  status: 'Draft' | 'Published' | 'Archived';
 }
 
 // Exploration: GET /api/exploration/tour-executions/active

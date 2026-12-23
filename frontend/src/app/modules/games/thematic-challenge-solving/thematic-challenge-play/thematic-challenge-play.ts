@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ChainChallengeToSolveDto, ThematicChallengePlayDto } from '../../api/games-api-types';
 import { ThematicChallengeSolving } from '../thematic-challenge-solving';
@@ -94,8 +95,14 @@ export class ThematicChallengePlay {
 
   protected readonly positionError = signal<string | null>(null);
 
+  // The server accepts a start only from a position younger than 30 seconds. The one the explorer
+  // set on this page is sent again before every start, so reading the page does not make it too old.
+  private readonly positionSetHere = signal<MapLocation | null>(null);
+
   protected readonly pending = signal(false);
-  // A refused activation or deactivation, shown under the circle.
+  // A refused start, shown under the challenge the explorer clicked.
+  protected readonly startError = signal<{ challengeId: string; message: string } | null>(null);
+  // A refused deactivation, shown under its button.
   protected readonly error = signal<string | null>(null);
   // Deactivating releases the challenge for the explorers who joined it, so the circle first asks for confirmation.
   protected readonly confirmingDeactivate = signal(false);
@@ -105,6 +112,7 @@ export class ThematicChallengePlay {
     this.positionError.set(null);
     try {
       await this.thematicChallengeSolving.setPosition(position);
+      this.positionSetHere.set(position);
       this.userPosition.reload();
     } catch (failure) {
       this.positionError.set(serverMessage(failure, 'Could not save your position.'));
@@ -113,12 +121,17 @@ export class ThematicChallengePlay {
 
   // A click on a challenge's circle starts it by the rules of its type and leads to that type's page. The type's
   // activation also makes it the active challenge in the chain, so a refusal (too far, no position) changes
-  // nothing and stays on the circle with the server's message.
+  // nothing and shows the server's message under the clicked challenge.
   protected async choose(challenge: ChainChallengeToSolveDto): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
+    this.startError.set(null);
     this.confirmingDeactivate.set(false);
     try {
+      const position = this.positionSetHere();
+      if (position !== null) {
+        await this.thematicChallengeSolving.setPosition(position);
+      }
       switch (challenge.type) {
         case 'Quiz':
           await this.thematicChallengeSolving.activateQuiz(challenge.id);
@@ -134,10 +147,18 @@ export class ThematicChallengePlay {
           break;
       }
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'Could not start the challenge.'));
+      this.startError.set({
+        challengeId: challenge.id,
+        message: serverMessage(failure, 'Could not start the challenge.'),
+      });
+      focusElement('challenge-' + challenge.id);
     } finally {
       this.pending.set(false);
     }
+  }
+
+  protected goToMap(): void {
+    focusElement('position-map');
   }
 
   protected askToDeactivate(): void {

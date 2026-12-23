@@ -10,10 +10,10 @@ import { EditEntry } from './club-chronicle/edit-entry/edit-entry';
 import { RecordEntry } from './club-chronicle/record-entry/record-entry';
 import { ClubList } from './club-management/club-list/club-list';
 import { CreateClub } from './club-management/create-club/create-club';
+import { EditClub } from './club-management/edit-club/edit-club';
 import { ClubDetail } from './club-membership/club-detail/club-detail';
-import { MyInvitations } from './club-roster/my-invitations/my-invitations';
+import { ClubMembers } from './club-membership/club-members/club-members';
 import { Profile } from './follow-management/profile/profile';
-import { UserSearch } from './follow-requesting/user-search/user-search';
 
 export const socialRoutes: Routes = [
   { path: '', component: BlogList },
@@ -21,15 +21,19 @@ export const socialRoutes: Routes = [
   { path: 'create', component: CreateBlog },
   { path: 'clubs', component: ClubList },
   { path: 'clubs/create', component: CreateClub },
-  // Before 'clubs/:id', or "invitations" would be read as a club ID.
-  { path: 'clubs/invitations', component: MyInvitations },
+  // Invitations stand at the top of the club list. The path stays, because it was a page of its
+  // own; it is before 'clubs/:id', or "invitations" would be read as a club ID.
+  { path: 'clubs/invitations', component: ClubList },
   // Before 'clubs/:id', next to the other club paths; 'new' before ':entryId'.
   { path: 'clubs/:id/chronicle', component: ChronicleTimeline },
   { path: 'clubs/:id/chronicle/new', component: RecordEntry },
   { path: 'clubs/:id/chronicle/:entryId/edit', component: EditEntry },
+  { path: 'clubs/:id/members', component: ClubMembers },
+  { path: 'clubs/:id/edit', component: EditClub },
   { path: 'clubs/:id', component: ClubDetail },
-  { path: 'users', component: UserSearch },
-  { path: 'profile', component: Profile },
+  // People are searched on the profile; the search keeps its own path, because others link to it.
+  { path: 'users', component: Profile, data: { startSection: 'find' } },
+  { path: 'profile', component: Profile, data: { startSection: 'followers' } },
   // Before ':id', so 'tours' is not read as a blog ID.
   { path: 'tours/:tourId', component: TourBlogs },
   { path: ':id/edit', component: EditBlog },

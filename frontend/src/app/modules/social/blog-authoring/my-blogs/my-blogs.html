@@ -3,7 +3,6 @@
     <h1>My blogs</h1>
 
     <div class="page-actions">
-      <a class="button" routerLink="/social">All blogs</a>
       <a class="button button--primary" routerLink="/social/create">Create blog</a>
     </div>
   </div>
@@ -62,7 +61,13 @@
         <tbody>
           @for (blog of blogs.value() ?? []; track blog.id) {
             <tr>
-              <td>{{ blog.title }}</td>
+              <td>
+                @if (blog.status === 'Draft') {
+                  <a [routerLink]="['/social', blog.id, 'edit']">{{ blog.title }}</a>
+                } @else {
+                  <a [routerLink]="['/social', blog.id]">{{ blog.title }}</a>
+                }
+              </td>
               <td>
                 <span class="badge">{{ blog.status }}</span>
               </td>
@@ -83,19 +88,44 @@
                 }
                 @if (blog.status === 'Published') {
                   <button
-                    class="button button--primary"
+                    class="button"
                     type="button"
                     [disabled]="pending()"
-                    (click)="archive(blog.id)"
+                    (click)="askToArchive(blog.id)"
                   >
                     Archive
                   </button>
                 }
               </td>
             </tr>
+            @if (confirmingArchiveId() === blog.id) {
+              <tr>
+                <td colspan="4">
+                  <div class="question" id="archive-question" tabindex="-1">
+                    <p>
+                      Archive this blog? It closes for good: nobody can comment or vote, and you
+                      cannot edit or publish it again.
+                    </p>
+                    <button
+                      class="button button--primary"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="archive(blog.id)"
+                    >
+                      Archive
+                    </button>
+                    <button class="button" type="button" (click)="confirmingArchiveId.set(null)">
+                      Cancel
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
             @if (rowError()?.rowId === blog.id) {
               <tr>
-                <td colspan="4"><p class="error" role="alert">{{ rowError()?.message }}</p></td>
+                <td colspan="4">
+                  <p class="error" role="alert">{{ rowError()?.message }}</p>
+                </td>
               </tr>
             }
           }

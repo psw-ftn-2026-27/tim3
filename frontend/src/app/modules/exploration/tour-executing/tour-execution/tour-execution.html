@@ -1,43 +1,44 @@
 <div class="stack">
+  <div>
+    <a class="button" routerLink="/exploration/purchased"
+      ><span aria-hidden="true">← </span>Back to My trips</a
+    >
+  </div>
+
   <div class="page-head">
-    <h1>Prolazak ture</h1>
-    <div class="page-actions">
-      <a class="button" routerLink="/exploration/purchased">Moje kupljene ture</a>
-    </div>
+    <h1>Tour summary</h1>
   </div>
 
   @if (execution.isLoading()) {
-    <p class="loading">Učitavanje prolaska ture…</p>
+    <p class="loading">Loading the tour summary…</p>
   } @else if (execution.error()) {
     <div class="empty-state" role="alert">
       @switch (executionErrorStatus()) {
         @case (401) {
-          <h2>Prijavi se da vidiš prolazak ture</h2>
-          <p>Za pristup prolasku ture potrebna je aktivna prijava.</p>
+          <h2>Log in to see the tour summary</h2>
+          <p>You need to be logged in, and your session may have expired.</p>
           <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Prijavi se</a>
+            <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
         }
         @case (403) {
-          <h2>Prolazak ture je dostupan turistima</h2>
-          <p>Za pristup je potreban turistički nalog.</p>
+          <h2>Tour summaries are available to explorers</h2>
+          <p>You need an explorer account to see this page.</p>
         }
         @case (404) {
-          <h2>Prolazak ture nije dostupan</h2>
-          <p>Vrati se na pregled svojih kupljenih tura.</p>
+          <h2>This tour summary is unavailable</h2>
+          <p>Go back to your purchased tours.</p>
           <div class="empty-state-actions">
             <a class="button button--primary" routerLink="/exploration/purchased"
-              >Moje kupljene ture</a
+              >My trips</a
             >
           </div>
         }
         @default {
-          <h2>Prolazak ture nije mogao da se učita</h2>
-          <p>Pokušaj ponovo za koji trenutak.</p>
+          <h2>Could not load the tour summary</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="execution.reload()">
-              Pokušaj ponovo
-            </button>
+            <button class="button" type="button" (click)="execution.reload()">Try again</button>
           </div>
         }
       }
@@ -48,20 +49,22 @@
 
       @switch (details.status) {
         @case ('Completed') {
-          <p>Tura je završena.</p>
+          <p>You completed this tour.</p>
           @if (details.endedAt) {
-            <p class="meta">Završena: {{ formatTime(details.endedAt) }}</p>
+            <p class="meta">Completed: {{ formatTime(details.endedAt) }}</p>
           }
         }
         @case ('Abandoned') {
-          <p>Tura je napuštena.</p>
+          <p>You left this tour before the end.</p>
         }
         @case ('Active') {
-          <p>Tura je u toku. <a routerLink="/exploration/active">Nastavi aktivnu turu</a>.</p>
+          <p>
+            This tour is still in progress. <a routerLink="/exploration/active">Continue tour</a>.
+          </p>
         }
       }
 
-      <h3>Dostignute tačke</h3>
+      <h3>Reached key points</h3>
       @if (details.reachedKeyPoints.length > 0) {
         <ol class="stack">
           @for (point of details.reachedKeyPoints; track $index) {
@@ -77,7 +80,7 @@
           }
         </ol>
       } @else {
-        <p class="empty">U ovom prolasku nije dostignuta nijedna tačka.</p>
+        <p class="empty">You reached no key points on this tour.</p>
       }
     </section>
   }

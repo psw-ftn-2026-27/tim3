@@ -4,6 +4,13 @@
   max-width: 48rem;
 }
 
+.back {
+  position: sticky;
+  top: 5rem;
+  width: fit-content;
+  z-index: 1;
+}
+
 // Each muted user is a name with its Unmute button at the end of the row.
 .muted-user {
   align-items: center;

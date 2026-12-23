@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { CreateThematicChallengeDto } from '../../api/games-api-types';
@@ -7,7 +7,7 @@ import { ThematicChallengeAuthoring } from '../thematic-challenge-authoring';
 import { ThematicChallengeForm } from '../thematic-challenge-form/thematic-challenge-form';
 
 @Component({
-  imports: [ThematicChallengeForm],
+  imports: [RouterLink, ThematicChallengeForm],
   selector: 'app-create-thematic-challenge',
   styleUrl: './create-thematic-challenge.scss',
   templateUrl: './create-thematic-challenge.html',
