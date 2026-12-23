@@ -151,9 +151,10 @@ export class Header {
   }
 
   // Leaves the page before logging out, so no private data stays on the screen. A page with unsaved
-  // changes may keep the user, and then they stay logged in.
+  // changes may keep the user, and then they stay logged in. On the home page there is nowhere to
+  // go: the router would answer false there too, so it is not asked.
   protected async logout(): Promise<void> {
-    if ((await this.router.navigate(['/'])) === false) {
+    if (this.router.url !== '/' && (await this.router.navigate(['/'])) === false) {
       return;
     }
     this.auth.logout();
