@@ -1,0 +1,68 @@
+# Razgovor
+
+Student je dao jedan zahtev, uveče 25. 12. 2026, i tražio da agent dalje radi sam preko noći. Zato
+poteze posle prvog nije pisao student: to su runde u kojima je glavni agent postavljao pitanja, a pet
+pomoćnih agenata odgovaralo i osporavalo jedni druge. Poruke agenata su ovde sažete, a njihovi
+celi odgovori su u `izvestaji/`.
+
+## Potez 1: zahtev (student)
+
+Uz tekst zadatka „Analiza kvaliteta softvera uz agente":
+
+> nemoj raditi push, ja idem da spavam, pusti 5 agenata da detaljno prodju sekcije upotrebljivosst
+> korisincog intefejsa i isrpati dole kako sve sleduje, razmeni par poruka i sam i sa sobom, idi do
+> 100% usagea, ja se budim ujutru i moras ovo resiti, odgovori mi sada sa da ili ne ako je da kreni sa
+> radom ako je ne objasni mi azsto ne, takodje svaki put ako nije 100% usage razmeni poruke sa sobom i
+> kreni opet
+
+**Agent:** Da.
+
+## Potez 2: šta uopšte treba meriti (agent)
+
+**Pitanje:** Šta konkretno znači „upotrebljivo" za ovu aplikaciju, da analiza ne ode u ocenjivanje
+izgleda?
+
+**Odgovor:** Viši cilj je da istraživač, autor i administrator završe posao bez pogađanja, bez
+gubitka rada i bez zaglavljivanja. Odatle sedam ključnih tokova, pet sekcija, skala težine i pravilo
+da nema nalaza bez pročitanog reda koda i konkretnog scenarija. Sve je u `kriterijumi.md`.
+
+## Potez 3: analiza (runda 1)
+
+Svaki agent je dobio jednu sekciju: navigacija i uloge, stanja sistema, forme i oporavak,
+pristupačnost, konzistentnost i telefon. Prijavili su 76 nalaza.
+
+Glavni agent je za to vreme gledao prave ekrane. PostgreSQL nije bio dostupan, pa je napisao lažni
+API. Pri tome je dvaput pogrešio i ispravio se:
+
+- „Gost na turi nema nijedno dugme." Povučeno: lažni API je puštao gosta, a pravi server ne pušta.
+- „Ništa ne izlazi van ekrana na 320 px." Merenje je bilo slepo zbog `overflow-x: clip`, na šta je
+  ukazao agent za pristupačnost. Ponovljeno je drugačije.
+
+## Potez 4: osporavanje (runda 2)
+
+**Pitanje svakom agentu:** Uzmi tuđi izveštaj i pokušaj da oboriš nalaze. Da li bi predloženo rešenje
+stvarno radilo?
+
+**Odgovor:** K13 je oboren, a K4 u glavnom scenariju. Sniženo je jedanaestak težina. Važnije od toga,
+nekoliko *rešenja* nije valjalo:
+
+- N14: link ka četu na strani izazova bio bi štetan, jer odlazak sa nje prekida slanje pozicije.
+- N5: server odbija nepoznat tip obaveštenja, pa predlog ne bi radio.
+- F1: `beforeunload` ne pokriva klik unutar aplikacije, a baš to je scenario iz nalaza.
+
+## Potez 5: problem u fokusu
+
+**Pitanje:** Koji problem zaslužuje detaljno objašnjenje?
+
+**Odgovor:** Istek sesije usred rada (F2). Pogađa svaku stranu, gubi se rad, dokazan je uživo, a
+rešava se na jednom mestu. Drugi kandidat, aktivna tura (S1 i S2), dobio je manju ispravku.
+
+**Pitanje:** Zar nije dovoljno da poruka kaže „Log in"?
+
+**Odgovor:** Nije. Odlazak na `/login` uništava stranu, a sa njom i tekst. Zato prijava mora da se desi
+preko otvorene strane. Prototip je napravljen u kopiji projekta i izmeren istim scenarijem.
+
+## Potez 6: osporavanje rešenja (runda 3)
+
+Dva agenta su dobila zadatak da pokvare prototipove. Šta su našli i šta je posle toga promenjeno piše
+u `problem-i-resenje.md`.

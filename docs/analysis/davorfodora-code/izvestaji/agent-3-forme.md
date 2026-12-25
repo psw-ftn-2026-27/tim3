@@ -1,6 +1,6 @@
 # Deo 3: Forme, sprečavanje grešaka i oporavak
 
-**Obim.** Pročitani su šabloni i komponente formi i akcija u modulima Exploration, Games, Social i Payment i u `core/`, zajedno sa odgovarajućim domenskim klasama i konfiguracijama baze (radno stablo, sa nekomitovanim izmenama). U ovom delu aplikacija nije pokretana. Jedino merenje uživo (F1 i F2, blog) uradio je koordinator analize i tako je i označeno.
+**Obim.** Pročitani su šabloni i komponente formi i akcija u modulima Exploration, Games, Social i Payment i u `core/`, zajedno sa odgovarajućim domenskim klasama i konfiguracijama baze (radno stablo, sa nekomitovanim izmenama). U ovom delu aplikacija nije pokretana. Merenja uživo (F1, F2 i F9, blog) uradio je koordinator analize i tako je i označeno.
 
 Skraćenica: `FA/` = `frontend/src/app/`.
 
@@ -159,7 +159,7 @@ Dokaz: pretraga celog `FA/` za `canDeactivate` i `beforeunload` daje samo `FA/mo
 - **Vlasnik:** Social.
 
 ### F9. Enter u naslovu bloga objavljuje blog
-- **Ozbiljnost:** 2. **Sigurnost:** verovatno (standardno ponašanje pregledača, nije isprobano). **Tok:** T6.
+- **Ozbiljnost:** 2. **Sigurnost:** potvrđeno u kodu i uživo (koordinator): Enter u naslovu poslao je i kreiranje i objavu. **Tok:** T6.
 - **Dokaz:** u `frontend/src/app/modules/social/blog-authoring/create-blog/create-blog.html` naslov je običan `input` (`:15`), a jedino dugme `submit` je „Publish” (`:143-149`). `create-blog.ts:126-129` zove `save(true)`. Povratka u nacrt nema (`backend/Modules/Social/Social.Domain/Blogs/Blog.cs:86-94`).
 - **Scenario:** autor napiše tekst, doradi naslov i pritisne Enter.
 - **Posledica:** nedovršen blog je javan. Može se menjati ili zauvek arhivirati, ali ne i vratiti u nacrt.
@@ -242,6 +242,6 @@ Dokaz: pretraga celog `FA/` za `canDeactivate` i `beforeunload` daje samo `FA/mo
 - **Izlazak usred kviza:** odgovori se šalju jedan po jedan i kviz se nastavlja.
 
 ## Šta nije provereno
-- Ovaj deo nije pokretao aplikaciju ni testove. Uživo je izmeren samo blog sa isteklom sesijom (koordinator); prijava u drugoj kartici i ostale forme zaključeni su iz koda.
-- F3 sa pravom fotografijom, F4 sa stvarnim dugim nazivom i F9 (Enter) nisu isprobani.
+- Ovaj deo nije pokretao aplikaciju ni testove. Uživo su izmereni samo blog sa isteklom sesijom i Enter u naslovu bloga (koordinator); prijava u drugoj kartici i ostale forme zaključeni su iz koda.
+- F3 sa pravom fotografijom i F4 sa stvarnim dugim nazivom nisu isprobani.
 - Koliko se često ove greške dešavaju; nema podataka o upotrebi.

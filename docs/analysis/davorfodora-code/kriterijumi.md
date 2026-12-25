@@ -6,7 +6,7 @@ gubitka unetog rada i bez zaglavljivanja? Ne ocenjujemo lepotu niti da li kod pr
 sam po sebi: odstupanje je nalaz samo ako korisniku nešto otežava.
 
 ## Predmet
-Radni direktorijum /Users/davor/Desktop/ProjectPSW/frontend/src, UKLJUČUJUĆI nekomitovane izmene
+Radni direktorijum frontend/src, UKLJUČUJUĆI nekomitovane izmene
 (grana platforma/tours-izgled). Backend se čita samo da se potvrdi ponašanje (npr. koju poruku
 greške vraća, ko sme da pozove endpoint).
 

@@ -1,0 +1,306 @@
+diff --git a/src/app/app.html b/src/app/app.html
+index acfabd5..e1c2fe9 100644
+--- a/src/app/app.html
++++ b/src/app/app.html
+@@ -37,3 +37,5 @@
+     </div>
+   </section>
+ }
++
++<app-session-expired />
+diff --git a/src/app/app.ts b/src/app/app.ts
+index 7c31ac5..7fc6593 100644
+--- a/src/app/app.ts
++++ b/src/app/app.ts
+@@ -1,5 +1,6 @@
+ import { Component, inject } from '@angular/core';
+ import { RouterLink, RouterOutlet } from '@angular/router';
++import { SessionExpired } from './core/auth/session-expired/session-expired';
+ import { Consent } from './core/consent/consent';
+ import { ExplorerStatus } from './core/header/explorer-status';
+ import { Header } from './core/header/header';
+@@ -11,7 +12,7 @@ const GLASS = '.button, .card, .table tbody tr';
+ const TILTING = 'a.card, article.card';
+ 
+ @Component({
+-  imports: [Header, RouterLink, RouterOutlet],
++  imports: [Header, RouterLink, RouterOutlet, SessionExpired],
+   selector: 'app-root',
+   styleUrl: './app.scss',
+   templateUrl: './app.html',
+diff --git a/src/app/core/auth/auth-interceptor.ts b/src/app/core/auth/auth-interceptor.ts
+index af6e4b3..f108fa6 100644
+--- a/src/app/core/auth/auth-interceptor.ts
++++ b/src/app/core/auth/auth-interceptor.ts
+@@ -1,11 +1,24 @@
+-import { HttpInterceptorFn } from '@angular/common/http';
++import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+ import { inject } from '@angular/core';
++import { tap } from 'rxjs';
+ import { Auth } from './auth';
+ 
+ export const authInterceptor: HttpInterceptorFn = (request, next) => {
+-  const token = inject(Auth).accessToken();
++  const auth = inject(Auth);
++  const token = auth.accessToken();
+   if (token === null) {
+     return next(request);
+   }
+-  return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
++  return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
++    tap({
++      error: (failure) => {
++        // A wrong password is also a 401, but it says nothing about the session. An answer to an
++        // old token that arrives after a new login says nothing about the new one.
++        const refused = failure instanceof HttpErrorResponse && failure.status === 401;
++        if (refused && !request.url.startsWith('/api/identity/') && token === auth.accessToken()) {
++          auth.sessionExpired.set(true);
++        }
++      },
++    }),
++  );
+ };
+diff --git a/src/app/core/auth/auth.ts b/src/app/core/auth/auth.ts
+index 71bf170..0ba55c3 100644
+--- a/src/app/core/auth/auth.ts
++++ b/src/app/core/auth/auth.ts
+@@ -43,6 +43,26 @@ export class Auth {
+   readonly user = computed(() => decodeUser(this.token()));
+   readonly isLoggedIn = computed(() => this.user() !== null);
+ 
++  // The server refused the token, because it has expired. The user and the open page stay, so
++  // nothing typed is lost; SessionExpired asks for the password again.
++  readonly sessionExpired = signal(false);
++
++  // The page to open after login: the last one that was not login or registration.
++  private pageBeforeLogin = '/';
++
++  rememberPage(url: string | undefined): void {
++    if (url !== undefined && !url.startsWith('/login') && !url.startsWith('/register')) {
++      this.pageBeforeLogin = url;
++    }
++  }
++
++  // Forgets the page, so a later login does not return to it again.
++  takePageBeforeLogin(): string {
++    const page = this.pageBeforeLogin;
++    this.pageBeforeLogin = '/';
++    return page;
++  }
++
+   async login(email: string, password: string): Promise<void> {
+     await this.authenticate('/api/identity/login', email, password);
+   }
+@@ -53,6 +73,7 @@ export class Auth {
+ 
+   logout(): void {
+     this.token.set(null);
++    this.sessionExpired.set(false);
+     localStorage.removeItem(TOKEN_KEY);
+   }
+ 
+@@ -60,5 +81,6 @@ export class Auth {
+     const response = await firstValueFrom(this.http.post<TokenResponse>(url, { email, password }));
+     localStorage.setItem(TOKEN_KEY, response.accessToken);
+     this.token.set(response.accessToken);
++    this.sessionExpired.set(false);
+   }
+ }
+diff --git a/src/app/core/auth/login/login.ts b/src/app/core/auth/login/login.ts
+index cc71cb2..b0236c3 100644
+--- a/src/app/core/auth/login/login.ts
++++ b/src/app/core/auth/login/login.ts
+@@ -27,6 +27,11 @@ export class Login {
+   protected readonly pending = signal(false);
+   protected readonly error = signal<string | null>(null);
+ 
++  constructor() {
++    const previous = this.router.currentNavigation()?.previousNavigation;
++    this.auth.rememberPage(previous?.finalUrl?.toString());
++  }
++
+   protected async submit(event: Event): Promise<void> {
+     event.preventDefault();
+     this.pending.set(true);
+@@ -36,7 +41,7 @@ export class Login {
+       // The bell in the header shows the new user's unread count, and new notifications live.
+       await this.unreadNotifications.reload();
+       void this.unreadNotifications.connect();
+-      await this.router.navigate(['/']);
++      await this.router.navigateByUrl(this.auth.takePageBeforeLogin());
+     } catch (failure) {
+       this.error.set(serverMessage(failure, 'Login failed. Please try again.'));
+     } finally {
+diff --git a/src/app/core/auth/register/register.ts b/src/app/core/auth/register/register.ts
+index 7a032ad..a9c82a6 100644
+--- a/src/app/core/auth/register/register.ts
++++ b/src/app/core/auth/register/register.ts
+@@ -25,13 +25,18 @@ export class Register {
+   protected readonly pending = signal(false);
+   protected readonly error = signal<string | null>(null);
+ 
++  constructor() {
++    const previous = this.router.currentNavigation()?.previousNavigation;
++    this.auth.rememberPage(previous?.finalUrl?.toString());
++  }
++
+   protected async submit(event: Event): Promise<void> {
+     event.preventDefault();
+     this.pending.set(true);
+     this.error.set(null);
+     try {
+       await this.auth.register(this.form.email().value(), this.form.password().value());
+-      await this.router.navigate(['/']);
++      await this.router.navigateByUrl(this.auth.takePageBeforeLogin());
+     } catch (failure) {
+       this.error.set(serverMessage(failure, 'Registration failed. Please try again.'));
+     } finally {
+diff --git a/src/app/core/auth/session-expired/session-expired.html b/src/app/core/auth/session-expired/session-expired.html
+new file mode 100644
+index 0000000..bc2e5d0
+--- /dev/null
++++ b/src/app/core/auth/session-expired/session-expired.html
+@@ -0,0 +1,29 @@
++@if (auth.sessionExpired()) {
++  <section class="card bar" aria-labelledby="session-expired-title">
++    <div role="alert">
++      <h2 id="session-expired-title">Your session has expired</h2>
++      <p>
++        Log in as {{ auth.user()?.email }} to continue. What you typed on this page is still here.
++      </p>
++    </div>
++
++    <form (submit)="submit($event)">
++      <div class="field">
++        <label for="session-password">Password</label>
++        <input
++          id="session-password"
++          type="password"
++          autocomplete="current-password"
++          [formField]="form.password"
++        />
++      </div>
++      <button class="button button--primary" type="submit" [disabled]="pending()">
++        {{ pending() ? 'Logging in…' : 'Log in' }}
++      </button>
++    </form>
++
++    @if (error()) {
++      <p class="error" role="alert">{{ error() }}</p>
++    }
++  </section>
++}
+diff --git a/src/app/core/auth/session-expired/session-expired.scss b/src/app/core/auth/session-expired/session-expired.scss
+new file mode 100644
+index 0000000..8ea029c
+--- /dev/null
++++ b/src/app/core/auth/session-expired/session-expired.scss
+@@ -0,0 +1,22 @@
++.bar {
++  position: fixed;
++  z-index: 30;
++  right: var(--space-4);
++  bottom: calc(var(--bottom-bar-height) + var(--space-4));
++  left: var(--space-4);
++  max-width: 34rem;
++  margin-inline: auto;
++  background: var(--color-surface);
++}
++
++form {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: end;
++  gap: var(--space-3);
++  margin-top: var(--space-3);
++}
++
++.field {
++  flex: 1 1 12rem;
++}
+diff --git a/src/app/core/auth/session-expired/session-expired.ts b/src/app/core/auth/session-expired/session-expired.ts
+new file mode 100644
+index 0000000..fbe82d6
+--- /dev/null
++++ b/src/app/core/auth/session-expired/session-expired.ts
+@@ -0,0 +1,44 @@
++import { Component, inject, signal } from '@angular/core';
++import { FormField, form, required } from '@angular/forms/signals';
++import { serverMessage } from '../../../shared/util/server-message';
++import { ExplorerStatus } from '../../header/explorer-status';
++import { Auth } from '../auth';
++
++// Asks for the password again when the session expires, over the open page. The page is not
++// destroyed, so the user logs in and repeats the action with everything they typed.
++@Component({
++  imports: [FormField],
++  selector: 'app-session-expired',
++  styleUrl: './session-expired.scss',
++  templateUrl: './session-expired.html',
++})
++export class SessionExpired {
++  protected readonly auth = inject(Auth);
++  private readonly status = inject(ExplorerStatus);
++
++  protected readonly form = form(signal({ password: '' }), (path) => {
++    required(path.password, { message: 'Password is required.' });
++  });
++  protected readonly pending = signal(false);
++  protected readonly error = signal<string | null>(null);
++
++  protected async submit(event: Event): Promise<void> {
++    event.preventDefault();
++    const user = this.auth.user();
++    if (user === null || this.pending() || !this.form().valid()) {
++      return;
++    }
++    this.pending.set(true);
++    this.error.set(null);
++    try {
++      // The same user only, so the page never ends up in another account.
++      await this.auth.login(user.email, this.form.password().value());
++      this.form().reset({ password: '' });
++      this.status.reload();
++    } catch (failure) {
++      this.error.set(serverMessage(failure, 'Login failed. Please try again.'));
++    } finally {
++      this.pending.set(false);
++    }
++  }
++}
+diff --git a/src/app/modules/games/quiz-playing/quiz-playing.ts b/src/app/modules/games/quiz-playing/quiz-playing.ts
+index 9909909..dcddf24 100644
+--- a/src/app/modules/games/quiz-playing/quiz-playing.ts
++++ b/src/app/modules/games/quiz-playing/quiz-playing.ts
+@@ -10,11 +10,13 @@ const BASE_URL = '/api/games/quizzes';
+ const SOMETHING_WENT_WRONG = 'Something went wrong. Please try again.';
+ 
+ // The message a failed quiz command shows. A rule the server refused (400) or a quiz it does not
+-// offer (404) carries the server's own message; anything else (no session, 500, no network) gets
+-// one general message, because its server text is not meant for the explorer.
++// offer (404) carries the server's own message; an expired session (401)
++// says to log in; anything else (500, no network) gets one general message, because its server text
++// is not meant for the explorer.
+ export function commandFailure(error: unknown): string {
+   const status = error instanceof HttpErrorResponse ? error.status : null;
+-  return status === 400 || status === 404 ? serverMessage(error, SOMETHING_WENT_WRONG) : SOMETHING_WENT_WRONG;
++  const explained = status === 400 || status === 401 || status === 404;
++  return explained ? serverMessage(error, SOMETHING_WENT_WRONG) : SOMETHING_WENT_WRONG;
+ }
+ 
+ @Injectable({ providedIn: 'root' })
+diff --git a/src/app/shared/util/server-message.ts b/src/app/shared/util/server-message.ts
+index 81cc135..49c306c 100644
+--- a/src/app/shared/util/server-message.ts
++++ b/src/app/shared/util/server-message.ts
+@@ -7,6 +7,10 @@ export function serverMessage(error: unknown, fallback: string): string {
+     if (typeof problem?.title === 'string') {
+       return problem.title;
+     }
++    // The server sends no text with a 401. The bar with the password is in core/auth.
++    if (error.status === 401) {
++      return 'Your session has expired. Log in again and repeat this; what you typed is still here.';
++    }
+   }
+   return fallback;
+ }

@@ -29,6 +29,7 @@ const quizzes = [{ id: id(200), title: 'Tajne Petrovaradina', description: 'Pet 
 let expired = Boolean(process.env.MOCK_EXPIRED);
 let fail = (process.env.MOCK_FAIL ?? '').split(',').filter(Boolean);
 function answer(method, path) {
+  if (method === 'POST' && path === '/api/social/blogs') return { id: id(500) };
   if (path.startsWith('/api/exploration/tours/published')) return page(tours);
   if (path.startsWith('/api/exploration/tours/purchased/')) return { tour: tours[1], keyPoints: points };
   if (path.startsWith('/api/exploration/tours/purchased')) return page([tours[1]]);
@@ -67,7 +68,9 @@ http.createServer((req, res) => {
     // /__fail?on=izgubljen-odgovor: server izvrši kupovinu, a veza pukne pre odgovora.
     if (path === '/api/payment/cart/checkout' && fail.includes('izgubljen-odgovor')) { cart = []; return req.socket.destroy(); }
     if (path.startsWith('/api/identity/')) {
-      const { email } = JSON.parse(body);
+      expired = false; // nova prijava daje važeći token
+      const { email, password } = JSON.parse(body);
+      if (password === 'pogresna') return send(401, { title: 'Invalid email or password.', status: 401 });
       const role = email.startsWith('admin') ? 'administrator' : 'explorer';
       return send(200, { accessToken: `${b64({})}.${b64({ sub: id(role === 'explorer' ? 2 : 1), email, [ROLE]: role })}.x` });
     }

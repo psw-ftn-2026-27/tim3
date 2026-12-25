@@ -1,0 +1,83 @@
+diff --git a/src/app/modules/exploration/tour-executing/active-tour/active-tour.ts b/src/app/modules/exploration/tour-executing/active-tour/active-tour.ts
+index 47c8197..3f58d94 100644
+--- a/src/app/modules/exploration/tour-executing/active-tour/active-tour.ts
++++ b/src/app/modules/exploration/tour-executing/active-tour/active-tour.ts
+@@ -75,17 +75,29 @@ export class ActiveTour {
+   });
+   protected readonly positionError = signal<string | null>(null);
+ 
++  // Each check reads the active tour again, and every answer is a new object, even when the next stop
++  // is the same. Two plain numbers stay equal, so the map redraws only when the stop changes.
++  private readonly nextLatitude = computed(() =>
++    this.activeTour.hasValue()
++      ? (this.activeTour.value().nextKeyPoint?.location.latitude ?? null)
++      : null,
++  );
++  private readonly nextLongitude = computed(() =>
++    this.activeTour.hasValue()
++      ? (this.activeTour.value().nextKeyPoint?.location.longitude ?? null)
++      : null,
++  );
++
+   // The street route runs from the position to the next key point, so it needs both.
+   protected readonly locations = computed<MapLocation[]>(() => {
+     const position = this.position();
+-    const nextKeyPoint = this.activeTour.value()?.nextKeyPoint ?? null;
+-    if (nextKeyPoint === null) {
++    const latitude = this.nextLatitude();
++    const longitude = this.nextLongitude();
++    if (latitude === null || longitude === null) {
+       return [];
+     }
+-    if (position === null) {
+-      return [nextKeyPoint.location];
+-    }
+-    return [position, nextKeyPoint.location];
++    const next = { latitude, longitude };
++    return position === null ? [next] : [position, next];
+   });
+ 
+   // How far the next key point is in a straight line; null while either end is unknown.
+@@ -199,25 +211,35 @@ export class ActiveTour {
+     return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+   }
+ 
+-  // Only a page that shows an active tour checks; while the explorer abandons it, there is
+-  // nothing left to check. A 404 means the tour is no longer active, which the reload shows.
++  // While the explorer abandons the tour, there is nothing left to check. After a lost connection the
++  // page keeps showing the tour and tries again at the next check. A 404 means the tour is no longer
++  // active, which the reload shows.
+   private async check(): Promise<void> {
+-    if (!this.activeTour.hasValue() || this.abandonPending()) {
++    if (this.abandonPending()) {
++      return;
++    }
++    if (!this.activeTour.hasValue()) {
++      // Only a failure that can pass by itself is worth another try.
++      if (this.activeTour.error() && ![401, 403, 404].includes(this.activeTourErrorStatus() ?? 0)) {
++        this.activeTour.reload();
++      }
+       return;
+     }
+     const active = this.activeTour.value();
+     this.executionId.set(active.executionId);
+-    this.reachedCount.set(active.reachedKeyPoints.length);
+     try {
+       await this.tourExecuting.check();
+       this.checkError.set(null);
+     } catch (failure) {
+       if (!(failure instanceof HttpErrorResponse && failure.status === 404)) {
+-        this.checkError.set(serverMessage(failure, 'Could not check your position.'));
++        this.checkError.set(
++          serverMessage(failure, 'No connection. The page checks again every 10 seconds.'),
++        );
++        return;
+       }
+-    } finally {
+-      this.activeTour.reload();
+     }
++    this.reachedCount.set(active.reachedKeyPoints.length);
++    this.activeTour.reload();
+   }
+ }
+ 

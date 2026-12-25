@@ -1,7 +1,18 @@
-# Merenja uživo (lažni API, pregledač, 2026-12-25)
-U1 Gost otvori /exploration/tours/{id} -> kartica "Log in to see the tour" -> prijava -> završi na "/". Tura izgubljena.
-U2 /exploration/active: tour-executions vraća 500 tokom 14 s, pa se oporavi. 36 s kasnije stranica i dalje "Could not load your active tour"; mock posle prekida nije dobio NIJEDAN zahtev. Provera na 10 s je trajno stala dok se ne klikne Try again.
-U3 /social/create, sesija istekla (401), Save draft -> "Could not create the blog."; 0 linkova ka /login; zaglavlje i dalje pokazuje prijavljenog korisnika. Klik na Clubs: nijedan dijalog, a posle Back sva polja su prazna.
-U4 20 ruta na 320 i 375 px: scrollWidth == širina ekrana na svima. Nema vodoravnog skrola (sa malo podataka u spiskovima).
-U5 document.title je "Explorer" na svih 20 ruta.
-Odbačeno: "gost na turi nema dugme" (mock je greškom puštao gosta, pravi server traži prijavu). Odbačeno: "8 linkova bez imena" (stavke zatvorenog menija, visibility: hidden).
+# Merenja uživo
+
+Pregledač, frontend iz radnog direktorijuma i lažni API (`prototip/mock-api.mjs`), 25. 12. 2026.
+
+| # | Scenario | Pre | Prototip |
+|---|---|---|---|
+| U1 | Gost otvori turu, klikne „Log in", prijavi se | Završi na `/`, tura izgubljena | Vrati se na istu turu |
+| U2 | Aktivna tura, endpoint pada 14 s (prototip: 12 s) | Cela strana postaje greška; 36 s posle oporavka nijedan nov zahtev | Mapa i pravac ostaju uz poruku; 12 s posle oporavka poruka nestaje |
+| U3 | Aktivna tura, mapa umanjena sa 15 na 13 | Prva sledeća provera vraća 15 i ponovo traži rutu (3 zahteva za 22 s) | Ostaje 13, 1 zahtev za 24 s |
+| U4 | Pisanje bloga, sesija istekne, „Save draft" | „Could not create the blog.", 0 linkova ka prijavi, zaglavlje kao da je prijavljen | Traka traži lozinku, tekst ostaje, „Save draft" zatim uspeva |
+| U5 | Ista forma, klik na Clubs pa Back | Nema pitanja, sva polja prazna | Nije menjano (F1) |
+| U6 | Kupovina uspe, veza pukne pre odgovora | „Your cart is empty", bez ijedne poruke; zaglavlje i dalje pokazuje 1 stavku | Nije menjano (S3) |
+| U7 | Enter u naslovu bloga | Odmah šalje pravljenje i objavu | Nije menjano (F9) |
+| U8 | 20 ruta, naslov kartice | Svuda „Explorer" | Nije menjano (P4) |
+| U9 | 320 px, ivice elemenata na 12 ruta | Van ekrana samo trake sa karticama na `/games` i `/payment/gift-cards`, i skroluju se | |
+
+Prvo merenje širine (`scrollWidth`) bilo je slepo, jer `body` ima `overflow-x: clip`, pa je U9
+ponovljen po ivicama elemenata. Spiskovi su imali malo podataka i kratke nazive.
