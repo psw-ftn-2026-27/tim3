@@ -5,14 +5,14 @@ među njima svi težine 3 i 4 osim N2, N4, N7, S1, S2 i S5. Spojeno je 5 duplika
 (K1 u S2, N7 u F2, S5 u N4, F14 u S8, K5 u N12), a K13 je oboren. Runda 4 je pročitala ekrane
 koje prva nije stigla i dodala 7 (D1 do D7). Runda 5 je osporila još 21 nalaz (nijedan nije
 oboren, tri su spuštena na 1) i kroz šetnju novog korisnika dodala 3 (E1 do E3). Ukupno je
-**80 nalaza**. Osam niko nije osporavao: po četiri iz navigacije i stanja, među njima N2, N4, N7,
-S1, S2 i S5. Težine su one posle osporavanja, pa se ponegde razlikuju od prvih izveštaja u `izvestaji/`.
+**80 nalaza**. Runda 7 je osporila poslednjih 11: nijedan nije
+oboren, a S1 je spušten na 2. Težine su one posle osporavanja, pa se ponegde razlikuju od prvih izveštaja u `izvestaji/`.
 
 | Težina | Broj |
 |---|---|
 | 4 blokira | 3 |
-| 3 ozbiljno | 19 |
-| 2 umereno | 44 |
+| 3 ozbiljno | 18 |
+| 2 umereno | 45 |
 | 1 sitno | 14 |
 
 „Uživo" znači da je ponašanje viđeno u pregledaču, nad lažnim API-jem (`merenja-uzivo.md`).
@@ -30,7 +30,6 @@ Ostalo je potvrđeno samo čitanjem koda. Putanje su od `frontend/src/app/`, osi
 
 | ID | Problem | Dokaz | Najmanje rešenje |
 |---|---|---|---|
-| S1 | Jedan prekid veze ruši stranicu aktivne ture i trajno gasi proveru na 10 s. **Uživo** | `modules/exploration/tour-executing/active-tour/active-tour.ts:204-221` | `prototip/2-aktivna-tura.patch` |
 | S2 | Mapa aktivne ture se svakih 10 s vraća na početni kadar i ponovo traži rutu. **Uživo** | isti fajl `:79-89`, `shared/map/location-map/location-map.ts:299` | `prototip/2-aktivna-tura.patch` |
 | S3 | Kupovina uspe, a odgovor se izgubi: piše „Your cart is empty", bez poruke. **Uživo** | `modules/payment/shopping-cart/cart-page/cart-page.html:140,292` | `prototip/5-neizvesna-kupovina.patch` |
 | S4 | Uplata i poklon kartica nude „Try again" kad je ishod nepoznat; ponovljen zahtev server izvrši drugi put | `modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts:224-243`, `backend/Modules/Payment/Payment.Application/AdminWallet/AdminWalletService.cs:28-36` | `prototip/5-neizvesna-kupovina.patch` (ovaj deo je proveren samo u kodu) |
@@ -58,7 +57,8 @@ Obrazloženja i rešenja su u izveštajima.
   namerno, postoji test) · N8 kraj ture ne vodi na recenziju · N10 „Back to challenges" otvara kvizove ·
   N11 filteri se gube na Back · N12 bez dovoljno EC zaglavlje vodi na novčanik koji ne kaže kako do EC ·
   N14 ulaz u čet društvenog izazova ima samo administrator. **(1):** N9, N13, N15, N16.
-- **Stanja (2):** S6 jedan neuspeo upit skriva ceo čet · S7 dupli klik šalje dva komentara ·
+- **Stanja (2):** S1 jedan prekid veze ruši stranicu aktivne ture i trajno gasi proveru (**uživo**,
+  `prototip/2-aktivna-tura.patch`) · S6 jedan neuspeo upit skriva ceo čet · S7 dupli klik šalje dva komentara ·
   S8 izmena komentara briše započet nov komentar · S9 greška izgleda kao činjenica („No tour in
   progress") · S10 posle registracije nema živih obaveštenja · S11 hronika tvrdi da je prazna dok se
   učitava · S12 mapa za početak ture otvori se van vidokruga · S13 svaka greška nacrta kaže „It may not

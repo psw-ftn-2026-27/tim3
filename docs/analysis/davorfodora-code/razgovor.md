@@ -97,3 +97,12 @@ objavi ipak može biti objavljen (izmereno). Mapa se sama pomerala, pa bi drugi 
 mesto (izmereno). Upozorenje o neizvesnoj poklon kartici nestajalo je pred novu potvrdu (samo kod).
 Sitnije primedbe su ostale otvorene, u `izvestaji/runda6-prototipovi.md`. Pri ponovnom izvozu zakrpe 5
 izostao je nov fajl. Zajednička provera svih pet zakrpa to je otkrila i izvoz je ispravljen.
+
+## Potez 10: stroga odbrana i poslednji nalazi (runda 7)
+
+**Pitanje:** Koje pitanje ispitivača bi oborilo rešenje, i šta još niko nije osporio?
+
+**Odgovor:** Obrazloženje zašto se komanda ne ponavlja bilo je pogrešno. Odgovor 401 znači da komanda nije
+izvršena, pa opasnost nije dupla kupovina, nego to što korisnik posle pauze možda više ne želi isto.
+Dokument je ispravljen, a osam teških pitanja je u `pitanja-za-odbranu.md`. Poslednjih 11 nalaza je
+opstalo, a S1 je spušten sa 3 na 2, jer dugme „Try again" radi.
