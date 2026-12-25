@@ -36,6 +36,24 @@ public class AnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Club_active_on_two_days_counts_once_in_the_period_and_on_each_of_the_days()
+    {
+        var firstDay = ClubOutingStubSeed.HikersOnFirstDay.Date;
+        var lastDay = ClubOutingStubSeed.HikersOnLastDay.Date;
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync("/api/administration/analytics/clubs?from=2026-03-11&to=2026-03-20");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var clubs = await response.Content.ReadFromJsonAsync<ClubsDto>(JsonOptions);
+        clubs!.ActiveClubs.Value.Should().Be(1);
+        clubs.ActiveClubs.PreviousValue.Should().Be(2);
+        clubs.ActiveClubs.Parts.Where(part => part.Value > 0).Should().Equal(
+            new MetricPartDto(firstDay, firstDay, 1),
+            new MetricPartDto(lastDay, lastDay, 1));
+    }
+
+    [Fact]
     public async Task Sales_of_a_period_that_starts_after_it_ends_are_rejected()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
