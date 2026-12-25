@@ -39,7 +39,9 @@ jednom mestu.
    open.", sa poljem samo za lozinku. Nalog je zadat, pa strana ne može da završi u tuđem.
 3. **Čitanje (GET)** sačeka prijavu i ponovi se jednom sa novim tokenom, pa se strana sama dovrši.
 4. **Komanda (POST, PUT, DELETE) se nikad ne ponavlja sama.** Korisnik ponovo klikne „Save draft".
-   Automatsko ponavljanje kupovine ili uplate bilo bi opasnije od samog problema (vidi S4).
+   Odgovor 401 znači da komanda nije
+   izvršena, ali od klika do prijave može proći mnogo vremena, pa korisnik ponovo potvrđuje da to i
+   dalje želi.
 5. `serverMessage` za 401 kaže da je sesija istekla. To važi za sve komande koje ga koriste.
 6. Prijava i registracija vraćaju korisnika na stranu sa koje je došao.
 
@@ -54,7 +56,8 @@ nije menjana**.
 | Korpa otvorena sa isteklom sesijom | kartica „Log in", pa početna (po kodu, nije mereno) | učita se sama posle prijave |
 | Prijava sa stranice ture | početna | ta ista tura |
 
-Lint i provera tipova prolaze, kao i 33 od 33 postojeća testa. Novi testovi nisu pisani.
+Lint i provera tipova prolaze, kao i 33 od 33 postojeća testa. Svi su o mapi, pa prijavu
+ne proveravaju; novi testovi nisu pisani.
 
 ## Šta je osporavanje promenilo
 
@@ -97,7 +100,7 @@ poruku „Set your position on the map first.".
    ili provereno 68; posle spajanja duplikata i jednog obaranja ostalo je 70, a dopunske runde su dodale 10: ukupno 80, tri najteža.
 2. **Problem:** sesija istekne usred pisanja. Poruka ne kaže zašto, a prijava briše tekst.
 3. **Rešenje:** prijava u traci preko otvorene strane. Čitanja se nastavljaju sama, a komande ponavlja
-   korisnik, da se ništa ne kupi dvaput.
+   korisnik, jer posle pauze treba sam da odluči da li to i dalje želi.
 
 Pitanja koja mogu da se postave: zašto se POST ne ponavlja sam; zašto ne samo duži token; šta F1 i dalje
 ostavlja otvoreno; kako znaš da prototip radi (merenje pre i posle, ali nad lažnim API-jem).

@@ -11,9 +11,10 @@ koja ne radi bez miša ili dodira (P1).
 ## Čitaj ovim redom
 
 1. [`problem-i-resenje.md`](problem-i-resenje.md): problem u fokusu, rešenje i podsetnik za odbranu
-2. [`nalazi.md`](nalazi.md): svi nalazi po težini, šta je dobro, šta je odbačeno i granice analize
-3. [`razgovor.md`](razgovor.md): tok razgovora
-4. [`kriterijumi.md`](kriterijumi.md) i [`merenja-uzivo.md`](merenja-uzivo.md): šta je mereno i kako
+2. [`pitanja-za-odbranu.md`](pitanja-za-odbranu.md): osam teških pitanja sa odgovorima
+3. [`nalazi.md`](nalazi.md): svi nalazi po težini, šta je dobro, šta je odbačeno i granice analize
+4. [`razgovor.md`](razgovor.md): tok razgovora
+5. [`kriterijumi.md`](kriterijumi.md) i [`merenja-uzivo.md`](merenja-uzivo.md): šta je mereno i kako
 
 ## Propratni sadržaj
 
@@ -23,7 +24,14 @@ koja ne radi bez miša ili dodira (P1).
 - `ekrani/`: slike pre i posle
 
 Zakrpe odgovaraju radnom direktorijumu grane `platforma/tours-izgled` od 25. 12. 2026, sa tada
-nekomitovanim izmenama. Na čist `development` ne mogu da se primene. Aplikacija nije menjana.
+nekomitovanim izmenama. Na čist `development` ne mogu da se primene. Iz korena
+repozitorijuma:
+
+```bash
+git apply --directory=frontend docs/analysis/davorfodora-code/prototip/1-istekla-sesija.patch
+```
+
+Aplikacija nije menjana.
 
 Pregled bez baze, iz foldera `frontend/`:
 

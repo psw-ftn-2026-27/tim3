@@ -1,6 +1,6 @@
 # Razgovor
 
-Student je dao jedan zahtev, uveče 25. 12. 2026, i tražio da agent dalje radi sam preko noći. Zato
+Student je dao jedan zahtev, u noći uoči jutra 25. 12. 2026, i tražio da agent dalje radi sam preko noći. Zato
 poteze posle prvog nije pisao student: to su runde u kojima je glavni agent postavljao pitanja, a pet
 pomoćnih agenata odgovaralo i osporavalo jedni druge. Poruke agenata su ovde sažete, a njihovi
 celi odgovori su u `izvestaji/`.
@@ -83,7 +83,8 @@ ekrana dalo je sedam novih nalaza. Najvažniji je D1: izmena lokacijskog izazova
 **Pitanje:** Da li su predložena rešenja za F1, P1 i S3 zaista izvodljiva, i gde bi zapeo neko ko
 aplikaciju vidi prvi put?
 
-**Odgovor:** Sva tri su napravljena u kopijama i izmerena u pregledaču. Svih pet zakrpa radi zajedno:
+**Odgovor:** Sva tri su napravljena u kopijama, a glavni scenariji izmereni u pregledaču.
+Poklon kartica i uplata proverene su samo u kodu. Svih pet zakrpa radi zajedno:
 provera tipova i lint prolaze, kao i 33 od 33 postojeća testa. Osporen je još 21 nalaz i nijedan nije
 oboren. Šetnja kroz kupovinu i pravljenje ture dodala je tri nalaza.
 
