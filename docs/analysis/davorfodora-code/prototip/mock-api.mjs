@@ -41,7 +41,7 @@ function answer(method, path) {
   if (path === '/api/payment/cart/checkout') { cart = []; return {}; }
   if (path.startsWith('/api/payment/cart/items/products/')) { cart = cart.filter((t) => !path.endsWith(t.id)); return {}; }
   if (path.startsWith('/api/payment/cart/items/')) { const t = tours.find((x) => path.endsWith(x.id)); if (t && !cart.includes(t)) cart.push(t); return {}; }
-  if (path === '/api/payment/wallet/me') return { balance: 60, transactions: page([]) };
+  if (path === '/api/payment/wallet/me') return { balance: 500, transactions: page([]) };
   if (path === '/api/payment/bundles') return page([]);
   if (path === '/api/games/experience/progress') return { totalExperience: 130, currentTitle: { name: 'Wanderer', requiredExperience: 100 }, nextTitle: { name: 'Pathfinder', requiredExperience: 300 }, experienceToNextTitle: 170, titleHistory: [] };
   if (path === '/api/games/experience/history') return page([]);
@@ -64,6 +64,8 @@ http.createServer((req, res) => {
     const on = new URL(req.url, 'http://x').searchParams.get('on') ?? '';
     if (path === '/__fail') { fail = on.split(',').filter(Boolean); return send(200, { fail }); }
     if (path === '/__expire') { expired = on === '1'; return send(200, { expired }); }
+    // /__fail?on=izgubljen-odgovor: server izvrši kupovinu, a veza pukne pre odgovora.
+    if (path === '/api/payment/cart/checkout' && fail.includes('izgubljen-odgovor')) { cart = []; return req.socket.destroy(); }
     if (path.startsWith('/api/identity/')) {
       const { email } = JSON.parse(body);
       const role = email.startsWith('admin') ? 'administrator' : 'explorer';
