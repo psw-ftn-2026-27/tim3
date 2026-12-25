@@ -1,0 +1,316 @@
+diff --git a/src/app/core/auth/login/login.html b/src/app/core/auth/login/login.html
+index 190f560..9e31408 100644
+--- a/src/app/core/auth/login/login.html
++++ b/src/app/core/auth/login/login.html
+@@ -26,7 +26,7 @@
+       </div>
+ 
+       @if (error()) {
+-        <p class="error">{{ error() }}</p>
++        <p class="error" role="alert">{{ error() }}</p>
+       }
+ 
+       <button
+diff --git a/src/app/core/auth/register/register.html b/src/app/core/auth/register/register.html
+index 9da53ec..d2390ea 100644
+--- a/src/app/core/auth/register/register.html
++++ b/src/app/core/auth/register/register.html
+@@ -26,7 +26,7 @@
+       </div>
+ 
+       @if (error()) {
+-        <p class="error">{{ error() }}</p>
++        <p class="error" role="alert">{{ error() }}</p>
+       }
+ 
+       <button
+diff --git a/src/app/core/chat/chat.html b/src/app/core/chat/chat.html
+index 9c9dbcc..e3014f2 100644
+--- a/src/app/core/chat/chat.html
++++ b/src/app/core/chat/chat.html
+@@ -32,11 +32,11 @@
+       </div>
+     </div>
+   } @else if (accessDenied()) {
+-    <p class="error">You do not have access to this conversation.</p>
++    <p class="error" role="alert">You do not have access to this conversation.</p>
+   } @else {
+     <div class="card stack">
+       @if (moderationError()) {
+-        <p class="error">{{ moderationError() }}</p>
++        <p class="error" role="alert">{{ moderationError() }}</p>
+       }
+ 
+       @if (messages.hasValue()) {
+@@ -50,7 +50,7 @@
+           (muteSender)="muteUser($event)"
+         />
+       } @else if (messages.error()) {
+-        <p class="error">Could not load the messages. Try again.</p>
++        <p class="error" role="alert">Could not load the messages. Try again.</p>
+       } @else {
+         <p class="loading">Loading messages...</p>
+       }
+@@ -96,7 +96,7 @@
+           </div>
+ 
+           @if (error()) {
+-            <p class="error">{{ error() }}</p>
++            <p class="error" role="alert">{{ error() }}</p>
+           }
+ 
+           <button
+diff --git a/src/app/core/header/header.scss b/src/app/core/header/header.scss
+index d122fd3..f3f1a0b 100644
+--- a/src/app/core/header/header.scss
++++ b/src/app/core/header/header.scss
+@@ -85,9 +85,9 @@ svg {
+   color: var(--color-text);
+ }
+ 
+-// Focus is shown by the shared pill, so the outline ring is not needed.
++// The ring stands inside the link, close to its neighbours; the shared pill alone is too pale.
+ .nav-links a:focus-visible {
+-  outline: none;
++  outline-offset: -2px;
+ }
+ 
+ .nav-links svg {
+@@ -221,8 +221,9 @@ header:has(.nav-links a.active[href='/social']) [data-module='social'],
+   transform: translateY(-1px) scale(1.15);
+ }
+ 
++// The ring stands inside the link, because the row scrolls and would cut it off.
+ .pages a:focus-visible {
+-  outline: none;
++  outline-offset: -2px;
+ }
+ 
+ // The pages for authors stand at the end of the row, away from those for travellers.
+@@ -257,11 +258,6 @@ header:has(.nav-links a.active[href='/social']) [data-module='social'],
+     color: var(--color-exploration-ink);
+   }
+ 
+-  .nav-links a:focus-visible {
+-    outline: 2px solid var(--color-focus);
+-    outline-offset: -2px;
+-  }
+-
+   .nav-links svg {
+     display: block;
+     height: 1.375rem;
+diff --git a/src/app/core/header/user-menu/user-menu.scss b/src/app/core/header/user-menu/user-menu.scss
+index 31cce5a..6893e7c 100644
+--- a/src/app/core/header/user-menu/user-menu.scss
++++ b/src/app/core/header/user-menu/user-menu.scss
+@@ -92,7 +92,7 @@
+ }
+ 
+ .item:focus-visible {
+-  outline: none;
++  outline-offset: -2px;
+ }
+ 
+ svg {
+diff --git a/src/app/shared/map/README.md b/src/app/shared/map/README.md
+index c7499b5..4879ccf 100644
+--- a/src/app/shared/map/README.md
++++ b/src/app/shared/map/README.md
+@@ -130,6 +130,12 @@ The limit on the number of pins is set with the `maxPins` input:
+ 
+ Saving the sequence is the page's job, as is checking the smallest required number of locations (for example for a tour) on save. Whether the sequence may change is decided by the module: if it may not, the page does not turn on `selectable`. The `/map` page is an example of choosing with all three limits.
+ 
++## Choosing with the keyboard
++
++Everything a click on the empty map chooses (a pin of the sequence, the position, the circle's centre) can also be chosen without a mouse. While the map has keyboard focus, a crosshair marks its middle and a hint says which keys to use: the arrows move the map, + and − zoom, and Enter chooses the place under the crosshair, by the same rules as a click. A mouse click on the map does not show the crosshair. The page does nothing for this.
++
++A pin cannot be dragged, removed or picked with the keyboard, so a page that offers this also needs a list with buttons beside the map.
++
+ ## Setting the position
+ 
+ Features that depend on the user being on the spot ask for their current position. Until the position comes from a phone, the user sets it by clicking on the map. Whether the map offers setting the position is decided by the page; the platform page `/map` is an example.
+diff --git a/src/app/shared/map/location-map/location-map.html b/src/app/shared/map/location-map/location-map.html
+index 4cf2477..c3ee802 100644
+--- a/src/app/shared/map/location-map/location-map.html
++++ b/src/app/shared/map/location-map/location-map.html
+@@ -18,3 +18,10 @@
+ @if (showPositionMissing()) {
+   <p class="map-message map-message--bottom" role="status">Your position has not been set yet.</p>
+ }
++@if (choosesPlace()) {
++  <!-- Shown only while the map has keyboard focus (location-map.scss). The map's label says the same to screen readers. -->
++  <span class="crosshair" aria-hidden="true"></span>
++  <p class="map-message map-message--bottom map-hint" aria-hidden="true">
++    Arrows move the map, + and − zoom, Enter chooses the middle.
++  </p>
++}
+diff --git a/src/app/shared/map/location-map/location-map.scss b/src/app/shared/map/location-map/location-map.scss
+index cce11fa..598a214 100644
+--- a/src/app/shared/map/location-map/location-map.scss
++++ b/src/app/shared/map/location-map/location-map.scss
+@@ -55,3 +55,53 @@
+   top: var(--space-2);
+   z-index: 1000;
+ }
++
++// The crosshair and its hint are for the keyboard, so a mouse click on the map does not show them.
++.crosshair,
++.map-hint {
++  display: none;
++  // A click on them goes to the map.
++  pointer-events: none;
++}
++
++:host(:focus-visible) :is(.crosshair, .map-hint) {
++  display: block;
++}
++
++// The hint takes the place of the message that the position has not been set.
++:host(:focus-visible) .map-message--bottom:not(.map-hint) {
++  display: none;
++}
++
++// On a narrow map the hint may be as wide as the map, because nothing stands beside it.
++.map-hint {
++  max-width: calc(100% - var(--space-6));
++}
++
++// Two lines that cross exactly in the middle, with an edge in the page colour, so they stand out on
++// every part of the map.
++.crosshair {
++  height: 2.5rem;
++  left: 50%;
++  position: absolute;
++  top: 50%;
++  transform: translate(-50%, -50%);
++  width: 2.5rem;
++  z-index: 1000;
++}
++
++.crosshair::before,
++.crosshair::after {
++  background: var(--color-text);
++  box-shadow: 0 0 0 2px var(--color-surface);
++  content: '';
++  height: 2px;
++  left: 0;
++  position: absolute;
++  top: calc(50% - 1px);
++  width: 100%;
++}
++
++.crosshair::after {
++  transform: rotate(90deg);
++}
+diff --git a/src/app/shared/map/location-map/location-map.ts b/src/app/shared/map/location-map/location-map.ts
+index 0ae9539..2472f93 100644
+--- a/src/app/shared/map/location-map/location-map.ts
++++ b/src/app/shared/map/location-map/location-map.ts
+@@ -45,10 +45,18 @@ const DEFAULT_CENTER = L.latLng(45.2671, 19.8335);
+ const DEFAULT_ZOOM = 12;
+ const MAX_FIT_ZOOM = 15;
+ 
++// Half the size of a numbered pin (addNumberedPin).
++const PIN_RADIUS_PX = 14;
++
+ // How long the message about the maximum number of pins stays visible.
+ const LIMIT_MESSAGE_MS = 3000;
+ 
+ @Component({
++  host: {
++    '(keydown.enter)': 'chooseCentre($event)',
++    '[attr.aria-label]': 'label()',
++    '[attr.role]': "choosesPlace() ? 'application' : 'group'",
++  },
+   selector: 'app-location-map',
+   styleUrl: './location-map.scss',
+   templateUrl: './location-map.html',
+@@ -102,6 +110,22 @@ export class LocationMap {
+     () => this.positionSettable() && this.positionMissing(),
+   );
+ 
++  // Whether a click on the empty map chooses a place. Enter then chooses the place in the middle.
++  protected readonly choosesPlace = computed(
++    () =>
++      this.selectable() ||
++      this.pickingCircle() ||
++      (this.positionSettable() && this.settingPosition()),
++  );
++
++  // Screen readers read this when the map gets the focus. The role "application" lets the arrow
++  // keys through to the map.
++  protected readonly label = computed(() =>
++    this.choosesPlace()
++      ? 'Map. Arrow keys move it, plus and minus zoom, Enter chooses the place in the middle.'
++      : 'Map. Arrow keys move it, plus and minus zoom.',
++  );
++
+   // The "Show all" button appears only when there is something to frame.
+   protected readonly hasContent = computed(
+     () => this.locations().length > 0 || this.position() !== null || this.circle() !== null,
+@@ -180,6 +204,29 @@ export class LocationMap {
+     }
+   }
+ 
++  // The keyboard's click: Enter chooses the place under the crosshair, by the same rules as a click.
++  // It works only while the crosshair is visible (location-map.scss) and never for Enter on a pin
++  // or a button inside the map. A held key does not choose again and again.
++  protected chooseCentre(event: Event): void {
++    const focused = event.target === this.host && this.host.matches(':focus-visible');
++    if (this.map === null || !focused || (event as KeyboardEvent).repeat) {
++      return;
++    }
++    const map = this.map;
++    const centre = map.getSize().divideBy(2);
++    // A click there would land on the pin, so a second Enter does not add a pin over the first one.
++    // While setting the position or picking a circle, the pins take no clicks (see draw).
++    const settingPosition = this.positionSettable() && this.settingPosition();
++    const pinsTakeClicks = this.selectable() && !settingPosition && !this.pickingCircle();
++    const pinUnderCrosshair = this.locations().some(
++      (location) =>
++        map.latLngToContainerPoint(toLatLng(location)).distanceTo(centre) < PIN_RADIUS_PX,
++    );
++    if (!pinsTakeClicks || !pinUnderCrosshair) {
++      this.onMapClick?.(map.getCenter());
++    }
++  }
++
+   private draw(
+     locations: MapLocation[],
+     route: RouteKind,
+diff --git a/src/styles/_base.scss b/src/styles/_base.scss
+index 94938ed..fe4a922 100644
+--- a/src/styles/_base.scss
++++ b/src/styles/_base.scss
+@@ -96,13 +96,13 @@ p a:not(.button) {
+   color: var(--color-text-muted);
+ }
+ 
+-// Keyboard focus gets a soft ink ring; a mouse click shows none.
++// Keyboard focus gets a sea ring; a mouse click shows none.
+ :focus {
+   outline: none;
+ }
+ 
+ :focus-visible {
+-  outline: 2px solid var(--line-strong);
++  outline: 2px solid var(--color-focus);
+   outline-offset: 3px;
+ }
+ 
+diff --git a/src/styles/_components.scss b/src/styles/_components.scss
+index 265b8c0..68a955a 100644
+--- a/src/styles/_components.scss
++++ b/src/styles/_components.scss
+@@ -63,6 +63,11 @@
+   color: var(--on-picture-ink);
+ }
+ 
++// The sea ring would not stand out on a picture.
++.button.on-picture:focus-visible {
++  outline-color: var(--on-picture);
++}
++
+ .button:disabled,
+ .button:disabled:hover {
+   background: var(--color-fill);

@@ -71,7 +71,8 @@ Prva verzija je izgledala gotovo, jer je blog radio. Agent koji je dobio zadatak
 ## Šta ostaje otvoreno
 
 - **F1:** ako korisnik klikne drugi link, ide nazad ili osveži stranu, tekst se i dalje gubi svuda osim
-  na turi. Uzor postoji (`canLeave()` u `create-tour.ts`), ali je svaki nov `canDeactivate` odluka
+  na turi. `prototip/3-gubitak-teksta-blog.patch` to rešava za nov blog, po uzoru na `canLeave()` iz
+  `create-tour.ts`, ali je svaki nov `canDeactivate` odluka
   platforme.
 - **Uplata administratora** je u modalnom dijalogu, pa traka iza njega ne može da se klikne (Payment).
 - **Dve kartice:** prijava u jednoj ne gasi traku u drugoj.
@@ -93,7 +94,7 @@ poruku „Set your position on the map first.".
 ## Za odbranu, tri minuta
 
 1. **Analiza:** upotrebljivost interfejsa kroz pet sekcija i sedam tokova. Od 76 prijavljenih osporavano je
-   54; posle spajanja duplikata i jednog obaranja ostalo je 70, a dopunska runda je dodala 7: ukupno 77, tri najteža.
+   54; posle spajanja duplikata i jednog obaranja ostalo je 70, a dopunske runde su dodale 10: ukupno 80, tri najteža.
 2. **Problem:** sesija istekne usred pisanja. Poruka ne kaže zašto, a prijava briše tekst.
 3. **Rešenje:** prijava u traci preko otvorene strane. Čitanja se nastavljaju sama, a komande ponavlja
    korisnik, da se ništa ne kupi dvaput.

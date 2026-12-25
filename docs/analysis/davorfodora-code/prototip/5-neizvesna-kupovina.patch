@@ -1,0 +1,305 @@
+diff --git a/src/app/core/header/cart-preview/cart-preview.html b/src/app/core/header/cart-preview/cart-preview.html
+index f92869e..d3816e2 100644
+--- a/src/app/core/header/cart-preview/cart-preview.html
++++ b/src/app/core/header/cart-preview/cart-preview.html
+@@ -41,6 +41,14 @@
+     {{ paid() === null ? 'Your cart' : 'Pack your bags!' }}
+   </h2>
+ 
++  @if (unconfirmed()) {
++    <p class="error" role="alert">
++      We could not confirm your purchase. It may have gone through. Check
++      <a routerLink="/exploration/purchased" (click)="goToCheck()">My trips</a> and
++      <a routerLink="/payment" (click)="goToCheck()">your wallet</a> before you buy again.
++    </p>
++  }
++
+   @if (paid() !== null) {
+     <div class="receipt" role="status">
+       <app-scenery
+diff --git a/src/app/core/header/cart-preview/cart-preview.ts b/src/app/core/header/cart-preview/cart-preview.ts
+index aead6e2..c3eaaf0 100644
+--- a/src/app/core/header/cart-preview/cart-preview.ts
++++ b/src/app/core/header/cart-preview/cart-preview.ts
+@@ -4,6 +4,7 @@ import { Analytics } from '../../../shared/analytics/analytics';
+ import { Cart, CartData, CartItemData } from '../../../shared/cart/cart';
+ import { Scenery } from '../../../shared/scenery/scenery';
+ import { focusElement } from '../../../shared/util/focus-element';
++import { outcomeUnknown } from '../../../shared/util/outcome-unknown';
+ import { serverMessage } from '../../../shared/util/server-message';
+ 
+ // The cart button in the header and the panel it opens: what is in the cart, and the purchase
+@@ -27,6 +28,9 @@ export class CartPreview {
+   protected readonly pending = signal(false);
+   protected readonly removingId = signal<string | null>(null);
+   protected readonly error = signal<string | null>(null);
++  // True when the last purchase got no clear answer, so it may have gone through. It outlives a
++  // closed panel, until the explorer goes to check or buys again.
++  protected readonly unconfirmed = signal(false);
+   // What the last purchase cost; the panel then shows the receipt until it closes.
+   protected readonly paid = signal<number | null>(null);
+ 
+@@ -70,6 +74,11 @@ export class CartPreview {
+     this.askedCart.set(null);
+   }
+ 
++  protected goToCheck(): void {
++    this.unconfirmed.set(false);
++    this.close();
++  }
++
+   protected async remove(item: CartItemData): Promise<void> {
+     if (this.pending()) {
+       return;
+@@ -112,6 +121,7 @@ export class CartPreview {
+     }
+     this.pending.set(true);
+     this.error.set(null);
++    this.unconfirmed.set(false);
+     try {
+       await this.cart.buy(cart);
+       this.analytics.record('cart_purchased', {
+@@ -125,7 +135,12 @@ export class CartPreview {
+       this.paid.set(cart.totalFromWalletInEc);
+       focusElement('cart-preview-title');
+     } catch (failure) {
+-      this.error.set(serverMessage(failure, 'Could not complete the purchase.'));
++      if (outcomeUnknown(failure)) {
++        this.unconfirmed.set(true);
++        focusElement('cart-preview-title');
++      } else {
++        this.error.set(serverMessage(failure, 'Could not complete the purchase.'));
++      }
+       this.cart.reload();
+     } finally {
+       this.askedCart.set(null);
+diff --git a/src/app/core/header/status-interceptor.ts b/src/app/core/header/status-interceptor.ts
+index 1d8f71a..f920a83 100644
+--- a/src/app/core/header/status-interceptor.ts
++++ b/src/app/core/header/status-interceptor.ts
+@@ -1,10 +1,12 @@
+ import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+ import { Injector, inject } from '@angular/core';
+ import { tap } from 'rxjs';
++import { outcomeUnknown } from '../../shared/util/outcome-unknown';
+ import { ExplorerStatus } from './explorer-status';
+ 
+ // After every successful Payment command (a purchase, a change of the cart, a deposit) the header
+-// reads the wallet and the cart again. The pages of the Payment module do not have to know about
++// reads the wallet and the cart again. It does so also when the outcome is unknown, because the
++// server may have carried the command out. The pages of the Payment module do not have to know about
+ // the header.
+ export const statusInterceptor: HttpInterceptorFn = (request, next) => {
+   if (request.method === 'GET' || !request.url.startsWith('/api/payment/')) {
+@@ -13,10 +15,17 @@ export const statusInterceptor: HttpInterceptorFn = (request, next) => {
+   // ExplorerStatus sends requests itself, so it is looked up only once the answer arrives.
+   const injector = inject(Injector);
+   return next(request).pipe(
+-    tap((event) => {
+-      if (event instanceof HttpResponse) {
+-        injector.get(ExplorerStatus).reload();
+-      }
++    tap({
++      next: (event) => {
++        if (event instanceof HttpResponse) {
++          injector.get(ExplorerStatus).reload();
++        }
++      },
++      error: (failure) => {
++        if (outcomeUnknown(failure)) {
++          injector.get(ExplorerStatus).reload();
++        }
++      },
+     }),
+   );
+ };
+diff --git a/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts b/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts
+index bf45f2c..93a4295 100644
+--- a/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts
++++ b/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts
+@@ -7,6 +7,7 @@ import { Analytics } from '../../../../shared/analytics/analytics';
+ import { PageResult } from '../../../../shared/api/page-result';
+ import { Scenery } from '../../../../shared/scenery/scenery';
+ import { focusElement } from '../../../../shared/util/focus-element';
++import { outcomeUnknown } from '../../../../shared/util/outcome-unknown';
+ import {
+   PurchasedGiftCardDto,
+   ReceivedGiftCardDto,
+@@ -28,6 +29,8 @@ const MIN_GIFT_CARD_AMOUNT = 10;
+ const MAX_GIFT_CARD_AMOUNT = 1000;
+ const MAX_MESSAGE_LENGTH = 200;
+ const UNEXPECTED_ERROR = 'Could not buy the gift card. Try again.';
++const UNCONFIRMED_PURCHASE =
++  'We could not confirm the purchase. It may have gone through. Check “Sent by you” below before you buy again.';
+ 
+ @Component({
+   imports: [
+@@ -230,6 +233,13 @@ export class GiftCards {
+   }
+ 
+   private buyErrorMessage(failure: unknown): string {
++    if (outcomeUnknown(failure)) {
++      // A bought card is first in the list, and its price is gone from the wallet.
++      this.purchasedPage.set(1);
++      this.purchased.reload();
++      this.wallet.reload();
++      return UNCONFIRMED_PURCHASE;
++    }
+     if (failure instanceof HttpErrorResponse && failure.status === 404) {
+       this.selectedRecipient.set(null);
+       return 'The selected user is not available. Choose another recipient.';
+diff --git a/src/app/modules/payment/own-wallet/payment-home/payment-home.html b/src/app/modules/payment/own-wallet/payment-home/payment-home.html
+index 35be881..b79e9e6 100644
+--- a/src/app/modules/payment/own-wallet/payment-home/payment-home.html
++++ b/src/app/modules/payment/own-wallet/payment-home/payment-home.html
+@@ -58,6 +58,9 @@
+             @if (confirmation(); as message) {
+               <p class="success" role="status">{{ message }}</p>
+             }
++            @if (depositUnconfirmed(); as message) {
++              <p class="error" role="alert">{{ message }}</p>
++            }
+             @if (selectedWallet.isLoading() && !selectedWallet.hasValue()) {
+               <p class="loading" role="status">Loading the user’s wallet…</p>
+             } @else if (selectedWallet.error()) {
+diff --git a/src/app/modules/payment/own-wallet/payment-home/payment-home.ts b/src/app/modules/payment/own-wallet/payment-home/payment-home.ts
+index 70035b6..f8aff2e 100644
+--- a/src/app/modules/payment/own-wallet/payment-home/payment-home.ts
++++ b/src/app/modules/payment/own-wallet/payment-home/payment-home.ts
+@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
+ import { Auth } from '../../../../core/auth/auth';
+ import { PageResult } from '../../../../shared/api/page-result';
+ import { Scenery } from '../../../../shared/scenery/scenery';
++import { outcomeUnknown } from '../../../../shared/util/outcome-unknown';
+ import { serverMessage } from '../../../../shared/util/server-message';
+ import { UserWalletSummaryDto, WalletDto } from '../../api/payment-api-types';
+ import { BalanceCard, WalletTotals } from '../balance-card/balance-card';
+@@ -57,6 +58,9 @@ export class PaymentHome {
+   private depositTrigger: HTMLButtonElement | null = null;
+ 
+   protected readonly depositError = signal<string | null>(null);
++  // Set when a deposit got no clear answer. It shows on the page and not in the dialog, because the
++  // history that tells whether the deposit went through is under the dialog.
++  protected readonly depositUnconfirmed = signal<string | null>(null);
+   protected readonly reversalError = signal<string | null>(null);
+   protected readonly confirmation = signal<string | null>(null);
+ 
+@@ -147,6 +151,7 @@ export class PaymentHome {
+     if (!(dialog instanceof HTMLDialogElement)) return;
+     this.depositForm().reset({ amount: null });
+     this.depositError.set(null);
++    this.depositUnconfirmed.set(null);
+     this.confirmation.set(null);
+     this.cancelReversal();
+     this.depositTrigger = trigger;
+@@ -190,6 +195,7 @@ export class PaymentHome {
+     this.historyPage.set(1);
+     this.depositForm().reset({ amount: null });
+     this.depositError.set(null);
++    this.depositUnconfirmed.set(null);
+     this.confirmation.set(null);
+     this.cancelReversal();
+   }
+@@ -225,6 +231,7 @@ export class PaymentHome {
+     }
+     this.pending.set(true);
+     this.depositError.set(null);
++    this.depositUnconfirmed.set(null);
+     this.confirmation.set(null);
+     this.cancelReversal();
+     try {
+@@ -238,6 +245,16 @@ export class PaymentHome {
+       );
+       this.refreshWallets();
+     } catch (failure) {
++      if (outcomeUnknown(failure)) {
++        this.depositDialog?.close();
++        document.getElementById('wallet-detail-title')?.focus();
++        this.depositDialog = null;
++        this.depositUnconfirmed.set(
++          `We could not confirm the deposit of ${amount.toLocaleString('en-GB')} EC into ${user.displayName}’s wallet. It may have gone through. Check the balance and the history below before you deposit again.`,
++        );
++        this.refreshWallets();
++        return;
++      }
+       this.depositError.set(serverMessage(failure, 'Could not complete the deposit. Try again.'));
+     } finally {
+       this.pending.set(false);
+diff --git a/src/app/modules/payment/shopping-cart/cart-page/cart-page.html b/src/app/modules/payment/shopping-cart/cart-page/cart-page.html
+index ef59214..2c4c75b 100644
+--- a/src/app/modules/payment/shopping-cart/cart-page/cart-page.html
++++ b/src/app/modules/payment/shopping-cart/cart-page/cart-page.html
+@@ -21,6 +21,15 @@
+         }
+       </div>
+ 
++      <!-- Above every state of the cart: after a purchase that went through, the cart is empty. -->
++      @if (purchaseUnconfirmed()) {
++        <p class="error" role="alert">
++          We could not confirm your purchase. It may have gone through. Check
++          <a routerLink="/exploration/purchased">My trips</a> and
++          <a routerLink="/payment">your wallet</a> before you buy again.
++        </p>
++      }
++
+       @if (awaitingSelectedTour()) {
+         @if (selectedProduct.isLoading()) {
+           <p class="loading" role="status">Loading selected tour…</p>
+diff --git a/src/app/modules/payment/shopping-cart/cart-page/cart-page.ts b/src/app/modules/payment/shopping-cart/cart-page/cart-page.ts
+index e59de43..b6f3f27 100644
+--- a/src/app/modules/payment/shopping-cart/cart-page/cart-page.ts
++++ b/src/app/modules/payment/shopping-cart/cart-page/cart-page.ts
+@@ -6,6 +6,7 @@ import { Auth } from '../../../../core/auth/auth';
+ import { Analytics } from '../../../../shared/analytics/analytics';
+ import { Scenery } from '../../../../shared/scenery/scenery';
+ import { focusElement } from '../../../../shared/util/focus-element';
++import { outcomeUnknown } from '../../../../shared/util/outcome-unknown';
+ import { serverMessage } from '../../../../shared/util/server-message';
+ import {
+   GiftCardForCartDto,
+@@ -128,6 +129,9 @@ export class CartPage {
+   protected readonly addError = signal<{ tourId: string; message: string } | null>(null);
+   protected readonly removeError = signal<{ productId: string; message: string } | null>(null);
+   protected readonly checkoutError = signal<string | null>(null);
++  // True when the purchase got no clear answer, so it may have gone through. It stays until the next
++  // purchase: the cart that loads again is then empty and explains nothing.
++  protected readonly purchaseUnconfirmed = signal(false);
+   protected readonly receipt = signal<Receipt | null>(null);
+   protected readonly applyingCoupon = signal(false);
+   protected readonly removingCouponId = signal<string | null>(null);
+@@ -328,6 +332,7 @@ export class CartPage {
+     this.purchasing.set(true);
+     this.cartNotice.set(null);
+     this.checkoutError.set(null);
++    this.purchaseUnconfirmed.set(false);
+     try {
+       await this.shoppingCart.checkout({ seenTotalInEc, confirmation: contents.confirmation });
+       this.analytics.record('cart_purchased', {
+@@ -355,6 +360,13 @@ export class CartPage {
+       this.focusCartTitle();
+       this.clearTourSelection(selectedTourId);
+     } catch (error) {
++      if (outcomeUnknown(error)) {
++        this.purchaseUnconfirmed.set(true);
++        this.focusCartTitle();
++        // Otherwise the page would offer the tour that may be bought already.
++        this.clearTourSelection(selectedTourId);
++        return;
++      }
+       const message = serverMessage(error, 'Could not complete the purchase.');
+       this.checkoutError.set(
+         message === 'The cart total has changed. Review the cart and confirm the purchase again.'
+diff --git a/src/app/shared/util/outcome-unknown.ts b/src/app/shared/util/outcome-unknown.ts
+new file mode 100644
+index 0000000..31a6e47
+--- /dev/null
++++ b/src/app/shared/util/outcome-unknown.ts
+@@ -0,0 +1,8 @@
++import { HttpErrorResponse } from '@angular/common/http';
++
++// Whether a failed command may still have been carried out. A 4xx is the server's refusal, so
++// nothing happened. Without an answer, or after a 5xx, the server may have done it already, so the
++// page must not say that it failed or ask the user to try again.
++export function outcomeUnknown(error: unknown): boolean {
++  return !(error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500);
++}

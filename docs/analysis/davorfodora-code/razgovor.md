@@ -77,3 +77,12 @@ prepravljena i ponovo izmerena. Spisak promena je u `problem-i-resenje.md`.
 
 **Odgovor:** Nađeno je deset netačnih ili preširokih tvrdnji i sve su ispravljene. Čitanje preskočenih
 ekrana dalo je sedam novih nalaza. Najvažniji je D1: izmena lokacijskog izazova briše napredak igrača.
+
+## Potez 8: još tri prototipa i nov korisnik (runda 5)
+
+**Pitanje:** Da li su predložena rešenja za F1, P1 i S3 zaista izvodljiva, i gde bi zapeo neko ko
+aplikaciju vidi prvi put?
+
+**Odgovor:** Sva tri su napravljena u kopijama i izmerena u pregledaču. Svih pet zakrpa radi zajedno:
+provera tipova i lint prolaze, kao i 33 od 33 postojeća testa. Osporen je još 21 nalaz i nijedan nije
+oboren. Šetnja kroz kupovinu i pravljenje ture dodala je tri nalaza.

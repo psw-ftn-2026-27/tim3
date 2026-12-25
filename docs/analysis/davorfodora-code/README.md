@@ -4,7 +4,7 @@ Pitanje: da li istraživač, autor ture i administrator mogu da završe posao be
 unetog rada i bez zaglavljivanja?
 
 **Odgovor:** osnovni tokovi su dobro postavljeni, ali aplikacija slabo podnosi prekide. Kad istekne
-sesija, padne veza ili se izgubi odgovor, korisnik gubi rad ili dobije netačnu sliku. Od 77 nalaza
+sesija, padne veza ili se izgubi odgovor, korisnik gubi rad ili dobije netačnu sliku. Od 80 nalaza
 tri su najteža: gubitak rada pri isteku sesije (F2), gubitak rada pri odlasku sa strane (F1) i mapa
 koja ne radi bez miša ili dodira (P1).
 
@@ -18,7 +18,7 @@ koja ne radi bez miša ili dodira (P1).
 ## Propratni sadržaj
 
 - `izvestaji/`: celi izveštaji pet agenata i runde osporavanja
-- `prototip/`: dve zakrpe za frontend i lažni API za pregled ekrana bez baze
+- `prototip/`: pet zakrpa za frontend i lažni API za pregled ekrana bez baze
 - `skripte/contrast.mjs`: računa kontrast boja u obe teme
 - `ekrani/`: slike pre i posle
 

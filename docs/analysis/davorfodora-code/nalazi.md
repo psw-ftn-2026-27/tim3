@@ -3,15 +3,17 @@
 Pet agenata prijavilo je 76 nalaza. U rundi 2 osporavano je 54,
 među njima svi težine 3 i 4 osim N2, N4, N7, S1, S2 i S5. Spojeno je 5 duplikata
 (K1 u S2, N7 u F2, S5 u N4, F14 u S8, K5 u N12), a K13 je oboren. Runda 4 je pročitala ekrane
-koje prva nije stigla i dodala 7 (D1 do D7). Ukupno je **77 nalaza**. Težine su one
-posle osporavanja, pa se ponegde razlikuju od prvih izveštaja u `izvestaji/`.
+koje prva nije stigla i dodala 7 (D1 do D7). Runda 5 je osporila još 21 nalaz (nijedan nije
+oboren, tri su spuštena na 1) i kroz šetnju novog korisnika dodala 3 (E1 do E3). Ukupno je
+**80 nalaza**. Osam niko nije osporavao: po četiri iz navigacije i stanja, među njima N2, N4, N7,
+S1, S2 i S5. Težine su one posle osporavanja, pa se ponegde razlikuju od prvih izveštaja u `izvestaji/`.
 
 | Težina | Broj |
 |---|---|
 | 4 blokira | 3 |
 | 3 ozbiljno | 19 |
-| 2 umereno | 45 |
-| 1 sitno | 10 |
+| 2 umereno | 44 |
+| 1 sitno | 14 |
 
 „Uživo" znači da je ponašanje viđeno u pregledaču, nad lažnim API-jem (`merenja-uzivo.md`).
 Ostalo je potvrđeno samo čitanjem koda. Putanje su od `frontend/src/app/`, osim gde je navedeno.
@@ -21,8 +23,8 @@ Ostalo je potvrđeno samo čitanjem koda. Putanje su od `frontend/src/app/`, osi
 | ID | Problem | Dokaz | Najmanje rešenje |
 |---|---|---|---|
 | F2 | Sesija istekne usred rada: poruka ne kaže zašto, nema linka za prijavu, a prijava briše formu. **Uživo** | `shared/util/server-message.ts:4`, `core/auth/auth.ts:40` | Traka sa lozinkom preko otvorene strane; vidi `problem-i-resenje.md` |
-| F1 | Sve duge forme osim ture gube unos pri odlasku ili osvežavanju. Težina 4 za nov blog, 3 za ostale. **Uživo** (blog) | `modules/social/blog-authoring/create-blog/create-blog.ts:126`; zaštita postoji samo u `modules/exploration/exploration.routes.ts:18,20` | Ista `canLeave()` zaštita kao na turi. Još jedan `canDeactivate` je odluka platforme |
-| P1 | Mesto na mapi može da se izabere samo mišem ili dodirom: tastaturom se ne može napraviti tura ni igrati | `shared/map/location-map/location-map.ts:281,350,363` | Enter na fokusiranoj mapi bira njen centar. Na aktivnoj turi prvo rešiti S2 |
+| F1 | Sve duge forme osim ture gube unos pri odlasku ili osvežavanju. Težina 4 za nov blog, 3 za ostale. **Uživo** (blog) | `modules/social/blog-authoring/create-blog/create-blog.ts:126`; zaštita postoji samo u `modules/exploration/exploration.routes.ts:18,20` | `prototip/3-gubitak-teksta-blog.patch` (samo nov blog). Još jedan `canDeactivate` je odluka platforme |
+| P1 | Mesto na mapi može da se izabere samo mišem ili dodirom: tastaturom se ne može napraviti tura ni igrati | `shared/map/location-map/location-map.ts:281,350,363` | `prototip/4-mapa-tastaturom.patch`; na aktivnoj turi prvo rešiti S2 |
 
 ## Težina 3
 
@@ -30,7 +32,7 @@ Ostalo je potvrđeno samo čitanjem koda. Putanje su od `frontend/src/app/`, osi
 |---|---|---|---|
 | S1 | Jedan prekid veze ruši stranicu aktivne ture i trajno gasi proveru na 10 s. **Uživo** | `modules/exploration/tour-executing/active-tour/active-tour.ts:204-221` | `prototip/2-aktivna-tura.patch` |
 | S2 | Mapa aktivne ture se svakih 10 s vraća na početni kadar i ponovo traži rutu. **Uživo** | isti fajl `:79-89`, `shared/map/location-map/location-map.ts:299` | `prototip/2-aktivna-tura.patch` |
-| S3 | Kupovina uspe, a odgovor se izgubi: piše „Your cart is empty", bez poruke. **Uživo** | `modules/payment/shopping-cart/cart-page/cart-page.html:140,292` | Poruka o neizvesnom ishodu iznad svih grana korpe, sa linkom na My trips |
+| S3 | Kupovina uspe, a odgovor se izgubi: piše „Your cart is empty", bez poruke. **Uživo** | `modules/payment/shopping-cart/cart-page/cart-page.html:140,292` | `prototip/5-neizvesna-kupovina.patch` |
 | S4 | Uplata i poklon kartica nude „Try again" kad je ishod nepoznat; ponovljen zahtev server izvrši drugi put | `modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts:224-243`, `backend/Modules/Payment/Payment.Application/AdminWallet/AdminWalletService.cs:28-36` | Poruka „Proveri istoriju pre novog pokušaja", van dijaloga |
 | N2 | Prijava i registracija uvek vode na početnu, i kada je korisnik došao sa ture. **Uživo** (prijava) | `core/auth/login/login.ts:39`, `core/auth/register/register.ts:34` | `prototip/1-istekla-sesija.patch` |
 | N1 | Sa isteklom sesijom početna krivi server i ne nudi prijavu | `core/auth/auth.ts:18-31`, `core/home/dashboard/dashboard.html:120-127` | Grana za 401; traku pokriva prototip 1 |
@@ -40,7 +42,7 @@ Ostalo je potvrđeno samo čitanjem koda. Putanje su od `frontend/src/app/`, osi
 | F3 | Slika preko 4000 px odbija se tek pošto je korisnik izabere, a ograničenja nigde ne pišu unapred | `backend/Modules/Media/Media/Core/ImageFile.cs:27` | Rečenica uz izbor slike |
 | F5 | Objava ture trajno zaključava cenu i tačke bez upozorenja | `modules/exploration/tour-authoring/create-tour/create-tour.html:446` | Potvrda koja kaže šta se zaključava |
 | F7 | Uklanjanje pitanja iz kviza i arhiviranje rade na jedan klik | `modules/games/quiz-authoring/edit-quiz/edit-quiz.html:81,262` | Potvrda u redu pitanja |
-| D1 | Svaka izmena lokacijskog izazova briše napredak lovova u toku. Ako se broj tačaka smanji, lov ne može da se završi | `backend/Modules/Games/Games.Domain/LocationChallenges/LocationChallenge.cs:47-48`, `LocationChallengeParticipation.cs:48-50` | Zadržati ID nepromenjenih tačaka i brojati samo tekuće tačke; do tada upozorenje iznad „Save" |
+| D1 | Svaka izmena lokacijskog izazova briše napredak lovova u toku. Ako se broj tačaka smanji, lov ne može da se završi | `backend/Modules/Games/Games.Domain/LocationChallenges/LocationChallenge.cs:47-48`, `LocationChallengeParticipation.cs:48-50` | Odmah: upozorenje iznad „Save". Trajno: zadržati ID nepromenjenih tačaka i pri izmeni ponovo proveriti da li je lov završen |
 | K2 | Tokom šetnje se ne vidi priča tačke, a „You reached X" nestane za oko 10 s | `modules/exploration/tour-executing/active-tour/active-tour.ts:119` | Prikazati opis dostignute tačke, koji je kod kupljene ture već učitan |
 | P2 | Prsten fokusa jedva vidljiv: 1,79:1 svetla, 2,35:1 tamna tema (traži se 3:1) | `frontend/src/styles/_base.scss:104-107` | `--color-focus` umesto `--line-strong`, i bez `outline: none` u menijima |
 | P3 | Kviz: posle „Next" fokus se ne pomera i novo pitanje se ne najavi | `modules/games/quiz-playing/play-quiz/play-quiz.ts:164` | Fokus na naslov pitanja |
@@ -70,13 +72,15 @@ Obrazloženja i rešenja su u izveštajima.
   imena dugmadi u svakom redu · P10 beli tekst preko slike (verovatno) · P11 Escape ne vraća fokus ·
   P12 cifre 1–4 odmah šalju odgovor · P13 otvorena kartica označena samo izgledom · P14 ivica polja 1,51:1.
 - **Konzistentnost (2):** K3 „Archive" je povratno za turu, a konačno za paket · K4 „Save draft"
-  zaključava podatke (strana to piše, ali ne pored dugmeta) · K6 pozicija se zadaje samo dodirom mape ·
-  K7 mapa hvata skrol jednim prstom (verovatno) · K8 key point / stop / point / place · K9 My trips /
+  zaključava podatke (strana to piše, ali ne pored dugmeta) ·
+  K7 mapa hvata skrol jednim prstom (verovatno) · K9 My trips /
   purchased tours, tourist / explorer / visitor · K10 formati datuma i vremenska zona · K11 EC nigde nije
-  objašnjen · K14 posle objave ništa ne upućuje na besplatnu probu. **(1):** K12, K15.
+  objašnjen. **(1):** K6, K8, K12, K14, K15.
 - **Dopuna, runda 4 (2):** D2 „Save" na novom lokacijskom izazovu odmah ga objavljuje · D3 uspešno
   čuvanje kviza i tematskog izazova ne potvrđuje se · D4 kartica igre nudi mapu posle svakog odbijanja.
   **(1):** D5, D6, D7.
+- **Dopuna, runda 5 (2):** E1 tura može da se objavi bez ijedne vidljive tačke, bez upozorenja ·
+  E2 vreme prevoza se zaključa pri prvom čuvanju, a to nigde ne piše. **(1):** E3.
 
 ## Šta je dobro
 

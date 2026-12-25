@@ -1,0 +1,192 @@
+diff --git a/src/app/modules/social/blog-authoring/create-blog/create-blog.html b/src/app/modules/social/blog-authoring/create-blog/create-blog.html
+index 6ce7dbc..e1e099a 100644
+--- a/src/app/modules/social/blog-authoring/create-blog/create-blog.html
++++ b/src/app/modules/social/blog-authoring/create-blog/create-blog.html
+@@ -7,7 +7,8 @@
+ 
+   <h1>Create blog</h1>
+ 
+-  <form (submit)="submit($event)">
++  <!-- Enter in a field does nothing here: publishing makes the blog public, so it takes a click. -->
++  <form (submit)="$event.preventDefault()">
+     <div class="stack">
+       <div class="card stack paper">
+         <div class="field title-field">
+@@ -142,8 +143,9 @@
+         <div class="actions">
+           <button
+             class="button button--primary"
+-            type="submit"
++            type="button"
+             [disabled]="!form().valid() || pending() || uploading()"
++            (click)="publish()"
+           >
+             Publish
+           </button>
+@@ -161,3 +163,21 @@
+     </div>
+   </form>
+ </div>
++
++<!-- Escape means staying, like the first button. -->
++<dialog
++  id="leave-dialog"
++  aria-labelledby="leave-title"
++  (cancel)="$event.preventDefault(); answerLeave(false)"
++>
++  <div class="card stack">
++    <h2 id="leave-title">Leave without saving?</h2>
++    <p>The changes you made since the last save will be lost.</p>
++    <div class="actions">
++      <button class="button button--primary" type="button" (click)="answerLeave(false)">
++        Keep editing
++      </button>
++      <button class="button" type="button" (click)="answerLeave(true)">Leave without saving</button>
++    </div>
++  </div>
++</dialog>
+diff --git a/src/app/modules/social/blog-authoring/create-blog/create-blog.scss b/src/app/modules/social/blog-authoring/create-blog/create-blog.scss
+index 4b3b1fd..968592c 100644
+--- a/src/app/modules/social/blog-authoring/create-blog/create-blog.scss
++++ b/src/app/modules/social/blog-authoring/create-blog/create-blog.scss
+@@ -1 +1,20 @@
+ @use '../writing';
++
++dialog {
++  background: var(--color-surface);
++  border: 0;
++  border-radius: var(--radius-lg);
++  box-shadow: var(--shadow);
++  color: var(--color-text);
++  margin: auto;
++  padding: 0;
++  width: min(28rem, calc(100% - var(--space-5)));
++}
++
++dialog::backdrop {
++  background: var(--backdrop);
++}
++
++dialog[open] {
++  animation: rise 280ms var(--ease-out);
++}
+diff --git a/src/app/modules/social/blog-authoring/create-blog/create-blog.ts b/src/app/modules/social/blog-authoring/create-blog/create-blog.ts
+index 28b382e..d1decef 100644
+--- a/src/app/modules/social/blog-authoring/create-blog/create-blog.ts
++++ b/src/app/modules/social/blog-authoring/create-blog/create-blog.ts
+@@ -16,6 +16,7 @@ import { TourPick } from '../tour-pick/tour-pick';
+ const TOUR_PAGE_SIZE = 20;
+ 
+ @Component({
++  host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
+   imports: [FormField, ImagePicker, PhotoList, RouterLink, StoryText, TourPick],
+   selector: 'app-create-blog',
+   styleUrl: './create-blog.scss',
+@@ -83,6 +84,16 @@ export class CreateBlog {
+   // The draft the server already has when only its publishing failed.
+   protected readonly savedBlogId = signal<string | null>(null);
+ 
++  // What a save sends to the server.
++  private readonly contents = computed(() => ({
++    title: this.form.title().value(),
++    description: this.form.description().value(),
++    images: this.images(),
++    tourId: this.effectiveTour()?.tourId ?? null,
++  }));
++  // The same contents, as text, when the server last saved them; at first, those of an empty form.
++  private readonly savedContents = signal(JSON.stringify(this.contents()));
++
+   protected readonly pending = signal(false);
+   protected readonly error = signal<string | null>(null);
+   // A rejected tour link is shown next to the tour field, apart from other command errors.
+@@ -123,8 +134,40 @@ export class CreateBlog {
+     ]);
+   }
+ 
+-  protected async submit(event: Event): Promise<void> {
+-    event.preventDefault();
++  private hasUnsavedChanges(): boolean {
++    return this.uploading() || JSON.stringify(this.contents()) !== this.savedContents();
++  }
++
++  private answerLeaving: ((leave: boolean) => void) | null = null;
++
++  // The route asks before the user goes to another page (social.routes.ts). With unsaved changes
++  // the question opens, and the router waits for the answer.
++  canLeave(): boolean | Promise<boolean> {
++    if (!this.hasUnsavedChanges()) {
++      return true;
++    }
++    this.leaveDialog().showModal();
++    return new Promise((resolve) => (this.answerLeaving = resolve));
++  }
++
++  protected answerLeave(leave: boolean): void {
++    this.leaveDialog().close();
++    this.answerLeaving?.(leave);
++    this.answerLeaving = null;
++  }
++
++  // Closing the tab or refreshing the page is asked about by the browser itself.
++  protected warnBeforeUnload(event: Event): void {
++    if (this.hasUnsavedChanges()) {
++      event.preventDefault();
++    }
++  }
++
++  private leaveDialog(): HTMLDialogElement {
++    return document.getElementById('leave-dialog') as HTMLDialogElement;
++  }
++
++  protected async publish(): Promise<void> {
+     await this.save(true);
+   }
+ 
+@@ -146,12 +189,7 @@ export class CreateBlog {
+     this.pending.set(true);
+     const linkedTour = this.effectiveTour() !== null;
+     try {
+-      const dto = {
+-        title: this.form.title().value(),
+-        description: this.form.description().value(),
+-        images: this.images(),
+-        tourId: this.effectiveTour()?.tourId ?? null,
+-      };
++      const dto = this.contents();
+       // After a failed publish the draft exists, so a second try changes it instead of adding one.
+       let blogId = this.savedBlogId();
+       if (blogId === null) {
+@@ -160,6 +198,8 @@ export class CreateBlog {
+       } else {
+         await this.blogAuthoring.update(blogId, dto);
+       }
++      // Before the navigation below, so leaving after a save is not asked about.
++      this.savedContents.set(JSON.stringify(dto));
+       if (publish) {
+         await this.blogAuthoring.publish(blogId);
+         this.analytics.record('blog_published', { blog_id: blogId });
+diff --git a/src/app/modules/social/social.routes.ts b/src/app/modules/social/social.routes.ts
+index ffb487f..56839bd 100644
+--- a/src/app/modules/social/social.routes.ts
++++ b/src/app/modules/social/social.routes.ts
+@@ -1,4 +1,4 @@
+-import { Routes } from '@angular/router';
++import { CanDeactivateFn, Routes } from '@angular/router';
+ import { CreateBlog } from './blog-authoring/create-blog/create-blog';
+ import { EditBlog } from './blog-authoring/edit-blog/edit-blog';
+ import { MyBlogs } from './blog-authoring/my-blogs/my-blogs';
+@@ -15,10 +15,13 @@ import { ClubDetail } from './club-membership/club-detail/club-detail';
+ import { ClubMembers } from './club-membership/club-members/club-members';
+ import { Profile } from './follow-management/profile/profile';
+ 
++// A page with unsaved changes asks before the user leaves it.
++const askBeforeLeaving: CanDeactivateFn<CreateBlog> = (page) => page.canLeave();
++
+ export const socialRoutes: Routes = [
+   { path: '', component: BlogList },
+   { path: 'mine', component: MyBlogs },
+-  { path: 'create', component: CreateBlog },
++  { path: 'create', component: CreateBlog, canDeactivate: [askBeforeLeaving] },
+   { path: 'clubs', component: ClubList },
+   { path: 'clubs/create', component: CreateClub },
+   // Invitations stand at the top of the club list. The path stays, because it was a page of its
