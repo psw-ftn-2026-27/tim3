@@ -1,0 +1,43 @@
+<p class="meta" aria-hidden="true">{{ highestText() }}</p>
+
+<!-- One unit of width is one bar. The picture stretches to the width of the page, so the dates
+     stand outside it, where their letters keep their size. -->
+<div class="plot">
+  <svg
+    role="img"
+    [attr.aria-label]="description()"
+    [attr.viewBox]="'0 0 ' + parts().length + ' 100'"
+    preserveAspectRatio="none"
+  >
+    @for (line of scaleLines(); track line.height) {
+      <line
+        x1="0"
+        [attr.x2]="parts().length"
+        [attr.y1]="100 - line.height"
+        [attr.y2]="100 - line.height"
+      />
+    }
+    @for (part of parts(); track part.from) {
+      <rect
+        width="0.8"
+        [attr.x]="$index + 0.1"
+        [attr.y]="100 - barHeight(part.value)"
+        [attr.height]="barHeight(part.value)"
+      >
+        <svg:title>{{ barText(part) }}</svg:title>
+      </rect>
+    }
+  </svg>
+
+  <div class="scale" aria-hidden="true">
+    @for (line of scaleLines(); track line.height) {
+      <span [style.bottom.%]="line.height">{{ line.text }}</span>
+    }
+  </div>
+</div>
+
+<div class="dates" aria-hidden="true">
+  @for (date of dateLabels(); track date.position) {
+    <span [style.left.%]="date.position">{{ date.text }}</span>
+  }
+</div>

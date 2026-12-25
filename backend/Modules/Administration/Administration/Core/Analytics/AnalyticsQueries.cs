@@ -1,0 +1,99 @@
+using Exploration.Contracts;
+using Games.Contracts;
+using Payment.Contracts;
+using Social.Contracts;
+
+namespace Administration.Core.Analytics;
+
+public sealed class AnalyticsQueries
+{
+    private readonly IPaymentApi _paymentApi;
+    private readonly IExplorationApi _explorationApi;
+    private readonly IGamesApi _gamesApi;
+    private readonly ISocialApi _socialApi;
+
+    public AnalyticsQueries(
+        IPaymentApi paymentApi,
+        IExplorationApi explorationApi,
+        IGamesApi gamesApi,
+        ISocialApi socialApi)
+    {
+        _paymentApi = paymentApi;
+        _explorationApi = explorationApi;
+        _gamesApi = gamesApi;
+        _socialApi = socialApi;
+    }
+
+    public async Task<SalesDto> GetSalesAsync(DateOnly from, DateOnly to)
+    {
+        var period = CreatePeriod(from, to);
+
+        var days = await _paymentApi.GetDailySalesAsync(period.GetPrevious().From, period.To);
+
+        return new SalesDto(
+            CreateMetric(period, range => days.Where(day => range.Contains(day.Date)).Sum(day => day.RevenueInEc)),
+            CreateMetric(period, range => days.Where(day => range.Contains(day.Date)).Sum(day => day.SoldTours)));
+    }
+
+    public async Task<TourActivityDto> GetTourActivityAsync(DateOnly from, DateOnly to)
+    {
+        var period = CreatePeriod(from, to);
+
+        var days = await _explorationApi.GetDailyTourActivityAsync(period.GetPrevious().From, period.To);
+
+        return new TourActivityDto(
+            CreateMetric(period, range => days.Where(day => range.Contains(day.Date)).Sum(day => day.StartedTours)),
+            CreateMetric(period, range => days.Where(day => range.Contains(day.Date)).Sum(day => day.CompletedTours)));
+    }
+
+    public async Task<ChallengesDto> GetChallengesAsync(DateOnly from, DateOnly to)
+    {
+        var period = CreatePeriod(from, to);
+
+        var days = await _gamesApi.GetDailySolvedChallengesAsync(period.GetPrevious().From, period.To);
+
+        return new ChallengesDto(
+            CreateMetric(period, range => days.Where(day => range.Contains(day.Date)).Sum(day => day.SolvedChallenges)));
+    }
+
+    // A club active on several days counts once, so Social counts every range instead of the days
+    // being added up here.
+    public async Task<ClubsDto> GetClubsAsync(DateOnly from, DateOnly to)
+    {
+        var period = CreatePeriod(from, to);
+        // The only part of a one-day period is the period itself, so it is asked for once.
+        var ranges = period.GetParts()
+            .Append(period)
+            .Append(period.GetPrevious())
+            .Select(ToDateRange)
+            .Distinct()
+            .ToList();
+
+        var counts = await _socialApi.GetActiveClubCountsAsync(ranges);
+
+        var activeClubs = counts.ToDictionary(count => count.Range, count => count.ActiveClubs);
+        return new ClubsDto(CreateMetric(period, range => activeClubs[ToDateRange(range)]));
+    }
+
+    // The contracts count days in UTC, so today is the UTC date as well.
+    private static Period CreatePeriod(DateOnly from, DateOnly to)
+    {
+        return new Period(from, to, DateOnly.FromDateTime(DateTime.UtcNow));
+    }
+
+    // getValue returns the value of the metric for the period, the previous period or a chart part.
+    private static MetricDto CreateMetric(Period period, Func<Period, int> getValue)
+    {
+        var comparison = new MetricComparison(getValue(period), getValue(period.GetPrevious()));
+        var parts = period.GetParts()
+            .Select(part => new MetricPartDto(part.From, part.To, getValue(part)))
+            .ToList();
+
+        return new MetricDto(comparison.Current, comparison.Previous, comparison.ChangePercent, parts);
+    }
+
+    private static DateRange ToDateRange(Period period)
+    {
+        return new DateRange(period.From, period.To);
+    }
+}

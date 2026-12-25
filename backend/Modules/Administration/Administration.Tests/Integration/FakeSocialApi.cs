@@ -1,0 +1,26 @@
+using Administration.Tests.Integration.Seeds;
+using Social.Contracts;
+
+namespace Administration.Tests.Integration;
+
+// Stands in for Social at the contract boundary, like FakePaymentApi for Payment. Mirrors the real
+// contract's semantics: both dates are included, and a club counts once in each range.
+public sealed class FakeSocialApi : ISocialApi
+{
+    public Task<List<ActiveClubCount>> GetActiveClubCountsAsync(List<DateRange> ranges)
+    {
+        var counts = ranges
+            .Select(range => new ActiveClubCount(range, CountActiveClubs(range)))
+            .ToList();
+        return Task.FromResult(counts);
+    }
+
+    private static int CountActiveClubs(DateRange range)
+    {
+        return ClubOutingStubSeed.All
+            .Where(outing => outing.Date >= range.From && outing.Date <= range.To)
+            .Select(outing => outing.Club)
+            .Distinct()
+            .Count();
+    }
+}

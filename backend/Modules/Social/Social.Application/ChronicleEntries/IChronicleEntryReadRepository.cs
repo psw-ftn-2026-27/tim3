@@ -8,4 +8,5 @@ public interface IChronicleEntryReadRepository
 {
     Task<PageResult<ChronicleEntryRowDto>> GetPageOfClubAsync(Guid clubId, EntryKind? kind, int page, int pageSize);
     Task<ChronicleEntryRowDto?> GetInClubAsync(Guid clubId, Guid entryId);
+    Task<List<ClubOutingDto>> GetOutingsAsync(DateOnly from, DateOnly to);
 }

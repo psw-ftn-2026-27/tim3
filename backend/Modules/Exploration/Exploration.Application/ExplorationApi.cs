@@ -53,4 +53,15 @@ public sealed class ExplorationApi : IExplorationApi
             .Select(location => new TourStartLocation(location.Id, location.Latitude, location.Longitude))
             .ToList();
     }
+
+    public async Task<List<DailyTourActivity>> GetDailyTourActivityAsync(DateOnly from, DateOnly to)
+    {
+        var started = await _tourExecutionReadRepository.CountStartedByDayAsync(from, to);
+        var completed = await _tourExecutionReadRepository.CountCompletedByDayAsync(from, to);
+
+        return started.Keys.Union(completed.Keys)
+            .Order()
+            .Select(date => new DailyTourActivity(date, started.GetValueOrDefault(date), completed.GetValueOrDefault(date)))
+            .ToList();
+    }
 }

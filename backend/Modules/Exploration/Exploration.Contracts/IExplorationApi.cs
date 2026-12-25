@@ -23,4 +23,7 @@ public interface IExplorationApi
     // Where the published tours with these IDs start: the location of their first key point. A tour
     // whose first key point is hidden before purchase is omitted, as are unpublished and missing tours.
     Task<List<TourStartLocation>> GetTourStartLocationsAsync(List<Guid> tourIds);
+
+    // Tour activity of the whole platform by day, both dates included. Days without activity are omitted.
+    Task<List<DailyTourActivity>> GetDailyTourActivityAsync(DateOnly from, DateOnly to);
 }
