@@ -158,7 +158,7 @@ P1, P2, P4 i obrazac za P5 su u platformskim fajlovima, pa jedna izmena pomaže 
 
 ## Kontrast: izračunate vrednosti
 
-Skripta: `/private/tmp/claude-501/s/177468270902/scratchpad/contrast.mjs`. Poluprovidne boje su složene preko podloge; za pozadinu je uzeta najgora od osnovne boje i tri mrlje u punoj jačini.
+Skripta: `skripte/contrast.mjs`. Poluprovidne boje su složene preko podloge; za pozadinu je uzeta najgora od osnovne boje i tri mrlje u punoj jačini.
 
 | Par | Svetla | Tamna | Potrebno | Ishod |
 |---|---|---|---|---|

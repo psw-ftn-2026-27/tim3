@@ -1,25 +1,31 @@
 diff --git a/src/app/app.html b/src/app/app.html
-index acfabd5..e1c2fe9 100644
+index acfabd5..f37b8d2 100644
 --- a/src/app/app.html
 +++ b/src/app/app.html
-@@ -37,3 +37,5 @@
-     </div>
-   </section>
- }
+@@ -1,5 +1,10 @@
+ <app-header />
+ 
++<!-- Created anew each time, so a typed password never outlives the question. -->
++@if (auth.sessionExpired()) {
++  <app-session-expired />
++}
 +
-+<app-session-expired />
+ <main class="container stack">
+   <!-- Every page change also refreshes the XP, the wallet and the cart in the header. -->
+   <router-outlet (activate)="status.reload()" />
 diff --git a/src/app/app.ts b/src/app/app.ts
-index 7c31ac5..7fc6593 100644
+index 7c31ac5..e3a0fc0 100644
 --- a/src/app/app.ts
 +++ b/src/app/app.ts
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,7 @@
  import { Component, inject } from '@angular/core';
  import { RouterLink, RouterOutlet } from '@angular/router';
++import { Auth } from './core/auth/auth';
 +import { SessionExpired } from './core/auth/session-expired/session-expired';
  import { Consent } from './core/consent/consent';
  import { ExplorerStatus } from './core/header/explorer-status';
  import { Header } from './core/header/header';
-@@ -11,7 +12,7 @@ const GLASS = '.button, .card, .table tbody tr';
+@@ -11,7 +13,7 @@ const GLASS = '.button, .card, .table tbody tr';
  const TILTING = 'a.card, article.card';
  
  @Component({
@@ -28,15 +34,23 @@ index 7c31ac5..7fc6593 100644
    selector: 'app-root',
    styleUrl: './app.scss',
    templateUrl: './app.html',
+@@ -23,6 +25,7 @@ const TILTING = 'a.card, article.card';
+   },
+ })
+ export class App {
++  protected readonly auth = inject(Auth);
+   protected readonly consent = inject(Consent);
+   protected readonly status = inject(ExplorerStatus);
+   private readonly unreadNotifications = inject(UnreadNotifications);
 diff --git a/src/app/core/auth/auth-interceptor.ts b/src/app/core/auth/auth-interceptor.ts
-index af6e4b3..f108fa6 100644
+index af6e4b3..a457a4b 100644
 --- a/src/app/core/auth/auth-interceptor.ts
 +++ b/src/app/core/auth/auth-interceptor.ts
-@@ -1,11 +1,24 @@
+@@ -1,11 +1,42 @@
 -import { HttpInterceptorFn } from '@angular/common/http';
-+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
++import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
  import { inject } from '@angular/core';
-+import { tap } from 'rxjs';
++import { catchError, from, switchMap, throwError } from 'rxjs';
  import { Auth } from './auth';
  
  export const authInterceptor: HttpInterceptorFn = (request, next) => {
@@ -47,30 +61,65 @@ index af6e4b3..f108fa6 100644
      return next(request);
    }
 -  return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
-+  return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
-+    tap({
-+      error: (failure) => {
-+        // A wrong password is also a 401, but it says nothing about the session. An answer to an
-+        // old token that arrives after a new login says nothing about the new one.
-+        const refused = failure instanceof HttpErrorResponse && failure.status === 401;
-+        if (refused && !request.url.startsWith('/api/identity/') && token === auth.accessToken()) {
-+          auth.sessionExpired.set(true);
-+        }
-+      },
++  return next(withToken(request, token)).pipe(
++    catchError((failure) => {
++      // A wrong password is also a 401, but it says nothing about the session.
++      const refused = failure instanceof HttpErrorResponse && failure.status === 401;
++      if (!refused || request.url.startsWith('/api/identity/')) {
++        return throwError(() => failure);
++      }
++      // An answer to an old token may arrive after a new login, and then nothing has expired.
++      const current = auth.accessToken();
++      const renewed = current !== null && current !== token;
++      if (!renewed) {
++        auth.expireSession();
++      }
++      // A command is never repeated on its own: the user decides whether to do it again.
++      if (request.method !== 'GET') {
++        return throwError(() => failure);
++      }
++      // A page that was reading waits for the login and then gets its data. It is asked only once
++      // more, so a token the server refuses again shows as an ordinary error.
++      return from(renewed ? Promise.resolve(current) : auth.nextToken()).pipe(
++        switchMap((newToken) =>
++          newToken === null ? throwError(() => failure) : next(withToken(request, newToken)),
++        ),
++      );
 +    }),
 +  );
  };
++
++function withToken(request: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
++  return request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
++}
 diff --git a/src/app/core/auth/auth.ts b/src/app/core/auth/auth.ts
-index 71bf170..0ba55c3 100644
+index 71bf170..64e9e68 100644
 --- a/src/app/core/auth/auth.ts
 +++ b/src/app/core/auth/auth.ts
-@@ -43,6 +43,26 @@ export class Auth {
+@@ -43,6 +43,43 @@ export class Auth {
    readonly user = computed(() => decodeUser(this.token()));
    readonly isLoggedIn = computed(() => this.user() !== null);
  
 +  // The server refused the token, because it has expired. The user and the open page stay, so
 +  // nothing typed is lost; SessionExpired asks for the password again.
 +  readonly sessionExpired = signal(false);
++
++  // The reads the server refused. Each one waits for a new token, or for null after logout.
++  private waiting: ((token: string | null) => void)[] = [];
++
++  expireSession(): void {
++    this.sessionExpired.set(true);
++  }
++
++  nextToken(): Promise<string | null> {
++    return new Promise((resolve) => this.waiting.push(resolve));
++  }
++
++  private endWaiting(token: string | null): void {
++    this.sessionExpired.set(false);
++    this.waiting.forEach((resolve) => resolve(token));
++    this.waiting = [];
++  }
 +
 +  // The page to open after login: the last one that was not login or registration.
 +  private pageBeforeLogin = '/';
@@ -91,30 +140,31 @@ index 71bf170..0ba55c3 100644
    async login(email: string, password: string): Promise<void> {
      await this.authenticate('/api/identity/login', email, password);
    }
-@@ -53,6 +73,7 @@ export class Auth {
+@@ -53,6 +90,7 @@ export class Auth {
  
    logout(): void {
      this.token.set(null);
-+    this.sessionExpired.set(false);
++    this.endWaiting(null);
      localStorage.removeItem(TOKEN_KEY);
    }
  
-@@ -60,5 +81,6 @@ export class Auth {
+@@ -60,5 +98,6 @@ export class Auth {
      const response = await firstValueFrom(this.http.post<TokenResponse>(url, { email, password }));
      localStorage.setItem(TOKEN_KEY, response.accessToken);
      this.token.set(response.accessToken);
-+    this.sessionExpired.set(false);
++    this.endWaiting(response.accessToken);
    }
  }
 diff --git a/src/app/core/auth/login/login.ts b/src/app/core/auth/login/login.ts
-index cc71cb2..b0236c3 100644
+index cc71cb2..c9e829a 100644
 --- a/src/app/core/auth/login/login.ts
 +++ b/src/app/core/auth/login/login.ts
-@@ -27,6 +27,11 @@ export class Login {
+@@ -27,6 +27,12 @@ export class Login {
    protected readonly pending = signal(false);
    protected readonly error = signal<string | null>(null);
  
 +  constructor() {
++    this.auth.sessionExpired.set(false);
 +    const previous = this.router.currentNavigation()?.previousNavigation;
 +    this.auth.rememberPage(previous?.finalUrl?.toString());
 +  }
@@ -122,7 +172,7 @@ index cc71cb2..b0236c3 100644
    protected async submit(event: Event): Promise<void> {
      event.preventDefault();
      this.pending.set(true);
-@@ -36,7 +41,7 @@ export class Login {
+@@ -36,7 +42,7 @@ export class Login {
        // The bell in the header shows the new user's unread count, and new notifications live.
        await this.unreadNotifications.reload();
        void this.unreadNotifications.connect();
@@ -132,14 +182,15 @@ index cc71cb2..b0236c3 100644
        this.error.set(serverMessage(failure, 'Login failed. Please try again.'));
      } finally {
 diff --git a/src/app/core/auth/register/register.ts b/src/app/core/auth/register/register.ts
-index 7a032ad..a9c82a6 100644
+index 7a032ad..bd7dfdc 100644
 --- a/src/app/core/auth/register/register.ts
 +++ b/src/app/core/auth/register/register.ts
-@@ -25,13 +25,18 @@ export class Register {
+@@ -25,13 +25,19 @@ export class Register {
    protected readonly pending = signal(false);
    protected readonly error = signal<string | null>(null);
  
 +  constructor() {
++    this.auth.sessionExpired.set(false);
 +    const previous = this.router.currentNavigation()?.previousNavigation;
 +    this.auth.rememberPage(previous?.finalUrl?.toString());
 +  }
@@ -157,53 +208,57 @@ index 7a032ad..a9c82a6 100644
      } finally {
 diff --git a/src/app/core/auth/session-expired/session-expired.html b/src/app/core/auth/session-expired/session-expired.html
 new file mode 100644
-index 0000000..bc2e5d0
+index 0000000..5405cef
 --- /dev/null
 +++ b/src/app/core/auth/session-expired/session-expired.html
-@@ -0,0 +1,29 @@
-+@if (auth.sessionExpired()) {
-+  <section class="card bar" aria-labelledby="session-expired-title">
-+    <div role="alert">
-+      <h2 id="session-expired-title">Your session has expired</h2>
-+      <p>
-+        Log in as {{ auth.user()?.email }} to continue. What you typed on this page is still here.
-+      </p>
+@@ -0,0 +1,30 @@
++<section class="card" aria-labelledby="session-expired-title">
++  <div role="alert">
++    <h2 id="session-expired-title">Your session has expired</h2>
++    <p>Log in as {{ auth.user()?.email }} to continue. This page stays open.</p>
++  </div>
++
++  <form (submit)="submit($event)">
++    <div class="field">
++      <label for="session-password">Password</label>
++      <input
++        id="session-password"
++        type="password"
++        autocomplete="current-password"
++        [formField]="form.password"
++      />
++      @if (form.password().touched()) {
++        @for (message of form.password().errors(); track $index) {
++          <p class="error">{{ message.message }}</p>
++        }
++      }
 +    </div>
++    <button class="button button--primary" type="submit" [disabled]="pending()">
++      {{ pending() ? 'Logging in…' : 'Log in' }}
++    </button>
++  </form>
 +
-+    <form (submit)="submit($event)">
-+      <div class="field">
-+        <label for="session-password">Password</label>
-+        <input
-+          id="session-password"
-+          type="password"
-+          autocomplete="current-password"
-+          [formField]="form.password"
-+        />
-+      </div>
-+      <button class="button button--primary" type="submit" [disabled]="pending()">
-+        {{ pending() ? 'Logging in…' : 'Log in' }}
-+      </button>
-+    </form>
-+
-+    @if (error()) {
-+      <p class="error" role="alert">{{ error() }}</p>
-+    }
-+  </section>
-+}
++  @if (error()) {
++    <p class="error" role="alert">{{ error() }}</p>
++  }
++</section>
 diff --git a/src/app/core/auth/session-expired/session-expired.scss b/src/app/core/auth/session-expired/session-expired.scss
 new file mode 100644
-index 0000000..8ea029c
+index 0000000..6a43ae7
 --- /dev/null
 +++ b/src/app/core/auth/session-expired/session-expired.scss
-@@ -0,0 +1,22 @@
-+.bar {
-+  position: fixed;
-+  z-index: 30;
-+  right: var(--space-4);
-+  bottom: calc(var(--bottom-bar-height) + var(--space-4));
-+  left: var(--space-4);
-+  max-width: 34rem;
-+  margin-inline: auto;
+@@ -0,0 +1,25 @@
++// Under the header, and part of the page, so it never covers a form or its Save button.
++:host {
++  display: block;
++  position: sticky;
++  top: 7rem;
++  z-index: 9;
++  width: min(100% - 2 * var(--space-4), 40rem);
++  margin: var(--space-4) auto;
++}
++
++.card {
 +  background: var(--color-surface);
 +}
 +
@@ -220,14 +275,14 @@ index 0000000..8ea029c
 +}
 diff --git a/src/app/core/auth/session-expired/session-expired.ts b/src/app/core/auth/session-expired/session-expired.ts
 new file mode 100644
-index 0000000..fbe82d6
+index 0000000..6200347
 --- /dev/null
 +++ b/src/app/core/auth/session-expired/session-expired.ts
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,46 @@
 +import { Component, inject, signal } from '@angular/core';
 +import { FormField, form, required } from '@angular/forms/signals';
 +import { serverMessage } from '../../../shared/util/server-message';
-+import { ExplorerStatus } from '../../header/explorer-status';
++import { UnreadNotifications } from '../../notifications/unread-notifications';
 +import { Auth } from '../auth';
 +
 +// Asks for the password again when the session expires, over the open page. The page is not
@@ -240,7 +295,7 @@ index 0000000..fbe82d6
 +})
 +export class SessionExpired {
 +  protected readonly auth = inject(Auth);
-+  private readonly status = inject(ExplorerStatus);
++  private readonly unreadNotifications = inject(UnreadNotifications);
 +
 +  protected readonly form = form(signal({ password: '' }), (path) => {
 +    required(path.password, { message: 'Password is required.' });
@@ -251,6 +306,7 @@ index 0000000..fbe82d6
 +  protected async submit(event: Event): Promise<void> {
 +    event.preventDefault();
 +    const user = this.auth.user();
++    this.form().markAsTouched();
 +    if (user === null || this.pending() || !this.form().valid()) {
 +      return;
 +    }
@@ -259,8 +315,9 @@ index 0000000..fbe82d6
 +    try {
 +      // The same user only, so the page never ends up in another account.
 +      await this.auth.login(user.email, this.form.password().value());
-+      this.form().reset({ password: '' });
-+      this.status.reload();
++      // As after an ordinary login: the unread count, and new notifications live.
++      await this.unreadNotifications.reload();
++      void this.unreadNotifications.connect();
 +    } catch (failure) {
 +      this.error.set(serverMessage(failure, 'Login failed. Please try again.'));
 +    } finally {
@@ -268,6 +325,21 @@ index 0000000..fbe82d6
 +    }
 +  }
 +}
+diff --git a/src/app/core/notifications/unread-notifications.ts b/src/app/core/notifications/unread-notifications.ts
+index 785e3c2..5e5fe48 100644
+--- a/src/app/core/notifications/unread-notifications.ts
++++ b/src/app/core/notifications/unread-notifications.ts
+@@ -62,7 +62,9 @@ export class UnreadNotifications {
+     try {
+       await this.connection.start();
+     } catch {
+-      // No connection means no live updates; the count still loads on the next visit or login.
++      // No connection means no live updates; the count still loads on the next visit or login,
++      // and connect() may then try again.
++      this.connection = null;
+     }
+   }
+ 
 diff --git a/src/app/modules/games/quiz-playing/quiz-playing.ts b/src/app/modules/games/quiz-playing/quiz-playing.ts
 index 9909909..dcddf24 100644
 --- a/src/app/modules/games/quiz-playing/quiz-playing.ts
@@ -290,7 +362,7 @@ index 9909909..dcddf24 100644
  
  @Injectable({ providedIn: 'root' })
 diff --git a/src/app/shared/util/server-message.ts b/src/app/shared/util/server-message.ts
-index 81cc135..49c306c 100644
+index 81cc135..9f51235 100644
 --- a/src/app/shared/util/server-message.ts
 +++ b/src/app/shared/util/server-message.ts
 @@ -7,6 +7,10 @@ export function serverMessage(error: unknown, fallback: string): string {
@@ -299,7 +371,7 @@ index 81cc135..49c306c 100644
      }
 +    // The server sends no text with a 401. The bar with the password is in core/auth.
 +    if (error.status === 401) {
-+      return 'Your session has expired. Log in again and repeat this; what you typed is still here.';
++      return 'Your session has expired. Log in at the top of the page and try again.';
 +    }
    }
    return fallback;

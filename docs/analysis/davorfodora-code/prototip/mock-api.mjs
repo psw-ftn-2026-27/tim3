@@ -75,7 +75,11 @@ http.createServer((req, res) => {
       return send(200, { accessToken: `${b64({})}.${b64({ sub: id(role === 'explorer' ? 2 : 1), email, [ROLE]: role })}.x` });
     }
     if (path.startsWith('/hubs')) return send(404, {});
-    if (fail.some((f) => path.includes(f))) return send(500, { title: 'Server error', status: 500, detail: null });
+    // deo-adrese vraća 500, deo-adrese:400 taj status; $ na kraju znači da adresa tu i završava.
+    const rule = fail.find((f) => { const part = f.split(':')[0]; return part.endsWith('$') ? path.endsWith(part.slice(0, -1)) : path.includes(part); });
+    const status = Number(rule?.split(':')[1] ?? 500);
+    if (rule && status !== 500) return send(status, status === 400 ? { title: 'Set your position on the map first.', status } : {});
+    if (rule) return send(500, { title: 'Server error', status: 500, detail: null });
     // Kao na pravom serveru: bez prijave rade samo prijava, ulične rute i slike.
     const open = path.startsWith("/api/maps/walking-routes");
     if (!open && (expired || !req.headers.authorization)) return send(401, {});

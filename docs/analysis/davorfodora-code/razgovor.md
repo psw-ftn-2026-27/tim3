@@ -64,5 +64,8 @@ preko otvorene strane. Prototip je napravljen u kopiji projekta i izmeren istim 
 
 ## Potez 6: osporavanje rešenja (runda 3)
 
-Dva agenta su dobila zadatak da pokvare prototipove. Šta su našli i šta je posle toga promenjeno piše
-u `problem-i-resenje.md`.
+**Pitanje:** Pokvari oba prototipa.
+
+**Odgovor:** Oba su imala grešku koju prvo merenje nije pokazalo. Strana čije je čitanje dobilo 401
+nije oživljavala posle prijave, a ispravka aktivne ture krila je serversku poruku o poziciji. Oba su
+prepravljena i ponovo izmerena. Spisak promena je u `problem-i-resenje.md`.
