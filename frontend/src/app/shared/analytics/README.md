@@ -16,7 +16,7 @@ protected async publish(event: Event): Promise<void> {
   // ... provere i pending, kao i do sada
   try {
     await this.tourAuthoring.publish(tourId, { isFree, amount });
-    this.analytics.record('tour_published', { tour_id: tourId });
+    this.analytics.record('tour_published', { tour_id: tourId, publication: 'first' });
     this.tours.reload();
     this.publishTourId.set(null);
     this.success.set('Tura je objavljena.');
@@ -36,7 +36,11 @@ protected async publish(id: string): Promise<void> {
     id,
     async () => {
       await this.socialChallengeAuthoring.publish(id);
-      this.analytics.record('challenge_published', { challenge_id: id });
+      this.analytics.record('challenge_published', {
+        challenge_id: id,
+        publication: 'first',
+        challenge_type: 'social',
+      });
     },
     'Izazov je objavljen.',
     'Izazov ne može da se objavi.',

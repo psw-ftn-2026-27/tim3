@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import {
   LocationMap,
   MapCircle,
@@ -22,6 +23,7 @@ import { TourAuthoring } from '../tour-authoring';
 })
 export class KeyPoints {
   private readonly tourAuthoring = inject(TourAuthoring);
+  private readonly analytics = inject(Analytics);
 
   readonly id = input.required<string>();
 
@@ -154,7 +156,10 @@ export class KeyPoints {
   }
 
   protected async reactivate(): Promise<void> {
-    await this.run(() => this.tourAuthoring.reactivate(this.id()), 'Tour is published again.');
+    await this.run(async () => {
+      await this.tourAuthoring.reactivate(this.id());
+      this.analytics.record('tour_published', { tour_id: this.id(), publication: 'repeated' });
+    }, 'Tour is published again.');
   }
 
   protected async addTransportTime(event: Event): Promise<void> {

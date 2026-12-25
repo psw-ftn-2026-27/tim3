@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
@@ -23,6 +24,7 @@ const PAGE_SIZE = 20;
 })
 export class ThematicChallengeList {
   private readonly thematicChallengeAuthoring = inject(ThematicChallengeAuthoring);
+  private readonly analytics = inject(Analytics);
 
   protected readonly page = signal(1);
 
@@ -149,6 +151,12 @@ export class ThematicChallengeList {
     this.success.set(null);
     try {
       await this.thematicChallengeAuthoring.publish(id);
+      // Publishing also publishes the chain, but it is one action, so it records one event.
+      this.analytics.record('challenge_published', {
+        challenge_id: id,
+        publication: 'first',
+        challenge_type: 'thematic',
+      });
       this.success.set('Thematic challenge published together with its chain.');
       this.challenges.reload();
       this.current.reload();
