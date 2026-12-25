@@ -1,5 +1,5 @@
 diff --git a/src/app/modules/social/blog-authoring/create-blog/create-blog.html b/src/app/modules/social/blog-authoring/create-blog/create-blog.html
-index 6ce7dbc..e1e099a 100644
+index 6ce7dbc..da1fba1 100644
 --- a/src/app/modules/social/blog-authoring/create-blog/create-blog.html
 +++ b/src/app/modules/social/blog-authoring/create-blog/create-blog.html
 @@ -7,7 +7,8 @@
@@ -23,7 +23,7 @@ index 6ce7dbc..e1e099a 100644
            >
              Publish
            </button>
-@@ -161,3 +163,21 @@
+@@ -161,3 +163,25 @@
      </div>
    </form>
  </div>
@@ -36,7 +36,11 @@ index 6ce7dbc..e1e099a 100644
 +>
 +  <div class="card stack">
 +    <h2 id="leave-title">Leave without saving?</h2>
-+    <p>The changes you made since the last save will be lost.</p>
++    @if (pending()) {
++      <p>Your blog is still being saved. If you leave now, it may still be saved or published.</p>
++    } @else {
++      <p>What you wrote since the last save will be lost.</p>
++    }
 +    <div class="actions">
 +      <button class="button button--primary" type="button" (click)="answerLeave(false)">
 +        Keep editing
@@ -71,7 +75,7 @@ index 4b3b1fd..968592c 100644
 +  animation: rise 280ms var(--ease-out);
 +}
 diff --git a/src/app/modules/social/blog-authoring/create-blog/create-blog.ts b/src/app/modules/social/blog-authoring/create-blog/create-blog.ts
-index 28b382e..d1decef 100644
+index 28b382e..c59e2e5 100644
 --- a/src/app/modules/social/blog-authoring/create-blog/create-blog.ts
 +++ b/src/app/modules/social/blog-authoring/create-blog/create-blog.ts
 @@ -16,6 +16,7 @@ import { TourPick } from '../tour-pick/tour-pick';
@@ -165,6 +169,20 @@ index 28b382e..d1decef 100644
        if (publish) {
          await this.blogAuthoring.publish(blogId);
          this.analytics.record('blog_published', { blog_id: blogId });
+@@ -169,8 +209,12 @@ export class CreateBlog {
+       }
+     } catch (failure) {
+       if (this.savedBlogId() !== null) {
++        const message = serverMessage(failure, 'Could not publish the blog.');
++        // When saving the newest changes failed, the draft in My blogs is an older one.
+         this.error.set(
+-          `${serverMessage(failure, 'Could not publish the blog.')} It is saved as a draft in My blogs.`,
++          this.hasUnsavedChanges()
++            ? `${message} Your latest changes are not saved.`
++            : `${message} It is saved as a draft in My blogs.`,
+         );
+       } else if (linkedTour && failure instanceof HttpErrorResponse && failure.status === 400) {
+         // The server rejects an unavailable tour (P2) with 400; show that next to the tour field.
 diff --git a/src/app/modules/social/social.routes.ts b/src/app/modules/social/social.routes.ts
 index ffb487f..56839bd 100644
 --- a/src/app/modules/social/social.routes.ts

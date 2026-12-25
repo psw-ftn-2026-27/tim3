@@ -86,3 +86,13 @@ aplikaciju vidi prvi put?
 **Odgovor:** Sva tri su napravljena u kopijama i izmerena u pregledaču. Svih pet zakrpa radi zajedno:
 provera tipova i lint prolaze, kao i 33 od 33 postojeća testa. Osporen je još 21 nalaz i nijedan nije
 oboren. Šetnja kroz kupovinu i pravljenje ture dodala je tri nalaza.
+
+## Potez 9: osporavanje nova tri prototipa (runda 6)
+
+**Pitanje:** Šta nova tri prototipa kvare?
+
+**Odgovor:** Tri stvari su ispravljene i ponovo proverene. Pitanje pri odlasku nije govorilo da blog u
+objavi ipak može biti objavljen (izmereno). Mapa se sama pomerala, pa bi drugi Enter izabrao pogrešno
+mesto (izmereno). Upozorenje o neizvesnoj poklon kartici nestajalo je pred novu potvrdu (samo kod).
+Sitnije primedbe su ostale otvorene, u `izvestaji/runda6-prototipovi.md`. Pri ponovnom izvozu zakrpe 5
+izostao je nov fajl. Zajednička provera svih pet zakrpa to je otkrila i izvoz je ispravljen.

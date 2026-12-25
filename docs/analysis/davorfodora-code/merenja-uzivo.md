@@ -18,6 +18,8 @@ Pregledač, frontend iz radnog direktorijuma i lažni API (`prototip/mock-api.mj
 | U12 | Odjava dok strana čeka prijavu | | Početna za gosta, traka nestaje |
 | U13 | Kupovina: 400, zatim 500, zatim uspeh | Nije mereno | 400: samo serverska poruka; 500: „We could not confirm…", korpa puna; uspeh: račun bez poruke |
 | U14 | Pravljenje ture samo tastaturom: Tab na mapu, Enter | Nije mereno; po kodu nije moguće | Vide se prsten i nišan, Enter dodaje tačku i fokus prelazi na njen naziv |
+| U15 | Aktivna tura samo tastaturom: pomeranje, pa Enter četiri puta na po 12 s | Nije mereno | Poslednja tri Entera šalju istu tačku, mapa se ne pomera sama. Prvi je pao usred animacije pomeranja i poslao tačku 62 px dalje |
+| U16 | „Publish", pa link pre odgovora servera | Nije mereno | Pitanje kaže da blog još može biti objavljen; „Keep editing" pušta objavu do kraja |
 
 Prvo merenje širine (`scrollWidth`) bilo je slepo, jer `body` ima `overflow-x: clip`, pa je U9
 ponovljen po ivicama elemenata. Spiskovi su imali malo podataka i kratke nazive.

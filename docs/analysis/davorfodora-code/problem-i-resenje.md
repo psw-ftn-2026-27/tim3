@@ -93,8 +93,8 @@ poruku „Set your position on the map first.".
 
 ## Za odbranu, tri minuta
 
-1. **Analiza:** upotrebljivost interfejsa kroz pet sekcija i sedam tokova. Od 76 prijavljenih osporavano je
-   54; posle spajanja duplikata i jednog obaranja ostalo je 70, a dopunske runde su dodale 10: ukupno 80, tri najteža.
+1. **Analiza:** upotrebljivost interfejsa kroz pet sekcija i sedam tokova. Od 76 prijavljenih osporeno je
+   ili provereno 68; posle spajanja duplikata i jednog obaranja ostalo je 70, a dopunske runde su dodale 10: ukupno 80, tri najteža.
 2. **Problem:** sesija istekne usred pisanja. Poruka ne kaže zašto, a prijava briše tekst.
 3. **Rešenje:** prijava u traci preko otvorene strane. Čitanja se nastavljaju sama, a komande ponavlja
    korisnik, da se ništa ne kupi dvaput.

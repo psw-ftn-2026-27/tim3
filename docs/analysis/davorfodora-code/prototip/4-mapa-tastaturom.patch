@@ -203,7 +203,7 @@ index cce11fa..598a214 100644
 +  transform: rotate(90deg);
 +}
 diff --git a/src/app/shared/map/location-map/location-map.ts b/src/app/shared/map/location-map/location-map.ts
-index 0ae9539..2472f93 100644
+index 0ae9539..773da92 100644
 --- a/src/app/shared/map/location-map/location-map.ts
 +++ b/src/app/shared/map/location-map/location-map.ts
 @@ -45,10 +45,18 @@ const DEFAULT_CENTER = L.latLng(45.2671, 19.8335);
@@ -278,6 +278,17 @@ index 0ae9539..2472f93 100644
    private draw(
      locations: MapLocation[],
      route: RouteKind,
+@@ -198,7 +245,9 @@ export class LocationMap {
+     // Leaflet builds its panes outside the template, so the filter is set inline on the tile pane.
+     map.getPane('tilePane')!.style.filter = dark ? DARK_TILES_FILTER : LIGHT_TILES_FILTER;
+ 
+-    if (!this.keepsView(locations, position, circle)) {
++    // Enter chooses the middle, so the map does not move by itself while the keyboard is on it.
++    const keyboardOnMap = this.previouslyShown !== null && this.host.matches(':focus-visible');
++    if (!keyboardOnMap && !this.keepsView(locations, position, circle)) {
+       this.frame(map, locations, position, circle);
+     }
+ 
 diff --git a/src/styles/_base.scss b/src/styles/_base.scss
 index 94938ed..fe4a922 100644
 --- a/src/styles/_base.scss

@@ -114,7 +114,7 @@ index 1d8f71a..f920a83 100644
    );
  };
 diff --git a/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts b/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts
-index bf45f2c..93a4295 100644
+index bf45f2c..4b676c1 100644
 --- a/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts
 +++ b/src/app/modules/payment/gift-card-purchasing/gift-cards/gift-cards.ts
 @@ -7,6 +7,7 @@ import { Analytics } from '../../../../shared/analytics/analytics';
@@ -134,7 +134,36 @@ index bf45f2c..93a4295 100644
  
  @Component({
    imports: [
-@@ -230,6 +233,13 @@ export class GiftCards {
+@@ -165,7 +168,7 @@ export class GiftCards {
+     if (this.pending()) {
+       return;
+     }
+-    this.buyError.set(null);
++    this.clearRefusal();
+     this.selectedRecipient.set(recipient);
+   }
+ 
+@@ -183,11 +186,18 @@ export class GiftCards {
+     ) {
+       return;
+     }
+-    this.buyError.set(null);
++    this.clearRefusal();
+     this.asked.set({ recipientId: recipient.userId, amount });
+     focusElement('confirm-gift-card');
+   }
+ 
++  // The warning about an uncertain purchase stays next to the next confirmation.
++  private clearRefusal(): void {
++    if (this.buyError() !== UNCONFIRMED_PURCHASE) {
++      this.buyError.set(null);
++    }
++  }
++
+   protected cancelBuying(): void {
+     this.asked.set(null);
+     focusElement('buy-gift-card');
+@@ -230,6 +240,13 @@ export class GiftCards {
    }
  
    private buyErrorMessage(failure: unknown): string {
