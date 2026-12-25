@@ -22,6 +22,7 @@ using Games.Application.ThematicChallengeLifecycle;
 using Games.Application.ThematicChallengeParticipations;
 using Games.Application.ThematicChallenges;
 using Games.Application.ThematicChallengeSolving;
+using Games.Contracts;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.LocationChallenges;
 using Games.Domain.PersonalGoals;
@@ -113,6 +114,7 @@ public static class GamesModuleExtensions
         services.AddScoped<GoalStatistics>();
         services.AddScoped<PersonalGoalsService>();
         services.AddScoped<PersonalGoalsQueries>();
+        services.AddScoped<IGamesApi, GamesApi>();
 
         return services;
     }

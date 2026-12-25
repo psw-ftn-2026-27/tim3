@@ -38,6 +38,15 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
             .FirstOrDefaultAsync();
     }
 
+    public Task<List<ClubOutingDto>> GetOutingsAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.ChronicleEntries
+            .Where(entry => entry.Details.OutingDate >= from && entry.Details.OutingDate <= to)
+            .Select(entry => new ClubOutingDto(entry.ClubId, entry.Details.OutingDate))
+            .Distinct()
+            .ToListAsync();
+    }
+
     private static IQueryable<ChronicleEntryRowDto> ProjectToRows(IQueryable<ChronicleEntry> entries)
     {
         return entries

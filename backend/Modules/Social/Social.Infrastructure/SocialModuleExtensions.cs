@@ -19,6 +19,7 @@ using Social.Application.FollowManagement;
 using Social.Application.TourLinking;
 using Social.Application.FollowRequesting;
 using Social.Application.Profiles;
+using Social.Contracts;
 using Social.Infrastructure.Persistence;
 using Social.Infrastructure.Persistence.Blogs;
 using Social.Infrastructure.Persistence.ChronicleEntries;
@@ -65,6 +66,7 @@ public static class SocialModuleExtensions
         services.AddScoped<FollowRequestingQueries>();
         services.AddScoped<FollowManagementService>();
         services.AddScoped<FollowManagementQueries>();
+        services.AddScoped<ISocialApi, SocialApi>();
 
         return services;
     }
