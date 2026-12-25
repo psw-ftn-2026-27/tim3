@@ -32,18 +32,19 @@ Svaki agent je dobio jednu sekciju: navigacija i uloge, stanja sistema, forme i 
 pristupačnost, konzistentnost i telefon. Prijavili su 76 nalaza.
 
 Glavni agent je za to vreme gledao prave ekrane. PostgreSQL nije bio dostupan, pa je napisao lažni
-API. Pri tome je dvaput pogrešio i ispravio se:
+API. Pri tome je triput pogrešio i ispravio se:
 
 - „Gost na turi nema nijedno dugme." Povučeno: lažni API je puštao gosta, a pravi server ne pušta.
 - „Ništa ne izlazi van ekrana na 320 px." Merenje je bilo slepo zbog `overflow-x: clip`, na šta je
   ukazao agent za pristupačnost. Ponovljeno je drugačije.
+- „8 linkova bez imena na svakoj strani." Povučeno: merenje je brojalo stavke zatvorenog menija.
 
 ## Potez 4: osporavanje (runda 2)
 
 **Pitanje svakom agentu:** Uzmi tuđi izveštaj i pokušaj da oboriš nalaze. Da li bi predloženo rešenje
 stvarno radilo?
 
-**Odgovor:** K13 je oboren, a K4 u glavnom scenariju. Sniženo je jedanaestak težina. Važnije od toga,
+**Odgovor:** Osporavano je 54 od 76 nalaza. K13 je oboren, a K4 u glavnom scenariju. Sniženo je jedanaestak težina. Važnije od toga,
 nekoliko *rešenja* nije valjalo:
 
 - N14: link ka četu na strani izazova bio bi štetan, jer odlazak sa nje prekida slanje pozicije.
@@ -69,3 +70,10 @@ preko otvorene strane. Prototip je napravljen u kopiji projekta i izmeren istim 
 **Odgovor:** Oba su imala grešku koju prvo merenje nije pokazalo. Strana čije je čitanje dobilo 401
 nije oživljavala posle prijave, a ispravka aktivne ture krila je serversku poruku o poziciji. Oba su
 prepravljena i ponovo izmerena. Spisak promena je u `problem-i-resenje.md`.
+
+## Potez 7: provera i dopuna (runda 4)
+
+**Pitanje:** Da li je svaki broj u dokumentima tačan, i šta niko nije pročitao?
+
+**Odgovor:** Nađeno je deset netačnih ili preširokih tvrdnji i sve su ispravljene. Čitanje preskočenih
+ekrana dalo je sedam novih nalaza. Najvažniji je D1: izmena lokacijskog izazova briše napredak igrača.

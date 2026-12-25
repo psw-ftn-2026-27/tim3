@@ -1,15 +1,17 @@
 # Objedinjeni nalazi
 
-Pet agenata prijavilo je 76 nalaza. Posle međusobnog osporavanja (runda 2) spojeno je 5 duplikata
-(K1 u S2, N7 u F2, S5 u N4, F14 u S8, K5 u N12), a K13 je oboren. Ostaje **70 nalaza**. Težine su one
+Pet agenata prijavilo je 76 nalaza. U rundi 2 osporavano je 54,
+među njima svi težine 3 i 4 osim N2, N4, N7, S1, S2 i S5. Spojeno je 5 duplikata
+(K1 u S2, N7 u F2, S5 u N4, F14 u S8, K5 u N12), a K13 je oboren. Runda 4 je pročitala ekrane
+koje prva nije stigla i dodala 7 (D1 do D7). Ukupno je **77 nalaza**. Težine su one
 posle osporavanja, pa se ponegde razlikuju od prvih izveštaja u `izvestaji/`.
 
 | Težina | Broj |
 |---|---|
 | 4 blokira | 3 |
-| 3 ozbiljno | 18 |
-| 2 umereno | 42 |
-| 1 sitno | 7 |
+| 3 ozbiljno | 19 |
+| 2 umereno | 45 |
+| 1 sitno | 10 |
 
 „Uživo" znači da je ponašanje viđeno u pregledaču, nad lažnim API-jem (`merenja-uzivo.md`).
 Ostalo je potvrđeno samo čitanjem koda. Putanje su od `frontend/src/app/`, osim gde je navedeno.
@@ -35,11 +37,12 @@ Ostalo je potvrđeno samo čitanjem koda. Putanje su od `frontend/src/app/`, osi
 | N4 | Spisak učita 20 najnovijih tura, a pretraga i sortiranje rade samo nad njima | `modules/exploration/tour-browsing/tour-list/tour-list.ts:28` | „Load more" i poruka „20 of N" iz `totalCount`; pretraga na serveru kasnije |
 | N5 | Privatne poruke nemaju sanduče ni obaveštenje, pa primalac ne zna da su stigle | `backend/Modules/Chats/Chats/Core/ChatMessaging/ChatMessagingService.cs:22-33` | Nov tip obaveštenja; traži platformu i ograničenje broja |
 | N6 | Blog ne pokazuje autora, pa čitalac ne može da ga prati | `modules/social/blog-reading/blog-detail/blog-detail.html:52-63` | Ime autora u DTO, u oba sloja |
-| F3 | Slika preko 4000 px odbija se tek posle slanja, a ograničenja nigde ne pišu | `backend/Modules/Media/Media/Core/ImageFile.cs:27` | Rečenica uz izbor slike |
+| F3 | Slika preko 4000 px odbija se tek pošto je korisnik izabere, a ograničenja nigde ne pišu unapred | `backend/Modules/Media/Media/Core/ImageFile.cs:27` | Rečenica uz izbor slike |
 | F5 | Objava ture trajno zaključava cenu i tačke bez upozorenja | `modules/exploration/tour-authoring/create-tour/create-tour.html:446` | Potvrda koja kaže šta se zaključava |
 | F7 | Uklanjanje pitanja iz kviza i arhiviranje rade na jedan klik | `modules/games/quiz-authoring/edit-quiz/edit-quiz.html:81,262` | Potvrda u redu pitanja |
+| D1 | Svaka izmena lokacijskog izazova briše napredak lovova u toku. Ako se broj tačaka smanji, lov ne može da se završi | `backend/Modules/Games/Games.Domain/LocationChallenges/LocationChallenge.cs:47-48`, `LocationChallengeParticipation.cs:48-50` | Zadržati ID nepromenjenih tačaka i brojati samo tekuće tačke; do tada upozorenje iznad „Save" |
 | K2 | Tokom šetnje se ne vidi priča tačke, a „You reached X" nestane za oko 10 s | `modules/exploration/tour-executing/active-tour/active-tour.ts:119` | Prikazati opis dostignute tačke, koji je kod kupljene ture već učitan |
-| P2 | Prsten fokusa jedva vidljiv: 1,79:1 svetla, 2,35:1 tamna tema (traži se 3:1) | `frontend/src/styles/_base.scss:104-107` | Tamniji token i bez `outline: none` |
+| P2 | Prsten fokusa jedva vidljiv: 1,79:1 svetla, 2,35:1 tamna tema (traži se 3:1) | `frontend/src/styles/_base.scss:104-107` | `--color-focus` umesto `--line-strong`, i bez `outline: none` u menijima |
 | P3 | Kviz: posle „Next" fokus se ne pomera i novo pitanje se ne najavi | `modules/games/quiz-playing/play-quiz/play-quiz.ts:164` | Fokus na naslov pitanja |
 | P4 | Isti naslov kartice svuda („Explorer"), fokus se ne pomera, nema skoka na sadržaj. **Uživo** (naslov) | `frontend/src/index.html:5`, `app.html:3` | `title` u rutama; odluka platforme |
 | P5 | Greška polja nije vezana za polje (`aria-invalid` se ne koristi nigde) | `core/auth/login/login.html:10-13` | `aria-describedby` i `aria-invalid` |
@@ -71,6 +74,9 @@ Obrazloženja i rešenja su u izveštajima.
   K7 mapa hvata skrol jednim prstom (verovatno) · K8 key point / stop / point / place · K9 My trips /
   purchased tours, tourist / explorer / visitor · K10 formati datuma i vremenska zona · K11 EC nigde nije
   objašnjen · K14 posle objave ništa ne upućuje na besplatnu probu. **(1):** K12, K15.
+- **Dopuna, runda 4 (2):** D2 „Save" na novom lokacijskom izazovu odmah ga objavljuje · D3 uspešno
+  čuvanje kviza i tematskog izazova ne potvrđuje se · D4 kartica igre nudi mapu posle svakog odbijanja.
+  **(1):** D5, D6, D7.
 
 ## Šta je dobro
 

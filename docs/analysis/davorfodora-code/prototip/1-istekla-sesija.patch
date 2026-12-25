@@ -244,11 +244,12 @@ index 0000000..5405cef
 +</section>
 diff --git a/src/app/core/auth/session-expired/session-expired.scss b/src/app/core/auth/session-expired/session-expired.scss
 new file mode 100644
-index 0000000..6a43ae7
+index 0000000..be9bf30
 --- /dev/null
 +++ b/src/app/core/auth/session-expired/session-expired.scss
-@@ -0,0 +1,25 @@
-+// Under the header, and part of the page, so it never covers a form or its Save button.
+@@ -0,0 +1,26 @@
++// Under the header, with its own space in the page. It sticks while scrolling, so it may cover
++// content at the top.
 +:host {
 +  display: block;
 +  position: sticky;

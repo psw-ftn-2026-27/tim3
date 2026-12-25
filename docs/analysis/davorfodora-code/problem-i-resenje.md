@@ -10,7 +10,7 @@ konfiguraciji. Frontend čita korisnika iz tokena i nigde ne gleda da li je toke
 
 1. Server odgovori 401 bez teksta. `serverMessage` nema šta da prikaže, pa piše samo „Could not
    create the blog.".
-2. Zaglavlje i dalje pokazuje Anino ime i stanje novčanika. Na strani nema nijednog linka za prijavu.
+2. Zaglavlje i dalje pokazuje Anin nalog i stanje novčanika. Na strani nema nijednog linka za prijavu.
 3. Ako sama shvati i ode na `/login`, Angular uništi stranu sa formom. Tekst je nestao, bez pitanja.
 4. Posle prijave završi na početnoj, ne na blogu.
 
@@ -51,7 +51,7 @@ nije menjana**.
 | Poruka posle „Save draft" | „Could not create the blog." | „Your session has expired. Log in at the top of the page and try again." |
 | Mesto za prijavu na strani | nema | traka |
 | Tekst posle prijave | izgubljen | sačuvan, sledeći „Save draft" uspeva |
-| Korpa otvorena sa isteklom sesijom | kartica „Log in", pa početna | učita se sama posle prijave |
+| Korpa otvorena sa isteklom sesijom | kartica „Log in", pa početna (po kodu, nije mereno) | učita se sama posle prijave |
 | Prijava sa stranice ture | početna | ta ista tura |
 
 Lint i provera tipova prolaze, kao i 33 od 33 postojeća testa. Novi testovi nisu pisani.
@@ -63,7 +63,9 @@ Prva verzija je izgledala gotovo, jer je blog radio. Agent koji je dobio zadatak
 - **Strana čije je čitanje dobilo 401 nije oživljavala** ni posle prijave. Takvih kartica ima u 54
   šablona. Zato GET sada čeka prijavu (tačka 3).
 - **Traka je pamtila otkucanu lozinku** i pokazala bi je sledećem korisniku. Sada se svaki put pravi nova.
-- **Traka je na telefonu prekrivala dugme za čuvanje.** Sada je deo strane, ispod zaglavlja.
+- **Traka je, po kodu, na telefonu mogla da prekrije dugme za čuvanje.** Sada ima svoje mesto ispod
+  zaglavlja. Na 375 px dugme ostaje vidljivo, ali traka zauzima 284 px i pri skrolovanju prekriva gornji
+  deo sadržaja (`ekrani/08-prototip-telefon.jpg`).
 - **Obaveštenja uživo** nisu se pokretala posle prijave u traci. Sada se pokreću.
 
 ## Šta ostaje otvoreno
@@ -90,8 +92,8 @@ poruku „Set your position on the map first.".
 
 ## Za odbranu, tri minuta
 
-1. **Analiza:** upotrebljivost interfejsa kroz pet sekcija i sedam tokova. Od 76 prijavljenih, posle
-   međusobnog osporavanja ostalo je 70 nalaza, tri najteža.
+1. **Analiza:** upotrebljivost interfejsa kroz pet sekcija i sedam tokova. Od 76 prijavljenih osporavano je
+   54; posle spajanja duplikata i jednog obaranja ostalo je 70, a dopunska runda je dodala 7: ukupno 77, tri najteža.
 2. **Problem:** sesija istekne usred pisanja. Poruka ne kaže zašto, a prijava briše tekst.
 3. **Rešenje:** prijava u traci preko otvorene strane. Čitanja se nastavljaju sama, a komande ponavlja
    korisnik, da se ništa ne kupi dvaput.
