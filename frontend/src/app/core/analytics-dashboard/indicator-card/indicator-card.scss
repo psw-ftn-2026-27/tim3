@@ -1,0 +1,44 @@
+// The card is a button, so it takes back the text look that a browser changes in buttons.
+.card {
+  color: var(--color-text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 9rem;
+  text-align: left;
+  width: 100%;
+}
+
+.card:hover {
+  border-color: var(--line-strong);
+}
+
+.card[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    var(--shadow);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.value {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+.growth,
+.decline {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.decline {
+  color: var(--color-danger);
+}

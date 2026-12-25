@@ -1,0 +1,32 @@
+<button class="card" type="button" [attr.aria-pressed]="selected()" (click)="chosen.emit()">
+  <span class="label">{{ indicator().label }}</span>
+
+  @if (indicator().loading) {
+    <span class="loading">Loading...</span>
+  } @else if (indicator().metric; as metric) {
+    <span class="value">{{ formatNumber(metric.value) }}{{ indicator().unit }}</span>
+
+    @let percent = change();
+    @if (percent === null) {
+      <span class="meta">Comparison not possible</span>
+    } @else {
+      <!-- The arrow and the sign say the same as the colour. -->
+      <span class="meta">
+        @if (percent > 0) {
+          <span class="growth"
+            ><span aria-hidden="true">▲ </span>+{{ formatNumber(percent) }}%</span
+          >
+        } @else if (percent < 0) {
+          <span class="decline"
+            ><span aria-hidden="true">▼ </span>{{ formatNumber(percent) }}%</span
+          >
+        } @else {
+          <span>0%</span>
+        }
+        vs previous period
+      </span>
+    }
+  } @else {
+    <span class="meta">Data unavailable</span>
+  }
+</button>
