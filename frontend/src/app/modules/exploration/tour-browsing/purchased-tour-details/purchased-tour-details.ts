@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
@@ -27,6 +28,7 @@ export class PurchasedTourDetails {
   private readonly tourBrowsing = inject(TourBrowsing);
   private readonly imageUploading = inject(ImageUploading);
   private readonly router = inject(Router);
+  private readonly analytics = inject(Analytics);
 
   readonly id = input.required<string>();
 
@@ -101,6 +103,7 @@ export class PurchasedTourDetails {
     this.startRejected.set(false);
     try {
       await this.tourBrowsing.startTour({ tourId: this.id() });
+      this.analytics.record('tour_started', { tour_id: this.id() });
       await this.router.navigate(['/exploration/active']);
     } catch (failure) {
       this.startError.set(serverMessage(failure, 'Could not start the tour.'));

@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, min, minLength, required, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
@@ -35,6 +36,7 @@ export class CreateTour {
   private readonly tourAuthoring = inject(TourAuthoring);
   private readonly imageUploading = inject(ImageUploading);
   private readonly router = inject(Router);
+  private readonly analytics = inject(Analytics);
 
   // Only a saved draft has an id in the address.
   readonly id = input<string>();
@@ -435,6 +437,7 @@ export class CreateTour {
         isFree,
         amount: isFree ? null : this.priceForm.amount().value(),
       });
+      this.analytics.record('tour_published', { tour_id: tour.id, publication: 'first' });
       await this.router.navigate(['/exploration/tours', tour.id], {
         queryParams: { from: 'mine' },
       });

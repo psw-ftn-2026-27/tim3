@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
@@ -18,6 +19,7 @@ import { QuizAuthoring } from '../quiz-authoring';
 export class EditQuiz {
   private readonly quizAuthoring = inject(QuizAuthoring);
   private readonly router = inject(Router);
+  private readonly analytics = inject(Analytics);
 
   readonly id = input.required<string>();
 
@@ -177,12 +179,15 @@ export class EditQuiz {
       focusElement('question-text');
       return;
     }
+    // Only a draft or a retired quiz can be published, so any other one is published again.
+    const publication = this.isDraft() ? 'first' : 'repeated';
     this.pending.set(true);
     try {
       if (this.isDraft()) {
         await this.sendDetails();
       }
       await this.quizAuthoring.publish(this.id());
+      this.analytics.record('quiz_published', { quiz_id: this.id(), publication });
       this.transitionMessage.set('Quiz successfully published.');
       this.quiz.reload();
     } catch (failure) {
