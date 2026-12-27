@@ -10,11 +10,17 @@ import {
 } from '../../../../shared/map/location-map/location-map';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TourDto, TourKeyPointsDto, TransportMode } from '../../api/exploration-api-types';
+import {
+  AudioGuideDto,
+  AudioGuideKeyPointDto,
+  TourDto,
+  TourKeyPointsDto,
+  TransportMode,
+} from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
 
-// Where the author manages a tour: its key points, transport times and free trial, archiving it
-// and publishing it again. A draft is edited on the tour editor's page.
+// Where the author manages a tour: its key points, transport times, free trial and audio guide,
+// archiving it and publishing it again. A draft is edited on the tour editor's page.
 @Component({
   imports: [FormField, LocationMap, RouterLink],
   selector: 'app-key-points',
@@ -247,6 +253,116 @@ export class KeyPoints {
   private clearTrialMessages(): void {
     this.trialError.set(null);
     this.trialSuccess.set(null);
+  }
+
+  // The audio guide: a recording for each key point, published once every key point has one.
+  protected readonly audioGuide = httpResource<AudioGuideDto>(
+    () => `/api/exploration/tours/${this.id()}/audio-guide`,
+  );
+
+  protected readonly audioGuideErrorStatus = computed(() => {
+    const failure = this.audioGuide.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
+
+  // The guide can be published once, when every key point has a recording.
+  protected readonly audioGuideReady = computed(() => {
+    const guide = this.audioGuide.value();
+    return (
+      guide !== undefined &&
+      !guide.isPublished &&
+      guide.keyPoints.length > 0 &&
+      guide.keyPoints.every((point) => point.recording !== null)
+    );
+  });
+
+  protected readonly recordingForm = form(signal({ audioAddress: '', transcript: '' }), (path) => {
+    required(path.audioAddress, { message: 'Audio address is required.' });
+    required(path.transcript, { message: 'Transcript is required.' });
+  });
+
+  // The key point whose recording form is open below it; null while the form is closed.
+  protected readonly recordingKeyPointId = signal<string | null>(null);
+  protected readonly audioPending = signal(false);
+  protected readonly audioError = signal<string | null>(null);
+  protected readonly audioSuccess = signal<string | null>(null);
+
+  // Opens the form below the key point, filled with its recording when it has one.
+  protected openRecordingForm(point: AudioGuideKeyPointDto): void {
+    this.clearAudioMessages();
+    this.recordingForm().reset({
+      audioAddress: point.recording?.audioAddress ?? '',
+      transcript: point.recording?.transcript ?? '',
+    });
+    this.recordingKeyPointId.set(point.id);
+    focusElement('audio-address');
+  }
+
+  // A failed save keeps the form open with what the author typed, so they can save again.
+  protected async saveRecording(event: Event): Promise<void> {
+    event.preventDefault();
+    const keyPointId = this.recordingKeyPointId();
+    if (keyPointId === null || this.audioPending()) {
+      return;
+    }
+    if (!this.recordingForm().valid()) {
+      this.recordingForm().markAsTouched();
+      focusElement(this.recordingForm.audioAddress().valid() ? 'transcript' : 'audio-address');
+      return;
+    }
+    const dto = {
+      audioAddress: this.recordingForm.audioAddress().value(),
+      transcript: this.recordingForm.transcript().value(),
+    };
+    await this.runAudio(
+      () => this.tourAuthoring.recordKeyPoint(this.id(), keyPointId, dto),
+      'Recording saved.',
+      'Could not save the recording.',
+    );
+  }
+
+  protected async removeRecording(keyPointId: string): Promise<void> {
+    await this.runAudio(
+      () => this.tourAuthoring.removeRecording(this.id(), keyPointId),
+      'Recording deleted.',
+      'Could not delete the recording.',
+    );
+  }
+
+  protected async publishAudioGuide(): Promise<void> {
+    await this.runAudio(
+      () => this.tourAuthoring.publishAudioGuide(this.id()),
+      'Audio guide published.',
+      'Could not publish the audio guide.',
+    );
+  }
+
+  private async runAudio(
+    command: () => Promise<void>,
+    done: string,
+    fallback: string,
+  ): Promise<void> {
+    if (this.audioPending()) {
+      return;
+    }
+    this.audioPending.set(true);
+    this.clearAudioMessages();
+    try {
+      await command();
+      this.recordingKeyPointId.set(null);
+      this.audioSuccess.set(done);
+      this.audioGuide.reload();
+    } catch (failure) {
+      this.audioError.set(serverMessage(failure, fallback));
+    } finally {
+      this.audioPending.set(false);
+    }
+  }
+
+  // The next audio command, or opening the recording form, clears the previous audio messages.
+  private clearAudioMessages(): void {
+    this.audioError.set(null);
+    this.audioSuccess.set(null);
   }
 }
 
