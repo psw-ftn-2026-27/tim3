@@ -1,0 +1,42 @@
+<div class="table-wrapper">
+  <table class="table" aria-label="Tour performance">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        @for (column of columns; track column.sortBy) {
+          @let sorted = direction(column.sortBy);
+          <th scope="col" [attr.aria-sort]="sorted">
+            <button class="sort" type="button" (click)="sortChosen.emit(column.sortBy)">
+              {{ column.label }}
+              <span aria-hidden="true">{{
+                sorted === 'descending' ? '▼' : sorted === 'ascending' ? '▲' : '↕'
+              }}</span>
+            </button>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (tour of tours(); track tour.tourId) {
+        <tr>
+          <td class="name">
+            @if (tour.status === 'Archived') {
+              {{ tour.name }} <span class="badge">Archived</span>
+            } @else {
+              <!-- A new tab, because the period and the filters are lost when leaving the page. -->
+              <a
+                target="_blank"
+                title="Opens in a new tab"
+                [routerLink]="['/exploration/tours', tour.tourId]"
+                >{{ tour.name }}</a
+              >
+            }
+          </td>
+          <td>{{ formatNumber(tour.revenueInEc) }} EC</td>
+          <td>{{ formatNumber(tour.soldTours) }}</td>
+          <td>{{ percentText(tour.completionPercent) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

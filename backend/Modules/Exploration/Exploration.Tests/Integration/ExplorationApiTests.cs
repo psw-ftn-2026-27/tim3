@@ -283,4 +283,38 @@ public class ExplorationApiTests : BaseIntegrationTest
         times.Select(time => new UserTour(time.UserId, time.TourId)).Should().BeEquivalentTo([started, neverStarted]);
         times.Should().Contain(new TourRunTimes(neverStarted.UserId, neverStarted.TourId, null, null, null));
     }
+
+    // The texts match an archived tour, and a published tour together with drafts.
+    [Theory]
+    [InlineData("sALa")]
+    [InlineData("eTNj")]
+    public async Task Another_module_finds_published_and_archived_tours_but_no_drafts_by_part_of_the_name_ignoring_case(string text)
+    {
+        var expected = TourSeed.All
+            .Where(tour => tour.Status != TourStatus.Draft)
+            .Where(tour => tour.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Select(tour => (tour.Id, tour.Name, tour.Status.ToString()));
+        var day = DateOnly.FromDateTime(TourPeriodRunSeed.FirstDay);
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var tours = await explorationApi.SearchTourRunCountsAsync(text, day, day);
+
+        tours.Select(tour => (tour.TourId, tour.Name, tour.Status.ToString())).Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public async Task Users_who_started_a_tour_in_the_period_count_once_and_a_run_started_before_it_does_not_count()
+    {
+        Factory.Reseed<ExplorationDbContext>([.. TourSeed.All, .. TourPeriodRunSeed.All]);
+        var vineyards = TourSeed.PublishedVineyards;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var tours = await explorationApi.SearchTourRunCountsAsync(
+            vineyards.Name, DateOnly.FromDateTime(TourPeriodRunSeed.FirstDay), DateOnly.FromDateTime(TourPeriodRunSeed.LastDay));
+
+        tours.Should().Equal(new TourRunCounts(
+            vineyards.Id, vineyards.Name, TourPublicationStatus.Published, StartedUsers: 3, CompletedUsers: 2));
+    }
 }

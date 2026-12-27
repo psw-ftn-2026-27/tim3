@@ -50,3 +50,16 @@ export interface FunnelDto {
   averageHoursToStart: number | null;
   averageHoursToCompletion: number | null;
 }
+
+export type TourStatus = 'Published' | 'Archived';
+
+export type TourSortColumn = 'Revenue' | 'SoldTours' | 'CompletionPercent';
+
+export interface TourPerformanceDto {
+  tourId: string;
+  name: string;
+  status: TourStatus;
+  revenueInEc: number;
+  soldTours: number;
+  completionPercent: number | null;
+}

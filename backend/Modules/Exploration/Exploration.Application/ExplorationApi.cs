@@ -1,6 +1,7 @@
 using Exploration.Application.TourExecutions;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
+using Exploration.Domain.Tours;
 
 namespace Exploration.Application;
 
@@ -80,10 +81,33 @@ public sealed class ExplorationApi : IExplorationApi
             .ToList();
     }
 
+    // The counts cover only tours that were run, so the answer is built from the found tours.
+    public async Task<List<TourRunCounts>> SearchTourRunCountsAsync(string text, DateOnly from, DateOnly to)
+    {
+        var tours = await _tourReadRepository.SearchPublishedAndArchivedAsync(text);
+        var counts = await _tourExecutionReadRepository.CountRunsByTourAsync(
+            tours.Select(tour => tour.Id).ToList(), from, to);
+        var countsByTour = counts.ToDictionary(count => count.TourId);
+
+        return tours
+            .Select(tour => ToRunCounts(tour, countsByTour.GetValueOrDefault(tour.Id)))
+            .ToList();
+    }
+
     public async Task<List<CompletedTour>> GetCompletedToursAsync(Guid userId)
     {
         var tours = await _tourExecutionReadRepository.GetCompletedToursAsync(userId);
         return tours.Select(tour => new CompletedTour(tour.Id, tour.Name, tour.Difficulty.ToString())).ToList();
+    }
+
+    private static TourRunCounts ToRunCounts(TourNameAndStatusDto tour, TourRunCountsDto? counts)
+    {
+        return new TourRunCounts(
+            tour.Id,
+            tour.Name,
+            tour.Status == TourStatus.Archived ? TourPublicationStatus.Archived : TourPublicationStatus.Published,
+            counts?.StartedTourists ?? 0,
+            counts?.CompletedTourists ?? 0);
     }
 
     private static TourRunTimes ToRunTimes(UserTour userTour, TourRunTimesDto? times)

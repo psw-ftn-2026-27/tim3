@@ -1,0 +1,34 @@
+<form (submit)="submit($event)">
+  <div class="field">
+    <label for="tour-name">Tour name</label>
+    <input id="tour-name" type="search" [formField]="form.name" />
+  </div>
+
+  <!-- The errors do not wait for the user to leave the field, because they say why Search is
+       disabled. An error without a message comes from the browser: the text is not a number. -->
+  <div class="field">
+    <label for="tour-min-revenue">Lowest revenue (EC)</label>
+    <input id="tour-min-revenue" type="number" [formField]="form.minRevenueInEc" />
+    @for (error of form.minRevenueInEc().errors(); track $index) {
+      <p class="error">{{ error.message ?? 'Enter a number.' }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="tour-min-completion">Lowest completion (%)</label>
+    <input
+      id="tour-min-completion"
+      type="number"
+      step="any"
+      [formField]="form.minCompletionPercent"
+    />
+    @for (error of form.minCompletionPercent().errors(); track $index) {
+      <p class="error">{{ error.message ?? 'Enter a number.' }}</p>
+    }
+  </div>
+
+  <button class="button button--primary" type="submit" [disabled]="!form().valid()">Search</button>
+  @if (filtered()) {
+    <button class="button" type="button" (click)="clearFilters()">Clear filters</button>
+  }
+</form>

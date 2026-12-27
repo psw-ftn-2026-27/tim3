@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using Administration.Core.Analytics;
 using Administration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Payment.Contracts;
+using Shared.Domain;
 using Shared.Tests;
 using Xunit;
 
@@ -71,6 +73,30 @@ public class AnalyticsQueryTests : BaseIntegrationTest
             BiggestLoss: FunnelTransition.StartToCompletion,
             AverageHoursToStart: 72,
             AverageHoursToCompletion: 3));
+    }
+
+    // Tours 01-25 have a revenue of 20 to 260 EC, in the order of their names, and only tour 26 has less
+    // than 20 EC. From the highest revenue, the second page starts after tour 06.
+    [Fact]
+    public async Task Administrator_sees_the_second_page_of_the_tours_with_enough_revenue_from_the_highest_one()
+    {
+        var withEnoughRevenue = TourPerformanceStubSeed.All.Where(tour => tour.Sales.RevenueInEc >= 20).ToList();
+        var expected = withEnoughRevenue.Take(5).Reverse().Select(tour => tour.Sales).ToList();
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync(
+            "/api/administration/analytics/tours?from=2026-03-11&to=2026-03-20&minRevenueInEc=20&page=2");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var tours = await response.Content.ReadFromJsonAsync<PageResult<TourPerformanceDto>>(JsonOptions);
+        tours!.TotalCount.Should().Be(withEnoughRevenue.Count);
+        tours.Items.Select(tour => new TourSales(tour.TourId, tour.RevenueInEc, tour.SoldTours)).Should().Equal(expected);
+        tours.Items.Select(tour => (tour.Name, tour.Status, tour.CompletionPercent)).Should().Equal(
+            ("Tour 05", TourStatus.Published, 0),
+            ("Tour 04", TourStatus.Published, 100),
+            ("Tour 03", TourStatus.Published, null),
+            ("Tour 02", TourStatus.Archived, 50),
+            ("Tour 01", TourStatus.Published, 25));
     }
 
     [Fact]

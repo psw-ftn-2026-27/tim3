@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+// A column title that sorts is a button, so it takes back the look of the other titles.
+.sort {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.sort:hover,
+[aria-sort] .sort {
+  color: var(--color-text);
+}
+
+// A long name breaks into lines instead of pushing the figures far to the right.
+.name {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}

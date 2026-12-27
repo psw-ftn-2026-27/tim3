@@ -41,4 +41,36 @@ public class PaymentApiTests : BaseIntegrationTest
         purchases.Should().BeEquivalentTo(SalesSeed.ToursFromTheBundle.Select(token =>
             new TourPurchase(token.BuyerId, token.TourId, token.PurchasedAt)));
     }
+
+    // City walk costs 25 EC, 20 EC after the coupon, of which a gift card pays 10 EC.
+    [Fact]
+    public async Task Revenue_of_a_tour_is_its_own_discounted_price_and_a_bundle_purchase_counts_only_as_a_sale()
+    {
+        Factory.Reseed<PaymentDbContext>([.. SalesSeed.All, .. TourSalesSeed.All]);
+        var day = DateOnly.FromDateTime(SalesSeed.Day);
+        var cityWalkId = ProductSeed.CityWalk.TourId;
+        var museumWalkId = ProductSeed.MuseumWalk.TourId;
+        using var scope = Factory.Services.CreateScope();
+        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+
+        var sales = await paymentApi.GetTourSalesAsync([cityWalkId, museumWalkId], day, day);
+
+        sales.Should().BeEquivalentTo([
+            new TourSales(cityWalkId, RevenueInEc: 20, SoldTours: 2),
+            new TourSales(museumWalkId, RevenueInEc: 0, SoldTours: 1)]);
+    }
+
+    [Fact]
+    public async Task Revenue_of_a_tour_can_be_higher_than_any_single_price()
+    {
+        Factory.Reseed<PaymentDbContext>(HighRevenueSeed.All);
+        var day = DateOnly.FromDateTime(HighRevenueSeed.Day);
+        var tourId = HighRevenueSeed.Expedition.TourId;
+        using var scope = Factory.Services.CreateScope();
+        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+
+        var sales = await paymentApi.GetTourSalesAsync([tourId], day, day);
+
+        sales.Should().Equal(new TourSales(tourId, RevenueInEc: 2 * (long)HighRevenueSeed.Expedition.PriceInEc, SoldTours: 2));
+    }
 }

@@ -31,6 +31,11 @@ public interface IExplorationApi
     // when the user never started the tour, and no other pair is returned.
     Task<List<TourRunTimes>> GetTourRunTimesAsync(List<UserTour> userTours);
 
+    // Published and archived tours whose name contains the text, ignoring case, with how many users ran
+    // them in the period, both dates included. An empty text matches all of them. A tour nobody started
+    // in the period is returned with zeros.
+    Task<List<TourRunCounts>> SearchTourRunCountsAsync(string text, DateOnly from, DateOnly to);
+
     // The tours the user has completed, each once and whatever their status now, ordered by name.
     Task<List<CompletedTour>> GetCompletedToursAsync(Guid userId);
 }

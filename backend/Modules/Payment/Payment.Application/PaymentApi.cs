@@ -95,4 +95,15 @@ public sealed class PaymentApi : IPaymentApi
             .Select(purchase => new TourPurchase(purchase.BuyerId, purchase.TourId, purchase.PurchasedAt))
             .ToList();
     }
+
+    public async Task<List<TourSales>> GetTourSalesAsync(List<Guid> tourIds, DateOnly from, DateOnly to)
+    {
+        var revenue = await _walletReadRepository.GetRevenueByTourAsync(tourIds, from, to);
+        var soldTours = await _purchaseTokens.CountByTourAsync(tourIds, from, to);
+
+        return tourIds
+            .Distinct()
+            .Select(tourId => new TourSales(tourId, revenue.GetValueOrDefault(tourId), soldTours.GetValueOrDefault(tourId)))
+            .ToList();
+    }
 }

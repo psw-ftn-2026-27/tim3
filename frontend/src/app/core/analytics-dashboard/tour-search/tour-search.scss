@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+// The fields and Search stand side by side and wrap on a narrow screen. They are aligned at the
+// top, so an error under one field does not move the others.
+form {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+// The button starts below the height of a field's label, in line with the inputs.
+.button {
+  margin-top: calc(var(--font-size-sm) * 1.5 + var(--space-3));
+}
+
+// On a phone every field has its own row, so the button needs no extra space above it.
+@media (max-width: 40rem) {
+  .button {
+    margin-top: 0;
+  }
+}

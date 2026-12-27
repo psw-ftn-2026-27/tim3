@@ -148,6 +148,77 @@
           }
         }
       </section>
+
+      <section
+        class="card stack"
+        aria-labelledby="tours-title"
+        [class.tours--loading]="tours.isLoading()"
+      >
+        <h2 id="tours-title">Tour performance</h2>
+
+        <app-tour-search [filtered]="toursFiltered()" (searched)="searchTours($event)" />
+
+        <p class="meta">Revenue from bundles is not included.</p>
+        <p class="meta">The completion percentage for a recent period can still grow.</p>
+
+        @if (tours.error() && !tours.isLoading()) {
+          <div class="empty-state" role="alert">
+            <h2>Search is currently unavailable</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="retry()">Try again</button>
+            </div>
+          </div>
+        } @else if (tourResult()?.totalCount === 0) {
+          <div class="empty-state">
+            <h2>No tours match these filters</h2>
+            <p>Try a different name or lower values, or clear the filters above.</p>
+          </div>
+        } @else if (tourResult()?.items?.length === 0) {
+          <!-- The list became shorter after the user opened its last page. -->
+          <div class="empty-state">
+            <h2>No tours on this page</h2>
+            <p>The list is now shorter.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="tourPage.set(lastTourPage())">
+                Go to the last page
+              </button>
+            </div>
+          </div>
+        } @else {
+          <!-- The column titles stay while a new list loads, so a clicked one keeps its focus. -->
+          <app-tour-table
+            [tours]="tourResult()?.items ?? []"
+            [sortBy]="tourSort().sortBy"
+            [descending]="tourSort().descending"
+            (sortChosen)="sortTours($event)"
+          />
+
+          @if (tours.isLoading()) {
+            <p class="loading">Loading the tours...</p>
+          } @else if (lastTourPage() > 1) {
+            <nav class="paging" aria-label="Tour performance pages">
+              <button
+                class="button"
+                type="button"
+                [disabled]="tourPage() === 1"
+                (click)="tourPage.set(tourPage() - 1)"
+              >
+                Previous
+              </button>
+              <p class="meta" role="status">Page {{ tourPage() }} of {{ lastTourPage() }}</p>
+              <button
+                class="button"
+                type="button"
+                [disabled]="tourPage() >= lastTourPage()"
+                (click)="tourPage.set(tourPage() + 1)"
+              >
+                Next
+              </button>
+            </nav>
+          }
+        }
+      </section>
     }
   }
 </div>
