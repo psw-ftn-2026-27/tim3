@@ -17,6 +17,7 @@ using Social.Application.ClubRoster;
 using Social.Application.Clubs;
 using Social.Application.FollowManagement;
 using Social.Application.ProfileEditing;
+using Social.Application.ProfileViewing;
 using Social.Application.TourLinking;
 using Social.Application.FollowRequesting;
 using Social.Application.Profiles;
@@ -69,6 +70,7 @@ public static class SocialModuleExtensions
         services.AddScoped<FollowManagementQueries>();
         services.AddScoped<ProfileEditingService>();
         services.AddScoped<ProfileEditingQueries>();
+        services.AddScoped<ProfileViewingQueries>();
         services.AddScoped<ISocialApi, SocialApi>();
 
         return services;

@@ -41,6 +41,13 @@ internal static class ProfileSeed
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack = new(WellKnownUsers.FourthExplorer);
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack.SendFollowRequest(WellKnownUsers.ThirdExplorer, true, DateTime.UtcNow);
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack.SendFollowRequest(Guid.NewGuid(), true, DateTime.UtcNow);
+        // FourthExplorer is one of the users that exists in Identity and carries a filled identity
+        // with a mixed visibility: an "everyone" bio and a "followers only" readiness status, so a
+        // viewer who does not follow them sees the bio but not the status.
+        FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack.UpdateIdentity(
+            "/api/media/images/fourth.jpg",
+            new Bio("Istražujem skrivene staze.", ProfileVisibility.Everyone),
+            new ReadinessStatus("Spreman za dugu turu.", ProfileVisibility.FollowersOnly));
 
         FollowingAUserWithoutAProfile = new(Guid.NewGuid());
         FollowingAUserWithoutAProfile.SendFollowRequest(Guid.NewGuid(), true, DateTime.UtcNow);

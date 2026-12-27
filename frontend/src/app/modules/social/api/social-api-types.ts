@@ -150,6 +150,14 @@ export interface ConnectedUserDto {
   displayName: string;
 }
 
+export interface ViewedProfileDto {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bio: string | null;
+  readinessStatus: string | null;
+}
+
 export type MembershipState = 'None' | 'Pending' | 'Member';
 
 export type MemberRole = 'Owner' | 'Moderator' | 'Member';

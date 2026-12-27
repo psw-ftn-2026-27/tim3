@@ -1,0 +1,58 @@
+<div class="stack">
+  @if (profile.isLoading() && !profile.hasValue()) {
+    <p class="loading">Loading profile...</p>
+  } @else if (profile.error()) {
+    @switch (profileErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see this profile</h2>
+          <p>Profiles are shown to logged-in explorers, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>User not found</h2>
+          <p>This user does not exist. Try finding another person.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/social/users">Find people</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the profile</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="profile.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (profile.value(); as profile) {
+    <header class="card profile-head">
+      @if (profile.avatarUrl; as avatarUrl) {
+        <img
+          class="avatar avatar--large"
+          [src]="avatarUrl"
+          [alt]="profile.displayName + ' profile picture'"
+        />
+      } @else {
+        <span class="avatar avatar--large" aria-hidden="true">{{
+          profile.displayName.charAt(0)
+        }}</span>
+      }
+      <div class="profile-identity">
+        <h1>{{ profile.displayName }}</h1>
+        @if (profile.bio) {
+          <p class="bio">{{ profile.bio }}</p>
+        }
+        @if (profile.readinessStatus) {
+          <p class="meta">{{ profile.readinessStatus }}</p>
+        }
+      </div>
+    </header>
+  }
+</div>

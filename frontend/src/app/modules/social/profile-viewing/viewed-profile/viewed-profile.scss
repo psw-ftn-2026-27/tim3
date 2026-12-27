@@ -1,0 +1,30 @@
+.profile-head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-5);
+}
+
+.profile-head h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.avatar--large {
+  font-size: var(--font-size-xl);
+  height: 5rem;
+  width: 5rem;
+}
+
+img.avatar--large {
+  object-fit: cover;
+}
+
+.profile-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.bio {
+  margin: var(--space-2) 0 0;
+  overflow-wrap: anywhere;
+}
