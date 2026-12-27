@@ -5,6 +5,7 @@ import { Register } from './auth/register/register';
 import { Chat } from './chat/chat';
 import { Images } from './images/images';
 import { MapPage } from './map/map';
+import { AnalyticsDashboard } from './analytics-dashboard/analytics-dashboard';
 import { Caches } from './caches/caches';
 import { NotFound } from './not-found/not-found';
 import { Notifications } from './notifications/notifications';
@@ -17,6 +18,7 @@ export const routes: Routes = [
   { path: 'images', component: Images },
   { path: 'map', component: MapPage },
   { path: 'admin/caches', component: Caches },
+  { path: 'admin/analytics', component: AnalyticsDashboard },
   { path: 'chat/tours/:tourId', component: Chat },
   { path: 'chat/challenges/:challengeId', component: Chat },
   { path: 'chat/users/:firstUserId/:secondUserId', component: Chat },

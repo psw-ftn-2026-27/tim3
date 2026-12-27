@@ -10,6 +10,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Exploration\Exploration.Contracts\Exploration.Contracts.csproj" />
+    <ProjectReference Include="..\..\Games\Games.Contracts\Games.Contracts.csproj" />
+    <ProjectReference Include="..\..\Payment\Payment.Contracts\Payment.Contracts.csproj" />
+    <ProjectReference Include="..\..\Social\Social.Contracts\Social.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Administration.Tests" />
   </ItemGroup>
 

@@ -75,4 +75,25 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
             .Distinct()
             .ToListAsync();
     }
+
+    public Task<Dictionary<DateOnly, int>> CountStartedByDayAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => DateOnly.FromDateTime(execution.StartedAt) >= from
+                && DateOnly.FromDateTime(execution.StartedAt) <= to)
+            .GroupBy(execution => DateOnly.FromDateTime(execution.StartedAt))
+            .Select(day => new { Date = day.Key, Count = day.Count() })
+            .ToDictionaryAsync(day => day.Date, day => day.Count);
+    }
+
+    public Task<Dictionary<DateOnly, int>> CountCompletedByDayAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => execution.Status == TourExecutionStatus.Completed
+                && DateOnly.FromDateTime(execution.EndedAt!.Value) >= from
+                && DateOnly.FromDateTime(execution.EndedAt!.Value) <= to)
+            .GroupBy(execution => DateOnly.FromDateTime(execution.EndedAt!.Value))
+            .Select(day => new { Date = day.Key, Count = day.Count() })
+            .ToDictionaryAsync(day => day.Date, day => day.Count);
+    }
 }

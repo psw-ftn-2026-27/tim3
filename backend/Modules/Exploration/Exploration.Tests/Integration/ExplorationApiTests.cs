@@ -1,5 +1,6 @@
 using Exploration.Contracts;
 using Exploration.Domain.Tours;
+using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -212,5 +213,18 @@ public class ExplorationApiTests : BaseIntegrationTest
         var locations = await explorationApi.GetTourStartLocationsAsync([tour.Id, Guid.NewGuid()]);
 
         locations.Should().Equal(new TourStartLocation(tour.Id, tour.KeyPoints[0].Location.Latitude, tour.KeyPoints[0].Location.Longitude));
+    }
+
+    [Fact]
+    public async Task A_tour_started_before_the_period_and_completed_in_it_counts_only_as_completed()
+    {
+        Factory.Reseed<ExplorationDbContext>([.. TourSeed.All, .. TourActivitySeed.All]);
+        var today = DateOnly.FromDateTime(TourActivitySeed.StartedLongAgoCompletedToday.EndedAt!.Value);
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var activity = await explorationApi.GetDailyTourActivityAsync(today, today);
+
+        activity.Should().Equal(new DailyTourActivity(today, StartedTours: 1, CompletedTours: 1));
     }
 }

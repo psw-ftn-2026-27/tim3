@@ -19,4 +19,17 @@ internal sealed class SocialChallengeExecutionReadRepository : ISocialChallengeE
             .Where(participant => participant.ExplorerId == explorerId)
             .SumAsync(participant => participant.ExperienceGained ?? 0);
     }
+
+    // A social challenge is solved for all its participants at once, so each of them counts.
+    public Task<Dictionary<DateOnly, int>> CountSolvedByDayAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.SocialChallengeExecutions
+            .Where(execution => execution.SolvedAt != null
+                && DateOnly.FromDateTime(execution.SolvedAt!.Value) >= from
+                && DateOnly.FromDateTime(execution.SolvedAt!.Value) <= to)
+            .SelectMany(execution => execution.Participants, (execution, _) => DateOnly.FromDateTime(execution.SolvedAt!.Value))
+            .GroupBy(date => date)
+            .Select(day => new { Date = day.Key, Count = day.Count() })
+            .ToDictionaryAsync(day => day.Date, day => day.Count);
+    }
 }

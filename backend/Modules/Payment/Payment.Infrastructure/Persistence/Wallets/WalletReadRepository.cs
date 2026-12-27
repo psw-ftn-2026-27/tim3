@@ -53,4 +53,17 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                     wallet.Transactions.Count)))
             .SingleOrDefaultAsync();
     }
+
+    // A purchase takes a negative amount from the wallet, and the gift card covers the rest of the discounted price.
+    public Task<Dictionary<DateOnly, int>> GetRevenueByDayAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.Wallets
+            .SelectMany(wallet => wallet.Transactions)
+            .Where(transaction => transaction.Kind == WalletTransactionKind.Purchase
+                && DateOnly.FromDateTime(transaction.OccurredAt) >= from
+                && DateOnly.FromDateTime(transaction.OccurredAt) <= to)
+            .GroupBy(transaction => DateOnly.FromDateTime(transaction.OccurredAt))
+            .Select(day => new { Date = day.Key, Revenue = day.Sum(transaction => transaction.GiftCardInEc - transaction.Amount) })
+            .ToDictionaryAsync(day => day.Date, day => day.Revenue);
+    }
 }

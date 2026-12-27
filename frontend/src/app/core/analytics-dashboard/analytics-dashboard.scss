@@ -1,0 +1,27 @@
+// From, To and Show stand side by side and wrap on a narrow screen. They are aligned at the top,
+// so an error under one field does not move the others.
+.custom-period {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+// The button starts below the height of a field's label, in line with the inputs.
+.custom-period .button {
+  margin-top: calc(var(--font-size-sm) * 1.5 + var(--space-3));
+}
+
+// The section keeps its height while another period is loading, so the page does not jump.
+.chart {
+  min-height: 24rem;
+}
+
+// Four choices do not fit in one row on a phone, so they stand two by two.
+@media (max-width: 40rem) {
+  .choices-options {
+    border-radius: var(--radius-lg);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
