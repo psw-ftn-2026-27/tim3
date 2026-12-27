@@ -197,8 +197,20 @@ namespace Social.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AchievementsVisibility")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValueSql("'Everyone'");
+
                     b.Property<string>("AvatarUrl")
                         .HasColumnType("text");
+
+                    b.Property<string>("CompletedToursVisibility")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValueSql("'Everyone'");
 
                     b.PrimitiveCollection<List<Guid>>("Following")
                         .IsRequired()

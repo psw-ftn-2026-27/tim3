@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Exploration.Contracts;
+using Games.Contracts;
 using Identity.Infrastructure;
 using Identity.Tests.Integration.Seeds;
 using Microsoft.AspNetCore.Hosting;
@@ -23,6 +24,8 @@ public sealed class SocialApiFactory : ExplorerApiFactory
         {
             services.RemoveAll<IExplorationApi>();
             services.AddSingleton<IExplorationApi, FakeExplorationApi>();
+            services.RemoveAll<IGamesApi>();
+            services.AddSingleton<IGamesApi, FakeGamesApi>();
         });
     }
 }

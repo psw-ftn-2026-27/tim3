@@ -98,6 +98,34 @@
         </div>
       </fieldset>
 
+      <fieldset class="choices">
+        <legend>Who can see your completed tours</legend>
+        <div class="choices-options">
+          <label>
+            <input type="radio" value="Everyone" [formField]="form.completedToursVisibility" />
+            Everyone
+          </label>
+          <label>
+            <input type="radio" value="FollowersOnly" [formField]="form.completedToursVisibility" />
+            Followers only
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="choices">
+        <legend>Who can see your achievements</legend>
+        <div class="choices-options">
+          <label>
+            <input type="radio" value="Everyone" [formField]="form.achievementsVisibility" />
+            Everyone
+          </label>
+          <label>
+            <input type="radio" value="FollowersOnly" [formField]="form.achievementsVisibility" />
+            Followers only
+          </label>
+        </div>
+      </fieldset>
+
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }

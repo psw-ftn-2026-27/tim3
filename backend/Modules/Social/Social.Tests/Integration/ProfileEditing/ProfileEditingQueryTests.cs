@@ -28,5 +28,7 @@ public class ProfileEditingQueryTests : BaseIntegrationTest
         identity.BioVisibility.Should().Be(ProfileVisibility.Everyone);
         identity.ReadinessStatus.Should().Be(profile.ReadinessStatus.Text);
         identity.ReadinessStatusVisibility.Should().Be(ProfileVisibility.FollowersOnly);
+        identity.CompletedToursVisibility.Should().Be(ProfileVisibility.Everyone);
+        identity.AchievementsVisibility.Should().Be(ProfileVisibility.FollowersOnly);
     }
 }

@@ -30,6 +30,38 @@ public class ProfileViewingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_non_follower_sees_the_everyone_earned_segment_with_data_from_the_contracts_but_not_the_followers_only_one()
+    {
+        var viewed = ProfileSeed.FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/social/profiles/{viewed.UserId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var profile = await response.Content.ReadFromJsonAsync<ViewedProfileDto>(JsonOptions);
+        profile!.CompletedTours.Should().ContainSingle();
+        profile.CompletedTours![0].Name.Should().Be("Fruška gora");
+        profile.CompletedTours[0].Difficulty.Should().Be("Srednja");
+        profile.Achievements.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_user_with_no_completed_tours_and_no_experience_has_empty_earned_segments()
+    {
+        var viewed = ProfileSeed.ThirdExplorerFollowingFourthExplorerAndAnotherUser;
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/social/profiles/{viewed.UserId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var profile = await response.Content.ReadFromJsonAsync<ViewedProfileDto>(JsonOptions);
+        profile!.CompletedTours.Should().BeEmpty();
+        profile.Achievements.Should().NotBeNull();
+        profile.Achievements!.TotalExperience.Should().Be(0);
+        profile.Achievements.EarnedTitles.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task An_existing_user_without_a_profile_shows_the_basic_identity_without_an_error()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

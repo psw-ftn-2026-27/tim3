@@ -2,9 +2,10 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ViewedProfileDto } from '../../api/social-api-types';
+import { EarnedIdentity } from '../earned-identity/earned-identity';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, EarnedIdentity],
   selector: 'app-viewed-profile',
   styleUrl: './viewed-profile.scss',
   templateUrl: './viewed-profile.html',

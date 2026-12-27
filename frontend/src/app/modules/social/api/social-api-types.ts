@@ -135,6 +135,8 @@ export interface MyIdentityDto {
   bioVisibility: ProfileVisibility;
   readinessStatus: string;
   readinessStatusVisibility: ProfileVisibility;
+  completedToursVisibility: ProfileVisibility;
+  achievementsVisibility: ProfileVisibility;
 }
 
 export interface UpdateIdentityDto {
@@ -143,11 +145,24 @@ export interface UpdateIdentityDto {
   bioVisibility: ProfileVisibility;
   readinessStatus: string;
   readinessStatusVisibility: ProfileVisibility;
+  completedToursVisibility: ProfileVisibility;
+  achievementsVisibility: ProfileVisibility;
 }
 
 export interface ConnectedUserDto {
   userId: string;
   displayName: string;
+}
+
+export interface CompletedTourDto {
+  name: string;
+  difficulty: string;
+}
+
+export interface AchievementsDto {
+  currentTitle: string;
+  totalExperience: number;
+  earnedTitles: string[];
 }
 
 export interface ViewedProfileDto {
@@ -156,6 +171,8 @@ export interface ViewedProfileDto {
   avatarUrl: string | null;
   bio: string | null;
   readinessStatus: string | null;
+  completedTours: CompletedTourDto[] | null;
+  achievements: AchievementsDto | null;
 }
 
 export type MembershipState = 'None' | 'Pending' | 'Member';
