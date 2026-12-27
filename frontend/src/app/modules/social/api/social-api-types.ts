@@ -127,6 +127,24 @@ export interface ProfileSummaryDto {
   followingCount: number;
 }
 
+export type ProfileVisibility = 'Everyone' | 'FollowersOnly';
+
+export interface MyIdentityDto {
+  avatarUrl: string | null;
+  bio: string;
+  bioVisibility: ProfileVisibility;
+  readinessStatus: string;
+  readinessStatusVisibility: ProfileVisibility;
+}
+
+export interface UpdateIdentityDto {
+  avatarUrl: string | null;
+  bio: string;
+  bioVisibility: ProfileVisibility;
+  readinessStatus: string;
+  readinessStatusVisibility: ProfileVisibility;
+}
+
 export interface ConnectedUserDto {
   userId: string;
   displayName: string;

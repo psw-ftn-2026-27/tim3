@@ -19,6 +19,9 @@ internal static class ProfileSeed
     public static readonly Profile FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack;
     public static readonly Profile FollowingAUserWithoutAProfile;
     public static readonly Profile FifthExplorerFollowingExplorerAndSecondExplorer;
+    // SixthExplorer has a filled-in identity, each segment with its own visibility, so a read
+    // of the owner's identity can be shown returning the stored text and per-segment levels.
+    public static readonly Profile SixthExplorerWithAFilledIdentity;
 
     static ProfileSeed()
     {
@@ -45,6 +48,12 @@ internal static class ProfileSeed
         FifthExplorerFollowingExplorerAndSecondExplorer = new(WellKnownUsers.FifthExplorer);
         FifthExplorerFollowingExplorerAndSecondExplorer.SendFollowRequest(WellKnownUsers.Explorer, true, DateTime.UtcNow);
         FifthExplorerFollowingExplorerAndSecondExplorer.SendFollowRequest(WellKnownUsers.SecondExplorer, true, DateTime.UtcNow);
+
+        SixthExplorerWithAFilledIdentity = new(WellKnownUsers.SixthExplorer);
+        SixthExplorerWithAFilledIdentity.UpdateIdentity(
+            "/api/media/images/sixth.jpg",
+            new Bio("Planinar i vodič.", ProfileVisibility.Everyone),
+            new ReadinessStatus("Spreman za vikend turu.", ProfileVisibility.FollowersOnly));
     }
 
     public static Profile[] All =>
@@ -54,6 +63,7 @@ internal static class ProfileSeed
         ThirdExplorerFollowingFourthExplorerAndAnotherUser,
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack,
         FollowingAUserWithoutAProfile,
-        FifthExplorerFollowingExplorerAndSecondExplorer
+        FifthExplorerFollowingExplorerAndSecondExplorer,
+        SixthExplorerWithAFilledIdentity
     ];
 }

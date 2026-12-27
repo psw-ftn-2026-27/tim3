@@ -1,0 +1,22 @@
+.card {
+  margin-inline: auto;
+  max-width: 44rem;
+}
+
+.field-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.avatar-preview {
+  border-radius: 50%;
+  height: 6rem;
+  object-fit: cover;
+  width: 6rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

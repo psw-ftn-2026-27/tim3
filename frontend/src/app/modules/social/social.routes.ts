@@ -14,6 +14,7 @@ import { EditClub } from './club-management/edit-club/edit-club';
 import { ClubDetail } from './club-membership/club-detail/club-detail';
 import { ClubMembers } from './club-membership/club-members/club-members';
 import { Profile } from './follow-management/profile/profile';
+import { EditIdentity } from './profile-editing/edit-identity/edit-identity';
 
 export const socialRoutes: Routes = [
   { path: '', component: BlogList },
@@ -33,6 +34,8 @@ export const socialRoutes: Routes = [
   { path: 'clubs/:id', component: ClubDetail },
   // People are searched on the profile; the search keeps its own path, because others link to it.
   { path: 'users', component: Profile, data: { startSection: 'find' } },
+  // Before ':id/edit', or 'profile/edit' would be read as a blog ID with 'edit'.
+  { path: 'profile/edit', component: EditIdentity },
   { path: 'profile', component: Profile, data: { startSection: 'followers' } },
   // Before ':id', so 'tours' is not read as a blog ID.
   { path: 'tours/:tourId', component: TourBlogs },

@@ -13,10 +13,17 @@ public sealed class Profile : AggregateRoot
     private readonly List<FollowRequest> _sentRequests = [];
     public IReadOnlyList<FollowRequest> SentRequests => _sentRequests;
 
+    // P1: the avatar address has no visibility of its own, so it is always public.
+    public string? AvatarUrl { get; private set; }
+    public Bio Bio { get; private set; }
+    public ReadinessStatus ReadinessStatus { get; private set; }
+
     private Profile()
     {
         Following = null!;
         RemovedFollowers = null!;
+        Bio = null!;
+        ReadinessStatus = null!;
     }
 
     public Profile(Guid userId) : base(Guid.NewGuid())
@@ -24,6 +31,17 @@ public sealed class Profile : AggregateRoot
         UserId = userId;
         Following = [];
         RemovedFollowers = [];
+        Bio = new Bio(string.Empty, ProfileVisibility.Everyone);
+        ReadinessStatus = new ReadinessStatus(string.Empty, ProfileVisibility.Everyone);
+    }
+
+    // The single point that changes the personal identity. The value objects carry their own
+    // rules (length, empty text), so the root only replaces what it holds.
+    public void UpdateIdentity(string? avatarUrl, Bio bio, ReadinessStatus readinessStatus)
+    {
+        AvatarUrl = avatarUrl;
+        Bio = bio;
+        ReadinessStatus = readinessStatus;
     }
 
     public bool Follows(Guid userId)
