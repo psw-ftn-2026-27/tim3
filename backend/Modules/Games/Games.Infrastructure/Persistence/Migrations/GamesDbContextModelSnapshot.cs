@@ -30,25 +30,8 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("ExperienceGained")
-                        .HasColumnType("integer");
-
                     b.Property<TimeSpan>("MaxDuration")
                         .HasColumnType("interval");
-
-                    b.Property<int>("MaxParticipants")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("MaxTeamSize")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -445,7 +428,62 @@ namespace Games.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("CompetitionId");
                         });
 
+                    b.OwnsOne("Games.Domain.Competitions.CompetitionDetails", "Details", b1 =>
+                        {
+                            b1.Property<Guid>("CompetitionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("Description");
+
+                            b1.Property<int>("ExperienceGained")
+                                .HasColumnType("integer")
+                                .HasColumnName("ExperienceGained");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Name");
+
+                            b1.HasKey("CompetitionId");
+
+                            b1.ToTable("Competitions", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CompetitionId");
+                        });
+
+                    b.OwnsOne("Games.Domain.Competitions.ParticipantLimits", "Limits", b1 =>
+                        {
+                            b1.Property<Guid>("CompetitionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("MaxParticipants")
+                                .HasColumnType("integer")
+                                .HasColumnName("MaxParticipants");
+
+                            b1.Property<int?>("MaxTeamSize")
+                                .HasColumnType("integer")
+                                .HasColumnName("MaxTeamSize");
+
+                            b1.HasKey("CompetitionId");
+
+                            b1.ToTable("Competitions", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CompetitionId");
+                        });
+
+                    b.Navigation("Details")
+                        .IsRequired();
+
                     b.Navigation("GatheringLocation")
+                        .IsRequired();
+
+                    b.Navigation("Limits")
                         .IsRequired();
                 });
 

@@ -137,4 +137,14 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Location_challenge_from_a_competition_cannot_be_viewed_on_its_own()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/games/location-challenges/solving/{LocationChallengeSeed.IndividualRaceChainHiddenFountains.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

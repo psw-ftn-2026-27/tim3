@@ -81,7 +81,9 @@ internal sealed class LocationChallengeReadRepository : ILocationChallengeReadRe
                 && locationChallenge.ChainMembership.ChainId == competitionId)
             .OrderBy(locationChallenge => locationChallenge.Name)
             .ThenBy(locationChallenge => locationChallenge.Id)
-            .Select(locationChallenge => new CompetitionChallengeDto(locationChallenge.Id, ChainChallengeType.LocationChallenge, locationChallenge.Name))
+            .Select(locationChallenge => new CompetitionChallengeDto(locationChallenge.Id, ChainChallengeType.LocationChallenge, locationChallenge.Name,
+                locationChallenge.StartLocation.Latitude,
+                locationChallenge.StartLocation.Longitude))
             .ToListAsync();
     }
 }

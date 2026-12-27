@@ -23,7 +23,7 @@ public class CompetitionAuthoringQueryTests : BaseIntegrationTest
 
         competitions!.TotalCount.Should().Be(CompetitionSeed.All.Length);
         competitions.Items.Should().BeEquivalentTo(CompetitionSeed.All.Select(competition => new CompetitionSummaryDto(
-            competition.Id, competition.Name, competition.Type, competition.ExperienceGained, competition.Status)));
+            competition.Id, competition.Details.Name, competition.Type, competition.Details.ExperienceGained, competition.Status)));
     }
 
     [Fact]
@@ -36,11 +36,12 @@ public class CompetitionAuthoringQueryTests : BaseIntegrationTest
 
         var competition = await client.GetFromJsonAsync<CompetitionDto>($"/api/games/competitions/{seeded.Id}", JsonOptions);
 
-        competition.Should().BeEquivalentTo(new CompetitionDto(seeded.Id, seeded.Name, seeded.Description, seeded.Type,
-            seeded.Status, seeded.ExperienceGained, seeded.GatheringLocation.Latitude, seeded.GatheringLocation.Longitude,
-            seeded.MaxParticipants, seeded.MaxTeamSize, 90,
-            [new CompetitionChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title),
-             new CompetitionChallengeDto(locationChallenge.Id, ChainChallengeType.LocationChallenge, locationChallenge.Name)]));
+        competition.Should().BeEquivalentTo(new CompetitionDto(seeded.Id, seeded.Details.Name, seeded.Details.Description, seeded.Type,
+            seeded.Status, seeded.Details.ExperienceGained, seeded.GatheringLocation.Latitude, seeded.GatheringLocation.Longitude,
+            seeded.Limits.MaxParticipants, seeded.Limits.MaxTeamSize, 90,
+            [new CompetitionChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title, null, null),
+             new CompetitionChallengeDto(locationChallenge.Id, ChainChallengeType.LocationChallenge, locationChallenge.Name,
+                 locationChallenge.StartLocation.Latitude, locationChallenge.StartLocation.Longitude)]));
     }
 
     [Fact]
@@ -53,7 +54,8 @@ public class CompetitionAuthoringQueryTests : BaseIntegrationTest
             $"/api/games/competitions/{CompetitionSeed.DraftTeamRaceWithChain.Id}", JsonOptions);
 
         competition!.Chain.Should().Equal(
-            new CompetitionChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge, socialChallenge.Name));
+            new CompetitionChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge, socialChallenge.Name,
+                socialChallenge.Location!.Latitude, socialChallenge.Location.Longitude));
     }
 
     [Fact]
@@ -64,5 +66,45 @@ public class CompetitionAuthoringQueryTests : BaseIntegrationTest
         var response = await client.GetAsync($"/api/games/competitions/{Guid.NewGuid()}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_list_competitions()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/games/competitions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_list_competitions()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync("/api/games/competitions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_view_a_competition()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/games/competitions/{CompetitionSeed.DraftTeamRaceWithChain.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_view_a_competition()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/games/competitions/{CompetitionSeed.DraftTeamRaceWithChain.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

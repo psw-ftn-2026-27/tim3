@@ -24,9 +24,11 @@ public sealed class CompetitionAuthoringService
 
     public async Task<Guid> CreateAsync(CreateCompetitionDto dto)
     {
+        var details = new CompetitionDetails(dto.Name, dto.Description, dto.ExperienceGained);
         var gatheringLocation = Location.FromOptionalCoordinates(dto.GatheringLatitude, dto.GatheringLongitude);
-        var competition = new Competition(dto.Name, dto.Description, dto.Type, dto.ExperienceGained, gatheringLocation,
-            dto.MaxParticipants, dto.MaxTeamSize, TimeSpan.FromMinutes(dto.MaxDurationInMinutes));
+        var limits = new ParticipantLimits(dto.MaxParticipants, dto.MaxTeamSize);
+        var competition = new Competition(details, dto.Type, gatheringLocation, limits,
+            TimeSpan.FromMinutes(dto.MaxDurationInMinutes));
 
         _competitionRepository.Add(competition);
         await _unitOfWork.SaveChangesAsync();
@@ -47,9 +49,11 @@ public sealed class CompetitionAuthoringService
             .DefaultIfEmpty(0)
             .Max();
 
+        var details = new CompetitionDetails(dto.Name, dto.Description, dto.ExperienceGained);
         var gatheringLocation = Location.FromOptionalCoordinates(dto.GatheringLatitude, dto.GatheringLongitude);
-        competition.Edit(dto.Name, dto.Description, dto.ExperienceGained, gatheringLocation, dto.MaxParticipants,
-            dto.MaxTeamSize, TimeSpan.FromMinutes(dto.MaxDurationInMinutes), largestPeopleRequired);
+        var limits = new ParticipantLimits(dto.MaxParticipants, dto.MaxTeamSize);
+        competition.Edit(details, gatheringLocation, limits,
+            TimeSpan.FromMinutes(dto.MaxDurationInMinutes), largestPeopleRequired);
         await _unitOfWork.SaveChangesAsync();
     }
 }

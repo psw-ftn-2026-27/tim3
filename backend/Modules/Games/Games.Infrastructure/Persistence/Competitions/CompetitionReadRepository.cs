@@ -17,16 +17,16 @@ internal sealed class CompetitionReadRepository : ICompetitionReadRepository
     public async Task<PageResult<CompetitionSummaryDto>> GetPageAsync(int page, int pageSize)
     {
         var competitions = _dbContext.Competitions
-            .OrderBy(competition => competition.Name)
+            .OrderBy(competition => competition.Details.Name)
             .ThenBy(competition => competition.Id);
 
         var totalCount = await competitions.CountAsync();
         var items = await competitions
             .Select(competition => new CompetitionSummaryDto(
                 competition.Id,
-                competition.Name,
+                competition.Details.Name,
                 competition.Type,
-                competition.ExperienceGained,
+                competition.Details.ExperienceGained,
                 competition.Status))
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -43,15 +43,15 @@ internal sealed class CompetitionReadRepository : ICompetitionReadRepository
             .Where(competition => competition.Id == id)
             .Select(competition => new CompetitionDto(
                 competition.Id,
-                competition.Name,
-                competition.Description,
+                competition.Details.Name,
+                competition.Details.Description,
                 competition.Type,
                 competition.Status,
-                competition.ExperienceGained,
+                competition.Details.ExperienceGained,
                 competition.GatheringLocation.Latitude,
                 competition.GatheringLocation.Longitude,
-                competition.MaxParticipants,
-                competition.MaxTeamSize,
+                competition.Limits.MaxParticipants,
+                competition.Limits.MaxTeamSize,
                 (int)competition.MaxDuration.TotalMinutes,
                 new List<CompetitionChallengeDto>()))
             .FirstOrDefaultAsync();

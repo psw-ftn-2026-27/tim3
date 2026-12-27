@@ -1,6 +1,7 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
@@ -11,8 +12,14 @@ import {
 import { CompetitionAuthoring } from '../competition-authoring';
 import { CompetitionForm } from '../competition-form/competition-form';
 
+// One pin on the map of the chain.
+interface ChainPlace {
+  name: string;
+  location: MapLocation;
+}
+
 @Component({
-  imports: [CompetitionForm, RouterLink],
+  imports: [CompetitionForm, LocationMap, RouterLink],
   selector: 'app-edit-competition',
   styleUrl: './edit-competition.scss',
   templateUrl: './edit-competition.html',
@@ -40,6 +47,33 @@ export class EditCompetition {
   // The challenge whose row asks to confirm the deletion.
   protected readonly confirmingId = signal<string | null>(null);
 
+  // What the map of the chain shows: the saved gathering place first, then every challenge that has a location.
+  private readonly places = computed<ChainPlace[]>(() => {
+    if (!this.competition.hasValue()) {
+      return [];
+    }
+    const competition = this.competition.value();
+    const places: ChainPlace[] = [
+      {
+        name: 'Gathering location',
+        location: {
+          latitude: competition.gatheringLatitude,
+          longitude: competition.gatheringLongitude,
+        },
+      },
+    ];
+    for (const { name, latitude, longitude } of competition.chain) {
+      if (latitude !== null && longitude !== null) {
+        places.push({ name, location: { latitude, longitude } });
+      }
+    }
+    return places;
+  });
+  protected readonly placeLocations = computed(() => this.places().map((place) => place.location));
+
+  // The name of the pin the administrator clicked on; null until one is clicked.
+  protected readonly pickedPlace = signal<string | null>(null);
+
   // Every type of challenge in the chain is edited on the existing edit page of its type.
   protected editPath(challenge: CompetitionChallengeDto): string[] {
     switch (challenge.type) {
@@ -63,6 +97,10 @@ export class EditCompetition {
     }
   }
 
+  protected pickPlace(index: number): void {
+    this.pickedPlace.set(this.places()[index].name);
+  }
+
   // The form also reports the type, which is not sent, because it cannot be changed.
   protected async edit(dto: CreateCompetitionDto): Promise<void> {
     this.pending.set(true);
@@ -79,7 +117,7 @@ export class EditCompetition {
         maxDurationInMinutes: dto.maxDurationInMinutes,
       });
       this.success.set('Competition saved.');
-      this.competition.reload();
+      this.reloadCompetition();
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not save the competition.'));
       focusElement('save-error');
@@ -106,7 +144,7 @@ export class EditCompetition {
     this.clearMessages();
     try {
       await this.competitionAuthoring.removeFromChain(challenge);
-      this.competition.reload();
+      this.reloadCompetition();
     } catch (failure) {
       this.confirmingId.set(null);
       this.chainError.set(serverMessage(failure, 'Could not delete the challenge.'));
@@ -114,6 +152,12 @@ export class EditCompetition {
     } finally {
       this.pending.set(false);
     }
+  }
+
+  // The reloaded map has no highlighted pin, so its name is cleared too.
+  private reloadCompetition(): void {
+    this.pickedPlace.set(null);
+    this.competition.reload();
   }
 
   // Every command starts by clearing the messages of the previous one.

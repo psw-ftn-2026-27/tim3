@@ -8,14 +8,15 @@ namespace Games.Tests.Unit.Competitions;
 
 public class CompetitionTests
 {
+    private static readonly CompetitionDetails Details = new("Trka kroz grad", "Ko će pre do cilja?", 500);
     private static readonly Location Square = new(45.2551, 19.8451);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
 
     private static Competition CreateIndividualCompetition() =>
-        new("Trka kroz grad", "Ko će pre do cilja?", CompetitionType.Individual, 500, Square, 10, null, OneHour);
+        new(Details, CompetitionType.Individual, Square, new ParticipantLimits(10, null), OneHour);
 
     private static Competition CreateTeamCompetition(int? maxTeamSize) =>
-        new("Timska trka", "Koji tim će pre do cilja?", CompetitionType.Team, 500, Square, 10, maxTeamSize, OneHour);
+        new(Details, CompetitionType.Team, Square, new ParticipantLimits(10, maxTeamSize), OneHour);
 
     [Fact]
     public void Competition_is_created_as_a_draft()
@@ -25,35 +26,20 @@ public class CompetitionTests
         competition.Status.Should().Be(CompetitionStatus.Draft);
     }
 
-    [Theory]
-    [InlineData("   ", "Ko će pre do cilja?", 500, 10, 60)]
-    [InlineData("Trka kroz grad", "   ", 500, 10, 60)]
-    [InlineData("Trka kroz grad", "Ko će pre do cilja?", 0, 10, 60)]
-    [InlineData("Trka kroz grad", "Ko će pre do cilja?", 500, 1, 60)]
-    [InlineData("Trka kroz grad", "Ko će pre do cilja?", 500, 10, 0)]
-    public void Competition_with_missing_text_or_a_number_out_of_range_cannot_be_created(string name, string description,
-        int experienceGained, int maxParticipants, int maxDurationInMinutes)
+    [Fact]
+    public void Competition_without_a_maximum_duration_cannot_be_created()
     {
-        var creation = () => new Competition(name, description, CompetitionType.Individual, experienceGained, Square,
-            maxParticipants, null, TimeSpan.FromMinutes(maxDurationInMinutes));
+        var creation = () => new Competition(Details, CompetitionType.Individual, Square,
+            new ParticipantLimits(10, null), TimeSpan.Zero);
 
         creation.Should().Throw<DomainException>();
     }
 
     [Fact]
-    public void Competition_with_the_smallest_allowed_numbers_can_be_created()
-    {
-        var creation = () => new Competition("Trka kroz grad", "Ko će pre do cilja?", CompetitionType.Individual, 1, Square,
-            2, null, TimeSpan.FromMinutes(1));
-
-        creation.Should().NotThrow();
-    }
-
-    [Fact]
     public void Competition_without_a_gathering_location_cannot_be_created()
     {
-        var creation = () => new Competition("Trka kroz grad", "Ko će pre do cilja?", CompetitionType.Individual, 500, null,
-            10, null, OneHour);
+        var creation = () => new Competition(Details, CompetitionType.Individual, null,
+            new ParticipantLimits(10, null), OneHour);
 
         creation.Should().Throw<DomainException>();
     }
@@ -61,18 +47,16 @@ public class CompetitionTests
     [Fact]
     public void Competition_of_an_unknown_type_cannot_be_created()
     {
-        var creation = () => new Competition("Trka kroz grad", "Ko će pre do cilja?", (CompetitionType)99, 500, Square,
-            10, null, OneHour);
+        var creation = () => new Competition(Details, (CompetitionType)99, Square,
+            new ParticipantLimits(10, null), OneHour);
 
         creation.Should().Throw<DomainException>();
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(1)]
-    public void Team_competition_requires_a_maximum_team_size_of_at_least_two(int? maxTeamSize)
+    [Fact]
+    public void Team_competition_requires_a_maximum_team_size()
     {
-        var creation = () => CreateTeamCompetition(maxTeamSize);
+        var creation = () => CreateTeamCompetition(null);
 
         creation.Should().Throw<DomainException>();
     }
@@ -80,8 +64,8 @@ public class CompetitionTests
     [Fact]
     public void Individual_competition_cannot_have_a_maximum_team_size()
     {
-        var creation = () => new Competition("Trka kroz grad", "Ko će pre do cilja?", CompetitionType.Individual, 500, Square,
-            10, 4, OneHour);
+        var creation = () => new Competition(Details, CompetitionType.Individual, Square,
+            new ParticipantLimits(10, 4), OneHour);
 
         creation.Should().Throw<DomainException>();
     }

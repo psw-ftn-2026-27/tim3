@@ -254,4 +254,20 @@ public class LocationChallengeAuthoringCommandTests : BaseIntegrationTest
         assertContext.LocationChallenges.Should().NotContain(challenge => challenge.Id == challengeId);
         assertContext.ThematicChallenges.Should().Contain(thematicChallenge => thematicChallenge.Id == ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
     }
+
+    [Fact]
+    public async Task Location_challenge_deleted_from_a_draft_competition_leaves_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var challengeId = LocationChallengeSeed.IndividualRaceChainHiddenFountains.Id;
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var challengeCountBefore = arrangeContext.LocationChallenges.Count();
+
+        var response = await client.DeleteAsync($"/api/games/location-challenges/{challengeId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.LocationChallenges.Count().Should().Be(challengeCountBefore - 1);
+        assertContext.LocationChallenges.Should().NotContain(challenge => challenge.Id == challengeId);
+    }
 }

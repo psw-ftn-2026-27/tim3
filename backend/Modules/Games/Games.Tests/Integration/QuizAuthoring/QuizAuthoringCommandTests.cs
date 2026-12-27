@@ -459,4 +459,20 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Quiz_for_a_team_competition_is_not_saved()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = new CreateQuizDto("Kapela mira", "Kviz o kapeli.", 0,
+            new ChainMembershipDto(ChainKind.Competition, CompetitionSeed.DraftTeamRaceWithChain.Id));
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var quizCountBefore = arrangeContext.Quizzes.Count();
+
+        var response = await client.PostAsJsonAsync("/api/games/quizzes", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.Quizzes.Count().Should().Be(quizCountBefore);
+    }
 }

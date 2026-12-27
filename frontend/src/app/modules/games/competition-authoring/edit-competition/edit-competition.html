@@ -76,6 +76,20 @@
     <section class="card stack">
       <h2>Chain</h2>
 
+      <app-location-map
+        [locations]="placeLocations()"
+        [pickingPin]="true"
+        (pinPicked)="pickPlace($event)"
+      />
+      <p class="meta picked-pin" role="status">
+        @if (pickedPlace(); as name) {
+          Selected pin: {{ name }}
+        } @else {
+          The map shows the saved gathering location and the challenges. Click a pin to see which
+          one it is.
+        }
+      </p>
+
       @if (chainError()) {
         <p id="chain-error" class="error" role="alert" tabindex="-1">{{ chainError() }}</p>
       }
@@ -89,7 +103,12 @@
               } @else {
                 {{ challenge.name }}
               }
-              <p class="meta">{{ typeLabel(challenge) }}</p>
+              <p class="meta">
+                {{ typeLabel(challenge) }}
+                @if (challenge.latitude === null) {
+                  · no location yet
+                }
+              </p>
             </div>
             @if (confirmingId() === challenge.id) {
               <div class="confirm">

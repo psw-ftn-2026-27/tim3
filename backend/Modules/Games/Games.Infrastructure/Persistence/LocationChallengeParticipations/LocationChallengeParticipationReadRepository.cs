@@ -61,8 +61,11 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
             .FirstOrDefaultAsync();
         var discoveredPointIds = participation?.DiscoveredPointIds.ToList() ?? [];
 
+        // A challenge from a competition is not solved on its own, so its name and photos are not revealed either.
         var locationChallenge = await _dbContext.LocationChallenges
-            .Where(locationChallenge => locationChallenge.Id == locationChallengeId)
+            .Where(locationChallenge => locationChallenge.Id == locationChallengeId
+                && (locationChallenge.ChainMembership == null
+                    || locationChallenge.ChainMembership.Kind != ChainKind.Competition))
             .Select(locationChallenge => new
             {
                 locationChallenge.Id,

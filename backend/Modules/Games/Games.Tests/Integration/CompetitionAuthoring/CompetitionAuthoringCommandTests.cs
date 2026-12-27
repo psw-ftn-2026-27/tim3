@@ -32,13 +32,10 @@ public class CompetitionAuthoringCommandTests : BaseIntegrationTest
         assertContext.Competitions.Count().Should().Be(competitionCountBefore + 1);
         var stored = assertContext.Competitions.Single(competition => competition.Id == createdId);
         stored.Status.Should().Be(CompetitionStatus.Draft);
-        stored.Name.Should().Be("Trka po tvrđavi");
-        stored.Description.Should().Be("Timovi se takmiče na Petrovaradinu.");
+        stored.Details.Should().Be(new CompetitionDetails("Trka po tvrđavi", "Timovi se takmiče na Petrovaradinu.", 700));
         stored.Type.Should().Be(CompetitionType.Team);
-        stored.ExperienceGained.Should().Be(700);
         stored.GatheringLocation.Should().Be(new Location(45.2517, 19.8634));
-        stored.MaxParticipants.Should().Be(6);
-        stored.MaxTeamSize.Should().Be(4);
+        stored.Limits.Should().Be(new ParticipantLimits(6, 4));
         stored.MaxDuration.Should().Be(TimeSpan.FromMinutes(75));
     }
 
@@ -94,12 +91,9 @@ public class CompetitionAuthoringCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.Competitions.Single(competition => competition.Id == competitionId);
-        stored.Name.Should().Be("Velika timska trka");
-        stored.Description.Should().Be("Novi opis trke.");
-        stored.ExperienceGained.Should().Be(1000);
+        stored.Details.Should().Be(new CompetitionDetails("Velika timska trka", "Novi opis trke.", 1000));
         stored.GatheringLocation.Should().Be(new Location(45.1600, 19.8700));
-        stored.MaxParticipants.Should().Be(8);
-        stored.MaxTeamSize.Should().Be(4);
+        stored.Limits.Should().Be(new ParticipantLimits(8, 4));
         stored.MaxDuration.Should().Be(TimeSpan.FromMinutes(45));
     }
 

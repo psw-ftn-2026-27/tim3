@@ -1,5 +1,5 @@
 import { Component, computed, effect, input, output, signal } from '@angular/core';
-import { FormField, form, min, required, validate } from '@angular/forms/signals';
+import { FormField, form, maxLength, min, required, validate } from '@angular/forms/signals';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { CompetitionDto, CompetitionType, CreateCompetitionDto } from '../../api/games-api-types';
@@ -40,6 +40,7 @@ export class CompetitionForm {
     }),
     (path) => {
       required(path.name, { message: 'Name is required.' });
+      maxLength(path.name, 200, { message: 'Name can have at most 200 characters.' });
       required(path.description, { message: 'Description is required.' });
       required(path.experienceGained, { message: 'XP is required.' });
       min(path.experienceGained, 1, { message: 'XP must be at least 1.' });

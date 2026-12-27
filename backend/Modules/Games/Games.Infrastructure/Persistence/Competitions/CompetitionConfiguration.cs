@@ -17,5 +17,17 @@ internal static class CompetitionConfiguration
         builder.Property(competition => competition.Status).HasConversion<string>().HasMaxLength(20);
 
         builder.OwnsOne(competition => competition.GatheringLocation);
+        // The details and the limits keep the columns they had before they were grouped into value objects.
+        builder.OwnsOne(competition => competition.Details, details =>
+        {
+            details.Property(value => value.Name).HasColumnName("Name").HasMaxLength(CompetitionDetails.MaxNameLength);
+            details.Property(value => value.Description).HasColumnName("Description");
+            details.Property(value => value.ExperienceGained).HasColumnName("ExperienceGained");
+        });
+        builder.OwnsOne(competition => competition.Limits, limits =>
+        {
+            limits.Property(value => value.MaxParticipants).HasColumnName("MaxParticipants");
+            limits.Property(value => value.MaxTeamSize).HasColumnName("MaxTeamSize");
+        });
     }
 }

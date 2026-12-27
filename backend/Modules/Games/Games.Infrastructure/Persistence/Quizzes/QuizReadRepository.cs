@@ -92,7 +92,9 @@ internal sealed class QuizReadRepository : IQuizReadRepository
                 && quiz.ChainMembership.ChainId == competitionId)
             .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id)
-            .Select(quiz => new CompetitionChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title))
+            .Select(quiz => new CompetitionChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title,
+                quiz.Location == null ? null : quiz.Location.Latitude,
+                quiz.Location == null ? null : quiz.Location.Longitude))
             .ToListAsync();
     }
 

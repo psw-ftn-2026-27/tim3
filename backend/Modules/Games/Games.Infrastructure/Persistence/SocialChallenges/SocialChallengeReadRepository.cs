@@ -95,7 +95,9 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
                 && socialChallenge.ChainMembership.ChainId == competitionId)
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id)
-            .Select(socialChallenge => new CompetitionChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge, socialChallenge.Name))
+            .Select(socialChallenge => new CompetitionChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge, socialChallenge.Name,
+                socialChallenge.Location == null ? null : socialChallenge.Location.Latitude,
+                socialChallenge.Location == null ? null : socialChallenge.Location.Longitude))
             .ToListAsync();
     }
 
