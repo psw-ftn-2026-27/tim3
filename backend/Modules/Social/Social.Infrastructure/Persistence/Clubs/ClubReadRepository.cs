@@ -76,6 +76,19 @@ internal sealed class ClubReadRepository : IClubReadRepository
             .ToListAsync();
     }
 
+    public Task<List<UserClubDto>> GetClubsOfMemberAsync(Guid userId)
+    {
+        return _dbContext.Clubs
+            .Where(club => club.Members.Any(member => member.UserId == userId))
+            .OrderBy(club => club.Name)
+            .ThenBy(club => club.Id)
+            .Select(club => new UserClubDto(
+                club.Id,
+                club.Name,
+                club.Members.Select(member => member.UserId).ToList()))
+            .ToListAsync();
+    }
+
     private static IQueryable<ClubDto> ProjectToDtos(IQueryable<Club> clubs)
     {
         return clubs

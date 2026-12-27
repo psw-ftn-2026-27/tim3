@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Tests;
 using Social.Contracts;
 using Social.Infrastructure.Persistence;
 using Social.Tests.Integration.Seeds;
@@ -31,5 +32,40 @@ public class SocialApiTests : BaseIntegrationTest
             new ActiveClubCount(period, 2),
             new ActiveClubCount(weekWithTwoWalkersOutings, 1),
             new ActiveClubCount(weekWithoutOutings, 0));
+    }
+
+    [Fact]
+    public async Task A_user_gets_each_club_they_belong_to_with_all_its_members_including_the_owner()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var clubs = await socialApi.GetClubsOfUserAsync(WellKnownUsers.FourthExplorer);
+
+        var clubIds = clubs.Select(club => club.ClubId).ToList();
+        clubIds.Should().Contain(ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id);
+        clubIds.Should().Contain(ClubSeed.HistoriansWithAModeratorAMemberAndAPendingRequest.Id);
+        clubIds.Should().NotContain(ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember.Id);
+        clubIds.Should().NotContain(ClubSeed.PhotographersWithAPendingInvitation.Id);
+        var historians = clubs.Single(club =>
+            club.ClubId == ClubSeed.HistoriansWithAModeratorAMemberAndAPendingRequest.Id);
+        historians.Name.Should().Be("Istoričari Srema");
+        historians.MemberIds.Should().BeEquivalentTo(new[]
+        {
+            WellKnownUsers.SecondExplorer,
+            WellKnownUsers.ThirdExplorer,
+            WellKnownUsers.FourthExplorer
+        });
+    }
+
+    [Fact]
+    public async Task A_user_who_belongs_to_no_club_gets_an_empty_list()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var clubs = await socialApi.GetClubsOfUserAsync(Guid.NewGuid());
+
+        clubs.Should().BeEmpty();
     }
 }

@@ -24,6 +24,29 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Exploration.Domain.AudioGuides.AudioGuide", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TourId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TourId")
+                        .IsUnique();
+
+                    b.ToTable("AudioGuides", "exploration");
+                });
+
             modelBuilder.Entity("Exploration.Domain.Reviews.Review", b =>
                 {
                     b.Property<Guid>("Id")
@@ -166,6 +189,38 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Tours", "exploration");
+                });
+
+            modelBuilder.Entity("Exploration.Domain.AudioGuides.AudioGuide", b =>
+                {
+                    b.OwnsMany("Exploration.Domain.AudioGuides.AudioRecording", "Recordings", b1 =>
+                        {
+                            b1.Property<Guid>("AudioGuideId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("AudioAddress")
+                                .IsRequired();
+
+                            b1.Property<Guid>("KeyPointId");
+
+                            b1.Property<string>("Transcript")
+                                .IsRequired();
+
+                            b1.HasKey("AudioGuideId", "__synthesizedOrdinal");
+
+                            b1.ToTable("AudioGuides", "exploration");
+
+                            b1
+                                .ToJson("Recordings")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("AudioGuideId");
+                        });
+
+                    b.Navigation("Recordings");
                 });
 
             modelBuilder.Entity("Exploration.Domain.Reviews.Review", b =>

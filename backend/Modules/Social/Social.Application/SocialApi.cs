@@ -1,4 +1,5 @@
 using Social.Application.ChronicleEntries;
+using Social.Application.Clubs;
 using Social.Contracts;
 
 namespace Social.Application;
@@ -6,10 +7,14 @@ namespace Social.Application;
 public sealed class SocialApi : ISocialApi
 {
     private readonly IChronicleEntryReadRepository _chronicleEntryReadRepository;
+    private readonly IClubReadRepository _clubReadRepository;
 
-    public SocialApi(IChronicleEntryReadRepository chronicleEntryReadRepository)
+    public SocialApi(
+        IChronicleEntryReadRepository chronicleEntryReadRepository,
+        IClubReadRepository clubReadRepository)
     {
         _chronicleEntryReadRepository = chronicleEntryReadRepository;
+        _clubReadRepository = clubReadRepository;
     }
 
     public async Task<List<ActiveClubCount>> GetActiveClubCountsAsync(List<DateRange> ranges)
@@ -24,6 +29,14 @@ public sealed class SocialApi : ISocialApi
             ranges.Min(range => range.From), ranges.Max(range => range.To));
 
         return ranges.Select(range => new ActiveClubCount(range, CountActiveClubs(outings, range))).ToList();
+    }
+
+    public async Task<List<UserClub>> GetClubsOfUserAsync(Guid userId)
+    {
+        var clubs = await _clubReadRepository.GetClubsOfMemberAsync(userId);
+        return clubs
+            .Select(club => new UserClub(club.ClubId, club.Name, club.MemberIds))
+            .ToList();
     }
 
     private static int CountActiveClubs(List<ClubOutingDto> outings, DateRange range)

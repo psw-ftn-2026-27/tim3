@@ -285,5 +285,154 @@
         >
       </div>
     </section>
+
+    <section class="card stack">
+      <h2>Audio guide</h2>
+
+      @if (current.status !== 'Published') {
+        <p>
+          The tour is {{ current.status }}. An audio guide can be made only for a published tour.
+        </p>
+      } @else if (audioGuide.isLoading() && !audioGuide.hasValue()) {
+        <p class="loading">Loading audio guide...</p>
+      } @else if (audioGuide.error()) {
+        @switch (audioGuideErrorStatus()) {
+          @case (401) {
+            <div class="empty-state" role="alert">
+              <h2>Log in to edit the audio guide</h2>
+              <p>
+                The audio guide is edited by the tour's author, and your session may have expired.
+              </p>
+              <div class="empty-state-actions">
+                <a class="button button--primary" routerLink="/login">Log in</a>
+              </div>
+            </div>
+          }
+          @default {
+            <div class="empty-state" role="alert">
+              <h2>Could not load the audio guide</h2>
+              <p>Something went wrong on our side. Try again in a moment.</p>
+              <div class="empty-state-actions">
+                <button class="button" type="button" (click)="audioGuide.reload()">
+                  Try again
+                </button>
+              </div>
+            </div>
+          }
+        }
+      } @else if (audioGuide.value(); as guide) {
+        @if (guide.isPublished) {
+          <p><span class="badge">Published</span></p>
+        }
+
+        <ol class="recordings">
+          @for (point of guide.keyPoints; track point.id) {
+            <li class="stack">
+              <div class="key-point">
+                <strong>{{ $index + 1 }}. {{ point.name }}</strong>
+                <span class="badge">{{ point.recording ? 'Recorded' : 'No recording' }}</span>
+              </div>
+
+              @if (point.recording; as recording) {
+                <audio controls [src]="recording.audioAddress"></audio>
+                <p>{{ recording.transcript }}</p>
+              }
+
+              @if (recordingKeyPointId() === point.id) {
+                <form class="stack" (submit)="saveRecording($event)">
+                  <div class="field">
+                    <label for="audio-address">Audio address</label>
+                    <input
+                      id="audio-address"
+                      type="text"
+                      [formField]="recordingForm.audioAddress"
+                    />
+                    @if (recordingForm.audioAddress().touched()) {
+                      @for (message of recordingForm.audioAddress().errors(); track $index) {
+                        <p class="error">{{ message.message }}</p>
+                      }
+                    }
+                  </div>
+                  <div class="field">
+                    <label for="transcript">Transcript</label>
+                    <textarea
+                      id="transcript"
+                      rows="4"
+                      [formField]="recordingForm.transcript"
+                    ></textarea>
+                    @if (recordingForm.transcript().touched()) {
+                      @for (message of recordingForm.transcript().errors(); track $index) {
+                        <p class="error">{{ message.message }}</p>
+                      }
+                    }
+                  </div>
+
+                  @if (audioError()) {
+                    <p class="error" role="alert">{{ audioError() }}</p>
+                  }
+
+                  <div class="actions">
+                    <button
+                      class="button button--primary"
+                      type="submit"
+                      [disabled]="audioPending()"
+                    >
+                      Save
+                    </button>
+                    <button class="button" type="button" (click)="recordingKeyPointId.set(null)">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <div class="actions">
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="audioPending()"
+                    (click)="openRecordingForm(point)"
+                  >
+                    {{ point.recording ? 'Replace' : 'Add recording' }}
+                  </button>
+                  @if (point.recording && !guide.isPublished) {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="audioPending()"
+                      (click)="removeRecording(point.id)"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="empty">The tour has no key points yet.</li>
+          }
+        </ol>
+
+        @if (recordingKeyPointId() === null && audioError()) {
+          <p class="error" role="alert">{{ audioError() }}</p>
+        }
+
+        @if (audioSuccess()) {
+          <p class="success" role="status">{{ audioSuccess() }}</p>
+        }
+
+        @if (audioGuideReady()) {
+          <div>
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="audioPending()"
+              (click)="publishAudioGuide()"
+            >
+              Publish audio guide
+            </button>
+          </div>
+        }
+      }
+    </section>
   }
 </div>
