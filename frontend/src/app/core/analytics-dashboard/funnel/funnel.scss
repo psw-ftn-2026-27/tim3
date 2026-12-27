@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  align-items: baseline;
+  display: flex;
+  font-weight: 600;
+  gap: var(--space-4);
+  justify-content: space-between;
+  margin: 0 0 var(--space-2);
+}
+
+.count {
+  font-size: var(--font-size-xl);
+}
+
+// The empty part of the bar shows how many purchased tours did not reach the step.
+.bar {
+  background: var(--line);
+  border-radius: var(--radius-pill);
+  height: var(--space-4);
+  overflow: hidden;
+}
+
+.bar-fill {
+  background: var(--color-exploration-ink);
+  height: 100%;
+}
+
+// The transition stands between the bars of two steps; on a narrow screen the badge wraps below.
+.transition {
+  align-items: center;
+  border-left: 4px solid var(--line-strong);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-2) var(--space-4);
+}
+
+.transition--loss {
+  background: var(--color-danger-bg);
+  border-left-color: var(--color-danger);
+  font-weight: 600;
+}
+
+// The two times stand side by side and wrap on a narrow screen.
+.figures {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin-bottom: var(--space-4);
+}
+
+.figures dd {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  margin: 0;
+}

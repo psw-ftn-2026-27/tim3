@@ -28,4 +28,17 @@ public class PaymentApiTests : BaseIntegrationTest
 
         sales.Should().Equal(new DailySales(day, RevenueInEc: 24, SoldTours: 2));
     }
+
+    [Fact]
+    public async Task Another_module_gets_the_purchases_of_a_period_with_the_tours_of_a_bundle_and_without_the_day_before()
+    {
+        var day = DateOnly.FromDateTime(SalesSeed.Day);
+        using var scope = Factory.Services.CreateScope();
+        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+
+        var purchases = await paymentApi.GetTourPurchasesAsync(day, day);
+
+        purchases.Should().BeEquivalentTo(SalesSeed.ToursFromTheBundle.Select(token =>
+            new TourPurchase(token.BuyerId, token.TourId, token.PurchasedAt)));
+    }
 }

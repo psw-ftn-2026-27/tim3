@@ -4,14 +4,24 @@ using Payment.Contracts;
 namespace Administration.Tests.Integration;
 
 // Stands in for Payment at the contract boundary, so Administration's tests control the daily
-// sales without seeding another module's database. Mirrors the real contract's semantics: both
-// dates are included and days without a sale are omitted. Administration calls nothing else.
+// sales and the purchases without seeding another module's database. Mirrors the real contract's
+// semantics: both dates are included and days without a sale are omitted. Administration calls
+// nothing else.
 public sealed class FakePaymentApi : IPaymentApi
 {
     public Task<List<DailySales>> GetDailySalesAsync(DateOnly from, DateOnly to)
     {
         var sales = DailySalesStubSeed.All.Where(day => day.Date >= from && day.Date <= to).ToList();
         return Task.FromResult(sales);
+    }
+
+    public Task<List<TourPurchase>> GetTourPurchasesAsync(DateOnly from, DateOnly to)
+    {
+        var purchases = TourPurchaseStubSeed.All
+            .Where(purchase => DateOnly.FromDateTime(purchase.PurchasedAt) >= from
+                && DateOnly.FromDateTime(purchase.PurchasedAt) <= to)
+            .ToList();
+        return Task.FromResult(purchases);
     }
 
     public Task CreateProductAsync(Guid tourId, string name, Guid authorId, int priceInEc) =>

@@ -1,0 +1,37 @@
+<div class="stack">
+  <ol class="steps">
+    @for (step of steps(); track step.label) {
+      <li>
+        @if (step.transition; as transition) {
+          <p class="transition" [class.transition--loss]="transition.biggestLoss">
+            <span><span aria-hidden="true">↓ </span>{{ transition.text }}</span>
+            <!-- The badge says the same as the colour. -->
+            @if (transition.biggestLoss) {
+              <span class="badge">Biggest loss</span>
+            }
+          </p>
+        }
+        <p class="step">
+          <span>{{ step.label }}</span>
+          <span class="count">{{ formatNumber(step.count) }}</span>
+        </p>
+        <div class="bar" aria-hidden="true">
+          <div class="bar-fill" [style.width.%]="barWidth(step.count)"></div>
+        </div>
+      </li>
+    }
+  </ol>
+
+  <dl class="figures">
+    <div>
+      <dt>Average time from purchase to start</dt>
+      <dd>{{ duration(funnel().averageHoursToStart) }}</dd>
+    </div>
+    <div>
+      <dt>Average time from start to completion</dt>
+      <dd>{{ duration(funnel().averageHoursToCompletion) }}</dd>
+    </div>
+  </dl>
+
+  <p class="meta">The numbers for recent purchases can still grow.</p>
+</div>

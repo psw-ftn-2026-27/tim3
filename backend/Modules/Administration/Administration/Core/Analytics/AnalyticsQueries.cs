@@ -75,6 +75,27 @@ public sealed class AnalyticsQueries
         return new ClubsDto(CreateMetric(period, range => activeClubs[ToDateRange(range)]));
     }
 
+    // Exploration is asked only about the purchased tours, so a run without a purchase never gets here.
+    public async Task<FunnelDto> GetFunnelAsync(DateOnly from, DateOnly to)
+    {
+        var period = CreatePeriod(from, to);
+
+        var purchases = await _paymentApi.GetTourPurchasesAsync(period.From, period.To);
+        var runTimes = await _explorationApi.GetTourRunTimesAsync(
+            purchases.Select(purchase => new UserTour(purchase.BuyerId, purchase.TourId)).ToList());
+
+        var funnel = new Funnel(purchases, runTimes);
+        return new FunnelDto(
+            funnel.Purchased,
+            funnel.Started,
+            funnel.Completed,
+            funnel.StartedPercent,
+            funnel.CompletedPercent,
+            funnel.BiggestLoss,
+            funnel.AverageHoursToStart,
+            funnel.AverageHoursToCompletion);
+    }
+
     // The contracts count days in UTC, so today is the UTC date as well.
     private static Period CreatePeriod(DateOnly from, DateOnly to)
     {

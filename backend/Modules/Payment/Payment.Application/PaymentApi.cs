@@ -87,4 +87,12 @@ public sealed class PaymentApi : IPaymentApi
             .Select(date => new DailySales(date, revenue.GetValueOrDefault(date), soldTours.GetValueOrDefault(date)))
             .ToList();
     }
+
+    public async Task<List<TourPurchase>> GetTourPurchasesAsync(DateOnly from, DateOnly to)
+    {
+        var purchases = await _purchaseTokens.GetPurchasesAsync(from, to);
+        return purchases
+            .Select(purchase => new TourPurchase(purchase.BuyerId, purchase.TourId, purchase.PurchasedAt))
+            .ToList();
+    }
 }

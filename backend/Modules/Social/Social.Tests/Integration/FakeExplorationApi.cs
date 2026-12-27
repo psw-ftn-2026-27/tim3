@@ -65,4 +65,9 @@ public sealed class FakeExplorationApi : IExplorationApi
     {
         return Task.FromResult(new List<DailyTourActivity>());
     }
+
+    public Task<List<TourRunTimes>> GetTourRunTimesAsync(List<UserTour> userTours)
+    {
+        return Task.FromResult(new List<TourRunTimes>());
+    }
 }

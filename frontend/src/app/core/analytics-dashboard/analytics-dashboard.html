@@ -125,6 +125,29 @@
           </div>
         }
       </section>
+
+      <section class="card stack" aria-labelledby="funnel-title">
+        <h2 id="funnel-title">Funnel</h2>
+        <p class="meta">Tours purchased in this period, followed until today.</p>
+
+        @if (funnel.isLoading()) {
+          <p class="loading">Loading the funnel...</p>
+        } @else if (funnel.error()) {
+          <div class="empty-state" role="alert">
+            <h2>The funnel is currently not available</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="retry()">Try again</button>
+            </div>
+          </div>
+        } @else if (funnel.value(); as current) {
+          @if (current.purchased === 0) {
+            <p class="empty">No purchases in this period</p>
+          } @else {
+            <app-funnel [funnel]="current" />
+          }
+        }
+      </section>
     }
   }
 </div>

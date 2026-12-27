@@ -37,3 +37,16 @@ export interface ChallengesDto {
 export interface ClubsDto {
   activeClubs: MetricDto;
 }
+
+export type FunnelTransition = 'PurchaseToStart' | 'StartToCompletion';
+
+export interface FunnelDto {
+  purchased: number;
+  started: number;
+  completed: number;
+  startedPercent: number | null;
+  completedPercent: number | null;
+  biggestLoss: FunnelTransition | null;
+  averageHoursToStart: number | null;
+  averageHoursToCompletion: number | null;
+}
