@@ -6,6 +6,7 @@ import {
   DefineKeyPointsDto,
   OfferTrialDto,
   PublishTourDto,
+  RecordKeyPointDto,
   TourDto,
   TransportTimeDto,
 } from '../api/exploration-api-types';
@@ -46,5 +47,21 @@ export class TourAuthoring {
 
   async withdrawTrial(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${id}/trial`));
+  }
+
+  async recordKeyPoint(id: string, keyPointId: string, dto: RecordKeyPointDto): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(`${BASE_URL}/${id}/audio-guide/recordings/${keyPointId}`, dto),
+    );
+  }
+
+  async removeRecording(id: string, keyPointId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(`${BASE_URL}/${id}/audio-guide/recordings/${keyPointId}`),
+    );
+  }
+
+  async publishAudioGuide(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/audio-guide/publish`, {}));
   }
 }

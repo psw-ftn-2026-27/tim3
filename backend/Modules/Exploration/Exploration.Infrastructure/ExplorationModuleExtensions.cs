@@ -1,4 +1,6 @@
 using Exploration.Application;
+using Exploration.Application.AudioGuideAuthoring;
+using Exploration.Application.AudioGuides;
 using Exploration.Application.Reviews;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
@@ -8,9 +10,11 @@ using Exploration.Application.TourReviewing;
 using Exploration.Application.Tours;
 using Exploration.Application.TrialOffering;
 using Exploration.Contracts;
+using Exploration.Domain.AudioGuides;
 using Exploration.Domain.Reviews;
 using Exploration.Domain.TourExecutions;
 using Exploration.Infrastructure.Persistence;
+using Exploration.Infrastructure.Persistence.AudioGuides;
 using Exploration.Infrastructure.Persistence.Reviews;
 using Exploration.Infrastructure.Persistence.TourExecutions;
 using Exploration.Infrastructure.Persistence.Tours;
@@ -31,10 +35,12 @@ public static class ExplorationModuleExtensions
         services.AddScoped<ITourRepository, TourRepository>();
         services.AddScoped<ITourExecutionRepository, TourExecutionRepository>();
         services.AddScoped<IReviewRepository, ReviewRepository>();
+        services.AddScoped<IAudioGuideRepository, AudioGuideRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ExplorationDbContext>());
         services.AddScoped<ITourReadRepository, TourReadRepository>();
         services.AddScoped<ITourExecutionReadRepository, TourExecutionReadRepository>();
         services.AddScoped<IReviewReadRepository, ReviewReadRepository>();
+        services.AddScoped<IAudioGuideReadRepository, AudioGuideReadRepository>();
 
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourAuthoringQueries>();
@@ -47,6 +53,9 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourReviewingService>();
         services.AddScoped<TourReviewingQueries>();
         services.AddScoped<TrialOfferingService>();
+        services.AddScoped<AudioGuidePolicy>();
+        services.AddScoped<AudioGuideAuthoringService>();
+        services.AddScoped<AudioGuideAuthoringQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 

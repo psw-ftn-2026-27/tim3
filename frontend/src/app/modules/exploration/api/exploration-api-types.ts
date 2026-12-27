@@ -194,3 +194,25 @@ export interface TourReviewsDto {
   ratingCounts: RatingCountDto[];
   reviews: ReviewDto[];
 }
+
+export interface AudioRecordingDto {
+  audioAddress: string;
+  transcript: string;
+}
+
+export interface AudioGuideKeyPointDto {
+  id: string;
+  order: number;
+  name: string;
+  recording: AudioRecordingDto | null;
+}
+
+export interface AudioGuideDto {
+  isPublished: boolean;
+  keyPoints: AudioGuideKeyPointDto[];
+}
+
+export interface RecordKeyPointDto {
+  audioAddress: string;
+  transcript: string;
+}
