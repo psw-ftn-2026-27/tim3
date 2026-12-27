@@ -8,8 +8,12 @@
     />
   } @else {
     <header class="card profile-head">
-      <span class="avatar avatar--large" aria-hidden="true">{{ username().charAt(0) }}</span>
-      <div>
+      @if (identity.value()?.avatarUrl; as avatarUrl) {
+        <img class="avatar avatar--large" [src]="avatarUrl" [alt]="username() + ' profile picture'" />
+      } @else {
+        <span class="avatar avatar--large" aria-hidden="true">{{ username().charAt(0) }}</span>
+      }
+      <div class="profile-identity">
         <h1>{{ username() }}</h1>
         @if (summary.hasValue()) {
           <p class="counts">
@@ -19,7 +23,16 @@
             <strong>{{ summary.value().followingCount }}</strong> following
           </p>
         }
+        @if (identity.value(); as identity) {
+          @if (identity.bio) {
+            <p class="bio">{{ identity.bio }}</p>
+          }
+          @if (identity.readinessStatus) {
+            <p class="meta">{{ identity.readinessStatus }}</p>
+          }
+        }
       </div>
+      <a class="button" routerLink="/social/profile/edit">Edit profile</a>
     </header>
 
     <!-- Shown only while somebody waits for an answer. -->

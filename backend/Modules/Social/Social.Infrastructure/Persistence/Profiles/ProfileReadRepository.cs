@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 using Social.Application.FollowManagement;
 using Social.Application.FollowRequesting;
+using Social.Application.ProfileEditing;
 using Social.Application.Profiles;
 using Social.Domain.Profiles;
 
@@ -14,6 +15,22 @@ internal sealed class ProfileReadRepository : IProfileReadRepository
     public ProfileReadRepository(SocialDbContext dbContext)
     {
         _dbContext = dbContext;
+    }
+
+    public async Task<MyIdentityDto> GetMyIdentityAsync(Guid userId)
+    {
+        var identity = await _dbContext.Profiles
+            .Where(profile => profile.UserId == userId)
+            .Select(profile => new MyIdentityDto(
+                profile.AvatarUrl,
+                profile.Bio.Text,
+                profile.Bio.Visibility,
+                profile.ReadinessStatus.Text,
+                profile.ReadinessStatus.Visibility))
+            .FirstOrDefaultAsync();
+
+        // A user who has not edited their profile yet has no row; the form opens empty and public.
+        return identity ?? new MyIdentityDto(null, string.Empty, ProfileVisibility.Everyone, string.Empty, ProfileVisibility.Everyone);
     }
 
     public async Task<PageResult<SentFollowRequestRowDto>> GetSentRequestsAsync(Guid senderId, int page, int pageSize)

@@ -10,6 +10,7 @@ import {
   ConnectedUserDto,
   FoundUserDto,
   IncomingFollowRequestDto,
+  MyIdentityDto,
   ProfileSummaryDto,
   SentFollowRequestDto,
 } from '../../api/social-api-types';
@@ -43,6 +44,9 @@ export class Profile {
   protected readonly currentUserId = computed(() => this.auth.user()?.id ?? null);
   // The server names a user by the part of the email before "@".
   protected readonly username = computed(() => this.auth.user()?.email.split('@')[0] ?? '');
+
+  // The owner's own identity, previewed at the top; edited on /social/profile/edit.
+  protected readonly identity = httpResource<MyIdentityDto>(() => '/api/social/profile/identity');
 
   protected readonly summary = httpResource<ProfileSummaryDto>(() => '/api/social/profile/summary');
   protected readonly summaryErrorStatus = computed(() => {

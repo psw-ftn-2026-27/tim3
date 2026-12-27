@@ -19,7 +19,7 @@ namespace Social.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("social")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -197,6 +197,9 @@ namespace Social.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AvatarUrl")
+                        .HasColumnType("text");
+
                     b.PrimitiveCollection<List<Guid>>("Following")
                         .IsRequired()
                         .HasColumnType("uuid[]");
@@ -273,13 +276,6 @@ namespace Social.Infrastructure.Persistence.Migrations
                                 .HasColumnType("text[]")
                                 .HasColumnName("Images");
 
-                            b1.Property<string>("Kind")
-                                .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("character varying(20)")
-                                .HasColumnName("Kind")
-                                .HasDefaultValueSql("'Outing'");
-
                             b1.Property<DateOnly>("OutingDate")
                                 .HasColumnType("date")
                                 .HasColumnName("OutingDate");
@@ -295,11 +291,6 @@ namespace Social.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("Place");
 
-                            b1.Property<string>("Placement")
-                                .HasMaxLength(20)
-                                .HasColumnType("character varying(20)")
-                                .HasColumnName("Placement");
-
                             b1.Property<string>("Title")
                                 .IsRequired()
                                 .HasMaxLength(200)
@@ -312,6 +303,34 @@ namespace Social.Infrastructure.Persistence.Migrations
 
                             b1.WithOwner()
                                 .HasForeignKey("ChronicleEntryId");
+
+                            b1.OwnsOne("Social.Domain.ChronicleEntries.EntryKindAndPlacement", "KindAndPlacement", b2 =>
+                                {
+                                    b2.Property<Guid>("ChronicleEntryDetailsChronicleEntryId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<string>("Kind")
+                                        .IsRequired()
+                                        .HasMaxLength(20)
+                                        .HasColumnType("character varying(20)")
+                                        .HasColumnName("Kind")
+                                        .HasDefaultValueSql("'Outing'");
+
+                                    b2.Property<string>("Placement")
+                                        .HasMaxLength(20)
+                                        .HasColumnType("character varying(20)")
+                                        .HasColumnName("Placement");
+
+                                    b2.HasKey("ChronicleEntryDetailsChronicleEntryId");
+
+                                    b2.ToTable("ChronicleEntries", "social");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ChronicleEntryDetailsChronicleEntryId");
+                                });
+
+                            b1.Navigation("KindAndPlacement")
+                                .IsRequired();
                         });
 
                     b.Navigation("Details")
@@ -382,6 +401,71 @@ namespace Social.Infrastructure.Persistence.Migrations
                         .WithMany("SentRequests")
                         .HasForeignKey("ProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Social.Domain.Profiles.Profile", b =>
+                {
+                    b.OwnsOne("Social.Domain.Profiles.Bio", "Bio", b1 =>
+                        {
+                            b1.Property<Guid>("ProfileId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Text")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(280)
+                                .HasColumnType("character varying(280)")
+                                .HasColumnName("Bio")
+                                .HasDefaultValueSql("''");
+
+                            b1.Property<string>("Visibility")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("BioVisibility")
+                                .HasDefaultValueSql("'Everyone'");
+
+                            b1.HasKey("ProfileId");
+
+                            b1.ToTable("Profiles", "social");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProfileId");
+                        });
+
+                    b.OwnsOne("Social.Domain.Profiles.ReadinessStatus", "ReadinessStatus", b1 =>
+                        {
+                            b1.Property<Guid>("ProfileId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Text")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(80)
+                                .HasColumnType("character varying(80)")
+                                .HasColumnName("ReadinessStatus")
+                                .HasDefaultValueSql("''");
+
+                            b1.Property<string>("Visibility")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("ReadinessStatusVisibility")
+                                .HasDefaultValueSql("'Everyone'");
+
+                            b1.HasKey("ProfileId");
+
+                            b1.ToTable("Profiles", "social");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProfileId");
+                        });
+
+                    b.Navigation("Bio")
+                        .IsRequired();
+
+                    b.Navigation("ReadinessStatus")
                         .IsRequired();
                 });
 

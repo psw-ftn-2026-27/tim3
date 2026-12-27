@@ -1,11 +1,13 @@
 using Shared.Domain;
 using Social.Application.FollowManagement;
 using Social.Application.FollowRequesting;
+using Social.Application.ProfileEditing;
 
 namespace Social.Application.Profiles;
 
 public interface IProfileReadRepository
 {
+    Task<MyIdentityDto> GetMyIdentityAsync(Guid userId);
     Task<PageResult<SentFollowRequestRowDto>> GetSentRequestsAsync(Guid senderId, int page, int pageSize);
     Task<PageResult<IncomingFollowRequestRowDto>> GetIncomingRequestsAsync(Guid recipientId, int page, int pageSize);
     Task<ProfileSummaryDto> GetSummaryAsync(Guid userId);
