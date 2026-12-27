@@ -54,6 +54,26 @@ public class AnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Administrator_sees_how_the_tours_purchased_in_the_period_were_started_and_completed_until_now()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync("/api/administration/analytics/funnel?from=2026-03-11&to=2026-03-20");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var funnel = await response.Content.ReadFromJsonAsync<FunnelDto>(JsonOptions);
+        funnel.Should().Be(new FunnelDto(
+            Purchased: 3,
+            Started: 2,
+            Completed: 1,
+            StartedPercent: 200.0 / 3,
+            CompletedPercent: 50,
+            BiggestLoss: FunnelTransition.StartToCompletion,
+            AverageHoursToStart: 72,
+            AverageHoursToCompletion: 3));
+    }
+
+    [Fact]
     public async Task Sales_of_a_period_that_starts_after_it_ends_are_rejected()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

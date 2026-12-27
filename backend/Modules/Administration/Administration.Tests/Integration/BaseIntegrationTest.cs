@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Exploration.Contracts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,8 @@ public sealed class AdministrationApiFactory : ExplorerApiFactory
         {
             services.RemoveAll<IPaymentApi>();
             services.AddSingleton<IPaymentApi, FakePaymentApi>();
+            services.RemoveAll<IExplorationApi>();
+            services.AddSingleton<IExplorationApi, FakeExplorationApi>();
             services.RemoveAll<ISocialApi>();
             services.AddSingleton<ISocialApi, FakeSocialApi>();
         });

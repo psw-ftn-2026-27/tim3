@@ -21,4 +21,8 @@ public interface IPaymentApi
 
     // Sales of the whole platform by day, both dates included. Days without a sale are omitted.
     Task<List<DailySales>> GetDailySalesAsync(DateOnly from, DateOnly to);
+
+    // Tours bought on the whole platform in the period, both dates included, with days in UTC.
+    // Every tour of a bundle is its own purchase.
+    Task<List<TourPurchase>> GetTourPurchasesAsync(DateOnly from, DateOnly to);
 }

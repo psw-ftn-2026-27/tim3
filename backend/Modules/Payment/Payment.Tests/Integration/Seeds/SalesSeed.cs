@@ -7,15 +7,19 @@ using Cart = Payment.Domain.ShoppingCarts.ShoppingCart;
 
 namespace Payment.Tests.Integration.Seeds;
 
-// Not part of PaymentSeed.All: the test of the daily sales seeds only this wallet and these purchases.
+// Not part of PaymentSeed.All: the tests of the sales of a period seed only this wallet and these purchases.
 // On one day the buyer gets a deposit of 100 EC, buys a gift card of 10 EC for someone else, and buys
 // a bundle of two tours for 30 EC with a 20% coupon and a received gift card of 10 EC.
+// Someone else buys a tour at the very end of the day before.
 internal static class SalesSeed
 {
     public static readonly DateTime Day = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
 
     public static readonly Wallet BuyerWallet;
     public static readonly IReadOnlyCollection<TourPurchaseToken> ToursFromTheBundle;
+
+    public static readonly TourPurchaseToken CityWalkOnTheDayBefore = new(
+        WellKnownUsers.EighthExplorer, ProductSeed.CityWalk.TourId, new DateTime(2026, 11, 4, 23, 59, 59, DateTimeKind.Utc));
 
     static SalesSeed()
     {
@@ -30,7 +34,7 @@ internal static class SalesSeed
         ToursFromTheBundle = Buy(cart, receivedGiftCard);
     }
 
-    public static object[] All => [BuyerWallet, .. ToursFromTheBundle];
+    public static object[] All => [BuyerWallet, .. ToursFromTheBundle, CityWalkOnTheDayBefore];
 
     private static IReadOnlyCollection<TourPurchaseToken> Buy(Cart cart, GiftCard giftCard)
     {

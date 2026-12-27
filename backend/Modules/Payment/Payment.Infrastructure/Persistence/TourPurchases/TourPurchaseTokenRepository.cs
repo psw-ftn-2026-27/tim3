@@ -44,6 +44,15 @@ internal sealed class TourPurchaseTokenRepository : ITourPurchaseTokenRepository
             .ToDictionaryAsync(day => day.Date, day => day.Count);
     }
 
+    public Task<List<TourPurchaseDto>> GetPurchasesAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.TourPurchaseTokens
+            .Where(token => DateOnly.FromDateTime(token.PurchasedAt) >= from
+                && DateOnly.FromDateTime(token.PurchasedAt) <= to)
+            .Select(token => new TourPurchaseDto(token.BuyerId, token.TourId, token.PurchasedAt))
+            .ToListAsync();
+    }
+
     public void Add(TourPurchaseToken token)
     {
         _dbContext.TourPurchaseTokens.Add(token);

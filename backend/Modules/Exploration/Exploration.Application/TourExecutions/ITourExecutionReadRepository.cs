@@ -9,4 +9,7 @@ public interface ITourExecutionReadRepository
     Task<List<Guid>> GetCompleterIdsAsync(Guid tourId, List<Guid> userIds);
     Task<Dictionary<DateOnly, int>> CountStartedByDayAsync(DateOnly from, DateOnly to);
     Task<Dictionary<DateOnly, int>> CountCompletedByDayAsync(DateOnly from, DateOnly to);
+
+    // Covers every combination of the given tourists and tours that has a run.
+    Task<List<TourRunTimesDto>> GetRunTimesAsync(List<Guid> touristIds, List<Guid> tourIds);
 }

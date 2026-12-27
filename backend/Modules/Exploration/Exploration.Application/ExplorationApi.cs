@@ -64,4 +64,29 @@ public sealed class ExplorationApi : IExplorationApi
             .Select(date => new DailyTourActivity(date, started.GetValueOrDefault(date), completed.GetValueOrDefault(date)))
             .ToList();
     }
+
+    // One read covers all the pairs. It also finds a given user on a tour given only for someone
+    // else, so the answer is built from the given pairs and not from what was read.
+    public async Task<List<TourRunTimes>> GetTourRunTimesAsync(List<UserTour> userTours)
+    {
+        var runTimes = await _tourExecutionReadRepository.GetRunTimesAsync(
+            userTours.Select(userTour => userTour.UserId).Distinct().ToList(),
+            userTours.Select(userTour => userTour.TourId).Distinct().ToList());
+        var timesByUserTour = runTimes.ToDictionary(times => new UserTour(times.TouristId, times.TourId));
+
+        return userTours
+            .Distinct()
+            .Select(userTour => ToRunTimes(userTour, timesByUserTour.GetValueOrDefault(userTour)))
+            .ToList();
+    }
+
+    private static TourRunTimes ToRunTimes(UserTour userTour, TourRunTimesDto? times)
+    {
+        return new TourRunTimes(
+            userTour.UserId,
+            userTour.TourId,
+            times?.FirstStartedAt,
+            times?.CompletedRunStartedAt,
+            times?.CompletedRunEndedAt);
+    }
 }

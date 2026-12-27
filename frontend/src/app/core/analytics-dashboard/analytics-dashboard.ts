@@ -5,17 +5,20 @@ import { RouterLink } from '@angular/router';
 import {
   ChallengesDto,
   ClubsDto,
+  FunnelDto,
   SalesDto,
   TourActivityDto,
 } from '../../shared/api/administration';
+import { Funnel } from './funnel/funnel';
 import { Indicator, IndicatorCard } from './indicator-card/indicator-card';
 import { IndicatorChart } from './indicator-chart/indicator-chart';
 
 const BASE_URL = '/api/administration/analytics';
 
-// The administrator's business figures for a period, and a chart of the selected one.
+// The administrator's business figures for a period, a chart of the selected one, and the funnel
+// from the purchase of a tour to its completion.
 @Component({
-  imports: [FormField, IndicatorCard, IndicatorChart, RouterLink],
+  imports: [FormField, Funnel, IndicatorCard, IndicatorChart, RouterLink],
   selector: 'app-analytics-dashboard',
   styleUrl: './analytics-dashboard.scss',
   templateUrl: './analytics-dashboard.html',
@@ -47,7 +50,10 @@ export class AnalyticsDashboard {
   private readonly challenges = httpResource<ChallengesDto>(() => this.url('challenges'));
   private readonly clubs = httpResource<ClubsDto>(() => this.url('clubs'));
 
-  // All four requests need the same role, so the first one tells whether the user may see the page.
+  // The funnel joins the data of two modules, so it has a request of its own.
+  protected readonly funnel = httpResource<FunnelDto>(() => this.url('funnel'));
+
+  // All five requests need the same role, so the first one tells whether the user may see the page.
   protected readonly accessErrorStatus = computed(() => {
     const failure = this.sales.error();
     return failure instanceof HttpErrorResponse ? failure.status : null;
@@ -117,7 +123,13 @@ export class AnalyticsDashboard {
   }
 
   protected retry(): void {
-    for (const resource of [this.sales, this.tourActivity, this.challenges, this.clubs]) {
+    for (const resource of [
+      this.sales,
+      this.tourActivity,
+      this.challenges,
+      this.clubs,
+      this.funnel,
+    ]) {
       if (resource.error()) {
         resource.reload();
       }

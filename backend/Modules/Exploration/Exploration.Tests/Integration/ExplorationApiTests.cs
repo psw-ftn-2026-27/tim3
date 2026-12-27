@@ -227,4 +227,37 @@ public class ExplorationApiTests : BaseIntegrationTest
 
         activity.Should().Equal(new DailyTourActivity(today, StartedTours: 1, CompletedTours: 1));
     }
+
+    [Fact]
+    public async Task Another_module_learns_the_first_start_and_the_first_completed_run_of_a_tour_abandoned_before()
+    {
+        Factory.Reseed<ExplorationDbContext>([.. TourSeed.All, .. TourRunSeed.All]);
+        var completed = TourRunSeed.CompletedVineyards;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var times = await explorationApi.GetTourRunTimesAsync([new UserTour(completed.TouristId, completed.TourId)]);
+
+        times.Should().Equal(new TourRunTimes(
+            completed.TouristId,
+            completed.TourId,
+            TourRunSeed.AbandonedRunStartedAt,
+            TourRunSeed.CompletedRunStartedAt,
+            TourRunSeed.CompletedRunEndedAt));
+    }
+
+    [Fact]
+    public async Task Another_module_gets_no_times_for_a_tour_never_started_and_no_runs_it_did_not_ask_for()
+    {
+        Factory.Reseed<ExplorationDbContext>([.. TourSeed.All, .. TourRunSeed.All]);
+        var started = new UserTour(TourRunSeed.CompletedVineyards.TouristId, TourRunSeed.CompletedVineyards.TourId);
+        var neverStarted = new UserTour(WellKnownUsers.SeventhExplorer, TourRunSeed.ActiveOnTheMonasteries.TourId);
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var times = await explorationApi.GetTourRunTimesAsync([started, neverStarted]);
+
+        times.Select(time => new UserTour(time.UserId, time.TourId)).Should().BeEquivalentTo([started, neverStarted]);
+        times.Should().Contain(new TourRunTimes(neverStarted.UserId, neverStarted.TourId, null, null, null));
+    }
 }

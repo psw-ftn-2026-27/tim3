@@ -39,4 +39,10 @@ public sealed class AnalyticsController : ControllerBase
     {
         return await _analyticsQueries.GetClubsAsync(from, to);
     }
+
+    [HttpGet("funnel")]
+    public async Task<ActionResult<FunnelDto>> GetFunnel([FromQuery] DateOnly from, [FromQuery] DateOnly to)
+    {
+        return await _analyticsQueries.GetFunnelAsync(from, to);
+    }
 }

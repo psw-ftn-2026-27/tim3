@@ -96,4 +96,22 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
             .Select(day => new { Date = day.Key, Count = day.Count() })
             .ToDictionaryAsync(day => day.Date, day => day.Count);
     }
+
+    public Task<List<TourRunTimesDto>> GetRunTimesAsync(List<Guid> touristIds, List<Guid> tourIds)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => touristIds.Contains(execution.TouristId) && tourIds.Contains(execution.TourId))
+            .GroupBy(execution => new { execution.TouristId, execution.TourId })
+            .Select(runs => new TourRunTimesDto(
+                runs.Key.TouristId,
+                runs.Key.TourId,
+                runs.Min(run => run.StartedAt),
+                runs.Where(run => run.Status == TourExecutionStatus.Completed)
+                    .OrderBy(run => run.EndedAt)
+                    .Select(run => (DateTime?)run.StartedAt)
+                    .FirstOrDefault(),
+                runs.Where(run => run.Status == TourExecutionStatus.Completed)
+                    .Min(run => run.EndedAt)))
+            .ToListAsync();
+    }
 }

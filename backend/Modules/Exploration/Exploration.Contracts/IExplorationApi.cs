@@ -26,4 +26,8 @@ public interface IExplorationApi
 
     // Tour activity of the whole platform by day, both dates included. Days without activity are omitted.
     Task<List<DailyTourActivity>> GetDailyTourActivityAsync(DateOnly from, DateOnly to);
+
+    // When the given users ran the given tours, up to now. Every given pair is returned once, also
+    // when the user never started the tour, and no other pair is returned.
+    Task<List<TourRunTimes>> GetTourRunTimesAsync(List<UserTour> userTours);
 }
