@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
 using Shared.Tests;
@@ -19,6 +20,7 @@ internal static class QuizSeed
     public static readonly Quiz DraftNoviSadWeekChainQuiz;
     public static readonly Quiz DraftSuboticaWeekChainQuiz;
     public static readonly Quiz PublishedHungaryMonthChainDanubeQuiz;
+    public static readonly Quiz DraftIndividualRaceChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Karlovačka gimnazija", "Odgovori na pitanja o gimnaziji.", 0), new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftIndividualRaceWithChain.Id));
 
     static QuizSeed()
     {
@@ -65,19 +67,19 @@ internal static class QuizSeed
         ArchivedMarketQuiz.Retire();
         ArchivedMarketQuiz.Archive();
 
-        DraftNoviSadWeekChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Zmaj Jovina ulica", "Odgovori na tri pitanja o ulici.", 35), ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
+        DraftNoviSadWeekChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Zmaj Jovina ulica", "Odgovori na tri pitanja o ulici.", 35), new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id));
         DraftNoviSadWeekChainQuiz.AddQuestion("Kome je ulica posvećena?", [new Answer("Jovanu Jovanoviću Zmaju", true), new Answer("Đuri Jakšiću", false)]);
         DraftNoviSadWeekChainQuiz.AddQuestion("Gde se ulica završava?", [new Answer("Na Trgu slobode", true), new Answer("Na keju", false)]);
         DraftNoviSadWeekChainQuiz.AddQuestion("Čiji spomenik stoji u ulici?", [new Answer("Zmaja", true), new Answer("Miletića", false)]);
         DraftNoviSadWeekChainQuiz.UpdateDetails(new QuizDetails("Zmaj Jovina ulica", "Odgovori na tri pitanja o ulici.", 35), new Location(45.2560, 19.8455));
 
-        DraftSuboticaWeekChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Gradska kuća", "Odgovori na tri pitanja o Gradskoj kući.", 30), ThematicChallengeSeed.DraftSuboticaWeekWithUnpublishableChain.Id);
+        DraftSuboticaWeekChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Gradska kuća", "Odgovori na tri pitanja o Gradskoj kući.", 30), new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.DraftSuboticaWeekWithUnpublishableChain.Id));
         DraftSuboticaWeekChainQuiz.AddQuestion("U kom stilu je građena?", [new Answer("Secesiji", true), new Answer("Baroku", false)]);
         DraftSuboticaWeekChainQuiz.AddQuestion("Koliko je visoka kula?", [new Answer("76 m", true), new Answer("30 m", false)]);
         DraftSuboticaWeekChainQuiz.AddQuestion("Kada je završena?", [new Answer("1912. godine", true), new Answer("1850. godine", false)]);
         DraftSuboticaWeekChainQuiz.UpdateDetails(new QuizDetails("Gradska kuća", "Odgovori na tri pitanja o Gradskoj kući.", 30), new Location(46.1003, 19.6656));
 
-        PublishedHungaryMonthChainDanubeQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Dunav u Budimpešti", "Odgovori na tri pitanja o Dunavu.", 45), ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+        PublishedHungaryMonthChainDanubeQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Dunav u Budimpešti", "Odgovori na tri pitanja o Dunavu.", 45), new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id));
         PublishedHungaryMonthChainDanubeQuiz.AddQuestion("Koliko mostova ima Budimpešta?", [new Answer("Devet", true), new Answer("Tri", false)]);
         PublishedHungaryMonthChainDanubeQuiz.AddQuestion("Koji most je najstariji?", [new Answer("Lančani", true), new Answer("Elizabetin", false)]);
         PublishedHungaryMonthChainDanubeQuiz.AddQuestion("Koje ostrvo je između Budima i Pešte?", [new Answer("Margitino", true), new Answer("Čepel", false)]);
@@ -85,5 +87,5 @@ internal static class QuizSeed
         PublishedHungaryMonthChainDanubeQuiz.PublishWithThematicChallenge();
     }
 
-    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz, PublishedHungaryMonthChainDanubeQuiz];
+    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz, PublishedHungaryMonthChainDanubeQuiz, DraftIndividualRaceChainQuiz];
 }

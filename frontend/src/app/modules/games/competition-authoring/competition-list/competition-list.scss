@@ -1,0 +1,24 @@
+.paging {
+  display: flex;
+  gap: var(--space-3);
+}
+
+// The name's link covers the whole row, so a click anywhere in it opens the competition.
+.table tbody tr {
+  position: relative;
+}
+
+.table a::after {
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+// The link is as large as the row, so the keyboard focus ring goes around the row too.
+.table a:focus-visible {
+  outline: none;
+}
+
+.table a:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+}

@@ -19,7 +19,7 @@ public class SocialChallengeAuthoringQueryTests : BaseIntegrationTest
 
         var challenges = await client.GetFromJsonAsync<PageResult<SocialChallengeDto>>("/api/games/social-challenges", JsonOptions);
 
-        var standaloneChallenges = SocialChallengeSeed.All.Where(challenge => challenge.ThematicChallengeId is null).ToList();
+        var standaloneChallenges = SocialChallengeSeed.All.Where(challenge => challenge.ChainMembership is null).ToList();
 
         challenges!.TotalCount.Should().Be(standaloneChallenges.Count);
         challenges.Items.Select(challenge => challenge.Id).Should().BeEquivalentTo(standaloneChallenges.Select(challenge => challenge.Id));
@@ -45,6 +45,6 @@ public class SocialChallengeAuthoringQueryTests : BaseIntegrationTest
 
         challenge.Should().Be(new SocialChallengeDto(seeded.Id, seeded.Name, seeded.Status, seeded.ActivePeriod.Start,
             seeded.ActivePeriod.End, seeded.Gathering.PeopleRequired, seeded.Gathering.Radius, seeded.Completion.ExperienceGained, seeded.Completion.EndMessage,
-            seeded.Location!.Latitude, seeded.Location.Longitude, seeded.ThematicChallengeId));
+            seeded.Location!.Latitude, seeded.Location.Longitude, null));
     }
 }

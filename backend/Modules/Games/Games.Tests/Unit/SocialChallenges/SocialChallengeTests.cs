@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
 using Shared.Domain.Exceptions;
@@ -96,7 +97,7 @@ public class SocialChallengeTests
     [Fact]
     public void Challenge_in_a_thematic_challenge_is_not_published_on_its_own()
     {
-        var challenge = new SocialChallenge("Zalazak na tvrđavi", Evening, FiveInTenMeters, Bravo, Fortress, Guid.NewGuid());
+        var challenge = new SocialChallenge("Zalazak na tvrđavi", Evening, FiveInTenMeters, Bravo, Fortress, new ChainMembership(ChainKind.ThematicChallenge, Guid.NewGuid()));
 
         var publishing = () => challenge.Publish();
 
@@ -237,5 +238,15 @@ public class SocialChallengeTests
 
         update.Should().Throw<DomainException>();
         challenge.Name.Should().Be("Zalazak na tvrđavi");
+    }
+
+    [Fact]
+    public void Challenge_in_a_competition_cannot_award_experience_of_its_own()
+    {
+        var competition = new ChainMembership(ChainKind.Competition, Guid.NewGuid());
+
+        var creation = () => new SocialChallenge("Zalazak na tvrđavi", Evening, FiveInTenMeters, Bravo, Fortress, competition);
+
+        creation.Should().Throw<DomainException>();
     }
 }

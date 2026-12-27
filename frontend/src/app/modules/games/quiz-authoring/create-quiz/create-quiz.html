@@ -1,9 +1,15 @@
 <div class="card stack">
   <div>
-    @if (thematicChallengeId(); as chainId) {
-      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
-        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
-      >
+    @if (chainMembership(); as chain) {
+      @if (chain.kind === 'Competition') {
+        <a class="button" [routerLink]="['/games/competitions', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the competition</a
+        >
+      } @else {
+        <a class="button" [routerLink]="['/games/thematic-challenges', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+        >
+      }
     } @else {
       <a class="button" routerLink="/games/quizzes"
         ><span aria-hidden="true">← </span>Back to quizzes</a
@@ -29,18 +35,20 @@
       <textarea id="description" rows="3" [formField]="form.description"></textarea>
     </div>
 
-    <div class="field">
-      <label for="experience-points">Experience points (XP)</label>
-      <input id="experience-points" type="number" [formField]="form.experiencePoints" />
-      @if (form.experiencePoints().touched()) {
-        @for (message of form.experiencePoints().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+    @if (chainMembership()?.kind !== 'Competition') {
+      <div class="field">
+        <label for="experience-points">Experience points (XP)</label>
+        <input id="experience-points" type="number" [formField]="form.experiencePoints" />
+        @if (form.experiencePoints().touched()) {
+          @for (message of form.experiencePoints().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
-      }
-    </div>
+      </div>
+    }
 
     @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+      <p id="save-error" class="error" role="alert" tabindex="-1">{{ error() }}</p>
     }
 
     <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">

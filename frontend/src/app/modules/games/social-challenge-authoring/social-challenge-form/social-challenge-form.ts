@@ -26,6 +26,8 @@ export interface SocialChallengeFormValue {
 })
 export class SocialChallengeForm {
   readonly initial = input<SocialChallengeFormValue | null>(null);
+  // False for a challenge in a competition: only the placement there brings XP.
+  readonly awardsExperience = input(true);
   readonly pending = input(false);
   readonly error = input<string | null>(null);
 
@@ -110,7 +112,7 @@ export class SocialChallengeForm {
       activePeriodEnd: `${this.form.activePeriodEnd().value()}:00`,
       peopleRequired: this.form.peopleRequired().value(),
       gatheringRadius: this.form.gatheringRadius().value(),
-      experienceGained: this.form.experienceGained().value(),
+      experienceGained: this.awardsExperience() ? this.form.experienceGained().value() : 0,
       endMessage: this.form.endMessage().value(),
       latitude: location?.latitude ?? null,
       longitude: location?.longitude ?? null,

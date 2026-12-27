@@ -59,7 +59,7 @@ public sealed class QuizPlayingQueries
             lockedQuestions,
             participation.CorrectAnswerCount(),
             participation.ExperienceGained,
-            quiz.ThematicChallengeId);
+            quiz.ChainMembership?.ThematicChallengeId);
     }
 
     private static PlayQuestionDto ToPlayQuestion(Quiz quiz, QuizParticipation participation, Guid questionId)

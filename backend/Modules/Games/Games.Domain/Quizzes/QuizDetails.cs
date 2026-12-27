@@ -5,7 +5,6 @@ namespace Games.Domain.Quizzes;
 // The details a quiz is created and updated with: a title, the instructions and the experience points it awards.
 public sealed record QuizDetails
 {
-    public const int MinExperiencePoints = 1;
     public const int MaxExperiencePoints = 5000;
 
     public string Title { get; private init; }
@@ -24,9 +23,9 @@ public sealed record QuizDetails
         {
             throw new DomainException("A quiz requires a title.");
         }
-        if (experiencePoints < MinExperiencePoints || experiencePoints > MaxExperiencePoints)
+        if (experiencePoints < 0 || experiencePoints > MaxExperiencePoints)
         {
-            throw new DomainException($"A quiz must award between {MinExperiencePoints} and {MaxExperiencePoints} experience points.");
+            throw new DomainException($"A quiz must award between 0 and {MaxExperiencePoints} experience points.");
         }
 
         Title = title;

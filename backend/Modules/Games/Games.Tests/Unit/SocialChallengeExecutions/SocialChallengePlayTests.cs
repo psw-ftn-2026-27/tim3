@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallengeExecutions;
@@ -50,7 +51,7 @@ public class SocialChallengePlayTests
     private static SocialChallenge CreatePublishedChainChallenge(ThematicChallenge thematicChallenge)
     {
         var challenge = new SocialChallenge("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)),
-            new Gathering(2, GatheringRadius), new Completion(300, "Podne je vaše!"), ChallengeLocation, thematicChallenge.Id);
+            new Gathering(2, GatheringRadius), new Completion(300, "Podne je vaše!"), ChallengeLocation, new ChainMembership(ChainKind.ThematicChallenge, thematicChallenge.Id));
         challenge.PublishWithThematicChallenge();
         return challenge;
     }

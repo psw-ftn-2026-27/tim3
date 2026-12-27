@@ -1,9 +1,15 @@
 <div class="card stack">
   <div>
-    @if (challenge.hasValue() && challenge.value().thematicChallengeId; as chainId) {
-      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
-        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
-      >
+    @if (chainMembership(); as chain) {
+      @if (chain.kind === 'Competition') {
+        <a class="button" [routerLink]="['/games/competitions', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the competition</a
+        >
+      } @else {
+        <a class="button" [routerLink]="['/games/thematic-challenges', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+        >
+      }
     } @else {
       <a class="button" routerLink="/games/challenges"
         ><span aria-hidden="true">← </span>Back to social challenges</a
@@ -11,7 +17,7 @@
     }
   </div>
 
-  <h1>Edit challenge</h1>
+  <h1>Edit social challenge{{ challenge.hasValue() ? ': ' + challenge.value().name : '' }}</h1>
 
   @if (challenge.isLoading()) {
     <p class="loading">Loading challenge...</p>
@@ -49,20 +55,22 @@
           <h2>Could not load the challenge</h2>
           <p>Something went wrong on our side. Try again in a moment.</p>
           <div class="empty-state-actions">
-            <button class="button" type="button" (click)="challenge.reload()">
-              Try again
-            </button>
+            <button class="button" type="button" (click)="challenge.reload()">Try again</button>
           </div>
         </div>
       }
     }
   } @else if (challenge.value(); as value) {
-    @if (value.thematicChallengeId) {
-      <p>This challenge is in the chain of a thematic challenge.</p>
+    @if (value.chainMembership; as chain) {
+      <p>
+        This challenge is in the chain of a
+        {{ chain.kind === 'Competition' ? 'competition' : 'thematic challenge' }}.
+      </p>
     }
 
     <app-social-challenge-form
       [initial]="toFormValue(value)"
+      [awardsExperience]="chainMembership()?.kind !== 'Competition'"
       [pending]="pending()"
       [error]="error()"
       (save)="update($event)"

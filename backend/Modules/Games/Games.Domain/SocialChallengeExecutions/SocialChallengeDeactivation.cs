@@ -15,7 +15,7 @@ public sealed class SocialChallengeDeactivation
     public void Deactivate(SocialChallenge challenge, SocialChallengeExecution? execution,
         ThematicChallengeParticipation participation, Guid explorerId, DateTime now)
     {
-        if (participation.ExplorerId != explorerId || participation.ThematicChallengeId != challenge.ThematicChallengeId
+        if (participation.ExplorerId != explorerId || participation.ThematicChallengeId != challenge.ChainMembership?.ThematicChallengeId
             || participation.ActiveChallengeId != challenge.Id)
         {
             throw new DomainException("This social challenge is not active in your thematic challenge.");

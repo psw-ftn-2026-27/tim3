@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -14,7 +15,7 @@ public sealed class LocationChallenge : AggregateRoot
     public string Name { get; private set; }
     public Location StartLocation { get; private set; }
     public int ExperienceGained { get; private set; }
-    public Guid? ThematicChallengeId { get; private set; }
+    public ChainMembership? ChainMembership { get; private set; }
     public IReadOnlyList<HiddenPoint> HiddenPoints => _hiddenPoints;
 
     private LocationChallenge()
@@ -24,22 +25,24 @@ public sealed class LocationChallenge : AggregateRoot
     }
 
     public LocationChallenge(string name, Location? startLocation, int experienceGained,
-        List<HiddenPoint> hiddenPoints, Guid? thematicChallengeId = null)
+        List<HiddenPoint> hiddenPoints, ChainMembership? chainMembership = null)
         : base(Guid.NewGuid())
     {
-        EnsureValid(name, startLocation, experienceGained, hiddenPoints);
+        EnsureValid(name, startLocation, hiddenPoints);
+        EnsureValidExperience(experienceGained, chainMembership);
 
         Name = name;
         StartLocation = startLocation!;
         ExperienceGained = experienceGained;
         _hiddenPoints.AddRange(hiddenPoints);
-        ThematicChallengeId = thematicChallengeId;
+        ChainMembership = chainMembership;
     }
 
     public void Update(string name, Location? startLocation, int experienceGained,
         List<HiddenPoint> hiddenPoints)
     {
-        EnsureValid(name, startLocation, experienceGained, hiddenPoints);
+        EnsureValid(name, startLocation, hiddenPoints);
+        EnsureValidExperience(experienceGained, ChainMembership);
 
         Name = name;
         StartLocation = startLocation!;
@@ -48,8 +51,7 @@ public sealed class LocationChallenge : AggregateRoot
         _hiddenPoints.AddRange(hiddenPoints);
     }
 
-    private static void EnsureValid(string name, Location? startLocation, int experienceGained,
-        List<HiddenPoint> hiddenPoints)
+    private static void EnsureValid(string name, Location? startLocation, List<HiddenPoint> hiddenPoints)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -59,13 +61,26 @@ public sealed class LocationChallenge : AggregateRoot
         {
             throw new DomainException("A location challenge requires a start location.");
         }
-        if (experienceGained < MinExperienceGained || experienceGained > MaxExperienceGained)
-        {
-            throw new DomainException($"A location challenge must award between {MinExperienceGained} and {MaxExperienceGained} experience points.");
-        }
         if (hiddenPoints.Count == 0)
         {
             throw new DomainException("A location challenge requires at least one hidden point.");
+        }
+    }
+
+    // Only the placement in a competition brings experience, so a location challenge in its chain awards none of its own.
+    private static void EnsureValidExperience(int experienceGained, ChainMembership? chainMembership)
+    {
+        if (chainMembership?.Kind == ChainKind.Competition)
+        {
+            if (experienceGained != 0)
+            {
+                throw new DomainException("A location challenge in a competition does not award experience points of its own.");
+            }
+            return;
+        }
+        if (experienceGained < MinExperienceGained || experienceGained > MaxExperienceGained)
+        {
+            throw new DomainException($"A location challenge must award between {MinExperienceGained} and {MaxExperienceGained} experience points.");
         }
     }
 }

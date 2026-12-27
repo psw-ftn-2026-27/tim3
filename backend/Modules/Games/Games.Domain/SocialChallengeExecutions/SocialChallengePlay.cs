@@ -38,7 +38,7 @@ public sealed class SocialChallengePlay
         }
         if (execution is null)
         {
-            _thematicChallengePlay.ActivateChainChallenge(challenge.ThematicChallengeId, challenge.Id, chain, now);
+            _thematicChallengePlay.ActivateChainChallenge(challenge.ChainMembership?.ThematicChallengeId, challenge.Id, chain, now);
             execution = new SocialChallengeExecution(challenge.Id, explorerId, now);
         }
 
@@ -79,13 +79,13 @@ public sealed class SocialChallengePlay
     private void RecordSolvedInThematicChallenge(SocialChallenge challenge, SocialChallengeExecution execution,
         IReadOnlyCollection<ExplorerExperience> participantExperiences, ThematicChallengeChain? starterChain, DateTime now)
     {
-        if (challenge.ThematicChallengeId is null || starterChain?.ThematicChallenge.IsExpiredAt(now) == true)
+        if (challenge.ChainMembership?.ThematicChallengeId is null || starterChain?.ThematicChallenge.IsExpiredAt(now) == true)
         {
             return;
         }
 
         var starterExperience = participantExperiences.Single(experience => experience.ExplorerId == execution.StartedBy);
-        _thematicChallengePlay.RecordSolved(challenge.ThematicChallengeId, challenge.Id, starterExperience, starterChain, now);
+        _thematicChallengePlay.RecordSolved(challenge.ChainMembership?.ThematicChallengeId, challenge.Id, starterExperience, starterChain, now);
     }
 
     // P1, P2: the explorer activates only during the active period, from inside the gathering circle,

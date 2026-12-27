@@ -22,7 +22,7 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
 
         var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeToSolveDto>>("/api/games/location-challenges/solving", JsonOptions);
 
-        challenges!.TotalCount.Should().Be(LocationChallengeSeed.All.Count(challenge => challenge.ThematicChallengeId is null));
+        challenges!.TotalCount.Should().Be(LocationChallengeSeed.All.Count(challenge => challenge.ChainMembership is null));
         challenges.Items.Should().BeEquivalentTo(new[]
         {
             new LocationChallengeToSolveDto(fortress.Id, fortress.Name, fortress.StartLocation.Latitude,
@@ -41,7 +41,7 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
 
         challenges!.Items.Select(challenge => challenge.Id)
             .Should().BeEquivalentTo(LocationChallengeSeed.All
-                .Where(challenge => challenge.ThematicChallengeId is null)
+                .Where(challenge => challenge.ChainMembership is null)
                 .Select(challenge => challenge.Id));
         challenges.Items.Should().OnlyContain(challenge => challenge.State == LocationChallengeState.NotStarted);
     }

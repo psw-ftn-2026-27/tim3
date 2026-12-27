@@ -47,17 +47,32 @@ export class QuestionForm {
       answers: this.form
         .answers()
         .value()
+        .map(({ text }, index) => ({
+          text,
+          isCorrect: index.toString() === this.form.correctAnswer().value(),
+        }))
         .filter((answer) => answer.text !== '' || answer.isCorrect),
     });
   }
 }
 
+interface QuestionModel {
+  text: string;
+  answers: { text: string }[];
+  // The index of the only correct answer, as the text a radio button holds; empty until one is marked.
+  correctAnswer: string;
+}
+
 // The form always has four answer fields; unused ones stay empty.
-function questionModel(question: QuestionDto | null): { text: string; answers: AnswerDto[] } {
-  const answers: AnswerDto[] = [];
+function questionModel(question: QuestionDto | null): QuestionModel {
+  const answers: { text: string }[] = [];
+  let correctAnswer = '';
   for (let index = 0; index < MAX_ANSWERS; index++) {
     const answer = question?.answers[index];
-    answers.push({ text: answer?.text ?? '', isCorrect: answer?.isCorrect ?? false });
+    answers.push({ text: answer?.text ?? '' });
+    if (answer?.isCorrect) {
+      correctAnswer = index.toString();
+    }
   }
-  return { text: question?.text ?? '', answers };
+  return { text: question?.text ?? '', answers, correctAnswer };
 }

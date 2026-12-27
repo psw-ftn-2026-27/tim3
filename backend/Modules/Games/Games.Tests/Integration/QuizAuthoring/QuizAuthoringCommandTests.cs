@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application.Chains;
 using Games.Application.QuizAuthoring;
 using Games.Application.Quizzes;
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
 using Games.Infrastructure.Persistence;
@@ -43,7 +45,7 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var thematicChallengeId = ThematicChallengeSeed.DraftSerbiaMonthWithoutChain.Id;
-        var request = new CreateQuizDto("Manastiri Fruške gore", "Kviz o manastirima.", 40, thematicChallengeId);
+        var request = new CreateQuizDto("Manastiri Fruške gore", "Kviz o manastirima.", 40, new ChainMembershipDto(ChainKind.ThematicChallenge, thematicChallengeId));
 
         var response = await client.PostAsJsonAsync("/api/games/quizzes", request);
 
@@ -51,14 +53,14 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
         var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.Quizzes.Single(quiz => quiz.Id == createdId);
-        stored.ThematicChallengeId.Should().Be(thematicChallengeId);
+        stored.ChainMembership.Should().Be(new ChainMembership(ChainKind.ThematicChallenge, thematicChallengeId));
     }
 
     [Fact]
     public async Task Quiz_for_a_missing_thematic_challenge_is_not_saved()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var request = new CreateQuizDto("Manastiri Fruške gore", "Kviz o manastirima.", 40, Guid.NewGuid());
+        var request = new CreateQuizDto("Manastiri Fruške gore", "Kviz o manastirima.", 40, new ChainMembershipDto(ChainKind.ThematicChallenge, Guid.NewGuid()));
         using var arrangeContext = Factory.CreateContext<GamesDbContext>();
         var quizCountBefore = arrangeContext.Quizzes.Count();
 
@@ -67,6 +69,22 @@ public class QuizAuthoringCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         assertContext.Quizzes.Count().Should().Be(quizCountBefore);
+    }
+
+    [Fact]
+    public async Task Quiz_created_for_a_competition_is_stored_in_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var competitionId = CompetitionSeed.DraftIndividualRaceWithChain.Id;
+        var request = new CreateQuizDto("Kapela mira", "Kviz o kapeli.", 0, new ChainMembershipDto(ChainKind.Competition, competitionId));
+
+        var response = await client.PostAsJsonAsync("/api/games/quizzes", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.Quizzes.Single(quiz => quiz.Id == createdId);
+        stored.ChainMembership.Should().Be(new ChainMembership(ChainKind.Competition, competitionId));
     }
 
     [Fact]

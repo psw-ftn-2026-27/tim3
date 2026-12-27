@@ -59,24 +59,26 @@
     />
     <p class="meta">
       @if (location(); as picked) {
-        Location: {{ picked.latitude.toFixed(5) }}, {{ picked.longitude.toFixed(5) }}.
-        Click the pin to remove it.
+        Location: {{ picked.latitude.toFixed(5) }}, {{ picked.longitude.toFixed(5) }}. Click the pin
+        to remove it.
       } @else {
-        Click the map to pick where the players gather. A draft may be saved without it,
-        but a challenge without a location cannot be published.
+        Click the map to pick where the players gather. A draft may be saved without it, but a
+        challenge without a location cannot be published.
       }
     </p>
   </div>
 
-  <div class="field">
-    <label for="experienceGained">XP</label>
-    <input id="experienceGained" type="number" [formField]="form.experienceGained" />
-    @if (form.experienceGained().touched()) {
-      @for (message of form.experienceGained().errors(); track $index) {
-        <p class="error">{{ message.message }}</p>
+  @if (awardsExperience()) {
+    <div class="field">
+      <label for="experienceGained">XP</label>
+      <input id="experienceGained" type="number" [formField]="form.experienceGained" />
+      @if (form.experienceGained().touched()) {
+        @for (message of form.experienceGained().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
       }
-    }
-  </div>
+    </div>
+  }
 
   <div class="field">
     <label for="endMessage">End message</label>
@@ -89,7 +91,7 @@
   </div>
 
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p id="save-error" class="error" role="alert" tabindex="-1">{{ error() }}</p>
   }
 
   <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">

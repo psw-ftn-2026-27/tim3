@@ -1,9 +1,15 @@
 <div class="stack">
   <div>
-    @if (quiz.hasValue() && quiz.value().thematicChallengeId; as chainId) {
-      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
-        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
-      >
+    @if (chainMembership(); as chain) {
+      @if (chain.kind === 'Competition') {
+        <a class="button" [routerLink]="['/games/competitions', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the competition</a
+        >
+      } @else {
+        <a class="button" [routerLink]="['/games/thematic-challenges', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+        >
+      }
     } @else {
       <a class="button" routerLink="/games/quizzes"
         ><span aria-hidden="true">← </span>Back to quizzes</a
@@ -53,17 +59,20 @@
       }
     }
   } @else if (quiz.value(); as current) {
-    <h1>{{ current.title }}</h1>
+    <h1>{{ isDraft() ? 'Edit quiz: ' : '' }}{{ current.title }}</h1>
     <p class="meta">Status: {{ current.status }}</p>
 
-    <!-- A quiz in a chain is published, retired and archived only together with its thematic challenge. -->
-    @if (current.thematicChallengeId) {
-      <p>This quiz is in the chain of a thematic challenge.</p>
+    <!-- A quiz in a chain is published, retired and archived only together with the chain's owner. -->
+    @if (current.chainMembership; as chain) {
+      <p>
+        This quiz is in the chain of a
+        {{ chain.kind === 'Competition' ? 'competition' : 'thematic challenge' }}.
+      </p>
     }
 
     <div class="actions">
       @if (
-        !current.thematicChallengeId && (current.status === 'Draft' || current.status === 'Retired')
+        !current.chainMembership && (current.status === 'Draft' || current.status === 'Retired')
       ) {
         <button
           class="button button--primary"
@@ -74,12 +83,12 @@
           Publish
         </button>
       }
-      @if (!current.thematicChallengeId && current.status === 'Published') {
+      @if (!current.chainMembership && current.status === 'Published') {
         <button class="button" type="button" [disabled]="pending()" (click)="retire()">
           Retire
         </button>
       }
-      @if (!current.thematicChallengeId && current.status === 'Retired') {
+      @if (!current.chainMembership && current.status === 'Retired') {
         <button class="button" type="button" [disabled]="pending()" (click)="archive()">
           Archive
         </button>
@@ -112,7 +121,7 @@
       <p class="success" role="status">{{ transitionMessage() }}</p>
     }
     @if (transitionError()) {
-      <p class="error" role="alert">{{ transitionError() }}</p>
+      <p id="transition-error" class="error" role="alert" tabindex="-1">{{ transitionError() }}</p>
     }
 
     <div class="layout">
@@ -120,10 +129,6 @@
         @if (isDraft()) {
           <form class="card stack" (submit)="saveDetails($event)">
             <h2>Quiz details</h2>
-
-            @if (detailsError()) {
-              <p class="error" role="alert">{{ detailsError() }}</p>
-            }
 
             <div class="field">
               <label for="title">Title</label>
@@ -140,19 +145,21 @@
               <textarea id="description" rows="3" [formField]="detailsForm.description"></textarea>
             </div>
 
-            <div class="field">
-              <label for="experience-points">Experience points (XP)</label>
-              <input
-                id="experience-points"
-                type="number"
-                [formField]="detailsForm.experiencePoints"
-              />
-              @if (detailsForm.experiencePoints().touched()) {
-                @for (message of detailsForm.experiencePoints().errors(); track $index) {
-                  <p class="error">{{ message.message }}</p>
+            @if (chainMembership()?.kind !== 'Competition') {
+              <div class="field">
+                <label for="experience-points">Experience points (XP)</label>
+                <input
+                  id="experience-points"
+                  type="number"
+                  [formField]="detailsForm.experiencePoints"
+                />
+                @if (detailsForm.experiencePoints().touched()) {
+                  @for (message of detailsForm.experiencePoints().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
                 }
-              }
-            </div>
+              </div>
+            }
 
             <p class="meta">Location: click the map to place or move the pin.</p>
             <app-location-map
@@ -161,6 +168,10 @@
               [maxPins]="1"
               (locationsChange)="location.set($event[0] ?? null)"
             />
+
+            @if (detailsError()) {
+              <p id="save-error" class="error" role="alert" tabindex="-1">{{ detailsError() }}</p>
+            }
 
             <button
               class="button button--primary"
@@ -176,7 +187,9 @@
           <div class="card stack">
             <h2>Quiz details</h2>
             <p>{{ current.description }}</p>
-            <p>Experience points (XP): {{ current.experiencePoints }}</p>
+            @if (chainMembership()?.kind !== 'Competition') {
+              <p>Experience points (XP): {{ current.experiencePoints }}</p>
+            }
             @if (current.location) {
               <app-location-map [locations]="savedLocations()" />
             } @else {
@@ -213,7 +226,9 @@
                   }
                 </ul>
                 @if (removeError()?.questionId === question.id) {
-                  <p class="error" role="alert">{{ removeError()?.message }}</p>
+                  <p id="remove-error" class="error" role="alert" tabindex="-1">
+                    {{ removeError()?.message }}
+                  </p>
                 }
                 @if (isDraft() && openQuestion() === null) {
                   <div class="actions">

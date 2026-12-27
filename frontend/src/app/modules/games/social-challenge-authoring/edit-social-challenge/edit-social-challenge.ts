@@ -1,6 +1,7 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { SocialChallengeDto, UpdateSocialChallengeDto } from '../../api/games-api-types';
 import { SocialChallengeAuthoring } from '../social-challenge-authoring';
@@ -33,12 +34,20 @@ export class EditSocialChallenge {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  // A challenge in a chain is not in the list of challenges, so the page returns to its thematic challenge.
+  // The chain the challenge belongs to; null for one outside a chain.
+  protected readonly chainMembership = computed(() =>
+    this.challenge.hasValue() ? this.challenge.value().chainMembership : null,
+  );
+
+  // A challenge in a chain is not in the list of challenges, so the page returns to the chain's owner.
   private returnPath(): string[] {
-    const thematicChallengeId = this.challenge.value()?.thematicChallengeId ?? null;
-    return thematicChallengeId === null
-      ? ['/games/challenges']
-      : ['/games/thematic-challenges', thematicChallengeId, 'edit'];
+    const chain = this.chainMembership();
+    if (chain === null) {
+      return ['/games/challenges'];
+    }
+    return chain.kind === 'Competition'
+      ? ['/games/competitions', chain.chainId, 'edit']
+      : ['/games/thematic-challenges', chain.chainId, 'edit'];
   }
 
   // The server sends times as "HH:mm:ss"; the time inputs take "HH:mm".
@@ -66,6 +75,9 @@ export class EditSocialChallenge {
       await this.router.navigate(this.returnPath());
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not save the challenge.'));
+      if (this.chainMembership()?.kind === 'Competition') {
+        focusElement('save-error');
+      }
     } finally {
       this.pending.set(false);
     }

@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -14,7 +15,7 @@ public sealed class Quiz : AggregateRoot
     public QuizDetails Details { get; private set; }
     public QuizStatus Status { get; private set; }
     public Location? Location { get; private set; }
-    public Guid? ThematicChallengeId { get; private set; }
+    public ChainMembership? ChainMembership { get; private set; }
     public IReadOnlyList<Question> Questions => _questions;
 
     private Quiz()
@@ -22,18 +23,21 @@ public sealed class Quiz : AggregateRoot
         Details = null!;
     }
 
-    public Quiz(Guid authorId, QuizDetails details, Guid? thematicChallengeId = null)
+    public Quiz(Guid authorId, QuizDetails details, ChainMembership? chainMembership = null)
         : base(Guid.NewGuid())
     {
+        EnsureValidExperience(details, chainMembership);
+
         AuthorId = authorId;
         Details = details;
         Status = QuizStatus.Draft;
-        ThematicChallengeId = thematicChallengeId;
+        ChainMembership = chainMembership;
     }
 
     public void UpdateDetails(QuizDetails details, Location? location)
     {
         EnsureDraft();
+        EnsureValidExperience(details, ChainMembership);
 
         Details = details;
         Location = location;
@@ -112,10 +116,10 @@ public sealed class Quiz : AggregateRoot
 
     private void TransitionTo(QuizStatus target, string errorMessage, params QuizStatus[] allowedFrom)
     {
-        // A quiz in a thematic challenge's chain follows that thematic challenge and has no lifecycle of its own.
-        if (ThematicChallengeId is not null)
+        // A quiz in a chain follows its thematic challenge or competition and has no lifecycle of its own.
+        if (ChainMembership is not null)
         {
-            throw new DomainException("A quiz in a thematic challenge changes its status only together with the thematic challenge.");
+            throw new DomainException("A quiz in a chain changes its status only together with its thematic challenge or competition.");
         }
 
         ChangeStatus(target, errorMessage, allowedFrom);
@@ -139,6 +143,20 @@ public sealed class Quiz : AggregateRoot
             throw new NotFoundException($"Question {questionId} does not exist.");
         }
         return question;
+    }
+
+    // Only the placement in a competition brings experience, so a quiz in its chain awards none of its own.
+    private static void EnsureValidExperience(QuizDetails details, ChainMembership? chainMembership)
+    {
+        var inCompetition = chainMembership?.Kind == ChainKind.Competition;
+        if (inCompetition && details.ExperiencePoints != 0)
+        {
+            throw new DomainException("A quiz in a competition does not award experience points of its own.");
+        }
+        if (!inCompetition && details.ExperiencePoints == 0)
+        {
+            throw new DomainException("A quiz must award at least 1 experience point.");
+        }
     }
 
     private void EnsureDraft()

@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.ThematicChallengeParticipations;
@@ -26,6 +27,11 @@ public sealed class LocationChallengeHunt
         IReadOnlyList<LocationChallengeParticipation> explorerParticipations, ThematicChallengeChain? chain,
         Location position, double extraMetres, DateTime now)
     {
+        // A location challenge has no status, so one from a competition is refused here until a competition can be played.
+        if (challenge.ChainMembership?.Kind == ChainKind.Competition)
+        {
+            throw new DomainException("A location challenge from a competition can be solved only in that competition.");
+        }
         // P8: entering the challenge that is already active resumes it with the same circle and discovered points.
         var activeParticipation = explorerParticipations.FirstOrDefault(participation =>
             participation.LocationChallengeId == challenge.Id
@@ -34,7 +40,7 @@ public sealed class LocationChallengeHunt
         {
             EnsureCanStart(challenge, explorerParticipations, position, extraMetres);
         }
-        _thematicChallengePlay.ActivateChainChallenge(challenge.ThematicChallengeId, challenge.Id, chain, now);
+        _thematicChallengePlay.ActivateChainChallenge(challenge.ChainMembership?.ThematicChallengeId, challenge.Id, chain, now);
 
         return activeParticipation ?? new LocationChallengeParticipation(explorerId, challenge.Id,
             SearchCircleOf(challenge, extraMetres));
@@ -48,7 +54,7 @@ public sealed class LocationChallengeHunt
             throw new DomainException("The participation does not belong to this location challenge.");
         }
         participation.EnsureCanContinue();
-        _thematicChallengePlay.EnsureNotExpired(challenge.ThematicChallengeId, chain, time);
+        _thematicChallengePlay.EnsureNotExpired(challenge.ChainMembership?.ThematicChallengeId, chain, time);
 
         var discoveredPoint = challenge.HiddenPoints.FirstOrDefault(hiddenPoint =>
             !participation.DiscoveredPointIds.Contains(hiddenPoint.Id)
@@ -65,7 +71,7 @@ public sealed class LocationChallengeHunt
         if (participation.Status == LocationChallengeParticipationStatus.Solved)
         {
             explorerExperience.AddExperience(challenge.ExperienceGained);
-            _thematicChallengePlay.RecordSolved(challenge.ThematicChallengeId, challenge.Id, explorerExperience, chain, time);
+            _thematicChallengePlay.RecordSolved(challenge.ChainMembership?.ThematicChallengeId, challenge.Id, explorerExperience, chain, time);
         }
     }
 

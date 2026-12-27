@@ -18,10 +18,9 @@ public class QuizDetailsTests
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(-10)]
     [InlineData(5001)]
-    public void Quiz_details_require_experience_points_from_one_to_five_thousand(int experiencePoints)
+    public void Quiz_details_require_experience_points_from_zero_to_five_thousand(int experiencePoints)
     {
         var creation = () => new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", experiencePoints);
 

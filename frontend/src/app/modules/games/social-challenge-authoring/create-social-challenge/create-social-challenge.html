@@ -1,9 +1,15 @@
 <div class="card stack">
   <div>
-    @if (thematicChallengeId(); as chainId) {
-      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
-        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
-      >
+    @if (chainMembership(); as chain) {
+      @if (chain.kind === 'Competition') {
+        <a class="button" [routerLink]="['/games/competitions', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the competition</a
+        >
+      } @else {
+        <a class="button" [routerLink]="['/games/thematic-challenges', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+        >
+      }
     } @else {
       <a class="button" routerLink="/games/challenges"
         ><span aria-hidden="true">← </span>Back to social challenges</a
@@ -13,5 +19,10 @@
 
   <h1>New challenge</h1>
 
-  <app-social-challenge-form [pending]="pending()" [error]="error()" (save)="create($event)" />
+  <app-social-challenge-form
+    [awardsExperience]="chainMembership()?.kind !== 'Competition'"
+    [pending]="pending()"
+    [error]="error()"
+    (save)="create($event)"
+  />
 </div>
