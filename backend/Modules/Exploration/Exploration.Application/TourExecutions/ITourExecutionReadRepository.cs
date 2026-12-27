@@ -12,4 +12,7 @@ public interface ITourExecutionReadRepository
 
     // Covers every combination of the given tourists and tours that has a run.
     Task<List<TourRunTimesDto>> GetRunTimesAsync(List<Guid> touristIds, List<Guid> tourIds);
+
+    // Each tour the tourist has completed at least once, ordered by name.
+    Task<List<CompletedTourDto>> GetCompletedToursAsync(Guid touristId);
 }
