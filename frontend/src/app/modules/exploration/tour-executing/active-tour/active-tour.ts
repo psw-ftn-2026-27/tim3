@@ -1,10 +1,11 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ActiveTourDto } from '../../api/exploration-api-types';
+import { ActiveTourDto, TourExecutionDto } from '../../api/exploration-api-types';
 import { TourExecuting } from '../tour-executing';
 
 const CHECK_INTERVAL_MS = 10_000;
@@ -18,6 +19,7 @@ const CHECK_INTERVAL_MS = 10_000;
 export class ActiveTour {
   private readonly tourExecuting = inject(TourExecuting);
   private readonly router = inject(Router);
+  private readonly analytics = inject(Analytics);
 
   protected readonly activeTour = httpResource<ActiveTourDto>(
     () => '/api/exploration/tour-executions/active',
@@ -70,8 +72,10 @@ export class ActiveTour {
   });
 
   // What the page knew about the active tour just before the last check. The execution id
-  // outlives the active tour, so the page knows where to go once the tour is over.
+  // outlives the active tour, so the page knows where to go once the tour is over. The tour id
+  // is kept because the execution read afterwards does not carry it.
   private readonly executionId = signal<string | null>(null);
+  private readonly tourId = signal<string | null>(null);
   private readonly reachedCount = signal<number | null>(null);
 
   // A key point reached by the last check: the reloaded tour has more reached points than before.
@@ -87,6 +91,21 @@ export class ActiveTour {
     return `You reached ${reached[reached.length - 1].name}.`;
   });
 
+  // The execution of a tour that is no longer active; null while the tour is active. While the
+  // explorer leaves the tour with "Leave tour", abandon() decides where to go, so it stays null.
+  protected readonly endedExecutionId = computed(() =>
+    this.activeTourErrorStatus() === 404 && !this.abandonPending() ? this.executionId() : null,
+  );
+  // Read once the tour is over, because only its status tells a completed tour from an abandoned one.
+  private readonly endedExecution = httpResource<TourExecutionDto>(() => {
+    const executionId = this.endedExecutionId();
+    return executionId === null
+      ? undefined
+      : '/api/exploration/tour-executions/' + encodeURIComponent(executionId);
+  });
+  // The effect below can run more than once, but the end of a tour is handled only once.
+  private endHandled = false;
+
   protected readonly checkError = signal<string | null>(null);
 
   // "Leave tour" first asks for confirmation in its place.
@@ -101,13 +120,23 @@ export class ActiveTour {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
 
     // When the active tour is gone (the last key point was reached, or the tour was abandoned
-    // in another tab), the page moves to that execution's page. The answer arrives in the
-    // resource, not from the command, so effect() drives the router from it.
+    // in another tab), the page reads that execution, records a completed tour and moves to the
+    // execution's page. When the read fails, it only moves. The answers arrive in the resources,
+    // not from the command, so effect() drives the router from them.
     effect(() => {
-      const executionId = this.executionId();
-      if (this.activeTourErrorStatus() === 404 && executionId !== null) {
-        void this.router.navigate(['/exploration/executions', executionId]);
+      const executionId = this.endedExecutionId();
+      const tourId = this.tourId();
+      const completed =
+        this.endedExecution.hasValue() && this.endedExecution.value().status === 'Completed';
+      const answered = this.endedExecution.hasValue() || this.endedExecution.error() !== undefined;
+      if (executionId === null || !answered || this.endHandled) {
+        return;
       }
+      this.endHandled = true;
+      if (completed && tourId !== null) {
+        this.analytics.record('tour_completed', { tour_id: tourId });
+      }
+      void this.router.navigate(['/exploration/executions', executionId]);
     });
   }
 
@@ -166,6 +195,7 @@ export class ActiveTour {
     }
     const active = this.activeTour.value();
     this.executionId.set(active.executionId);
+    this.tourId.set(active.tourId);
     this.reachedCount.set(active.reachedKeyPoints.length);
     try {
       await this.tourExecuting.check();

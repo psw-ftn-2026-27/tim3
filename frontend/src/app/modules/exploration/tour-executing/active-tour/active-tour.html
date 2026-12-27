@@ -32,13 +32,18 @@
         </div>
       }
       @case (404) {
-        <div class="empty-state" role="alert">
-          <h2>You have no active tour</h2>
-          <p>Open one of your purchased tours and choose Start tour.</p>
-          <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/exploration/purchased">My trips</a>
+        <!-- A tour that has just ended is not a missing one; its page opens in a moment. -->
+        @if (endedExecutionId() !== null) {
+          <p class="loading">Loading the tour summary…</p>
+        } @else {
+          <div class="empty-state" role="alert">
+            <h2>You have no active tour</h2>
+            <p>Open one of your purchased tours and choose Start tour.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/exploration/purchased">My trips</a>
+            </div>
           </div>
-        </div>
+        }
       }
       @default {
         <div class="empty-state" role="alert">

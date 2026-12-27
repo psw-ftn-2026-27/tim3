@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { SocialChallengeDto } from '../../api/games-api-types';
@@ -18,6 +19,7 @@ const PAGE_SIZE = 20;
 export class SocialChallengeList {
   private readonly auth = inject(Auth);
   private readonly socialChallengeAuthoring = inject(SocialChallengeAuthoring);
+  private readonly analytics = inject(Analytics);
 
   protected readonly isAdministrator = computed(
     () => this.auth.user()?.roles.includes('administrator') ?? false,
@@ -60,7 +62,14 @@ export class SocialChallengeList {
   protected async publish(id: string): Promise<void> {
     await this.run(
       id,
-      () => this.socialChallengeAuthoring.publish(id),
+      async () => {
+        await this.socialChallengeAuthoring.publish(id);
+        this.analytics.record('challenge_published', {
+          challenge_id: id,
+          publication: 'first',
+          challenge_type: 'social',
+        });
+      },
       'The challenge is published.',
       'Could not publish the challenge.',
     );
@@ -78,7 +87,14 @@ export class SocialChallengeList {
   protected async reactivate(id: string): Promise<void> {
     await this.run(
       id,
-      () => this.socialChallengeAuthoring.reactivate(id),
+      async () => {
+        await this.socialChallengeAuthoring.reactivate(id);
+        this.analytics.record('challenge_published', {
+          challenge_id: id,
+          publication: 'repeated',
+          challenge_type: 'social',
+        });
+      },
       'The challenge is published again.',
       'Could not publish the challenge again.',
     );

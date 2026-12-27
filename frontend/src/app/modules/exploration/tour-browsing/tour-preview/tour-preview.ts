@@ -2,6 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
+import { Analytics } from '../../../../shared/analytics/analytics';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { PageResult } from '../../../../shared/api/page-result';
 import { AddToCart } from '../../../../shared/cart/add-to-cart/add-to-cart';
@@ -28,6 +29,7 @@ export class TourPreview {
   private readonly auth = inject(Auth);
   private readonly tourBrowsing = inject(TourBrowsing);
   private readonly router = inject(Router);
+  private readonly analytics = inject(Analytics);
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
   );
@@ -135,6 +137,7 @@ export class TourPreview {
     this.startRejected.set(false);
     try {
       await this.tourBrowsing.startTour({ tourId: this.id() });
+      this.analytics.record('tour_started', { tour_id: this.id() });
       await this.router.navigate(['/exploration/active']);
     } catch (failure) {
       this.startError.set(serverMessage(failure, 'Could not start the tour.'));
