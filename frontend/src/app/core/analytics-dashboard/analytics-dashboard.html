@@ -1,0 +1,130 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Analytics</h1>
+  </div>
+
+  @switch (accessErrorStatus()) {
+    @case (401) {
+      <div class="empty-state" role="alert">
+        <h2>Log in to see the analytics</h2>
+        <p>
+          The analytics are shown to logged-in administrators, and your session may have expired.
+        </p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/login">Log in</a>
+        </div>
+      </div>
+    }
+    @case (403) {
+      <div class="empty-state" role="alert">
+        <h2>Only administrators can see the analytics</h2>
+        <p>The analytics are for administrators. You can go back to the home page.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/">Home</a>
+        </div>
+      </div>
+    }
+    @default {
+      <fieldset class="choices">
+        <legend>Period</legend>
+        <div class="choices-options">
+          <label>
+            <input
+              type="radio"
+              value="7"
+              [formField]="periodForm.choice"
+              (change)="showLastDays(7)"
+            />
+            Last 7 days
+          </label>
+          <label>
+            <input
+              type="radio"
+              value="30"
+              [formField]="periodForm.choice"
+              (change)="showLastDays(30)"
+            />
+            Last 30 days
+          </label>
+          <label>
+            <input
+              type="radio"
+              value="90"
+              [formField]="periodForm.choice"
+              (change)="showLastDays(90)"
+            />
+            Last 90 days
+          </label>
+          <label>
+            <input type="radio" value="custom" [formField]="periodForm.choice" />
+            Custom
+          </label>
+        </div>
+      </fieldset>
+
+      @if (periodForm.choice().value() === 'custom') {
+        <form class="custom-period" (submit)="showCustomPeriod($event)">
+          <div class="field">
+            <label for="period-from">From</label>
+            <input id="period-from" type="date" [formField]="periodForm.from" />
+            @if (periodForm.from().touched()) {
+              @for (message of periodForm.from().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field">
+            <label for="period-to">To</label>
+            <input id="period-to" type="date" [formField]="periodForm.to" />
+            @if (periodForm.to().touched()) {
+              @for (message of periodForm.to().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <button class="button button--primary" type="submit" [disabled]="!periodForm().valid()">
+            Show
+          </button>
+        </form>
+      }
+
+      <p class="meta" role="status">
+        Showing {{ formatDate(period().from) }} – {{ formatDate(period().to) }}
+      </p>
+
+      <div class="grid">
+        @for (indicator of indicators(); track indicator.label) {
+          <app-indicator-card
+            [indicator]="indicator"
+            [selected]="selectedIndex() === $index"
+            (chosen)="selectedIndex.set($index)"
+          />
+        }
+      </div>
+
+      <section class="card stack chart" aria-labelledby="chart-title">
+        <h2 id="chart-title">{{ selected().label }}</h2>
+
+        @if (selected().loading) {
+          <p class="loading">Loading the chart...</p>
+        } @else if (selected().metric; as metric) {
+          <app-indicator-chart
+            [label]="selected().label"
+            [unit]="selected().unit"
+            [parts]="metric.parts"
+          />
+        } @else {
+          <div class="empty-state" role="alert">
+            <h2>Data unavailable</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="retry()">Try again</button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

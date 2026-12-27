@@ -13,6 +13,24 @@ public class GamesApiTests : BaseIntegrationTest
 {
     public GamesApiTests(GamesApiFactory factory) : base(factory) { }
 
+    // On 1 November two more quizzes are answered but not finished, and on 15 November one hidden
+    // point is found in a challenge that stays unsolved.
+    [Fact]
+    public async Task Only_solved_challenges_are_counted_and_each_participant_of_a_social_challenge_counts()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var gamesApi = scope.ServiceProvider.GetRequiredService<IGamesApi>();
+
+        var solved = await gamesApi.GetDailySolvedChallengesAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 20));
+
+        solved.Should().Equal(
+            new DailySolvedChallenges(new DateOnly(2026, 11, 1), 3),
+            new DailySolvedChallenges(new DateOnly(2026, 11, 10), 1),
+            new DailySolvedChallenges(new DateOnly(2026, 11, 11), 1),
+            new DailySolvedChallenges(new DateOnly(2026, 11, 14), 1),
+            new DailySolvedChallenges(new DateOnly(2026, 11, 20), 3));
+    }
+
     // The saved total of the second explorer is higher than the XP of their participations.
     [Fact]
     public async Task Another_module_gets_the_total_experience_of_an_explorer_and_every_title_earned_with_it()

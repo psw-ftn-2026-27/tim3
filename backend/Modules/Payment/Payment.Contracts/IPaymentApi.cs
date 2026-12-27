@@ -18,4 +18,7 @@ public interface IPaymentApi
     // Whether a trial is active or expired is decided at the moment of the call.
     Task<BuyerTourAccess> GetTourAccessAsync(Guid buyerId, Guid tourId);
     Task<TrialStatus> GetTrialStatusAsync(Guid buyerId, Guid tourId);
+
+    // Sales of the whole platform by day, both dates included. Days without a sale are omitted.
+    Task<List<DailySales>> GetDailySalesAsync(DateOnly from, DateOnly to);
 }

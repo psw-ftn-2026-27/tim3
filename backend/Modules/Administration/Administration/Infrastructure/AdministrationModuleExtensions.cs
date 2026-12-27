@@ -1,4 +1,5 @@
 using Administration.Core;
+using Administration.Core.Analytics;
 using Administration.Core.CacheAdministration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,7 @@ public static class AdministrationModuleExtensions
 
         services.AddScoped<CacheAdministrationService>();
         services.AddScoped<CacheAdministrationQueries>();
+        services.AddScoped<AnalyticsQueries>();
 
         return services;
     }

@@ -1,11 +1,30 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Payment.Contracts;
 using Shared.Tests;
+using Social.Contracts;
 using Xunit;
 
 namespace Administration.Tests.Integration;
 
-public sealed class AdministrationApiFactory : ExplorerApiFactory;
+public sealed class AdministrationApiFactory : ExplorerApiFactory
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IPaymentApi>();
+            services.AddSingleton<IPaymentApi, FakePaymentApi>();
+            services.RemoveAll<ISocialApi>();
+            services.AddSingleton<ISocialApi, FakeSocialApi>();
+        });
+    }
+}
 
 [CollectionDefinition("Integration")]
 public sealed class IntegrationCollection : ICollectionFixture<AdministrationApiFactory>;

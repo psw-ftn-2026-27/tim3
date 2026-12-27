@@ -34,6 +34,16 @@ internal sealed class TourPurchaseTokenRepository : ITourPurchaseTokenRepository
             .ToListAsync();
     }
 
+    public Task<Dictionary<DateOnly, int>> CountByDayAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.TourPurchaseTokens
+            .Where(token => DateOnly.FromDateTime(token.PurchasedAt) >= from
+                && DateOnly.FromDateTime(token.PurchasedAt) <= to)
+            .GroupBy(token => DateOnly.FromDateTime(token.PurchasedAt))
+            .Select(day => new { Date = day.Key, Count = day.Count() })
+            .ToDictionaryAsync(day => day.Date, day => day.Count);
+    }
+
     public void Add(TourPurchaseToken token)
     {
         _dbContext.TourPurchaseTokens.Add(token);

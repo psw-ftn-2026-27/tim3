@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+// The numbers of the scale stand in the free space on the left, each next to its line.
+.plot {
+  margin: var(--space-4) 0 0 3.5rem;
+  position: relative;
+}
+
+svg {
+  display: block;
+  height: 14rem;
+  overflow: visible;
+  width: 100%;
+}
+
+// The picture is stretched, so without this the lines would be stretched too.
+line {
+  stroke: var(--line-strong);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.scale span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  position: absolute;
+  right: calc(100% + var(--space-2));
+  transform: translateY(50%);
+}
+
+rect {
+  fill: var(--color-exploration-ink);
+}
+
+// Room for two lines, because a date with its year breaks into two.
+.dates {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  height: 3em;
+  margin: var(--space-2) 0 0 3.5rem;
+  position: relative;
+}
+
+.dates span {
+  position: absolute;
+  text-align: center;
+  transform: translateX(-50%);
+  width: 3.5rem;
+}

@@ -82,6 +82,17 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
             .SumAsync(participation => participation.ExperienceGained ?? 0);
     }
 
+    public Task<Dictionary<DateOnly, int>> CountSolvedByDayAsync(DateOnly from, DateOnly to)
+    {
+        return _dbContext.LocationChallengeParticipations
+            .Where(participation => participation.SolvedAt != null
+                && DateOnly.FromDateTime(participation.SolvedAt!.Value) >= from
+                && DateOnly.FromDateTime(participation.SolvedAt!.Value) <= to)
+            .GroupBy(participation => DateOnly.FromDateTime(participation.SolvedAt!.Value))
+            .Select(day => new { Date = day.Key, Count = day.Count() })
+            .ToDictionaryAsync(day => day.Date, day => day.Count);
+    }
+
     // The status of each listed challenge for this explorer; a challenge without a participation is missing.
     private async Task<Dictionary<Guid, LocationChallengeParticipationStatus>> GetStatusesAsync(Guid explorerId,
         List<Guid> locationChallengeIds)
