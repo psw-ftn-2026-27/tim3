@@ -49,6 +49,29 @@ public sealed class Profile : AggregateRoot
         return Following.Contains(userId);
     }
 
+    // P1-P4: the viewed profile is the sole authority over its own segment visibilities.
+    // The owner sees every segment regardless of visibility (P4); a follower also sees the
+    // "followers only" segments (P3); anyone else sees only the "everyone" segments (P2).
+    // The name and avatar are always shown (P1) and are not part of this decision, so the
+    // application reads them straight off the profile. The application computes isFollower
+    // from the viewer's own profile and passes it in.
+    public VisibleIdentity IdentityVisibleTo(Guid viewerId, bool isFollower)
+    {
+        var isOwner = viewerId == UserId;
+        return new VisibleIdentity(
+            SegmentVisible(Bio.Visibility, isOwner, isFollower) ? Bio : null,
+            SegmentVisible(ReadinessStatus.Visibility, isOwner, isFollower) ? ReadinessStatus : null);
+    }
+
+    private static bool SegmentVisible(ProfileVisibility visibility, bool isOwner, bool isFollower)
+    {
+        if (isOwner)
+        {
+            return true;
+        }
+        return visibility == ProfileVisibility.Everyone || isFollower;
+    }
+
     public Relation RelationTo(Guid otherUserId, DateTime now)
     {
         if (otherUserId == UserId)

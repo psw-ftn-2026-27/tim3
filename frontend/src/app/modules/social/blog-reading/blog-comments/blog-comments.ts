@@ -1,5 +1,6 @@
 import { Component, input, output, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
 import { CommentDto } from '../../api/social-api-types';
 
 export interface CommentEdit {
@@ -14,7 +15,7 @@ export interface CommentError {
 }
 
 @Component({
-  imports: [FormField],
+  imports: [FormField, RouterLink],
   selector: 'app-blog-comments',
   styleUrl: './blog-comments.scss',
   templateUrl: './blog-comments.html',

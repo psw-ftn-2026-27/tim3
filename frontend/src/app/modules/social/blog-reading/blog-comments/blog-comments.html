@@ -23,7 +23,9 @@
 
         <div class="footer">
           <span class="meta">
-            <span class="author">{{ comment.authorDisplayName }}</span>
+            <a class="author" [routerLink]="['/social/users', comment.userId]">{{
+              comment.authorDisplayName
+            }}</a>
             {{ when(comment.createdAt) }}
             @if (wasEdited(comment)) {
               <span class="edited">edited {{ when(comment.lastModifiedAt) }}</span>

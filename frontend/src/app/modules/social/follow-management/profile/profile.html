@@ -149,7 +149,7 @@
                   <li class="person">
                     <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
                     <span class="person-name">
-                      {{ user.displayName }}
+                      <a [routerLink]="['/social/users', user.userId]">{{ user.displayName }}</a>
                     </span>
                     <a class="button" [routerLink]="['/chat/users', currentUserId(), user.userId]"
                       >Message</a
@@ -205,7 +205,7 @@
                   <li class="person">
                     <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
                     <span class="person-name">
-                      {{ user.displayName }}
+                      <a [routerLink]="['/social/users', user.userId]">{{ user.displayName }}</a>
                     </span>
                     <a class="button" [routerLink]="['/chat/users', currentUserId(), user.userId]"
                       >Message</a
@@ -326,7 +326,7 @@
                   <li class="person">
                     <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
                     <span class="person-name">
-                      {{ user.displayName }}
+                      <a [routerLink]="['/social/users', user.userId]">{{ user.displayName }}</a>
                       @switch (user.relation.kind) {
                         @case ('Self') {
                           <span class="meta">This is you</span>
