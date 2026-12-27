@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\Payment\Payment.Contracts\Payment.Contracts.csproj" />
     <ProjectReference Include="..\..\Maps\Maps.Contracts\Maps.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\Identity.Contracts\Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\Notifications.Contracts\Notifications.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
