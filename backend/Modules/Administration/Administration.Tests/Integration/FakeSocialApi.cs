@@ -15,6 +15,12 @@ public sealed class FakeSocialApi : ISocialApi
         return Task.FromResult(counts);
     }
 
+    // Administration does not read a user's clubs, so the stub has nothing to return here.
+    public Task<List<UserClub>> GetClubsOfUserAsync(Guid userId)
+    {
+        return Task.FromResult(new List<UserClub>());
+    }
+
     private static int CountActiveClubs(DateRange range)
     {
         return ClubOutingStubSeed.All

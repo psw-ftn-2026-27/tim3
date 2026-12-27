@@ -7,4 +7,8 @@ public interface ISocialApi
     // chronicle has an outing or a competition dated in the range. Counts of shorter ranges must not
     // be added up, because a club active in several of them would count more than once.
     Task<List<ActiveClubCount>> GetActiveClubCountsAsync(List<DateRange> ranges);
+
+    // The clubs the user is currently a member of (the owner is a member too). Each club carries its
+    // ID, name, and the IDs of all its members, the owner included. Empty when the user is in no club.
+    Task<List<UserClub>> GetClubsOfUserAsync(Guid userId);
 }
