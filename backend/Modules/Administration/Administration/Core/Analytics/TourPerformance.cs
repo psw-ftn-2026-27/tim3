@@ -9,7 +9,7 @@ public sealed record TourPerformance
     public Guid TourId { get; }
     public string Name { get; }
     public TourStatus Status { get; }
-    public int RevenueInEc { get; }
+    public long RevenueInEc { get; }
     public int SoldTours { get; }
 
     // Null when nobody started the tour in the period.

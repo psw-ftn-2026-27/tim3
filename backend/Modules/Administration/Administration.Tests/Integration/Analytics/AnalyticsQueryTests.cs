@@ -80,7 +80,8 @@ public class AnalyticsQueryTests : BaseIntegrationTest
     [Fact]
     public async Task Administrator_sees_the_second_page_of_the_tours_with_enough_revenue_from_the_highest_one()
     {
-        var expected = TourPerformanceStubSeed.All.Take(5).Reverse().Select(tour => tour.Sales).ToList();
+        var withEnoughRevenue = TourPerformanceStubSeed.All.Where(tour => tour.Sales.RevenueInEc >= 20).ToList();
+        var expected = withEnoughRevenue.Take(5).Reverse().Select(tour => tour.Sales).ToList();
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         var response = await client.GetAsync(
@@ -88,7 +89,7 @@ public class AnalyticsQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var tours = await response.Content.ReadFromJsonAsync<PageResult<TourPerformanceDto>>(JsonOptions);
-        tours!.TotalCount.Should().Be(25);
+        tours!.TotalCount.Should().Be(withEnoughRevenue.Count);
         tours.Items.Select(tour => new TourSales(tour.TourId, tour.RevenueInEc, tour.SoldTours)).Should().Equal(expected);
         tours.Items.Select(tour => (tour.Name, tour.Status, tour.CompletionPercent)).Should().Equal(
             ("Tour 05", TourStatus.Published, 0),

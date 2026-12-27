@@ -7,5 +7,5 @@ public interface IWalletReadRepository
     Task<Dictionary<DateOnly, int>> GetRevenueByDayAsync(DateOnly from, DateOnly to);
 
     // Only tours bought on their own. Tours without such a purchase are omitted.
-    Task<Dictionary<Guid, int>> GetRevenueByTourAsync(List<Guid> tourIds, DateOnly from, DateOnly to);
+    Task<Dictionary<Guid, long>> GetRevenueByTourAsync(List<Guid> tourIds, DateOnly from, DateOnly to);
 }

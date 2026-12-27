@@ -5,6 +5,6 @@ public sealed record TourPerformanceDto(
     Guid TourId,
     string Name,
     TourStatus Status,
-    int RevenueInEc,
+    long RevenueInEc,
     int SoldTours,
     double? CompletionPercent);

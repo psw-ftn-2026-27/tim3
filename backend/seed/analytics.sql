@@ -2,19 +2,25 @@
 -- it, the funnel, and the search of tours. For a local development database only.
 --
 -- Run it after the migrations and after the first start of the backend, which creates the demo accounts.
+--   psql -h localhost -U postgres -d explorer -v ON_ERROR_STOP=1 -f backend/seed/analytics.sql
+--
 -- Dates are relative to the moment it is run. Running it again first removes what it added before and
 -- then adds it with fresh dates; other data is not touched.
 --
 -- Every ID starts with a7a11000. The buyers are invented and have no account. The quizzes they solved are
 -- known only by their ID, so nothing is added to the list of quizzes.
 
+-- The names have letters that psql on Windows would otherwise read wrongly.
+set client_encoding to 'UTF8';
+
 begin;
 
 select setseed(0.42);
 
-create function pg_temp.seed_id(kind int, number bigint) returns uuid language sql as
+create or replace function pg_temp.seed_id(kind int, number bigint) returns uuid language sql as
 $$ select ('a7a11000-' || lpad(kind::text, 4, '0') || '-0000-0000-' || lpad(number::text, 12, '0'))::uuid $$;
 
+-- Key points, club members and wallet transactions are deleted together with their owners.
 delete from social."Clubs" where "Id"::text like 'a7a11000-%';
 delete from social."ChronicleEntries" where "Id"::text like 'a7a11000-%';
 delete from games."QuizParticipations" where "Id"::text like 'a7a11000-%';

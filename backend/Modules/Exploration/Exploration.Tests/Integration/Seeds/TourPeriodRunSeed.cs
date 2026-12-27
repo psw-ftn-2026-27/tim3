@@ -6,7 +6,8 @@ namespace Exploration.Tests.Integration.Seeds;
 
 // Not part of ExplorationSeed.All: the test of the runs of a period seeds only these executions, all of
 // the vineyards. The period is 11-20 March 2026. Three users started the tour in it, and two of them
-// completed a run they started in it.
+// completed a run they started in it. The third one abandoned it and completed the tour only in a new run,
+// started after the period.
 internal static class TourPeriodRunSeed
 {
     public static readonly DateTime FirstDay = new(2026, 3, 11, 0, 0, 0, DateTimeKind.Utc);
@@ -18,6 +19,7 @@ internal static class TourPeriodRunSeed
     public static readonly TourExecution EighthExplorerStartedOnLastDayAndCompletedAfterPeriod;
     public static readonly TourExecution NinthExplorerStartedBeforeAndCompletedInPeriod;
     public static readonly TourExecution NinthExplorerAbandonedInPeriod;
+    public static readonly TourExecution NinthExplorerStartedAgainAndCompletedAfterPeriod;
 
     static TourPeriodRunSeed()
     {
@@ -56,12 +58,17 @@ internal static class TourPeriodRunSeed
         NinthExplorerAbandonedInPeriod.Abandon();
         startedAt.SetValue(NinthExplorerAbandonedInPeriod, FirstDay.AddDays(1));
         endedAt.SetValue(NinthExplorerAbandonedInPeriod, FirstDay.AddDays(1).AddHours(1));
+
+        NinthExplorerStartedAgainAndCompletedAfterPeriod = new(WellKnownUsers.NinthExplorer, tourId, new GeoLocation(45.2030, 19.9330));
+        NinthExplorerStartedAgainAndCompletedAfterPeriod.ReachKeyPoint(keyPointId, true);
+        startedAt.SetValue(NinthExplorerStartedAgainAndCompletedAfterPeriod, LastDay.AddDays(2));
+        endedAt.SetValue(NinthExplorerStartedAgainAndCompletedAfterPeriod, LastDay.AddDays(2).AddHours(2));
     }
 
     public static TourExecution[] All =>
     [
         SixthExplorerStartedBeforeAndCompletedInPeriod, SeventhExplorerCompletedOnFirstDay, SeventhExplorerCompletedAgain,
         EighthExplorerStartedOnLastDayAndCompletedAfterPeriod, NinthExplorerStartedBeforeAndCompletedInPeriod,
-        NinthExplorerAbandonedInPeriod
+        NinthExplorerAbandonedInPeriod, NinthExplorerStartedAgainAndCompletedAfterPeriod
     ];
 }

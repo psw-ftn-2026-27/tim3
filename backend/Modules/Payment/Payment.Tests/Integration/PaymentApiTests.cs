@@ -59,4 +59,18 @@ public class PaymentApiTests : BaseIntegrationTest
             new TourSales(cityWalkId, RevenueInEc: 20, SoldTours: 2),
             new TourSales(museumWalkId, RevenueInEc: 0, SoldTours: 1)]);
     }
+
+    [Fact]
+    public async Task Revenue_of_a_tour_can_be_higher_than_any_single_price()
+    {
+        Factory.Reseed<PaymentDbContext>(HighRevenueSeed.All);
+        var day = DateOnly.FromDateTime(HighRevenueSeed.Day);
+        var tourId = HighRevenueSeed.Expedition.TourId;
+        using var scope = Factory.Services.CreateScope();
+        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+
+        var sales = await paymentApi.GetTourSalesAsync([tourId], day, day);
+
+        sales.Should().Equal(new TourSales(tourId, RevenueInEc: 2 * (long)HighRevenueSeed.Expedition.PriceInEc, SoldTours: 2));
+    }
 }
