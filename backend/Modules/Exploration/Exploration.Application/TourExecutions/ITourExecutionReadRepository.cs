@@ -12,4 +12,7 @@ public interface ITourExecutionReadRepository
 
     // Covers every combination of the given tourists and tours that has a run.
     Task<List<TourRunTimesDto>> GetRunTimesAsync(List<Guid> touristIds, List<Guid> tourIds);
+
+    // Covers the runs started in the period. Tours without such a run are omitted.
+    Task<List<TourRunCountsDto>> CountRunsByTourAsync(List<Guid> tourIds, DateOnly from, DateOnly to);
 }

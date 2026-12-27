@@ -66,4 +66,19 @@ internal sealed class WalletReadRepository : IWalletReadRepository
             .Select(day => new { Date = day.Key, Revenue = day.Sum(transaction => transaction.GiftCardInEc - transaction.Amount) })
             .ToDictionaryAsync(day => day.Date, day => day.Revenue);
     }
+
+    // A bundle is charged as a whole, without a tour, so its transactions match no tour.
+    public Task<Dictionary<Guid, int>> GetRevenueByTourAsync(List<Guid> tourIds, DateOnly from, DateOnly to)
+    {
+        return _dbContext.Wallets
+            .SelectMany(wallet => wallet.Transactions)
+            .Where(transaction => transaction.Kind == WalletTransactionKind.Purchase
+                && transaction.TourId != null
+                && tourIds.Contains(transaction.TourId.Value)
+                && DateOnly.FromDateTime(transaction.OccurredAt) >= from
+                && DateOnly.FromDateTime(transaction.OccurredAt) <= to)
+            .GroupBy(transaction => transaction.TourId!.Value)
+            .Select(tour => new { TourId = tour.Key, Revenue = tour.Sum(transaction => transaction.GiftCardInEc - transaction.Amount) })
+            .ToDictionaryAsync(tour => tour.TourId, tour => tour.Revenue);
+    }
 }

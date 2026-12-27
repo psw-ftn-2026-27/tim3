@@ -17,6 +17,19 @@
   min-height: 24rem;
 }
 
+// The list of tours is the last and longest section. While it is loading it stays as high as the
+// screen, so the page does not get shorter and scroll away from the clicked column title.
+.tours--loading {
+  min-height: 100vh;
+}
+
+.paging {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 // Four choices do not fit in one row on a phone, so they stand two by two.
 @media (max-width: 40rem) {
   .choices-options {

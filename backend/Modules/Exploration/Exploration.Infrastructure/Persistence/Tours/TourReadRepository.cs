@@ -76,6 +76,16 @@ internal sealed class TourReadRepository : ITourReadRepository
         return new PageResult<TourNameDto>(items, totalCount);
     }
 
+    public Task<List<TourNameAndStatusDto>> SearchPublishedAndArchivedAsync(string text)
+    {
+        var normalizedText = text.Trim().ToUpperInvariant();
+        return _dbContext.Tours
+            .Where(tour => tour.Status == TourStatus.Published || tour.Status == TourStatus.Archived)
+            .Where(tour => tour.Name.ToUpper().Contains(normalizedText))
+            .Select(tour => new TourNameAndStatusDto(tour.Id, tour.Name, tour.Status))
+            .ToListAsync();
+    }
+
     public Task<TourKeyPointsDto?> GetKeyPointsAsync(Guid tourId, Guid authorId)
     {
         return _dbContext.Tours

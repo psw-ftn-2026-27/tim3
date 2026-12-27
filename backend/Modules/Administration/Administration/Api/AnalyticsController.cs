@@ -1,6 +1,7 @@
 using Administration.Core.Analytics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Domain;
 
 namespace Administration.Api;
 
@@ -44,5 +45,11 @@ public sealed class AnalyticsController : ControllerBase
     public async Task<ActionResult<FunnelDto>> GetFunnel([FromQuery] DateOnly from, [FromQuery] DateOnly to)
     {
         return await _analyticsQueries.GetFunnelAsync(from, to);
+    }
+
+    [HttpGet("tours")]
+    public async Task<ActionResult<PageResult<TourPerformanceDto>>> SearchTours([FromQuery] TourSearchDto search)
+    {
+        return await _analyticsQueries.SearchToursAsync(search);
     }
 }
