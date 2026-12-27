@@ -47,4 +47,9 @@ public sealed class FakeExplorationApi : IExplorationApi
 
     public Task<List<DailyTourActivity>> GetDailyTourActivityAsync(DateOnly from, DateOnly to) =>
         throw new NotSupportedException();
+
+    public Task<List<CompletedTour>> GetCompletedToursAsync(Guid userId)
+    {
+        return Task.FromResult(new List<CompletedTour>());
+    }
 }

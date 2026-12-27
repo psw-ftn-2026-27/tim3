@@ -35,4 +35,7 @@ public interface IExplorationApi
     // them in the period, both dates included. An empty text matches all of them. A tour nobody started
     // in the period is returned with zeros.
     Task<List<TourRunCounts>> SearchTourRunCountsAsync(string text, DateOnly from, DateOnly to);
+
+    // The tours the user has completed, each once and whatever their status now, ordered by name.
+    Task<List<CompletedTour>> GetCompletedToursAsync(Guid userId);
 }

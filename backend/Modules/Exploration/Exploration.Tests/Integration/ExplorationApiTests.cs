@@ -166,6 +166,29 @@ public class ExplorationApiTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Another_module_learns_which_tours_a_user_completed()
+    {
+        var tour = TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var completed = await explorationApi.GetCompletedToursAsync(TourExecutionSeed.SixthExplorerCompletedTheOldTown.TouristId);
+
+        completed.Should().Equal(new CompletedTour(tour.Id, tour.Name, tour.Difficulty.ToString()));
+    }
+
+    [Fact]
+    public async Task Another_module_gets_no_completed_tours_for_a_user_whose_runs_are_active_or_abandoned()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var completed = await explorationApi.GetCompletedToursAsync(TourExecutionSeed.ThirdExplorerActiveOnTheOldTown.TouristId);
+
+        completed.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Another_module_learns_where_published_tours_start()
     {
         Tour[] tours = [TourSeed.PublishedVineyards, TourSeed.PublishedMonasteries, TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint];

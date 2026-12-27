@@ -15,4 +15,7 @@ public interface ITourExecutionReadRepository
 
     // Covers the runs started in the period. Tours without such a run are omitted.
     Task<List<TourRunCountsDto>> CountRunsByTourAsync(List<Guid> tourIds, DateOnly from, DateOnly to);
+
+    // Each tour the tourist has completed at least once, ordered by name.
+    Task<List<CompletedTourDto>> GetCompletedToursAsync(Guid touristId);
 }

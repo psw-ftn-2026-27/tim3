@@ -131,4 +131,16 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                     .Count()))
             .ToListAsync();
     }
+
+    // Reading the tours, not the runs, lists a tour completed more than once only once.
+    public Task<List<CompletedTourDto>> GetCompletedToursAsync(Guid touristId)
+    {
+        return _dbContext.Tours
+            .Where(tour => _dbContext.TourExecutions.Any(execution => execution.TourId == tour.Id
+                && execution.TouristId == touristId
+                && execution.Status == TourExecutionStatus.Completed))
+            .OrderBy(tour => tour.Name)
+            .Select(tour => new CompletedTourDto(tour.Id, tour.Name, tour.Difficulty))
+            .ToListAsync();
+    }
 }
