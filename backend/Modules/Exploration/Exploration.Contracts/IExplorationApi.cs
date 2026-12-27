@@ -30,4 +30,7 @@ public interface IExplorationApi
     // When the given users ran the given tours, up to now. Every given pair is returned once, also
     // when the user never started the tour, and no other pair is returned.
     Task<List<TourRunTimes>> GetTourRunTimesAsync(List<UserTour> userTours);
+
+    // The tours the user has completed, each once and whatever their status now, ordered by name.
+    Task<List<CompletedTour>> GetCompletedToursAsync(Guid userId);
 }
