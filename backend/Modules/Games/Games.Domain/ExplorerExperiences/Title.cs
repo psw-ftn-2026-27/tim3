@@ -27,6 +27,10 @@ public sealed record Title
     public static Title For(int totalExperience) =>
         All.Last(title => title.RequiredExperience <= totalExperience);
 
+    // Every title whose required XP the total has reached, from the first to the highest.
+    public static IReadOnlyList<Title> EarnedWith(int totalExperience) =>
+        All.Where(title => title.RequiredExperience <= totalExperience).ToList();
+
     // P6: the title after the given one, or none after the last.
     public static Title? NextAfter(Title title) =>
         All.FirstOrDefault(next => next.RequiredExperience > title.RequiredExperience);
