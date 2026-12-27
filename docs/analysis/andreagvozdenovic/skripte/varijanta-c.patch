@@ -1,0 +1,58 @@
+--- a/backend/Modules/Exploration/Exploration.Infrastructure/Persistence/TourExecutions/TourExecutionReadRepository.cs
++++ b/backend/Modules/Exploration/Exploration.Infrastructure/Persistence/TourExecutions/TourExecutionReadRepository.cs
+@@ -97,22 +97,28 @@
+             .ToDictionaryAsync(day => day.Date, day => day.Count);
+     }
+ 
+-    public Task<List<TourRunTimesDto>> GetRunTimesAsync(List<Guid> touristIds, List<Guid> tourIds)
++    // The database reads the runs once; they are grouped here, because grouping them in the query
++    // made it search all the runs again for every pair.
++    public async Task<List<TourRunTimesDto>> GetRunTimesAsync(List<Guid> touristIds, List<Guid> tourIds)
+     {
+-        return _dbContext.TourExecutions
+-            .Where(execution => touristIds.Contains(execution.TouristId) && tourIds.Contains(execution.TourId))
+-            .GroupBy(execution => new { execution.TouristId, execution.TourId })
+-            .Select(runs => new TourRunTimesDto(
+-                runs.Key.TouristId,
+-                runs.Key.TourId,
+-                runs.Min(run => run.StartedAt),
+-                runs.Where(run => run.Status == TourExecutionStatus.Completed)
+-                    .OrderBy(run => run.EndedAt)
+-                    .Select(run => (DateTime?)run.StartedAt)
+-                    .FirstOrDefault(),
+-                runs.Where(run => run.Status == TourExecutionStatus.Completed)
+-                    .Min(run => run.EndedAt)))
++        var runs = await _dbContext.TourExecutions
++            .FromSql($"""select e.* from exploration."TourExecutions" e join unnest({touristIds}, {tourIds}) as pair(tourist, tour) on e."TouristId" = pair.tourist and e."TourId" = pair.tour""")
++            .Select(execution => new
++            {
++                execution.TouristId, execution.TourId, execution.Status, execution.StartedAt, execution.EndedAt
++            })
+             .ToListAsync();
++
++        return runs
++            .GroupBy(run => new { run.TouristId, run.TourId })
++            .Select(pair =>
++            {
++                var completed = pair.Where(run => run.Status == TourExecutionStatus.Completed).MinBy(run => run.EndedAt);
++                return new TourRunTimesDto(
++                    pair.Key.TouristId, pair.Key.TourId, pair.Min(run => run.StartedAt),
++                    completed?.StartedAt, completed?.EndedAt);
++            })
++            .ToList();
+     }
+ 
+     public Task<List<TourRunCountsDto>> CountRunsByTourAsync(List<Guid> tourIds, DateOnly from, DateOnly to)
+--- a/backend/Modules/Exploration/Exploration.Application/ExplorationApi.cs
++++ b/backend/Modules/Exploration/Exploration.Application/ExplorationApi.cs
+@@ -71,8 +71,8 @@
+     public async Task<List<TourRunTimes>> GetTourRunTimesAsync(List<UserTour> userTours)
+     {
+         var runTimes = await _tourExecutionReadRepository.GetRunTimesAsync(
+-            userTours.Select(userTour => userTour.UserId).Distinct().ToList(),
+-            userTours.Select(userTour => userTour.TourId).Distinct().ToList());
++            userTours.Distinct().Select(userTour => userTour.UserId).ToList(),
++            userTours.Distinct().Select(userTour => userTour.TourId).ToList());
+         var timesByUserTour = runTimes.ToDictionary(times => new UserTour(times.TouristId, times.TourId));
+ 
+         return userTours
