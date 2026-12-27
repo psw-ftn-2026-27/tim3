@@ -9,17 +9,20 @@ namespace Social.Application.ProfileViewing;
 public sealed class ProfileViewingQueries
 {
     private readonly IProfileRepository _profileRepository;
+    private readonly IProfileReadRepository _profileReadRepository;
     private readonly IIdentityApi _identityApi;
     private readonly IExplorationApi _explorationApi;
     private readonly IGamesApi _gamesApi;
 
     public ProfileViewingQueries(
         IProfileRepository profileRepository,
+        IProfileReadRepository profileReadRepository,
         IIdentityApi identityApi,
         IExplorationApi explorationApi,
         IGamesApi gamesApi)
     {
         _profileRepository = profileRepository;
+        _profileReadRepository = profileReadRepository;
         _identityApi = identityApi;
         _explorationApi = explorationApi;
         _gamesApi = gamesApi;
@@ -34,12 +37,15 @@ public sealed class ProfileViewingQueries
         }
 
         var displayName = await GetDisplayNameAsync(targetUserId);
+        var summary = await _profileReadRepository.GetSummaryAsync(targetUserId);
 
         var profile = await _profileRepository.GetByUserIdAsync(targetUserId);
         if (profile is null)
         {
             // P5: an existing user without a profile shows the basic identity, no segments.
-            return new ViewedProfileDto(targetUserId, displayName, null, null, null, null, null);
+            return new ViewedProfileDto(
+                targetUserId, displayName, null, null, null,
+                summary.FollowerCount, summary.FollowingCount, null, null);
         }
 
         var viewerProfile = await _profileRepository.GetByUserIdAsync(viewerId);
@@ -65,6 +71,8 @@ public sealed class ProfileViewingQueries
             profile.AvatarUrl,
             visible.Bio?.Text,
             visible.ReadinessStatus?.Text,
+            summary.FollowerCount,
+            summary.FollowingCount,
             completedTours,
             achievements);
     }

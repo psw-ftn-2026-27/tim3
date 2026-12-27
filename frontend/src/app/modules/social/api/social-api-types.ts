@@ -171,6 +171,8 @@ export interface ViewedProfileDto {
   avatarUrl: string | null;
   bio: string | null;
   readinessStatus: string | null;
+  followerCount: number;
+  followingCount: number;
   completedTours: CompletedTourDto[] | null;
   achievements: AchievementsDto | null;
 }

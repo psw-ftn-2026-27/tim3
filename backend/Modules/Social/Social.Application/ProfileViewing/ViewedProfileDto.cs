@@ -10,5 +10,7 @@ public sealed record ViewedProfileDto(
     string? AvatarUrl,
     string? Bio,
     string? ReadinessStatus,
+    int FollowerCount,
+    int FollowingCount,
     IReadOnlyList<CompletedTourDto>? CompletedTours,
     AchievementsDto? Achievements);

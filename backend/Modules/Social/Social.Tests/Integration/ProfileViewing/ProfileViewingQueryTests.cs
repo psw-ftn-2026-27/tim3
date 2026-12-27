@@ -62,6 +62,20 @@ public class ProfileViewingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_viewed_profile_shows_the_user_follower_and_following_counts()
+    {
+        var viewed = ProfileSeed.ThirdExplorerFollowingFourthExplorerAndAnotherUser;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/social/profiles/{viewed.UserId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var profile = await response.Content.ReadFromJsonAsync<ViewedProfileDto>(JsonOptions);
+        profile!.FollowerCount.Should().Be(1);
+        profile.FollowingCount.Should().Be(2);
+    }
+
+    [Fact]
     public async Task An_existing_user_without_a_profile_shows_the_basic_identity_without_an_error()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

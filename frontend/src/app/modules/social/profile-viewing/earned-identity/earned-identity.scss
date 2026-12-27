@@ -1,3 +1,11 @@
+// The host sits inside a page .stack, which spaces only its direct children. The two segments
+// are the host's children, so the host stacks them with the same gap the page uses between cards.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .titles {
   display: flex;
   flex-wrap: wrap;
