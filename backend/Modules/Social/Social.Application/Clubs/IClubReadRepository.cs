@@ -12,4 +12,5 @@ public interface IClubReadRepository
     Task<ClubDetailsRowDto?> GetDetailsAsync(Guid clubId);
     Task<ClubInvitationsRowDto?> GetInvitationsAsync(Guid clubId);
     Task<List<ReceivedInvitationDto>> GetInvitationsForAsync(Guid userId);
+    Task<List<UserClubDto>> GetClubsOfMemberAsync(Guid userId);
 }
