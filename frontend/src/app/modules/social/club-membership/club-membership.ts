@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { AnswerOutcomeDto, SubmitAnswerDto } from '../api/social-api-types';
 
 const BASE_URL = '/api/social/clubs';
 
@@ -71,6 +72,33 @@ export class ClubMembership {
   async cancelOuting(clubId: string, outingId: string): Promise<void> {
     await firstValueFrom(
       this.http.post<void>(`${BASE_URL}/${clubId}/outings/${outingId}/cancel`, null),
+    );
+  }
+
+  // The parcel calendar of the scheduled outing; day is "2026-12-28".
+  async openParcel(clubId: string, outingId: string, day: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${clubId}/outings/${outingId}/parcels/${day}/open`, null),
+    );
+  }
+
+  async submitAnswer(
+    clubId: string,
+    outingId: string,
+    day: string,
+    dto: SubmitAnswerDto,
+  ): Promise<AnswerOutcomeDto> {
+    return firstValueFrom(
+      this.http.post<AnswerOutcomeDto>(
+        `${BASE_URL}/${clubId}/outings/${outingId}/parcels/${day}/answers`,
+        dto,
+      ),
+    );
+  }
+
+  async dismissInvitation(clubId: string, outingId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${clubId}/outings/${outingId}/invitation/dismiss`, null),
     );
   }
 }

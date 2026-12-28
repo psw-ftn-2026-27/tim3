@@ -14,6 +14,8 @@ using Social.Application.ClubManagement;
 using Social.Application.ClubMembership;
 using Social.Application.ClubRoles;
 using Social.Application.ClubRoster;
+using Social.Application.OutingCalendar;
+using Social.Application.OutingParticipations;
 using Social.Application.OutingPlanning;
 using Social.Application.Outings;
 using Social.Application.Clubs;
@@ -29,6 +31,7 @@ using Social.Infrastructure.Persistence;
 using Social.Infrastructure.Persistence.Blogs;
 using Social.Infrastructure.Persistence.ChronicleEntries;
 using Social.Infrastructure.Persistence.Clubs;
+using Social.Infrastructure.Persistence.OutingParticipations;
 using Social.Infrastructure.Persistence.Outings;
 using Social.Infrastructure.Persistence.Profiles;
 
@@ -53,6 +56,7 @@ public static class SocialModuleExtensions
         services.AddScoped<IChronicleEntryReadRepository, ChronicleEntryReadRepository>();
         services.AddScoped<IOutingRepository, OutingRepository>();
         services.AddScoped<IOutingReadRepository, OutingReadRepository>();
+        services.AddScoped<IOutingParticipationRepository, OutingParticipationRepository>();
 
         services.AddScoped<BlogAuthoringService>();
         services.AddScoped<BlogAuthoringQueries>();
@@ -72,6 +76,8 @@ public static class SocialModuleExtensions
         services.AddScoped<ClubActivityQueries>();
         services.AddScoped<OutingPlanningService>();
         services.AddScoped<OutingPlanningQueries>();
+        services.AddScoped<OutingCalendarService>();
+        services.AddScoped<OutingCalendarQueries>();
         services.AddScoped<FollowRequestingService>();
         services.AddScoped<FollowRequestingQueries>();
         services.AddScoped<FollowManagementService>();

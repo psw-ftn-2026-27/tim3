@@ -162,6 +162,29 @@ namespace Social.Infrastructure.Persistence.Migrations
                     b.ToTable("ClubMembers", "social");
                 });
 
+            modelBuilder.Entity("Social.Domain.OutingParticipations.OutingParticipation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("InvitationDismissedOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OutingId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OutingId", "MemberId")
+                        .IsUnique();
+
+                    b.ToTable("OutingParticipations", "social");
+                });
+
             modelBuilder.Entity("Social.Domain.Outings.Outing", b =>
                 {
                     b.Property<Guid>("Id")
@@ -425,6 +448,40 @@ namespace Social.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ClubId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Social.Domain.OutingParticipations.OutingParticipation", b =>
+                {
+                    b.OwnsMany("Social.Domain.OutingParticipations.ParcelProgress", "Progress", b1 =>
+                        {
+                            b1.Property<Guid>("OutingParticipationId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("Day");
+
+                            b1.Property<bool>("HasAttempted");
+
+                            b1.Property<bool>("IsOpened");
+
+                            b1.Property<bool>("IsSolved");
+
+                            b1.Property<int>("WrongAttempts");
+
+                            b1.HasKey("OutingParticipationId", "__synthesizedOrdinal");
+
+                            b1.ToTable("OutingParticipations", "social");
+
+                            b1
+                                .ToJson("Progress")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OutingParticipationId");
+                        });
+
+                    b.Navigation("Progress");
                 });
 
             modelBuilder.Entity("Social.Domain.Outings.Outing", b =>

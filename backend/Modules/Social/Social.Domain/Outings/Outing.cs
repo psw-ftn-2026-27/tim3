@@ -63,6 +63,26 @@ public sealed class Outing : AggregateRoot
         return !IsCancelled && today <= Details.DepartureDate;
     }
 
+    // P3 of the parcel calendar: the parcel of a past day or of today is unlocked, a future one is
+    // locked, and a day without a parcel (before scheduling, or from the departure day) has none to unlock.
+    public bool IsParcelUnlockedOn(DateOnly day, DateOnly today)
+    {
+        return day <= today && _parcels.Any(parcel => parcel.Day == day);
+    }
+
+    // P10 of the parcel calendar: answers are accepted until the end of the day before departure,
+    // and never for a cancelled outing.
+    public bool AcceptsAnswersOn(DateOnly today)
+    {
+        return !IsCancelled && today < Details.DepartureDate;
+    }
+
+    // P9 of the parcel calendar: the destination is revealed on the departure day, unless the outing was cancelled.
+    public bool IsDestinationRevealedOn(DateOnly today)
+    {
+        return !IsCancelled && today >= Details.DepartureDate;
+    }
+
     // P3: the departure date is from three to seven days after today.
     private static void EnsureDepartureDate(DateOnly departureDate, DateOnly today)
     {
@@ -82,7 +102,7 @@ public sealed class Outing : AggregateRoot
         var orderedParcels = (parcels ?? []).OrderBy(parcel => parcel.Day).ToList();
         if (!orderedParcels.Select(parcel => parcel.Day).SequenceEqual(expectedDays))
         {
-            throw new DomainException("An outing requires exactly one parcel for each day from today until the departure day.");
+            throw new DomainException("An outing requires exactly one gift for each day from today until the departure day.");
         }
         return orderedParcels;
     }

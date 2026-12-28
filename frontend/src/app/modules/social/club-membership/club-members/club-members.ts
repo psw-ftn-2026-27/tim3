@@ -7,12 +7,13 @@ import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ClubDetailsDto, ClubUserDto } from '../../api/social-api-types';
 import { ClubHeader } from '../club-header/club-header';
+import { ClubTabs } from '../club-tabs/club-tabs';
 import { ClubMembership } from '../club-membership';
 
 const PAGE_SIZE = 20;
 
 @Component({
-  imports: [ClubHeader, FormField, RouterLink],
+  imports: [ClubHeader, ClubTabs, FormField, RouterLink],
   selector: 'app-club-members',
   styleUrl: './club-members.scss',
   templateUrl: './club-members.html',

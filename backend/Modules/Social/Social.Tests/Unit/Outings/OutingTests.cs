@@ -90,4 +90,59 @@ public class OutingTests
         cancellation.Should().Throw<DomainException>();
         outing.IsCancelled.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Parcel_of_today_or_of_a_past_day_is_unlocked(int dayOffset)
+    {
+        var outing = CreateOutingInThreeDays();
+
+        var isUnlocked = outing.IsParcelUnlockedOn(Today.AddDays(dayOffset), Today.AddDays(1));
+
+        isUnlocked.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(-1)]
+    public void Parcel_of_tomorrow_or_of_a_day_without_a_parcel_is_locked(int dayOffset)
+    {
+        var outing = CreateOutingInThreeDays();
+
+        var isUnlocked = outing.IsParcelUnlockedOn(Today.AddDays(dayOffset), Today.AddDays(1));
+
+        isUnlocked.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Outing_accepts_answers_the_day_before_departure()
+    {
+        var outing = CreateOutingInThreeDays();
+
+        var acceptsAnswers = outing.AcceptsAnswersOn(Today.AddDays(2));
+
+        acceptsAnswers.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Outing_does_not_accept_answers_on_the_departure_day()
+    {
+        var outing = CreateOutingInThreeDays();
+
+        var acceptsAnswers = outing.AcceptsAnswersOn(Today.AddDays(3));
+
+        acceptsAnswers.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Cancelled_outing_does_not_accept_answers()
+    {
+        var outing = CreateOutingInThreeDays();
+        outing.Cancel(Today);
+
+        var acceptsAnswers = outing.AcceptsAnswersOn(Today);
+
+        acceptsAnswers.Should().BeFalse();
+    }
 }

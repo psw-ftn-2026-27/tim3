@@ -57,7 +57,7 @@ export class PlanOuting {
         return incomplete
           ? {
               kind: 'parcels',
-              message: 'Every parcel needs a puzzle text and at least one accepted answer.',
+              message: 'Every gift needs a puzzle text and at least one accepted answer.',
             }
           : null;
       });

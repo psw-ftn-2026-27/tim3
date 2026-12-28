@@ -2,37 +2,20 @@
   @if (images().length > 0) {
     <img class="cover" [src]="images()[0]" alt="" />
   }
-  <h1>{{ name() }}</h1>
-</header>
-
-<nav class="section-tabs" aria-label="Club">
-  <a
-    class="section-tab"
-    [routerLink]="['/social/clubs', clubId()]"
-    [class.section-tab--active]="current() === 'about'"
-    [attr.aria-current]="current() === 'about' ? 'page' : null"
-  >
-    About
-  </a>
-  <a
-    class="section-tab"
-    [routerLink]="['/social/clubs', clubId(), 'members']"
-    [class.section-tab--active]="current() === 'members'"
-    [attr.aria-current]="current() === 'members' ? 'page' : null"
-  >
-    Members
-    @if (waitingRequests() > 0) {
-      <span class="count"
-        >{{ waitingRequests() }}<span class="visually-hidden"> join requests</span></span
-      >
+  <div class="head-text">
+    <h1>{{ name() }}</h1>
+    @if (description()) {
+      <p class="description">{{ description() }}</p>
     }
-  </a>
-  <a
-    class="section-tab"
-    [routerLink]="['/social/clubs', clubId(), 'chronicle']"
-    [class.section-tab--active]="current() === 'chronicle'"
-    [attr.aria-current]="current() === 'chronicle' ? 'page' : null"
-  >
-    Chronicle
-  </a>
-</nav>
+    @if (memberCount() !== null || role() !== null) {
+      <p class="facts">
+        @if (memberCount() !== null) {
+          <span>{{ memberCount() }} {{ memberCount() === 1 ? 'member' : 'members' }}</span>
+        }
+        @if (role(); as role) {
+          <span class="badge"><span class="visually-hidden">Your role: </span>{{ role }}</span>
+        }
+      </p>
+    }
+  </div>
+</header>

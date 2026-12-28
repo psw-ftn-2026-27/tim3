@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Shared.Domain.Exceptions;
 
 namespace Social.Domain.Outings;
@@ -39,5 +41,35 @@ public sealed record Puzzle
         Kind = kind;
         Text = text;
         AcceptedAnswers = acceptedAnswers;
+    }
+
+    // P5 of the parcel calendar: an answer is correct when it matches an accepted answer regardless of
+    // letter case, diacritics and spaces; "đ" counts as "dj".
+    public bool Accepts(string? answer)
+    {
+        if (string.IsNullOrWhiteSpace(answer))
+        {
+            return false;
+        }
+
+        var normalizedAnswer = Normalize(answer);
+        return AcceptedAnswers.Any(acceptedAnswer => Normalize(acceptedAnswer) == normalizedAnswer);
+    }
+
+    // "đ" has no decomposed form, so it is replaced first; the other letters with diacritics ("č", "ć",
+    // "š", "ž") decompose into a base letter and a mark, and the marks are dropped.
+    private static string Normalize(string text)
+    {
+        var decomposed = text.ToLowerInvariant().Replace("đ", "dj").Normalize(NormalizationForm.FormD);
+        var normalized = new StringBuilder();
+        foreach (var character in decomposed)
+        {
+            if (!char.IsWhiteSpace(character)
+                && CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+            {
+                normalized.Append(character);
+            }
+        }
+        return normalized.ToString();
     }
 }

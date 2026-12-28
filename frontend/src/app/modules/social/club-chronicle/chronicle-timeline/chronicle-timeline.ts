@@ -11,12 +11,13 @@ import {
   EntryKind,
 } from '../../api/social-api-types';
 import { ClubHeader } from '../../club-membership/club-header/club-header';
+import { ClubTabs } from '../../club-membership/club-tabs/club-tabs';
 import { ClubChronicle } from '../club-chronicle';
 
 const PAGE_SIZE = 20;
 
 @Component({
-  imports: [ClubHeader, RouterLink],
+  imports: [ClubHeader, ClubTabs, RouterLink],
   selector: 'app-chronicle-timeline',
   styleUrl: './chronicle-timeline.scss',
   templateUrl: './chronicle-timeline.html',
