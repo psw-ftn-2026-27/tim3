@@ -1,9 +1,15 @@
 <div class="card stack">
   <div>
-    @if (thematicChallengeId(); as chainId) {
-      <a class="button" [routerLink]="['/games/thematic-challenges', chainId, 'edit']"
-        ><span aria-hidden="true">← </span>Back to the thematic challenge</a
-      >
+    @if (chainMembership(); as chain) {
+      @if (chain.kind === 'Competition') {
+        <a class="button" [routerLink]="['/games/competitions', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the competition</a
+        >
+      } @else {
+        <a class="button" [routerLink]="['/games/thematic-challenges', chain.chainId, 'edit']"
+          ><span aria-hidden="true">← </span>Back to the thematic challenge</a
+        >
+      }
     } @else {
       <a class="button" routerLink="/games/location-challenges"
         ><span aria-hidden="true">← </span>Back to location challenges</a
@@ -14,6 +20,7 @@
   <h1>New location challenge</h1>
 
   <app-location-challenge-form
+    [awardsExperience]="chainMembership()?.kind !== 'Competition'"
     [pending]="pending()"
     [error]="error()"
     [photoAddress]="photoAddress()"

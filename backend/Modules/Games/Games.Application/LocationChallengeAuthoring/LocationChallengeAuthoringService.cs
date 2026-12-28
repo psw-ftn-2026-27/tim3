@@ -1,5 +1,6 @@
+using Games.Application.Chains;
 using Games.Application.LocationChallenges;
-using Games.Application.ThematicChallenges;
+using Games.Domain.Chains;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
@@ -9,12 +10,12 @@ namespace Games.Application.LocationChallengeAuthoring;
 public sealed class LocationChallengeAuthoringService
 {
     private readonly ILocationChallengeRepository _locationChallengeRepository;
-    private readonly ThematicChallengeChainGuard _chainGuard;
+    private readonly ChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
 
     public LocationChallengeAuthoringService(
         ILocationChallengeRepository locationChallengeRepository,
-        ThematicChallengeChainGuard chainGuard,
+        ChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork)
     {
         _locationChallengeRepository = locationChallengeRepository;
@@ -24,10 +25,11 @@ public sealed class LocationChallengeAuthoringService
 
     public async Task<Guid> CreateAsync(CreateLocationChallengeDto dto)
     {
-        await _chainGuard.EnsureEditableAsync(dto.ThematicChallengeId);
+        var membership = dto.ChainMembership is null ? null : new ChainMembership(dto.ChainMembership.Kind, dto.ChainMembership.ChainId);
+        await _chainGuard.EnsureAcceptsIndividualChallengeAsync(membership);
         var startLocation = new Location(dto.StartLatitude, dto.StartLongitude);
         var locationChallenge = new LocationChallenge(dto.Name, startLocation,
-            dto.ExperienceGained, ToHiddenPoints(dto.HiddenPoints), dto.ThematicChallengeId);
+            dto.ExperienceGained, ToHiddenPoints(dto.HiddenPoints), membership);
 
         _locationChallengeRepository.Add(locationChallenge);
         await _unitOfWork.SaveChangesAsync();
@@ -38,7 +40,7 @@ public sealed class LocationChallengeAuthoringService
     public async Task UpdateAsync(Guid locationChallengeId, UpdateLocationChallengeDto dto)
     {
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
-        await _chainGuard.EnsureEditableAsync(locationChallenge.ThematicChallengeId);
+        await _chainGuard.EnsureAcceptsIndividualChallengeAsync(locationChallenge.ChainMembership);
 
         var startLocation = new Location(dto.StartLatitude, dto.StartLongitude);
         locationChallenge.Update(dto.Name, startLocation,
@@ -49,7 +51,7 @@ public sealed class LocationChallengeAuthoringService
     public async Task DeleteAsync(Guid locationChallengeId)
     {
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
-        await _chainGuard.EnsureEditableAsync(locationChallenge.ThematicChallengeId);
+        await _chainGuard.EnsureEditableAsync(locationChallenge.ChainMembership);
 
         _locationChallengeRepository.Remove(locationChallenge);
         await _unitOfWork.SaveChangesAsync();

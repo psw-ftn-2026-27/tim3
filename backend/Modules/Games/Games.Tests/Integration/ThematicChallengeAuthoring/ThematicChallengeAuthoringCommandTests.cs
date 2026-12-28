@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.ThematicChallengeAuthoring;
+using Games.Domain.Chains;
 using Games.Domain.ThematicChallenges;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
@@ -106,6 +107,7 @@ public class ThematicChallengeAuthoringCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var thematicChallengeId = ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id;
+        var membership = new ChainMembership(ChainKind.ThematicChallenge, thematicChallengeId);
         using var arrangeContext = Factory.CreateContext<GamesDbContext>();
         var thematicChallengeCountBefore = arrangeContext.ThematicChallenges.Count();
 
@@ -115,9 +117,9 @@ public class ThematicChallengeAuthoringCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         assertContext.ThematicChallenges.Count().Should().Be(thematicChallengeCountBefore - 1);
         assertContext.ThematicChallenges.Should().NotContain(thematicChallenge => thematicChallenge.Id == thematicChallengeId);
-        assertContext.Quizzes.Should().NotContain(quiz => quiz.ThematicChallengeId == thematicChallengeId);
-        assertContext.SocialChallenges.Should().NotContain(challenge => challenge.ThematicChallengeId == thematicChallengeId);
-        assertContext.LocationChallenges.Should().NotContain(challenge => challenge.ThematicChallengeId == thematicChallengeId);
+        assertContext.Quizzes.Should().NotContain(quiz => quiz.ChainMembership == membership);
+        assertContext.SocialChallenges.Should().NotContain(challenge => challenge.ChainMembership == membership);
+        assertContext.LocationChallenges.Should().NotContain(challenge => challenge.ChainMembership == membership);
     }
 
     [Fact]

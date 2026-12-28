@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
@@ -36,6 +37,17 @@ public class LocationChallengeHuntTests
         var challenge = CreateChallenge();
 
         var activation = () => new LocationChallengeHunt(new ThematicChallengePlay()).Activate(ExplorerId, challenge, [], null, NorthOfStart(52), 0, Now);
+
+        activation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Challenge_from_a_competition_cannot_be_activated()
+    {
+        var challenge = new LocationChallenge("Tajne tvrđave", Start, 0,
+            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], new ChainMembership(ChainKind.Competition, Guid.NewGuid()));
+
+        var activation = () => new LocationChallengeHunt(new ThematicChallengePlay()).Activate(ExplorerId, challenge, [], null, Start, 0, Now);
 
         activation.Should().Throw<DomainException>();
     }
@@ -174,7 +186,7 @@ public class LocationChallengeHuntTests
         var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
         thematicChallenge.Publish(Now.AddDays(-1));
         var challenge = new LocationChallenge("Tajne tvrđave", Start, 300,
-            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], thematicChallenge.Id);
+            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], new ChainMembership(ChainKind.ThematicChallenge, thematicChallenge.Id));
         var thematicParticipation = new ThematicChallengeParticipation(ExplorerId, thematicChallenge.Id);
         thematicParticipation.Activate(Guid.NewGuid());
 
@@ -190,7 +202,7 @@ public class LocationChallengeHuntTests
         var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
         thematicChallenge.Publish(Now.AddDays(-1));
         var challenge = new LocationChallenge("Tajne tvrđave", Start, 300,
-            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], thematicChallenge.Id);
+            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], new ChainMembership(ChainKind.ThematicChallenge, thematicChallenge.Id));
         var thematicParticipation = new ThematicChallengeParticipation(ExplorerId, thematicChallenge.Id);
 
         var activation = () => new LocationChallengeHunt(new ThematicChallengePlay()).Activate(ExplorerId, challenge, [], new ThematicChallengeChain(thematicChallenge,
@@ -206,7 +218,7 @@ public class LocationChallengeHuntTests
         var thematicChallenge = new ThematicChallenge("Nedelja u Novom Sadu", null, new Place(PlaceKind.City, "Novi Sad"), 500, null);
         thematicChallenge.Publish(Now.AddDays(-7));
         var challenge = new LocationChallenge("Tajne tvrđave", Start, 300,
-            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], thematicChallenge.Id);
+            [new HiddenPoint("/api/media/images/sat.jpg", NorthOfStart(120))], new ChainMembership(ChainKind.ThematicChallenge, thematicChallenge.Id));
         var thematicParticipation = new ThematicChallengeParticipation(ExplorerId, thematicChallenge.Id);
         thematicParticipation.Activate(challenge.Id);
         var participation = CreateParticipation(challenge);

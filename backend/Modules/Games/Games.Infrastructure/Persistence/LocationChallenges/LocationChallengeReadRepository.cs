@@ -1,7 +1,10 @@
+using Games.Application.Chains;
+using Games.Application.CompetitionAuthoring;
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallenges;
 using Games.Application.ThematicChallengeAuthoring;
 using Games.Application.ThematicChallenges;
+using Games.Domain.Chains;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 
@@ -19,7 +22,7 @@ internal sealed class LocationChallengeReadRepository : ILocationChallengeReadRe
     public async Task<PageResult<LocationChallengeSummaryDto>> GetPageAsync(int page, int pageSize)
     {
         var locationChallenges = _dbContext.LocationChallenges
-            .Where(locationChallenge => locationChallenge.ThematicChallengeId == null)
+            .Where(locationChallenge => locationChallenge.ChainMembership == null)
             .OrderBy(locationChallenge => locationChallenge.Name)
             .ThenBy(locationChallenge => locationChallenge.Id);
 
@@ -54,17 +57,33 @@ internal sealed class LocationChallengeReadRepository : ILocationChallengeReadRe
                         hiddenPoint.Location.Latitude,
                         hiddenPoint.Location.Longitude))
                     .ToList(),
-                locationChallenge.ThematicChallengeId))
+                locationChallenge.ChainMembership == null
+                    ? null
+                    : new ChainMembershipDto(locationChallenge.ChainMembership.Kind, locationChallenge.ChainMembership.ChainId)))
             .FirstOrDefaultAsync();
     }
     public Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId)
     {
         return _dbContext.LocationChallenges
-            .Where(locationChallenge => locationChallenge.ThematicChallengeId == thematicChallengeId)
+            .Where(locationChallenge => locationChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && locationChallenge.ChainMembership.ChainId == thematicChallengeId)
             .OrderBy(locationChallenge => locationChallenge.Name)
             .ThenBy(locationChallenge => locationChallenge.Id)
             .Select(locationChallenge => new ChainChallengeDto(locationChallenge.Id, ChainChallengeType.LocationChallenge,
                 locationChallenge.Name, locationChallenge.ExperienceGained))
+            .ToListAsync();
+    }
+
+    public Task<List<CompetitionChallengeDto>> GetByCompetitionAsync(Guid competitionId)
+    {
+        return _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.ChainMembership!.Kind == ChainKind.Competition
+                && locationChallenge.ChainMembership.ChainId == competitionId)
+            .OrderBy(locationChallenge => locationChallenge.Name)
+            .ThenBy(locationChallenge => locationChallenge.Id)
+            .Select(locationChallenge => new CompetitionChallengeDto(locationChallenge.Id, ChainChallengeType.LocationChallenge, locationChallenge.Name,
+                locationChallenge.StartLocation.Latitude,
+                locationChallenge.StartLocation.Longitude))
             .ToListAsync();
     }
 }

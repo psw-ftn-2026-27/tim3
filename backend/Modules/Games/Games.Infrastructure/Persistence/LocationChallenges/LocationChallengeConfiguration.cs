@@ -17,6 +17,10 @@ internal static class LocationChallengeConfiguration
         builder.Property(locationChallenge => locationChallenge.Name).HasMaxLength(200);
 
         builder.OwnsOne(locationChallenge => locationChallenge.StartLocation);
+        builder.OwnsOne(locationChallenge => locationChallenge.ChainMembership, membership =>
+        {
+            membership.Property(value => value.Kind).HasConversion<string>().HasMaxLength(20);
+        });
 
         builder.HasMany(locationChallenge => locationChallenge.HiddenPoints)
             .WithOne()

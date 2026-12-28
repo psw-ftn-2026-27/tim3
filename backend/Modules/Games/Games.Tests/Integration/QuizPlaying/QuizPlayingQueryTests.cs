@@ -19,7 +19,7 @@ public class QuizPlayingQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var publishedQuizIds = QuizSeed.All
-            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location is not null && quiz.ThematicChallengeId is null)
+            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location is not null && quiz.ChainMembership is null)
             .Select(quiz => quiz.Id);
         var solved = QuizParticipationSeed.SolvedDanubeParkWithTwoCorrect;
 

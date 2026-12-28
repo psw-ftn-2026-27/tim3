@@ -43,9 +43,9 @@ public sealed class LocationChallengeSolvingService
         var locationChallenge = await GetLocationChallengeAsync(locationChallengeId);
         // P3 holds within one thematic challenge, and separately outside chains.
         var explorerParticipations = await _participationRepository.GetByExplorerInThematicChallengeAsync(explorerId,
-            locationChallenge.ThematicChallengeId);
+            locationChallenge.ChainMembership?.ThematicChallengeId);
         var extraMetres = Random.Shared.NextDouble() * LocationChallengeHunt.MaximumExtraMetres;
-        var chain = await _chainLoader.LoadAsync(explorerId, locationChallenge.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, locationChallenge.ChainMembership?.ThematicChallengeId);
 
         var participation = _hunt.Activate(explorerId, locationChallenge, explorerParticipations, chain, position,
             extraMetres, DateTime.UtcNow);
@@ -69,7 +69,7 @@ public sealed class LocationChallengeSolvingService
             throw new NotFoundException($"You have not activated location challenge {locationChallengeId}.");
         }
         var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
-        var chain = await _chainLoader.LoadAsync(explorerId, locationChallenge.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, locationChallenge.ChainMembership?.ThematicChallengeId);
 
         _hunt.CheckLocation(locationChallenge, participation, explorerExperience, chain, position, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.Chains;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
@@ -61,5 +62,15 @@ public class LocationChallengeTests
 
         update.Should().Throw<DomainException>();
         challenge.HiddenPoints.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void Challenge_in_a_competition_cannot_award_experience_of_its_own()
+    {
+        var competition = new ChainMembership(ChainKind.Competition, Guid.NewGuid());
+
+        var creation = () => new LocationChallenge("Tajne tvrđave", FortressGate, 300, CreateHiddenPoints(), competition);
+
+        creation.Should().Throw<DomainException>();
     }
 }

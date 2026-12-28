@@ -1,6 +1,13 @@
 export type QuizStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
 export type SocialChallengeStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
 
+export type ChainKind = 'ThematicChallenge' | 'Competition';
+
+export interface ChainMembershipDto {
+  kind: ChainKind;
+  chainId: string;
+}
+
 export interface SocialChallengeDto {
   id: string;
   name: string;
@@ -13,7 +20,7 @@ export interface SocialChallengeDto {
   endMessage: string;
   latitude: number | null;
   longitude: number | null;
-  thematicChallengeId: string | null;
+  chainMembership: ChainMembershipDto | null;
 }
 
 export interface CreateSocialChallengeDto {
@@ -26,7 +33,7 @@ export interface CreateSocialChallengeDto {
   endMessage: string;
   latitude: number | null;
   longitude: number | null;
-  thematicChallengeId: string | null;
+  chainMembership: ChainMembershipDto | null;
 }
 
 export interface UpdateSocialChallengeDto {
@@ -66,14 +73,14 @@ export interface QuizDto {
   status: QuizStatus;
   location: LocationDto | null;
   questions: QuestionDto[];
-  thematicChallengeId: string | null;
+  chainMembership: ChainMembershipDto | null;
 }
 
 export interface CreateQuizDto {
   title: string;
   description: string;
   experiencePoints: number;
-  thematicChallengeId: string | null;
+  chainMembership: ChainMembershipDto | null;
 }
 
 export interface UpdateQuizDetailsDto {
@@ -109,7 +116,7 @@ export interface LocationChallengeDto {
   startLongitude: number;
   experienceGained: number;
   hiddenPoints: HiddenPointDto[];
-  thematicChallengeId: string | null;
+  chainMembership: ChainMembershipDto | null;
 }
 
 export interface CreateHiddenPointDto {
@@ -124,7 +131,7 @@ export interface CreateLocationChallengeDto {
   startLongitude: number;
   experienceGained: number;
   hiddenPoints: CreateHiddenPointDto[];
-  thematicChallengeId: string | null;
+  chainMembership: ChainMembershipDto | null;
 }
 
 export interface UpdateLocationChallengeDto {
@@ -306,12 +313,70 @@ export interface UpdateThematicChallengeDto {
   image: string | null;
 }
 
+export type CompetitionType = 'Individual' | 'Team';
+export type CompetitionStatus = 'Draft' | 'Active' | 'Retired' | 'Archived';
+
+export interface CompetitionSummaryDto {
+  id: string;
+  name: string;
+  type: CompetitionType;
+  experienceGained: number;
+  status: CompetitionStatus;
+}
+
+export interface CompetitionChallengeDto {
+  id: string;
+  type: ChainChallengeType;
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface CompetitionDto {
+  id: string;
+  name: string;
+  description: string;
+  type: CompetitionType;
+  status: CompetitionStatus;
+  experienceGained: number;
+  gatheringLatitude: number;
+  gatheringLongitude: number;
+  maxParticipants: number;
+  maxTeamSize: number | null;
+  maxDurationInMinutes: number;
+  chain: CompetitionChallengeDto[];
+}
+
+export interface CreateCompetitionDto {
+  name: string;
+  description: string;
+  type: CompetitionType;
+  experienceGained: number;
+  gatheringLatitude: number | null;
+  gatheringLongitude: number | null;
+  maxParticipants: number;
+  maxTeamSize: number | null;
+  maxDurationInMinutes: number;
+}
+
+export interface EditCompetitionDto {
+  name: string;
+  description: string;
+  experienceGained: number;
+  gatheringLatitude: number | null;
+  gatheringLongitude: number | null;
+  maxParticipants: number;
+  maxTeamSize: number | null;
+  maxDurationInMinutes: number;
+}
+
 export interface TotalExperienceDto {
   totalExperience: number;
   currentTitle: string;
 }
 
-export type ExperienceSource = 'Quiz' | 'LocationChallenge' | 'SocialChallenge' | 'ThematicChallenge';
+export type ExperienceSource =
+  'Quiz' | 'LocationChallenge' | 'SocialChallenge' | 'ThematicChallenge';
 
 export interface TitleDto {
   name: string;

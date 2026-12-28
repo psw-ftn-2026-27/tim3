@@ -1,4 +1,7 @@
 import { Routes } from '@angular/router';
+import { CompetitionList } from './competition-authoring/competition-list/competition-list';
+import { CreateCompetition } from './competition-authoring/create-competition/create-competition';
+import { EditCompetition } from './competition-authoring/edit-competition/edit-competition';
 import { MyProgress } from './experience-progress/my-progress/my-progress';
 import { GamesHome } from './games-home/games-home';
 import { CreateLocationChallenge } from './location-challenge-authoring/create-location-challenge/create-location-challenge';
@@ -49,4 +52,14 @@ export const gamesRoutes: Routes = [
     path: 'thematic-challenges/:thematicChallengeId/add/social-challenge',
     component: CreateSocialChallenge,
   },
+  { path: 'competitions', component: CompetitionList },
+  { path: 'competitions/create', component: CreateCompetition },
+  { path: 'competitions/:id/edit', component: EditCompetition },
+  // The same create pages add to a competition's chain, and then read the competition's id.
+  { path: 'competitions/:competitionId/add/quiz', component: CreateQuiz },
+  {
+    path: 'competitions/:competitionId/add/location-challenge',
+    component: CreateLocationChallenge,
+  },
+  { path: 'competitions/:competitionId/add/social-challenge', component: CreateSocialChallenge },
 ];

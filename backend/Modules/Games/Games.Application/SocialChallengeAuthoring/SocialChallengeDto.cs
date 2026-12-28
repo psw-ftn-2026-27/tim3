@@ -1,3 +1,4 @@
+using Games.Application.Chains;
 using Games.Domain.SocialChallenges;
 
 namespace Games.Application.SocialChallengeAuthoring;
@@ -14,4 +15,4 @@ public sealed record SocialChallengeDto(
     string EndMessage,
     double? Latitude,
     double? Longitude,
-    Guid? ThematicChallengeId);
+    ChainMembershipDto? ChainMembership);

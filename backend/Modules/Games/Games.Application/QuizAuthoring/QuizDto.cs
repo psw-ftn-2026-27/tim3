@@ -1,3 +1,4 @@
+using Games.Application.Chains;
 using Games.Application.Quizzes;
 using Games.Domain.Quizzes;
 
@@ -12,4 +13,4 @@ public sealed record QuizDto(
     QuizStatus Status,
     LocationDto? Location,
     List<QuestionDto> Questions,
-    Guid? ThematicChallengeId);
+    ChainMembershipDto? ChainMembership);

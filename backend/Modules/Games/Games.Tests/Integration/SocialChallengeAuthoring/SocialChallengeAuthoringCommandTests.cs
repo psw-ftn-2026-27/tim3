@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application.Chains;
 using Games.Application.SocialChallengeAuthoring;
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
 using Games.Infrastructure.Persistence;
@@ -45,7 +47,7 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var thematicChallengeId = ThematicChallengeSeed.DraftSerbiaMonthWithoutChain.Id;
-        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, thematicChallengeId);
+        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, new ChainMembershipDto(ChainKind.ThematicChallenge, thematicChallengeId));
 
         var response = await client.PostAsJsonAsync("/api/games/social-challenges", request);
 
@@ -53,14 +55,46 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         var created = await response.Content.ReadFromJsonAsync<SocialChallengeDto>(JsonOptions);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == created!.Id);
-        stored.ThematicChallengeId.Should().Be(thematicChallengeId);
+        stored.ChainMembership.Should().Be(new ChainMembership(ChainKind.ThematicChallenge, thematicChallengeId));
     }
 
     [Fact]
     public async Task Social_challenge_for_a_missing_thematic_challenge_is_not_saved()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, Guid.NewGuid());
+        var request = new CreateSocialChallengeDto("Sabor u Guči", new TimeOnly(12, 0), new TimeOnly(14, 0), 4, 5, 150, "Živeli!", 43.7766, 20.2330, new ChainMembershipDto(ChainKind.ThematicChallenge, Guid.NewGuid()));
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var challengeCountBefore = arrangeContext.SocialChallenges.Count();
+
+        var response = await client.PostAsJsonAsync("/api/games/social-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.SocialChallenges.Count().Should().Be(challengeCountBefore);
+    }
+
+    [Fact]
+    public async Task Social_challenge_created_for_a_competition_is_stored_in_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var competitionId = CompetitionSeed.DraftTeamRaceWithChain.Id;
+        var request = new CreateSocialChallengeDto("Okupljanje na Stražilovu", new TimeOnly(12, 0), new TimeOnly(14, 0), 5, 10, 0, "Bravo, time!", 45.1690, 19.9130, new ChainMembershipDto(ChainKind.Competition, competitionId));
+
+        var response = await client.PostAsJsonAsync("/api/games/social-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<SocialChallengeDto>(JsonOptions);
+        created!.ChainMembership.Should().Be(new ChainMembershipDto(ChainKind.Competition, competitionId));
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == created.Id);
+        stored.ChainMembership.Should().Be(new ChainMembership(ChainKind.Competition, competitionId));
+    }
+
+    [Fact]
+    public async Task Social_challenge_for_a_missing_competition_is_not_saved()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = new CreateSocialChallengeDto("Okupljanje na Stražilovu", new TimeOnly(12, 0), new TimeOnly(14, 0), 5, 10, 0, "Bravo, time!", 45.1690, 19.9130, new ChainMembershipDto(ChainKind.Competition, Guid.NewGuid()));
         using var arrangeContext = Factory.CreateContext<GamesDbContext>();
         var challengeCountBefore = arrangeContext.SocialChallenges.Count();
 
@@ -142,6 +176,20 @@ public class SocialChallengeAuthoringCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == seeded.Id);
         stored.Location.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Social_challenge_from_a_competition_cannot_require_more_people_than_a_team_has()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var seeded = SocialChallengeSeed.DraftTeamRaceChainGatheringOfFour;
+        var request = new UpdateSocialChallengeDto("Preveliko okupljanje", new TimeOnly(19, 0), new TimeOnly(21, 0), 6, 12, 500, "Kraj.", 45.2530, 19.8630);
+
+        var response = await client.PutAsJsonAsync($"/api/games/social-challenges/{seeded.Id}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.SocialChallenges.Single(challenge => challenge.Id == seeded.Id).Should().BeEquivalentTo(seeded);
     }
 
     [Fact]

@@ -1,8 +1,11 @@
+using Games.Application.Chains;
+using Games.Application.CompetitionAuthoring;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;
 using Games.Application.Quizzes;
 using Games.Application.ThematicChallengeAuthoring;
 using Games.Application.ThematicChallenges;
+using Games.Domain.Chains;
 using Games.Domain.Quizzes;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -26,7 +29,7 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     public async Task<PageResult<QuizDto>> GetAllAsync(int page, int pageSize)
     {
         var quizzes = _dbContext.Quizzes
-            .Where(quiz => quiz.ThematicChallengeId == null)
+            .Where(quiz => quiz.ChainMembership == null)
             .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id);
 
@@ -43,7 +46,7 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     {
         var quizzes = _dbContext.Quizzes
             .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location != null
-                && quiz.ThematicChallengeId == null)
+                && quiz.ChainMembership == null)
             .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id);
 
@@ -74,10 +77,24 @@ internal sealed class QuizReadRepository : IQuizReadRepository
     public Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId)
     {
         return _dbContext.Quizzes
-            .Where(quiz => quiz.ThematicChallengeId == thematicChallengeId)
+            .Where(quiz => quiz.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && quiz.ChainMembership.ChainId == thematicChallengeId)
             .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id)
             .Select(quiz => new ChainChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title, quiz.Details.ExperiencePoints))
+            .ToListAsync();
+    }
+
+    public Task<List<CompetitionChallengeDto>> GetByCompetitionAsync(Guid competitionId)
+    {
+        return _dbContext.Quizzes
+            .Where(quiz => quiz.ChainMembership!.Kind == ChainKind.Competition
+                && quiz.ChainMembership.ChainId == competitionId)
+            .OrderBy(quiz => quiz.Details.Title)
+            .ThenBy(quiz => quiz.Id)
+            .Select(quiz => new CompetitionChallengeDto(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title,
+                quiz.Location == null ? null : quiz.Location.Latitude,
+                quiz.Location == null ? null : quiz.Location.Longitude))
             .ToListAsync();
     }
 
@@ -100,6 +117,8 @@ internal sealed class QuizReadRepository : IQuizReadRepository
                             .Select(answer => new AnswerDto(answer.Text, answer.IsCorrect))
                             .ToList()))
                     .ToList(),
-                quiz.ThematicChallengeId));
+                quiz.ChainMembership == null
+                    ? null
+                    : new ChainMembershipDto(quiz.ChainMembership.Kind, quiz.ChainMembership.ChainId)));
     }
 }

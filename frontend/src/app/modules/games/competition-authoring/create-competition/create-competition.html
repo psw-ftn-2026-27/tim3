@@ -1,0 +1,13 @@
+<div class="card stack">
+  <div>
+    <a class="button" routerLink="/games/competitions"
+      ><span aria-hidden="true">← </span>Back to competitions</a
+    >
+  </div>
+
+  <h1>New competition</h1>
+
+  <p class="meta">You add challenges to its chain once the competition is saved.</p>
+
+  <app-competition-form [pending]="pending()" [error]="error()" (save)="create($event)" />
+</div>

@@ -1,4 +1,5 @@
 using Games.Application.SocialChallengeExecutions;
+using Games.Domain.Chains;
 using Games.Domain.SocialChallengeExecutions;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +29,7 @@ internal sealed class SocialChallengeExecutionRepository : ISocialChallengeExecu
         return _dbContext.SocialChallengeExecutions
             .Where(execution => execution.Status == SocialChallengeExecutionStatus.Active
                 && _dbContext.SocialChallenges.Any(socialChallenge => socialChallenge.Id == execution.ChallengeId
-                    && socialChallenge.ThematicChallengeId != null))
+                    && socialChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge))
             .ToListAsync();
     }
 

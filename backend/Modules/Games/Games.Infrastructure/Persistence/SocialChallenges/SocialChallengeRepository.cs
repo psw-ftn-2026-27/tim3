@@ -1,4 +1,5 @@
 using Games.Application.SocialChallenges;
+using Games.Domain.Chains;
 using Games.Domain.SocialChallenges;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +22,16 @@ internal sealed class SocialChallengeRepository : ISocialChallengeRepository
     public Task<List<SocialChallenge>> GetByThematicChallengeAsync(Guid thematicChallengeId)
     {
         return _dbContext.SocialChallenges
-            .Where(socialChallenge => socialChallenge.ThematicChallengeId == thematicChallengeId)
+            .Where(socialChallenge => socialChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && socialChallenge.ChainMembership.ChainId == thematicChallengeId)
+            .ToListAsync();
+    }
+
+    public Task<List<SocialChallenge>> GetByCompetitionAsync(Guid competitionId)
+    {
+        return _dbContext.SocialChallenges
+            .Where(socialChallenge => socialChallenge.ChainMembership!.Kind == ChainKind.Competition
+                && socialChallenge.ChainMembership.ChainId == competitionId)
             .ToListAsync();
     }
 

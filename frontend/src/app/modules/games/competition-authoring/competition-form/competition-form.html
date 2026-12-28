@@ -1,0 +1,111 @@
+<!-- novalidate: the page shows its own messages, not the browser's. -->
+<form class="stack" novalidate (submit)="submitForm($event)">
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" type="text" [formField]="form.name" />
+    @if (form.name().touched()) {
+      @for (message of form.name().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="description">Description</label>
+    <textarea id="description" rows="3" [formField]="form.description"></textarea>
+    @if (form.description().touched()) {
+      @for (message of form.description().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  @if (editing()) {
+    <p>Type: {{ form.type().value() }}</p>
+  } @else {
+    <fieldset class="choices">
+      <legend>Type</legend>
+      <div class="choices-options">
+        <label><input type="radio" value="Individual" [formField]="form.type" />Individual</label>
+        <label><input type="radio" value="Team" [formField]="form.type" />Team</label>
+      </div>
+    </fieldset>
+    <p class="meta">
+      The type decides which challenges the chain can have, so it cannot be changed later.
+    </p>
+  }
+
+  <div class="field">
+    <label for="experienceGained">XP for the first place</label>
+    <input id="experienceGained" type="number" [formField]="form.experienceGained" />
+    @if (form.experienceGained().touched()) {
+      @for (message of form.experienceGained().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="maxParticipants">
+      {{ isTeam() ? 'Maximum number of teams' : 'Maximum number of players' }}
+    </label>
+    <input id="maxParticipants" type="number" [formField]="form.maxParticipants" />
+    @if (form.maxParticipants().touched()) {
+      @for (message of form.maxParticipants().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  @if (isTeam()) {
+    <div class="field">
+      <label for="maxTeamSize">Maximum number of team members</label>
+      <input id="maxTeamSize" type="number" [formField]="form.maxTeamSize" />
+      @if (form.maxTeamSize().touched()) {
+        @for (message of form.maxTeamSize().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+  }
+
+  <div class="field">
+    <label for="maxDurationInMinutes">Maximum duration (min)</label>
+    <input id="maxDurationInMinutes" type="number" [formField]="form.maxDurationInMinutes" />
+    @if (form.maxDurationInMinutes().touched()) {
+      @for (message of form.maxDurationInMinutes().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  <div id="gatheringLocation" class="stack" tabindex="-1">
+    <app-location-map
+      [locations]="mapLocations()"
+      [selectable]="true"
+      [maxPins]="1"
+      (locationsChange)="changeMapLocations($event)"
+    />
+    <p class="meta">
+      @if (form.gatheringLocation().value(); as picked) {
+        Gathering location: {{ picked.latitude.toFixed(5) }}, {{ picked.longitude.toFixed(5) }}.
+        Click the map to move the pin.
+      } @else {
+        Click the map to pick where the participants gather.
+      }
+    </p>
+    @if (form.gatheringLocation().touched()) {
+      @for (message of form.gatheringLocation().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  @if (error()) {
+    <p id="save-error" class="error" role="alert" tabindex="-1">{{ error() }}</p>
+  }
+
+  <button class="button button--primary" type="submit" [disabled]="pending()">
+    {{ editing() ? 'Save' : 'Create' }}
+  </button>
+</form>

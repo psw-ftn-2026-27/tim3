@@ -1,3 +1,5 @@
+using Games.Application.Chains;
+
 namespace Games.Application.LocationChallengeAuthoring;
 
 public sealed record LocationChallengeDto(
@@ -7,4 +9,4 @@ public sealed record LocationChallengeDto(
     double StartLongitude,
     int ExperienceGained,
     List<HiddenPointDto> HiddenPoints,
-    Guid? ThematicChallengeId);
+    ChainMembershipDto? ChainMembership);

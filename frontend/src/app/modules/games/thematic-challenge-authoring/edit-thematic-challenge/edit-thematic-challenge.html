@@ -5,7 +5,7 @@
     >
   </div>
 
-  <h1>Edit thematic challenge</h1>
+  <h1>Edit thematic challenge{{ challenge.hasValue() ? ': ' + challenge.value().name : '' }}</h1>
 
   @if (challenge.isLoading() && !challenge.hasValue()) {
     <p class="loading">Loading thematic challenge...</p>
@@ -53,7 +53,9 @@
   } @else if (challenge.value(); as value) {
     <div class="card stack">
       <h2>Details</h2>
-      <p class="meta">{{ value.kind }} · <span class="badge">{{ value.status }}</span></p>
+      <p class="meta status">
+        {{ value.kind }} · <span class="badge">{{ value.status }}</span>
+      </p>
 
       <app-thematic-challenge-form
         [initial]="toFormValue(value)"
