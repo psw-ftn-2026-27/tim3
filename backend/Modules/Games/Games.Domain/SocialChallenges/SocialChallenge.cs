@@ -65,9 +65,10 @@ public sealed class SocialChallenge : AggregateRoot
             SocialChallengeStatus.Draft);
     }
 
-    // P4 of thematic challenge publication: a social challenge in the chain is published with its thematic challenge,
-    // under the same conditions as Publish. Only ThematicChallengePublishing calls it, so the messages name the challenge.
-    public void PublishWithThematicChallenge()
+    // P4 of thematic challenge publication and of the competition lifecycle: a social challenge in a chain is published
+    // with its thematic challenge or competition, under the same conditions as Publish. Only ThematicChallengePublishing
+    // and CompetitionPublishing call it, so the messages name the challenge.
+    public void PublishWithChain()
     {
         var subject = $"The social challenge \"{Name}\" in the chain";
         EnsurePublishable(subject);

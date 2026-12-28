@@ -18,6 +18,23 @@ public class CompetitionTests
     private static Competition CreateTeamCompetition(int? maxTeamSize) =>
         new(Details, CompetitionType.Team, Square, new ParticipantLimits(10, maxTeamSize), OneHour);
 
+    // Takes a draft to the given status through allowed transitions only.
+    private static void MoveTo(Competition competition, CompetitionStatus status)
+    {
+        if (status is CompetitionStatus.Active or CompetitionStatus.Retired)
+        {
+            competition.Publish();
+        }
+        if (status == CompetitionStatus.Retired)
+        {
+            competition.Retire();
+        }
+        if (status == CompetitionStatus.Archived)
+        {
+            competition.Archive();
+        }
+    }
+
     [Fact]
     public void Competition_is_created_as_a_draft()
     {
@@ -118,5 +135,191 @@ public class CompetitionTests
         var check = () => competition.EnsureAcceptsSocialChallenge(2);
 
         check.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Published_draft_competition_becomes_active()
+    {
+        var competition = CreateIndividualCompetition();
+
+        competition.Publish();
+
+        competition.Status.Should().Be(CompetitionStatus.Active);
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Retired)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Competition_that_is_not_a_draft_cannot_be_published(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.Publish();
+
+        attempt.Should().Throw<DomainException>();
+        competition.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Retired_active_competition_becomes_retired()
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, CompetitionStatus.Active);
+
+        competition.Retire();
+
+        competition.Status.Should().Be(CompetitionStatus.Retired);
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Draft)]
+    [InlineData(CompetitionStatus.Retired)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Competition_that_is_not_active_cannot_be_retired(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.Retire();
+
+        attempt.Should().Throw<DomainException>();
+        competition.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Reactivated_retired_competition_becomes_active()
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, CompetitionStatus.Retired);
+
+        competition.Reactivate();
+
+        competition.Status.Should().Be(CompetitionStatus.Active);
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Draft)]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Competition_that_is_not_retired_cannot_be_reactivated(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.Reactivate();
+
+        attempt.Should().Throw<DomainException>();
+        competition.Status.Should().Be(status);
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Draft)]
+    [InlineData(CompetitionStatus.Retired)]
+    public void Draft_or_retired_competition_can_be_archived(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        competition.Archive();
+
+        competition.Status.Should().Be(CompetitionStatus.Archived);
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Active_or_archived_competition_cannot_be_archived(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.Archive();
+
+        attempt.Should().Throw<DomainException>();
+        competition.Status.Should().Be(status);
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Retired)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Competition_that_is_not_a_draft_cannot_be_deleted(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.EnsureDeletable();
+
+        attempt.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Draft_competition_can_be_deleted()
+    {
+        var competition = CreateIndividualCompetition();
+
+        var check = () => competition.EnsureDeletable();
+
+        check.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Retired)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Data_of_a_competition_that_is_not_a_draft_cannot_be_changed(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.Edit(new CompetitionDetails("Nova trka", "Novi opis.", 100), Square,
+            new ParticipantLimits(5, null), OneHour, 0);
+
+        attempt.Should().Throw<DomainException>();
+        competition.Details.Should().Be(Details);
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Retired)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Competition_that_is_not_a_draft_rejects_social_challenges(CompetitionStatus status)
+    {
+        var competition = CreateTeamCompetition(4);
+        MoveTo(competition, status);
+
+        var attempt = () => competition.EnsureAcceptsSocialChallenge(4);
+
+        attempt.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Retired)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Competition_that_is_not_a_draft_rejects_quizzes_and_location_challenges(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.EnsureAcceptsIndividualChallenge();
+
+        attempt.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(CompetitionStatus.Active)]
+    [InlineData(CompetitionStatus.Retired)]
+    [InlineData(CompetitionStatus.Archived)]
+    public void Challenge_cannot_be_removed_from_a_competition_that_is_not_a_draft(CompetitionStatus status)
+    {
+        var competition = CreateIndividualCompetition();
+        MoveTo(competition, status);
+
+        var attempt = () => competition.EnsureChainEditable();
+
+        attempt.Should().Throw<DomainException>();
     }
 }

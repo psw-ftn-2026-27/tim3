@@ -27,6 +27,14 @@ internal sealed class LocationChallengeRepository : ILocationChallengeRepository
             .ToListAsync();
     }
 
+    public Task<List<LocationChallenge>> GetByCompetitionAsync(Guid competitionId)
+    {
+        return _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.ChainMembership!.Kind == ChainKind.Competition
+                && locationChallenge.ChainMembership.ChainId == competitionId)
+            .ToListAsync();
+    }
+
     public void Add(LocationChallenge locationChallenge)
     {
         _dbContext.LocationChallenges.Add(locationChallenge);

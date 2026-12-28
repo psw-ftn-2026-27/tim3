@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
@@ -24,6 +25,11 @@ public sealed class QuizPlay
         DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
+        // A quiz from a competition is published with it, so it is refused here until a competition can be played.
+        if (quiz.ChainMembership?.Kind == ChainKind.Competition)
+        {
+            throw new DomainException("A quiz from a competition can be solved only in that competition.");
+        }
         if (quiz.Status != QuizStatus.Published || quiz.Location is null)
         {
             throw new DomainException("This quiz is not available.");

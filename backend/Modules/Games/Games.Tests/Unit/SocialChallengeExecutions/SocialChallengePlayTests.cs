@@ -52,7 +52,7 @@ public class SocialChallengePlayTests
     {
         var challenge = new SocialChallenge("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)),
             new Gathering(2, GatheringRadius), new Completion(300, "Podne je vaše!"), ChallengeLocation, new ChainMembership(ChainKind.ThematicChallenge, thematicChallenge.Id));
-        challenge.PublishWithThematicChallenge();
+        challenge.PublishWithChain();
         return challenge;
     }
 
@@ -85,6 +85,18 @@ public class SocialChallengePlayTests
     public void Unpublished_challenge_cannot_be_activated()
     {
         var challenge = CreateDraftChallenge(2);
+
+        var activation = () => _play.Activate(challenge, null, null, WellKnownUsers.Explorer, new Position(ChallengeLocation, Now), Now);
+
+        activation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Published_challenge_from_a_competition_cannot_be_activated()
+    {
+        var challenge = new SocialChallenge("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)),
+            new Gathering(2, GatheringRadius), new Completion(0, "Podne je vaše!"), ChallengeLocation, new ChainMembership(ChainKind.Competition, Guid.NewGuid()));
+        challenge.PublishWithChain();
 
         var activation = () => _play.Activate(challenge, null, null, WellKnownUsers.Explorer, new Position(ChallengeLocation, Now), Now);
 

@@ -64,13 +64,9 @@
           @for (competition of competitions.value()?.items ?? []; track competition.id) {
             <tr>
               <td>
-                @if (competition.status === 'Draft') {
-                  <a [routerLink]="['/games/competitions', competition.id, 'edit']">
-                    {{ competition.name }}
-                  </a>
-                } @else {
+                <a [routerLink]="['/games/competitions', competition.id, 'edit']">
                   {{ competition.name }}
-                }
+                </a>
               </td>
               <td>{{ competition.type }}</td>
               <td>{{ competition.experienceGained }}</td>

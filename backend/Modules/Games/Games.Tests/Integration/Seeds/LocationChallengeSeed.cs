@@ -36,8 +36,11 @@ internal static class LocationChallengeSeed
     public static readonly LocationChallenge IndividualRaceChainHiddenFountains = new("Skrivene česme", new Location(45.2028, 19.9337), 0,
         [new HiddenPoint("/api/media/images/cetiri-lava.jpg", new Location(45.2031, 19.9341))],
         new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftIndividualRaceWithChain.Id));
+    public static readonly LocationChallenge PublishableRaceChainHiddenBridges = new("Skriveni mostovi", new Location(45.3816, 20.3897), 0,
+        [new HiddenPoint("/api/media/images/suvi-most.jpg", new Location(45.3822, 20.3905))],
+        new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftIndividualRaceWithPublishableChain.Id));
 
     public static LocationChallenge[] All => [SecretsOfTheFortress, CornersOfTheOldTown, NoviSadWeekChainHiddenSquares,
         CroatiaMonthChainOldTownOfSplit, CroatiaMonthChainZagrebUpperTown, HungaryMonthChainBudapestBridges, HungaryMonthChainLakeBalaton,
-        BelgradeWeekChainKalemegdan, BelgradeWeekChainSkadarlija, IndividualRaceChainHiddenFountains];
+        BelgradeWeekChainKalemegdan, BelgradeWeekChainSkadarlija, IndividualRaceChainHiddenFountains, PublishableRaceChainHiddenBridges];
 }

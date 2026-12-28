@@ -29,7 +29,7 @@ public class SocialChallengeDeactivationTests
     {
         var challenge = new SocialChallenge("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)),
             new Gathering(2, 10), new Completion(300, "Podne je vaše!"), ChallengeLocation, new ChainMembership(ChainKind.ThematicChallenge, thematicChallenge.Id));
-        challenge.PublishWithThematicChallenge();
+        challenge.PublishWithChain();
         return challenge;
     }
 

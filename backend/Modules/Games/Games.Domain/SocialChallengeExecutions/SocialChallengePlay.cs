@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
@@ -27,6 +28,11 @@ public sealed class SocialChallengePlay
         if (currentExecution is not null)
         {
             EnsureSameChallenge(challenge, currentExecution);
+        }
+        // A social challenge from a competition is published with it, so it is refused here until a competition can be played.
+        if (challenge.ChainMembership?.Kind == ChainKind.Competition)
+        {
+            throw new DomainException("A social challenge from a competition can be solved only in that competition.");
         }
         EnsureCanActivate(challenge, position, now);
 

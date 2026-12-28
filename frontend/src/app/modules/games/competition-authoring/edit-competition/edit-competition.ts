@@ -1,6 +1,6 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
@@ -18,6 +18,9 @@ interface ChainPlace {
   location: MapLocation;
 }
 
+// The actions that cannot be taken back, so the page asks to confirm them first.
+type ConfirmedAction = 'publish' | 'archive' | 'delete';
+
 @Component({
   imports: [CompetitionForm, LocationMap, RouterLink],
   selector: 'app-edit-competition',
@@ -26,6 +29,7 @@ interface ChainPlace {
 })
 export class EditCompetition {
   private readonly competitionAuthoring = inject(CompetitionAuthoring);
+  private readonly router = inject(Router);
 
   readonly id = input.required<string>();
 
@@ -43,6 +47,18 @@ export class EditCompetition {
   protected readonly success = signal<string | null>(null);
   // A failed removal from the chain shows above the chain.
   protected readonly chainError = signal<string | null>(null);
+
+  // The outcome of an action on the competition's status shows next to the buttons for it.
+  protected readonly statusError = signal<string | null>(null);
+  protected readonly statusSuccess = signal<string | null>(null);
+
+  // The action whose question replaces the buttons in the status section.
+  protected readonly confirmingAction = signal<ConfirmedAction | null>(null);
+
+  // While the competition reloads, the page still shows the buttons of its old status.
+  protected readonly actionsDisabled = computed(
+    () => this.pending() || this.competition.isLoading(),
+  );
 
   // The challenge whose row asks to confirm the deletion.
   protected readonly confirmingId = signal<string | null>(null);
@@ -129,6 +145,7 @@ export class EditCompetition {
   // The question and the button replace each other, so the focus moves to the new one.
   protected askToDelete(challenge: CompetitionChallengeDto): void {
     this.chainError.set(null);
+    this.confirmingAction.set(null);
     this.confirmingId.set(challenge.id);
     focusElement('confirm-delete');
   }
@@ -154,6 +171,110 @@ export class EditCompetition {
     }
   }
 
+  // The page asks one question at a time, so this one closes the question in the chain.
+  protected askToConfirm(action: ConfirmedAction): void {
+    this.clearMessages();
+    this.confirmingId.set(null);
+    this.confirmingAction.set(action);
+    focusElement('confirm-action');
+  }
+
+  protected cancelAction(action: ConfirmedAction): void {
+    this.confirmingAction.set(null);
+    focusElement('ask-' + action);
+  }
+
+  protected async confirmAction(action: ConfirmedAction): Promise<void> {
+    switch (action) {
+      case 'publish':
+        return this.publish();
+      case 'archive':
+        return this.archive();
+      case 'delete':
+        return this.remove();
+    }
+  }
+
+  protected async retire(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.competitionAuthoring.retire(this.id());
+      this.showNewStatus('Competition retired.');
+    } catch (failure) {
+      this.showStatusError(serverMessage(failure, 'Could not retire the competition.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async reactivate(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.competitionAuthoring.reactivate(this.id());
+      this.showNewStatus('Competition reactivated.');
+    } catch (failure) {
+      this.showStatusError(serverMessage(failure, 'Could not reactivate the competition.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  private async publish(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.competitionAuthoring.publish(this.id());
+      this.showNewStatus('Competition published.');
+    } catch (failure) {
+      this.showStatusError(serverMessage(failure, 'Could not publish the competition.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  private async archive(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.competitionAuthoring.archive(this.id());
+      this.showNewStatus('Competition archived.');
+    } catch (failure) {
+      this.showStatusError(serverMessage(failure, 'Could not archive the competition.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // A deleted competition has no page to show, so the administrator returns to the list.
+  private async remove(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.competitionAuthoring.remove(this.id());
+      await this.router.navigate(['/games/competitions']);
+    } catch (failure) {
+      this.showStatusError(serverMessage(failure, 'Could not delete the competition.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // The button that was clicked disappears, so the focus moves to the message.
+  private showNewStatus(message: string): void {
+    this.confirmingAction.set(null);
+    this.statusSuccess.set(message);
+    this.reloadCompetition();
+    focusElement('status-success');
+  }
+
+  private showStatusError(message: string): void {
+    this.confirmingAction.set(null);
+    this.statusError.set(message);
+    focusElement('status-error');
+  }
+
   // The reloaded map has no highlighted pin, so its name is cleared too.
   private reloadCompetition(): void {
     this.pickedPlace.set(null);
@@ -165,5 +286,7 @@ export class EditCompetition {
     this.error.set(null);
     this.success.set(null);
     this.chainError.set(null);
+    this.statusError.set(null);
+    this.statusSuccess.set(null);
   }
 }

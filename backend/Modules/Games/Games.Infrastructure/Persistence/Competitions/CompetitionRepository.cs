@@ -22,4 +22,9 @@ internal sealed class CompetitionRepository : ICompetitionRepository
     {
         _dbContext.Competitions.Add(competition);
     }
+
+    public void Remove(Competition competition)
+    {
+        _dbContext.Competitions.Remove(competition);
+    }
 }

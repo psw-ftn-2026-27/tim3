@@ -27,6 +27,14 @@ internal sealed class QuizRepository : IQuizRepository
             .ToListAsync();
     }
 
+    public Task<List<Quiz>> GetByCompetitionAsync(Guid competitionId)
+    {
+        return _dbContext.Quizzes
+            .Where(quiz => quiz.ChainMembership!.Kind == ChainKind.Competition
+                && quiz.ChainMembership.ChainId == competitionId)
+            .ToListAsync();
+    }
+
     public void Add(Quiz quiz)
     {
         _dbContext.Quizzes.Add(quiz);
