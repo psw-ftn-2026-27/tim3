@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Exploration.Application.AudioGuides;
 using Exploration.Application.TourExecuting;
 using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
@@ -74,6 +75,41 @@ public class TourExecutingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tourist_on_a_tour_with_a_published_audio_guide_hears_reached_key_points_and_only_learns_that_the_next_one_has_a_recording()
+    {
+        var tour = TourSeed.PublishedFreeStrand;
+        var reached = tour.KeyPoints.Single(keyPoint => keyPoint.Order == 1);
+        var next = tour.KeyPoints.Single(keyPoint => keyPoint.Order == 2);
+        var reachedRecording = AudioGuideSeed.PublishedOnTheStrand.Recordings.Single(recording => recording.KeyPointId == reached.Id);
+        var nextRecording = AudioGuideSeed.PublishedOnTheStrand.Recordings.Single(recording => recording.KeyPointId == next.Id);
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristOnTheStrandId, "explorer");
+
+        var body = await client.GetStringAsync(ActiveTourUrl);
+
+        var activeTour = JsonSerializer.Deserialize<ActiveTourDto>(body, JsonOptions)!;
+        activeTour.ExecutionId.Should().Be(TourExecutionSeed.TouristActiveOnTheStrandPastTheBridge.Id);
+        activeTour.ReachedKeyPoints.Should().ContainSingle().Which.Recording.Should().Be(
+            new AudioRecordingDto(reachedRecording.AudioAddress, reachedRecording.Transcript));
+        activeTour.NextKeyPoint!.HasRecording.Should().BeTrue();
+        Regex.Unescape(body).Should().NotContain(nextRecording.AudioAddress).And.NotContain(nextRecording.Transcript);
+    }
+
+    [Fact]
+    public async Task Tourist_on_a_tour_whose_audio_guide_is_not_published_sees_neither_recordings_nor_marks()
+    {
+        var recordings = AudioGuideSeed.MonasteriesWithEveryKeyPointRecorded.Recordings;
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristOnTheMonasteriesId, "explorer");
+
+        var body = await client.GetStringAsync(ActiveTourUrl);
+
+        var activeTour = JsonSerializer.Deserialize<ActiveTourDto>(body, JsonOptions)!;
+        activeTour.ExecutionId.Should().Be(TourExecutionSeed.TouristActiveOnTheMonasteriesPastKrusedol.Id);
+        activeTour.ReachedKeyPoints.Should().ContainSingle().Which.Recording.Should().BeNull();
+        activeTour.NextKeyPoint!.HasRecording.Should().BeFalse();
+        Regex.Unescape(body).Should().NotContainAny(recordings.Select(recording => recording.AudioAddress));
+    }
+
+    [Fact]
     public async Task Tourist_without_an_active_tour_sees_none()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -117,6 +153,32 @@ public class TourExecutingQueryTests : BaseIntegrationTest
         completed.EndedAt.Should().BeCloseTo(execution.EndedAt!.Value, TimeSpan.FromMilliseconds(1));
         completed.ReachedKeyPoints.Select(keyPoint => (keyPoint.Name, keyPoint.Secret)).Should().Equal(
             tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).Select(keyPoint => (keyPoint.Name, keyPoint.Secret)));
+    }
+
+    [Fact]
+    public async Task Tourist_who_completed_a_tour_with_a_published_audio_guide_gets_the_recording_of_the_last_key_point()
+    {
+        var execution = TourExecutionSeed.TouristCompletedTheStrand;
+        var last = TourSeed.PublishedFreeStrand.KeyPoints.Single(keyPoint => keyPoint.Order == 2);
+        var lastRecording = AudioGuideSeed.PublishedOnTheStrand.Recordings.Single(recording => recording.KeyPointId == last.Id);
+        var client = Factory.CreateClientFor(TourExecutionSeed.TouristOnTheStrandId, "explorer");
+
+        var completed = await client.GetFromJsonAsync<TourExecutionDto>($"{ExecutionUrl}/{execution.Id}", JsonOptions);
+
+        completed!.ReachedKeyPoints.Should().HaveCount(2);
+        completed.ReachedKeyPoints.Last().Recording.Should().Be(
+            new AudioRecordingDto(lastRecording.AudioAddress, lastRecording.Transcript));
+    }
+
+    [Fact]
+    public async Task Tourist_who_completed_a_tour_whose_audio_guide_is_not_published_gets_no_recordings()
+    {
+        var execution = TourExecutionSeed.SixthExplorerCompletedTheOldTown;
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+
+        var completed = await client.GetFromJsonAsync<TourExecutionDto>($"{ExecutionUrl}/{execution.Id}", JsonOptions);
+
+        completed!.ReachedKeyPoints.Should().NotBeEmpty().And.OnlyContain(keyPoint => keyPoint.Recording == null);
     }
 
     [Fact]

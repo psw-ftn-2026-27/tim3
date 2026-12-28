@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Exploration.Application.AudioGuideAuthoring;
+using Exploration.Application.AudioGuides;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Xunit;

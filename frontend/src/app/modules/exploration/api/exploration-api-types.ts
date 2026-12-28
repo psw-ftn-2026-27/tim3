@@ -138,12 +138,14 @@ export interface NextKeyPointDto {
   name: string;
   location: GeoLocationDto;
   isLocked: boolean;
+  hasRecording: boolean;
 }
 
 export interface ReachedKeyPointDto {
   name: string;
   secret: string | null;
   reachedAt: string;
+  recording: AudioRecordingDto | null;
 }
 
 export interface ActiveTourDto {

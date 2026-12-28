@@ -4,14 +4,21 @@ import { Router, RouterLink } from '@angular/router';
 import { Analytics } from '../../../../shared/analytics/analytics';
 import { UserPositionDto } from '../../../../shared/api/maps';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ActiveTourDto, TourExecutionDto } from '../../api/exploration-api-types';
+import {
+  ActiveTourDto,
+  ReachedKeyPointDto,
+  TourExecutionDto,
+} from '../../api/exploration-api-types';
+import { AudioMode } from '../audio-mode/audio-mode';
 import { TourExecuting } from '../tour-executing';
 
 const CHECK_INTERVAL_MS = 10_000;
+const HOLD_TO_EXIT_MS = 2_000;
 
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [AudioMode, LocationMap, RouterLink],
   selector: 'app-active-tour',
   styleUrl: './active-tour.scss',
   templateUrl: './active-tour.html',
@@ -113,16 +120,84 @@ export class ActiveTour {
   protected readonly abandonPending = signal(false);
   protected readonly abandonError = signal<string | null>(null);
 
+  // The audio mode is open while it shows a reached key point; null while it is closed. One
+  // plain audio element of the browser plays every recording. It is not on the page, so the
+  // page keeps it here and passes only its state to the audio mode.
+  protected readonly audioKeyPoint = signal<ReachedKeyPointDto | null>(null);
+  protected readonly audioPlaying = signal(false);
+  protected readonly autoplayBlocked = signal(false);
+  protected readonly audioError = signal<string | null>(null);
+  // Where the recording is and how long it is, in seconds; 0 until the browser knows.
+  protected readonly audioTime = signal(0);
+  protected readonly audioDuration = signal(0);
+  protected readonly holdingExit = signal(false);
+  private readonly audio = new Audio();
+  // Reached key points whose recording waits until the current one finishes.
+  private readonly waitingRecordings: ReachedKeyPointDto[] = [];
+  // The current recording ended or could not load, so a newly reached one may start at once.
+  private recordingFinished = false;
+  // How many reached key points the page has already looked at for a recording.
+  private audioCheckedCount = 0;
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
+  // The execution of a tour that ended while the audio mode was open; the page moves to it once
+  // the explorer leaves the audio mode.
+  private leaveAfterAudio: string | null = null;
+
   // Every 10 seconds the page asks the server whether the explorer has reached the next key
   // point, then reads the active tour again. The timer stops when the explorer leaves the page.
   constructor() {
+    // The checks keep running in the audio mode, so key points are reached while it is open.
+    // Leaving the page also stops the recording and the hold on "Hold to exit".
     const timer = setInterval(() => void this.check(), CHECK_INTERVAL_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      clearTimeout(this.holdTimer);
+      this.audio.pause();
+    });
+
+    this.audio.addEventListener('play', () => {
+      this.recordingFinished = false;
+      this.audioPlaying.set(true);
+    });
+    this.audio.addEventListener('pause', () => this.audioPlaying.set(false));
+    this.audio.addEventListener('timeupdate', () => this.audioTime.set(this.audio.currentTime));
+    // A stream of unknown length reports an infinite duration; the bar then stays empty.
+    this.audio.addEventListener('durationchange', () =>
+      this.audioDuration.set(Number.isFinite(this.audio.duration) ? this.audio.duration : 0),
+    );
+    this.audio.addEventListener('ended', () => this.finishRecording(true));
+    this.audio.addEventListener('error', () => {
+      if (this.audioKeyPoint() === null) {
+        return;
+      }
+      this.audioError.set('Could not load the recording. Its text is above.');
+      this.finishRecording(false);
+    });
+
+    // A check that reaches a key point with a recording opens the audio mode. The reached
+    // points arrive in the reloaded resource, not from the command, so effect() starts the
+    // recording from them. The count makes sure that each reached point is looked at once.
+    effect(() => {
+      const known = this.reachedCount();
+      if (known === null || !this.activeTour.hasValue()) {
+        return;
+      }
+      const reached = this.activeTour.value().reachedKeyPoints;
+      const from = Math.max(known, this.audioCheckedCount);
+      this.audioCheckedCount = Math.max(this.audioCheckedCount, reached.length);
+      for (const point of reached.slice(from)) {
+        if (point.recording !== null) {
+          this.queueRecording(point);
+        }
+      }
+    });
 
     // When the active tour is gone (the last key point was reached, or the tour was abandoned
     // in another tab), the page reads that execution, records a completed tour and moves to the
     // execution's page. When the read fails, it only moves. The answers arrive in the resources,
-    // not from the command, so effect() drives the router from them.
+    // not from the command, so effect() drives the router from them. A completed tour first
+    // plays the recording of its last key point: the page then moves only once the explorer
+    // leaves the audio mode.
     effect(() => {
       const executionId = this.endedExecutionId();
       const tourId = this.tourId();
@@ -135,6 +210,21 @@ export class ActiveTour {
       this.endHandled = true;
       if (completed && tourId !== null) {
         this.analytics.record('tour_completed', { tour_id: tourId });
+      }
+      if (completed) {
+        // Only the points the last check reached are new; earlier ones were already heard.
+        const reached = this.endedExecution.value().reachedKeyPoints;
+        const from = Math.max(this.reachedCount() ?? reached.length, this.audioCheckedCount);
+        for (const point of reached.slice(from)) {
+          if (point.recording !== null) {
+            this.queueRecording(point);
+          }
+        }
+        this.audioCheckedCount = reached.length;
+      }
+      if (completed && this.audioKeyPoint() !== null) {
+        this.leaveAfterAudio = executionId;
+        return;
       }
       void this.router.navigate(['/exploration/executions', executionId]);
     });
@@ -183,6 +273,45 @@ export class ActiveTour {
     }
   }
 
+  protected togglePlay(): void {
+    if (this.audio.paused) {
+      this.autoplayBlocked.set(false);
+      void this.startPlaying();
+    } else {
+      this.audio.pause();
+    }
+  }
+
+  // The recording moves by ten seconds, but never before its start or past its end. Until the
+  // browser knows how long the recording is, there is nothing to move.
+  protected skip(seconds: number): void {
+    const duration = this.audio.duration;
+    if (!Number.isFinite(duration)) {
+      return;
+    }
+    this.audio.currentTime = Math.min(Math.max(this.audio.currentTime + seconds, 0), duration);
+  }
+
+  protected restart(): void {
+    this.audio.currentTime = 0;
+    void this.startPlaying();
+  }
+
+  // A single tap does not leave the audio mode: the explorer has to hold the button for two
+  // seconds, and letting go earlier cancels it. A held key repeats, so a hold starts only once.
+  protected startExitHold(): void {
+    if (this.holdingExit()) {
+      return;
+    }
+    this.holdingExit.set(true);
+    this.holdTimer = setTimeout(() => this.closeAudioMode(), HOLD_TO_EXIT_MS);
+  }
+
+  protected stopExitHold(): void {
+    clearTimeout(this.holdTimer);
+    this.holdingExit.set(false);
+  }
+
   protected reachedAt(iso: string): string {
     return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   }
@@ -206,6 +335,79 @@ export class ActiveTour {
       }
     } finally {
       this.activeTour.reload();
+    }
+  }
+
+  // A newly reached key point's recording starts at once when the audio mode is closed or the
+  // current recording has finished; otherwise it waits until the current one finishes.
+  private queueRecording(point: ReachedKeyPointDto): void {
+    if (this.audioKeyPoint() === null || this.recordingFinished) {
+      this.playRecording(point);
+    } else {
+      this.waitingRecordings.push(point);
+    }
+  }
+
+  // The next waiting recording, if any, starts. Otherwise a recording that played to the end
+  // closes the audio mode, so the explorer is back on the active tour, and one that could not
+  // load leaves it open, so its text can still be read.
+  private finishRecording(playedToTheEnd: boolean): void {
+    const next = this.waitingRecordings.shift();
+    if (next !== undefined) {
+      this.playRecording(next);
+      return;
+    }
+    if (playedToTheEnd) {
+      this.closeAudioMode();
+      return;
+    }
+    this.recordingFinished = true;
+  }
+
+  // The audio mode replaces the page, so the focus moves to its heading when it opens.
+  private playRecording(point: ReachedKeyPointDto): void {
+    if (point.recording === null) {
+      return;
+    }
+    const opening = this.audioKeyPoint() === null;
+    this.audioKeyPoint.set(point);
+    this.recordingFinished = false;
+    this.autoplayBlocked.set(false);
+    this.audioError.set(null);
+    this.audioTime.set(0);
+    this.audioDuration.set(0);
+    this.audio.src = point.recording.audioAddress;
+    void this.startPlaying();
+    if (opening) {
+      focusElement('audio-mode-title');
+    }
+  }
+
+  // The browser may refuse to start a recording the explorer did not start with a tap; then the
+  // audio mode shows a big play button instead. A recording that cannot load is reported by the
+  // audio element's error event.
+  private async startPlaying(): Promise<void> {
+    try {
+      await this.audio.play();
+    } catch (failure) {
+      if (failure instanceof DOMException && failure.name === 'NotAllowedError') {
+        this.autoplayBlocked.set(true);
+      }
+    }
+  }
+
+  // The explorer held "Hold to exit" or the last recording ended. Recordings still waiting are
+  // dropped: the explorer chose to leave the audio mode.
+  private closeAudioMode(): void {
+    clearTimeout(this.holdTimer);
+    this.holdingExit.set(false);
+    this.waitingRecordings.length = 0;
+    this.audio.pause();
+    this.audioKeyPoint.set(null);
+    this.autoplayBlocked.set(false);
+    this.audioError.set(null);
+    if (this.leaveAfterAudio !== null) {
+      void this.router.navigate(['/exploration/executions', this.leaveAfterAudio]);
     }
   }
 }
