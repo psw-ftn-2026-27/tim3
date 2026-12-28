@@ -45,9 +45,11 @@
           <ul class="people">
             @for (request of result.items; track request.id) {
               <li class="person">
-                <span class="avatar" aria-hidden="true">{{
-                  request.senderDisplayName.charAt(0)
-                }}</span>
+                @if (request.senderAvatarUrl; as avatarUrl) {
+                  <img class="avatar" [src]="avatarUrl" [alt]="request.senderDisplayName + ' profile picture'" />
+                } @else {
+                  <span class="avatar" aria-hidden="true">{{ request.senderDisplayName.charAt(0) }}</span>
+                }
                 <span class="person-name">
                   {{ request.senderDisplayName }}
                   <span class="meta">{{ date(request.sentAt) }}</span>
@@ -147,7 +149,11 @@
               <ul class="people">
                 @for (user of result.items; track user.userId) {
                   <li class="person">
-                    <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    @if (user.avatarUrl; as avatarUrl) {
+                      <img class="avatar" [src]="avatarUrl" [alt]="user.displayName + ' profile picture'" />
+                    } @else {
+                      <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    }
                     <span class="person-name">
                       <a [routerLink]="['/social/users', user.userId]">{{ user.displayName }}</a>
                     </span>
@@ -203,7 +209,11 @@
               <ul class="people">
                 @for (user of result.items; track user.userId) {
                   <li class="person">
-                    <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    @if (user.avatarUrl; as avatarUrl) {
+                      <img class="avatar" [src]="avatarUrl" [alt]="user.displayName + ' profile picture'" />
+                    } @else {
+                      <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    }
                     <span class="person-name">
                       <a [routerLink]="['/social/users', user.userId]">{{ user.displayName }}</a>
                     </span>
@@ -259,9 +269,11 @@
               <ul class="people">
                 @for (request of result.items; track request.id) {
                   <li class="person">
-                    <span class="avatar" aria-hidden="true">{{
-                      request.recipientDisplayName.charAt(0)
-                    }}</span>
+                    @if (request.recipientAvatarUrl; as avatarUrl) {
+                      <img class="avatar" [src]="avatarUrl" [alt]="request.recipientDisplayName + ' profile picture'" />
+                    } @else {
+                      <span class="avatar" aria-hidden="true">{{ request.recipientDisplayName.charAt(0) }}</span>
+                    }
                     <span class="person-name">
                       {{ request.recipientDisplayName }}
                       <span class="meta">{{ request.status }} · {{ date(request.sentAt) }}</span>
@@ -324,7 +336,11 @@
               <ul class="people">
                 @for (user of result.items; track user.userId) {
                   <li class="person">
-                    <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    @if (user.avatarUrl; as avatarUrl) {
+                      <img class="avatar" [src]="avatarUrl" [alt]="user.displayName + ' profile picture'" />
+                    } @else {
+                      <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0) }}</span>
+                    }
                     <span class="person-name">
                       <a [routerLink]="['/social/users', user.userId]">{{ user.displayName }}</a>
                       @switch (user.relation.kind) {

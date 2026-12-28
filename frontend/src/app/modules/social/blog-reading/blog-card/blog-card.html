@@ -9,7 +9,9 @@
     <a class="title" [routerLink]="['/social', blog().id]">{{ blog().title }}</a>
   </h2>
 
-  <p class="description">{{ blog().description }}</p>
+  <a class="author" [routerLink]="['/social/users', blog().authorId]">{{
+    blog().authorDisplayName
+  }}</a>
 
   @if (blog().tourId; as tourId) {
     <a class="tour" [routerLink]="['/exploration/tours', tourId]">Tour: {{ tourName() }}</a>
