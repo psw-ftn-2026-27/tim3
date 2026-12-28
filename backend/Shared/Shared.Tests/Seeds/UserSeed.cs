@@ -1,8 +1,7 @@
 using Identity.Core;
 using Microsoft.AspNetCore.Identity;
-using Shared.Tests;
 
-namespace Identity.Tests.Integration.Seeds;
+namespace Shared.Tests.Seeds;
 
 /// <summary>
 /// Public so that other modules' integration tests can seed users whose names they show.

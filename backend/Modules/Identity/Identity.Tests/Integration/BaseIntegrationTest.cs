@@ -1,5 +1,5 @@
 using Identity.Infrastructure;
-using Identity.Tests.Integration.Seeds;
+using Shared.Tests.Seeds;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;

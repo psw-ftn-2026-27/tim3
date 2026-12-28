@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Identity.Core.DTOs;
 using Identity.Infrastructure;
-using Identity.Tests.Integration.Seeds;
+using Shared.Tests.Seeds;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 

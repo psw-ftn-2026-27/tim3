@@ -4,7 +4,7 @@ using FluentAssertions;
 using Identity.Core;
 using Identity.Core.DTOs;
 using Identity.Infrastructure;
-using Identity.Tests.Integration.Seeds;
+using Shared.Tests.Seeds;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
