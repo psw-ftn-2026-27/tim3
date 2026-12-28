@@ -104,6 +104,9 @@ export class LocationMap {
   // Click mode: while on, a click on an area reports its index instead of changing the sequence.
   // Setting the position and picking a circle win, so while one of them is on no index is reported.
   readonly pickingArea = input(false);
+  // While on, the map keeps the view the user set whatever the page passes, because the page itself
+  // corrects or redraws what the user is drawing. The first drawing still frames everything.
+  readonly keepView = input(false);
 
   readonly routeLength = output<number>();
   readonly routeNotAlongStreets = output<void>();
@@ -333,7 +336,8 @@ export class LocationMap {
   // - nothing shown changed (the redraw came from the route, the theme, or the click mode);
   // - the sequence changed by the user's click or drag, so on the part of the map they see;
   // - only the colour, label or highlighting of the areas changed, not their boundaries;
-  // - only the position pin moved, because the user set it by clicking on the part of the map they see.
+  // - only the position pin moved, because the user set it by clicking on the part of the map they see;
+  // - the page asked for it with keepView.
   private keepsView(
     locations: MapLocation[],
     position: MapLocation | null,
@@ -341,6 +345,9 @@ export class LocationMap {
     areas: MapArea[],
   ): boolean {
     const previous = this.previouslyShown;
+    if (previous !== null && this.keepView()) {
+      return true;
+    }
     if (previous === null || previous.circle !== circle) {
       return false;
     }

@@ -1,9 +1,12 @@
 using Maps.Contracts;
 using Maps.Core;
+using Maps.Core.NeighbourhoodAuthoring;
+using Maps.Core.Neighbourhoods;
 using Maps.Core.UserPositioning;
 using Maps.Core.UserPositions;
 using Maps.Core.WalkingRoutes;
 using Maps.Infrastructure.Persistence;
+using Maps.Infrastructure.Persistence.Neighbourhoods;
 using Maps.Infrastructure.Persistence.UserPositions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +44,11 @@ public static class MapsModuleExtensions
         services.AddScoped<UserPositioningService>();
         services.AddScoped<UserPositioningQueries>();
         services.AddScoped<IMapsApi, MapsApi>();
+
+        services.AddScoped<INeighbourhoodRepository, NeighbourhoodRepository>();
+        services.AddScoped<INeighbourhoodReadRepository, NeighbourhoodReadRepository>();
+        services.AddScoped<NeighbourhoodAuthoringService>();
+        services.AddScoped<NeighbourhoodAuthoringQueries>();
 
         return services;
     }

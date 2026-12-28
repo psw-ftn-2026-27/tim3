@@ -27,6 +27,7 @@ The `LocationMap` component (`app-location-map`) is the platform's shared displa
 - `areas: MapArea[]` (default `[]`, no areas) are the areas the map draws (see below). `MapArea` is `{ boundary: MapLocation[]; color: string; label: string; highlighted: boolean }` and is imported from `location-map.ts`.
 - `pickingArea: boolean` (default `false`) is a click mode: while it is on, a click on an area picks it instead of changing the sequence.
 - `areaPicked` is an output with the index (`number`) of the picked area in the `areas` array the page passed. It is reported only while picking an area.
+- `keepView: boolean` (default `false`) keeps the view the user set whatever the page passes (see below).
 
 ## Look and view
 
@@ -37,7 +38,8 @@ When the map gets new things to show, it frames all pins, the position pin, the 
 - when the map is redrawn without new things to show (the route arrived from the server, the route kind, click mode or theme changed);
 - when the sequence changed by the user's click or drag on the map, because the user did it on the part of the map they see;
 - when only the colour, label or highlighting of the areas changed, and their boundaries stayed the same;
-- when only the position pin moved that was already on the map, because the user set it by clicking on the part of the map they see.
+- when only the position pin moved that was already on the map, because the user set it by clicking on the part of the map they see;
+- while the page has `[keepView]="true"`. A page turns it on while the user draws and the page passes back something other than the reported sequence: a corrected sequence, a sequence without its last location, or areas that follow the drawing. The first drawing still frames everything. The `/admin/map` page (`core/neighbourhoods/`) is an example.
 
 As soon as there is something to show, a "Show all" button in the top right corner frames everything again.
 

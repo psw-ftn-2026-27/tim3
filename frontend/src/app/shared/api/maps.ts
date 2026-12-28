@@ -19,3 +19,19 @@ export interface UserPositionDto {
   longitude: number;
   setAt: string;
 }
+
+export interface BoundaryPointDto {
+  latitude: number;
+  longitude: number;
+}
+
+export interface NeighbourhoodDto {
+  id: string;
+  name: string;
+  points: BoundaryPointDto[];
+}
+
+export interface SaveNeighbourhoodDto {
+  name: string;
+  points: BoundaryPointDto[];
+}
