@@ -1,3 +1,4 @@
+using Recommendations.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.Clubs;
 using Social.Domain.Clubs;
@@ -8,11 +9,16 @@ public sealed class ClubMembershipService
 {
     private readonly IClubRepository _clubRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IRecommendationsApi _recommendationsApi;
 
-    public ClubMembershipService(IClubRepository clubRepository, IUnitOfWork unitOfWork)
+    public ClubMembershipService(
+        IClubRepository clubRepository,
+        IUnitOfWork unitOfWork,
+        IRecommendationsApi recommendationsApi)
     {
         _clubRepository = clubRepository;
         _unitOfWork = unitOfWork;
+        _recommendationsApi = recommendationsApi;
     }
 
     public async Task RequestToJoinAsync(Guid userId, Guid clubId)
@@ -37,6 +43,7 @@ public sealed class ClubMembershipService
 
         club.AcceptRequest(userId, requesterId);
         await _unitOfWork.SaveChangesAsync();
+        _recommendationsApi.RequestRefresh();
     }
 
     public async Task RejectRequestAsync(Guid userId, Guid clubId, Guid requesterId)

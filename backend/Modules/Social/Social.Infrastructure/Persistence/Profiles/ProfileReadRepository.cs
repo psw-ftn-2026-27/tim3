@@ -124,4 +124,11 @@ internal sealed class ProfileReadRepository : IProfileReadRepository
             .SelectMany(profile => profile.Following)
             .ToListAsync();
     }
+
+    public Task<List<FollowDto>> GetAllFollowsAsync()
+    {
+        return _dbContext.Profiles
+            .SelectMany(profile => profile.Following, (profile, followedId) => new FollowDto(profile.UserId, followedId))
+            .ToListAsync();
+    }
 }

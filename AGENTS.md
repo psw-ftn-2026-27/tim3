@@ -26,10 +26,14 @@ clubs, blogs, leaderboards. Payment monetizes the platform through a product abs
 that can sell tours, games, bundles, or subscriptions. Cross-module synergies (a key
 point that requires completing a game, a purchase that unlocks a tour) are a deliberate
 learning outcome; the module that owns the consequence asks through the other module's
-contract — the module that owns the cause never pushes.
+contract — the module that owns the cause never pushes. The one exception: Social tells
+Recommendations that links between users changed (`RequestRefresh`); the call carries no
+data and losing it is harmless.
 
 **Stack:** ASP.NET Core on .NET 10 (backend), Angular (frontend), one repository, one
-PostgreSQL database. No Docker in this project; students run PostgreSQL natively.
+PostgreSQL database. No Docker in this project; students run PostgreSQL natively. The
+platform's Recommendations module also keeps a rebuildable graph in Neo4j, which is
+optional on a workstation.
 
 ## Repository layout
 

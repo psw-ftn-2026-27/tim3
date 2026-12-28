@@ -36,6 +36,8 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Database", _connection.ConnectionString);
+        // No test touches the graph on a developer's computer; Recommendations.Tests turns it on.
+        builder.UseSetting("Neo4j:Uri", "");
     }
 
     /// <summary>

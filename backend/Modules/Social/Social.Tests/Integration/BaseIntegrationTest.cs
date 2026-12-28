@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Recommendations.Contracts;
 using Shared.Tests;
 using Social.Infrastructure.Persistence;
 using Social.Tests.Integration.Seeds;
@@ -17,6 +18,8 @@ namespace Social.Tests.Integration;
 
 public sealed class SocialApiFactory : ExplorerApiFactory
 {
+    public FakeRecommendationsApi Recommendations { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -26,6 +29,8 @@ public sealed class SocialApiFactory : ExplorerApiFactory
             services.AddSingleton<IExplorationApi, FakeExplorationApi>();
             services.RemoveAll<IGamesApi>();
             services.AddSingleton<IGamesApi, FakeGamesApi>();
+            services.RemoveAll<IRecommendationsApi>();
+            services.AddSingleton<IRecommendationsApi>(Recommendations);
         });
     }
 }

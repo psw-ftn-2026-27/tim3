@@ -1,4 +1,5 @@
 using Identity.Contracts;
+using Recommendations.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.Profiles;
 using Social.Domain.Profiles;
@@ -10,12 +11,18 @@ public sealed class FollowRequestingService
     private readonly IProfileRepository _profileRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IIdentityApi _identityApi;
+    private readonly IRecommendationsApi _recommendationsApi;
 
-    public FollowRequestingService(IProfileRepository profileRepository, IUnitOfWork unitOfWork, IIdentityApi identityApi)
+    public FollowRequestingService(
+        IProfileRepository profileRepository,
+        IUnitOfWork unitOfWork,
+        IIdentityApi identityApi,
+        IRecommendationsApi recommendationsApi)
     {
         _profileRepository = profileRepository;
         _unitOfWork = unitOfWork;
         _identityApi = identityApi;
+        _recommendationsApi = recommendationsApi;
     }
 
     public async Task SendAsync(Guid userId, SendFollowRequestDto dto)
@@ -35,6 +42,12 @@ public sealed class FollowRequestingService
 
         FollowRequestSender.Send(sender, recipient, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+
+        // A request that waits for an answer is not a link yet; only one accepted at once is.
+        if (sender.Follows(recipient.UserId))
+        {
+            _recommendationsApi.RequestRefresh();
+        }
     }
 
     public async Task CancelAsync(Guid userId, Guid requestId)
@@ -55,6 +68,7 @@ public sealed class FollowRequestingService
 
         sender.AcceptFollowRequest(requestId, userId, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+        _recommendationsApi.RequestRefresh();
     }
 
     public async Task RejectAsync(Guid userId, Guid requestId)

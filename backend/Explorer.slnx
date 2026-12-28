@@ -51,6 +51,11 @@
     <Project Path="Modules/Payment/Payment.Infrastructure/Payment.Infrastructure.csproj" />
     <Project Path="Modules/Payment/Payment.Tests/Payment.Tests.csproj" />
   </Folder>
+  <Folder Name="/Modules/Recommendations/">
+    <Project Path="Modules/Recommendations/Recommendations.Contracts/Recommendations.Contracts.csproj" />
+    <Project Path="Modules/Recommendations/Recommendations.Tests/Recommendations.Tests.csproj" />
+    <Project Path="Modules/Recommendations/Recommendations/Recommendations.csproj" />
+  </Folder>
   <Folder Name="/Modules/Social/">
     <Project Path="Modules/Social/Social.Api/Social.Api.csproj" />
     <Project Path="Modules/Social/Social.Application/Social.Application.csproj" />

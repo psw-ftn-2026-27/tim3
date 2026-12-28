@@ -18,6 +18,7 @@ public class SharedKernelTests : BaseArchitectureTests
             .Append("Notifications")
             .Append("Chats")
             .Append("Administration")
+            .Append("Recommendations")
             .ToArray();
         AssertNoDependency(sharedProject, moduleAssemblies);
     }

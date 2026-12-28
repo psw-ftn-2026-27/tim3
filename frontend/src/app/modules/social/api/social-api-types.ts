@@ -122,6 +122,19 @@ export interface SendFollowRequestDto {
   recipientId: string;
 }
 
+export interface FollowSuggestionDto {
+  userId: string;
+  displayName: string;
+  hasSharedFollows: boolean;
+  sharedFollowCount: number | null;
+  sharedClubNames: string[];
+}
+
+export interface FollowSuggestionsDto {
+  isAvailable: boolean;
+  suggestions: FollowSuggestionDto[];
+}
+
 export interface ProfileSummaryDto {
   followerCount: number;
   followingCount: number;

@@ -27,6 +27,8 @@ public abstract class BaseArchitectureTests
             .Append(Assembly.Load("Notifications.Contracts"))
             .Append(Assembly.Load("Chats"))
             .Append(Assembly.Load("Administration"))
+            .Append(Assembly.Load("Recommendations"))
+            .Append(Assembly.Load("Recommendations.Contracts"))
             .Append(Assembly.Load("Host.Api"))
             .Concat(SharedProjects.Select(Assembly.Load))
             .ToArray())

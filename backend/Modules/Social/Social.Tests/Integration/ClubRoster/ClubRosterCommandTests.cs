@@ -221,6 +221,20 @@ public class ClubRosterCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Member_who_is_no_longer_in_the_club_causes_the_recommendation_links_to_be_refreshed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var refreshRequestCountBefore = Factory.Recommendations.RefreshRequestCount;
+
+        var response = await client.DeleteAsync(
+            $"/api/social/clubs/{clubId}/members/{WellKnownUsers.FourthExplorer}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Factory.Recommendations.RefreshRequestCount.Should().Be(refreshRequestCountBefore + 1);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_remove_a_member()
     {
         var client = Factory.CreateClient();

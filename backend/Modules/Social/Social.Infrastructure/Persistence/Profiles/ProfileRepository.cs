@@ -18,6 +18,11 @@ internal sealed class ProfileRepository : IProfileRepository
         return _dbContext.Profiles.FirstOrDefaultAsync(profile => profile.UserId == userId);
     }
 
+    public Task<List<Profile>> GetByUserIdsAsync(List<Guid> userIds)
+    {
+        return _dbContext.Profiles.Where(profile => userIds.Contains(profile.UserId)).ToListAsync();
+    }
+
     public Task<Profile?> GetBySentRequestIdAsync(Guid requestId)
     {
         return _dbContext.Profiles.FirstOrDefaultAsync(profile =>

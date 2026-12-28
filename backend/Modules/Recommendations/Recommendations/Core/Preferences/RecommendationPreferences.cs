@@ -1,0 +1,32 @@
+using Shared.Domain;
+using Shared.Domain.Exceptions;
+
+namespace Recommendations.Core.Preferences;
+
+// What one user does not want recommended (P4). A user who dismissed nobody has no record.
+public sealed class RecommendationPreferences : AggregateRoot
+{
+    public Guid UserId { get; private set; }
+    // The list changes only through DismissUser, so outside code gets a read-only view.
+    private readonly List<Guid> _dismissedUserIds = [];
+    public IReadOnlyList<Guid> DismissedUserIds => _dismissedUserIds.AsReadOnly();
+
+    private RecommendationPreferences() { }
+
+    public RecommendationPreferences(Guid userId) : base(Guid.NewGuid())
+    {
+        UserId = userId;
+    }
+
+    public void DismissUser(Guid dismissedUserId)
+    {
+        if (dismissedUserId == UserId)
+        {
+            throw new DomainException("You cannot dismiss yourself.");
+        }
+        if (!_dismissedUserIds.Contains(dismissedUserId))
+        {
+            _dismissedUserIds.Add(dismissedUserId);
+        }
+    }
+}

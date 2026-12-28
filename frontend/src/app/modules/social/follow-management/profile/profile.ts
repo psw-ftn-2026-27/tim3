@@ -7,6 +7,8 @@ import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ConnectedUserDto,
+  FollowSuggestionDto,
+  FollowSuggestionsDto,
   FoundUserDto,
   IncomingFollowRequestDto,
   MyIdentityDto,
@@ -121,14 +123,54 @@ export class Profile {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
+  private readonly isExplorer = computed(
+    () => this.auth.user()?.roles.includes('explorer') ?? false,
+  );
+
+  protected readonly suggestions = httpResource<FollowSuggestionsDto>(() =>
+    this.isExplorer() && this.section() === 'find' ? '/api/social/follow-suggestions' : undefined,
+  );
+
+  protected readonly suggestionsErrorStatus = computed(() => {
+    const failure = this.suggestions.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
+
+  protected readonly suggestionError = signal<string | null>(null);
+
+  // A followed person leaves the suggestions, so the confirmation above them names the person.
+  private readonly followedSuggestion = signal<FollowSuggestionDto | null>(null);
+
+  // The follow command does not say whether the request was accepted at once (the person already
+  // follows the user). The sent requests do, newest first.
+  private readonly requestsAfterFollow = httpResource<PageResult<SentFollowRequestDto>>(() =>
+    this.followedSuggestion() === null
+      ? undefined
+      : `/api/social/follow-requests/sent?page=1&pageSize=${PAGE_SIZE}`,
+  );
+
+  protected readonly followedMessage = computed(() => {
+    const person = this.followedSuggestion();
+    if (person === null || this.requestsAfterFollow.isLoading()) {
+      return null;
+    }
+    const requests = this.requestsAfterFollow.hasValue()
+      ? this.requestsAfterFollow.value().items
+      : [];
+    const request = requests.find((sent) => sent.recipientId === person.userId);
+    return request?.status === 'Accepted'
+      ? `You now follow ${person.displayName}.`
+      : `Request sent to ${person.displayName}.`;
+  });
+
   protected open(section: ProfileSection): void {
-    this.rowError.set(null);
+    this.clearMessages();
     this.page.set(1);
     this.chosenSection.set(section);
   }
 
   protected goToPage(page: number): void {
-    this.rowError.set(null);
+    this.clearMessages();
     this.page.set(page);
   }
 
@@ -144,7 +186,7 @@ export class Profile {
 
   protected async follow(user: FoundUserDto): Promise<void> {
     this.pending.set(true);
-    this.rowError.set(null);
+    this.clearMessages();
     try {
       await this.followManagement.follow({ recipientId: user.userId });
     } catch (failure) {
@@ -158,9 +200,53 @@ export class Profile {
     }
   }
 
+  protected async followSuggestion(person: FollowSuggestionDto): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.followManagement.follow({ recipientId: person.userId });
+      this.followedSuggestion.set(person);
+    } catch (failure) {
+      this.suggestionError.set(
+        `${person.displayName}: ${serverMessage(failure, 'Could not send the follow request.')}`,
+      );
+    } finally {
+      this.pending.set(false);
+      this.reloadAll();
+    }
+  }
+
+  protected async dismissSuggestion(person: FollowSuggestionDto): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.followManagement.dismissSuggestion(person.userId);
+    } catch {
+      this.suggestionError.set('Could not dismiss the suggestion.');
+    } finally {
+      this.pending.set(false);
+      this.suggestions.reload();
+    }
+  }
+
+  // Why a person is suggested. The server hides the number of shared follows when it would
+  // reveal who follows them.
+  protected reasons(person: FollowSuggestionDto): string[] {
+    const reasons: string[] = [];
+    if (person.sharedFollowCount !== null) {
+      reasons.push(`Followed by ${person.sharedFollowCount} people you follow`);
+    } else if (person.hasSharedFollows) {
+      reasons.push('Followed by people in your network');
+    }
+    if (person.sharedClubNames.length > 0) {
+      reasons.push(`You are both in ${person.sharedClubNames.join(', ')}`);
+    }
+    return reasons;
+  }
+
   protected async cancelFound(user: FoundUserDto, requestId: string): Promise<void> {
     this.pending.set(true);
-    this.rowError.set(null);
+    this.clearMessages();
     try {
       await this.followManagement.cancel(requestId);
     } catch (failure) {
@@ -176,7 +262,7 @@ export class Profile {
 
   protected async remove(user: ConnectedUserDto): Promise<void> {
     this.pending.set(true);
-    this.rowError.set(null);
+    this.clearMessages();
     try {
       await this.followManagement.removeFollower(user.userId);
     } catch (failure) {
@@ -192,7 +278,7 @@ export class Profile {
 
   protected async unfollow(user: ConnectedUserDto): Promise<void> {
     this.pending.set(true);
-    this.rowError.set(null);
+    this.clearMessages();
     try {
       await this.followManagement.unfollow(user.userId);
     } catch (failure) {
@@ -208,7 +294,7 @@ export class Profile {
 
   protected async cancel(request: SentFollowRequestDto): Promise<void> {
     this.pending.set(true);
-    this.rowError.set(null);
+    this.clearMessages();
     try {
       await this.followManagement.cancel(request.id);
     } catch (failure) {
@@ -224,7 +310,7 @@ export class Profile {
 
   protected async accept(request: IncomingFollowRequestDto): Promise<void> {
     this.pending.set(true);
-    this.rowError.set(null);
+    this.clearMessages();
     try {
       await this.followManagement.accept(request.id);
     } catch (failure) {
@@ -240,7 +326,7 @@ export class Profile {
 
   protected async reject(request: IncomingFollowRequestDto): Promise<void> {
     this.pending.set(true);
-    this.rowError.set(null);
+    this.clearMessages();
     try {
       await this.followManagement.reject(request.id);
     } catch (failure) {
@@ -263,6 +349,12 @@ export class Profile {
     });
   }
 
+  private clearMessages(): void {
+    this.rowError.set(null);
+    this.suggestionError.set(null);
+    this.followedSuggestion.set(null);
+  }
+
   // Accepting adds a follower, so every command reloads both counts and the open list.
   private reloadAll(): void {
     this.summary.reload();
@@ -271,5 +363,6 @@ export class Profile {
     this.sent.reload();
     this.incoming.reload();
     this.found.reload();
+    this.suggestions.reload();
   }
 }

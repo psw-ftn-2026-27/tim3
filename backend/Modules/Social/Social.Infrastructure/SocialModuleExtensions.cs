@@ -20,6 +20,7 @@ using Social.Application.ProfileEditing;
 using Social.Application.ProfileViewing;
 using Social.Application.TourLinking;
 using Social.Application.FollowRequesting;
+using Social.Application.FollowSuggesting;
 using Social.Application.Profiles;
 using Social.Contracts;
 using Social.Infrastructure.Persistence;
@@ -68,6 +69,8 @@ public static class SocialModuleExtensions
         services.AddScoped<FollowRequestingQueries>();
         services.AddScoped<FollowManagementService>();
         services.AddScoped<FollowManagementQueries>();
+        services.AddScoped<FollowSuggestingService>();
+        services.AddScoped<FollowSuggestingQueries>();
         services.AddScoped<ProfileEditingService>();
         services.AddScoped<ProfileEditingQueries>();
         services.AddScoped<ProfileViewingQueries>();

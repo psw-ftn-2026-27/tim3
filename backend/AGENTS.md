@@ -6,9 +6,10 @@ pattern you are about to write is not described here, stop and ask.
 
 ## Shape
 
-One deployable ASP.NET Core host. One database. One schema per module. No foreign keys
-across schemas. A module refers to another module's data by ID only and resolves it
-through that module's public surface, never with a join.
+One deployable ASP.NET Core host. One database (plus one rebuildable graph, see Graph
+store). One schema per module. No foreign keys across schemas. A module refers to another
+module's data by ID only and resolves it through that module's public surface, never with
+a join.
 
 ```
 backend/
@@ -45,6 +46,13 @@ backend/
                                    and clearing of every NamedCache, for the
                                    administrator; no database                [platform]
       Administration.Tests/                                                  [platform]
+    Recommendations/
+      Recommendations/             single project, platform-owned: people a user
+                                   could know, from a Neo4j graph; no
+                                   controllers, see Graph store              [platform]
+      Recommendations.Contracts/   IRecommendationsApi, the only part other
+                                   modules may reference                     [platform]
+      Recommendations.Tests/                                                 [platform]
     <Name>/
       <Name>.Api/                  API controllers, speaking Application DTOs
       <Name>.Application/          services, DTOs, mapper profile (AutoMapper), port interfaces
@@ -293,6 +301,40 @@ never a hard-coded address, timeout, User-Agent, or key.
   calling it.
 - Tests follow "Test doubles": integration tests swap in a hand-written fake of the port.
 
+## Graph store
+
+`Recommendations` keeps follows and club memberships as a graph in Neo4j, because "whom do
+the people I follow follow" is one short query there. No other module uses Neo4j or
+references `Neo4j.Driver`.
+
+- The graph holds identifiers only. Names and everything else stay with their owner.
+- It is a copy, never a source of truth: it may be deleted at any time and is rebuilt from
+  `ISocialApi`. Data that cannot be rebuilt (dismissed people) is in PostgreSQL.
+- A rebuild replaces the whole graph in one transaction, with parameterised `UNWIND`
+  batches. Only features of Neo4j Community are used, with its single database `neo4j`.
+- It is optional locally. With an empty `Neo4j:Uri` or `Neo4j:Password` the application runs
+  normally and the contract answers `Unavailable`, a contract value like any other
+  unavailable service; an unreachable graph gives the same answer within seconds. The
+  password comes from user-secrets or `Neo4j__Password`, never from a file in the repository.
+- The answer may be one rebuild old, so the asking module checks against current data
+  whatever must hold when it is shown (Social's `FollowSuggestingQueries`).
+- `ExplorerApiFactory` turns the graph off. Only `Recommendations.Tests` turns it on, and
+  its `[Neo4jFact]` tests are skipped where no password is set; CI always runs them.
+
+## Periodic background job
+
+Work that repeats without a request is a `BackgroundService` in the module's
+`Infrastructure`; `GraphRefreshJob` in Recommendations is the reference. Adding another one
+is a platform decision.
+
+- The job only decides when. The work is one method of an application service, resolved from
+  a new scope for each run, because `DbContext` and contracts are scoped.
+- Interval and delay are settings in `Host.Api/appsettings.json`, checked at startup.
+- Each run catches and logs every exception: one that leaves `ExecuteAsync` stops the host.
+- Hosted services start in registration order, so a job that reads other modules belongs to
+  a module that `Host.Api` registers last, after their initializers have migrated.
+- A test host removes the job and calls the application service itself.
+
 ## Validation and errors
 
 There is no validation layer at the API. Request binding does type-shape checking and
@@ -310,6 +352,12 @@ There are none. Modules communicate synchronously through `I<Name>Api` in `Contr
 No domain events, no integration events, no in-process bus. If a real cross-module
 reaction need appears mid-semester, introducing a bus is a platform-team decision at that
 point, not machinery installed in advance.
+
+One narrow exception to asking instead of pushing: after a successful `SaveChangesAsync`,
+the Social commands that change follows or memberships call
+`IRecommendationsApi.RequestRefresh()`. It carries no data, only records that links changed,
+and losing it is harmless because the graph is rebuilt every hour anyway. A new Social
+command that changes follows or memberships calls it too. This is not a pattern to copy.
 
 A contract may expose commands as well as queries. A cross-module command runs in the
 callee's own transaction, so there is no atomicity across modules. This is a known and
@@ -467,10 +515,11 @@ is added.
   prior knowledge students arrive with.
 - No `CancellationToken` parameters in our own code, and tokens are not forwarded to
   framework calls. They appear only where a framework interface forces them into a
-  signature (e.g. `IHostedService`), where they are accepted and ignored. The one
-  exception: a `DelegatingHandler` (and the shared rate limiter) must pass the token it
-  receives on to `base.SendAsync` (or the wait it starts), because the resilience timeouts
-  of an external service end a call by cancelling that token.
+  signature (e.g. `IHostedService`), where they are accepted and ignored. Two
+  exceptions. A `BackgroundService` passes its `stoppingToken` to the waits between runs,
+  otherwise the host could not stop. A `DelegatingHandler` (and the shared rate limiter)
+  must pass the token it receives on to `base.SendAsync` (or the wait it starts), because
+  the resilience timeouts of an external service end a call by cancelling that token.
 
 ## Migrations
 

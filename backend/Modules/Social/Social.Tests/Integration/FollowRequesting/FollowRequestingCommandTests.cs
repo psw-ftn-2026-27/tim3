@@ -151,6 +151,19 @@ public class FollowRequestingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Accepted_request_asks_for_the_recommendation_links_to_be_refreshed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var requestId = ProfileSeed.ExplorerPendingToSecondExplorer.SentRequests.Single().Id;
+        var refreshRequestCountBefore = Factory.Recommendations.RefreshRequestCount;
+
+        var response = await client.PostAsync($"/api/social/follow-requests/{requestId}/accept", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Factory.Recommendations.RefreshRequestCount.Should().Be(refreshRequestCountBefore + 1);
+    }
+
+    [Fact]
     public async Task Unknown_request_cannot_be_accepted()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");

@@ -78,6 +78,22 @@ npm run build
 
 Kada svi testovi i obe provere klijenta prođu, radna stanica je spremna.
 
+## 5. Neo4j (opciono)
+
+Neo4j čuva graf veza između korisnika, iz kog nastaju predlozi koga zapratiti. Bez njega aplikacija radi, samo se predlozi ne prikazuju, a testovi koji ga traže se preskaču. Instalirajte ga ako radite na predlozima ili želite da ih vidite.
+
+1. Instalirajte **Neo4j Desktop** — [neo4j.com/download](https://neo4j.com/download/).
+2. U njemu napravite lokalnu instancu (verzija 5.23 ili novija), zadajte joj lozinku i pokrenite je. Korisničko ime ostaje `neo4j`, a port `7687`.
+3. Iz direktorijuma `backend` upišite tu lozinku:
+   ```
+   dotnet user-secrets set "Neo4j:Password" "<vaša lozinka>" --project Host.Api
+   ```
+   Lozinka se čuva u vašem korisničkom profilu, izvan repozitorijuma. Ne upisujte je u `appsettings.Development.json`.
+
+Provera: pokrenite `dotnet test Modules/Recommendations/Recommendations.Tests` iz direktorijuma `backend`; nijedan test nije preskočen. Ovi testovi brišu čvorove `User` i `Club` iz te instance, a aplikacija ih vraća pri sledećem pokretanju, pa u njoj ne držite podatke drugih projekata.
+
+Od trenutka kada je lozinka upisana, instanca treba da radi dok pokrećete testove. Ako Neo4j više ne koristite, uklonite lozinku komandom `dotnet user-secrets remove "Neo4j:Password" --project Host.Api`.
+
 ## Česti problemi
 
 - **`dotnet ef` ne postoji kao komanda** — niste pokrenuli `dotnet tool restore`, ili komandu pokrećete izvan repozitorijuma (alat je lokalan za projekat).
