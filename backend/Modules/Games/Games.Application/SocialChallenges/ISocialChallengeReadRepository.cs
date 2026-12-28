@@ -1,3 +1,4 @@
+using Games.Application.CompetitionAuthoring;
 using Games.Application.SocialChallengeAuthoring;
 using Games.Application.SocialChallengePlaying;
 using Games.Application.ThematicChallengeAuthoring;
@@ -12,4 +13,5 @@ public interface ISocialChallengeReadRepository
     Task<PageResult<PublishedSocialChallengeDto>> GetPublishedAsync(Guid explorerId, IReadOnlyCollection<Guid> runningChainChallengeIds,
         int page, int pageSize);
     Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId);
+    Task<List<CompetitionChallengeDto>> GetByCompetitionAsync(Guid competitionId);
 }

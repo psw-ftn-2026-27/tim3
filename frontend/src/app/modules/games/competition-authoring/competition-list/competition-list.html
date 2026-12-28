@@ -1,0 +1,100 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Competitions</h1>
+
+    <div class="page-actions">
+      <a class="button button--primary" routerLink="/games/competitions/create">New competition</a>
+    </div>
+  </div>
+
+  @if (competitions.isLoading()) {
+    <p class="loading">Loading competitions...</p>
+  } @else if (competitions.error()) {
+    @switch (competitionsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see competitions</h2>
+          <p>Competitions are managed by administrators, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators can see competitions</h2>
+          <p>Administrators prepare competitions and their chains.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the competitions</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="competitions.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if ((competitions.value()?.totalCount ?? 0) === 0) {
+    <div class="empty-state">
+      <h2>No competitions yet</h2>
+      <p>Create the first competition, a chain of challenges that players or teams race through.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/games/competitions/create"
+          >New competition</a
+        >
+      </div>
+    </div>
+  } @else {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Type</th>
+            <th scope="col">XP</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (competition of competitions.value()?.items ?? []; track competition.id) {
+            <tr>
+              <td>
+                @if (competition.status === 'Draft') {
+                  <a [routerLink]="['/games/competitions', competition.id, 'edit']">
+                    {{ competition.name }}
+                  </a>
+                } @else {
+                  {{ competition.name }}
+                }
+              </td>
+              <td>{{ competition.type }}</td>
+              <td>{{ competition.experienceGained }}</td>
+              <td>
+                <span class="badge">{{ competition.status }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+        Previous
+      </button>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!hasNextPage(competitions.value()?.totalCount)"
+        (click)="nextPage()"
+      >
+        Next
+      </button>
+    </div>
+  }
+</div>

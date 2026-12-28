@@ -30,6 +30,11 @@ export class EditQuiz {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
+  // The chain the quiz belongs to; null for one outside a chain.
+  protected readonly chainMembership = computed(() =>
+    this.quiz.hasValue() ? this.quiz.value().chainMembership : null,
+  );
+
   // A quiz can be changed only as a draft; any other status shows the page read-only.
   protected readonly isDraft = computed(
     () => this.quiz.hasValue() && this.quiz.value().status === 'Draft',
@@ -40,7 +45,10 @@ export class EditQuiz {
     (path) => {
       required(path.title, { message: 'Title is required.' });
       required(path.experiencePoints, { message: 'Experience points are required.' });
-      min(path.experiencePoints, 1, { message: 'Experience points must be at least 1.' });
+      // A quiz in a competition awards no XP: only the placement there does, so the field is not shown.
+      min(path.experiencePoints, () => (this.chainMembership()?.kind === 'Competition' ? 0 : 1), {
+        message: 'Experience points must be at least 1.',
+      });
       max(path.experiencePoints, 5000, { message: 'Experience points must be at most 5000.' });
     },
   );
@@ -100,6 +108,7 @@ export class EditQuiz {
       this.quiz.reload();
     } catch (failure) {
       this.detailsError.set(serverMessage(failure, 'Could not save the quiz.'));
+      this.bringToMessage('save-error');
     } finally {
       this.pending.set(false);
     }
@@ -109,7 +118,10 @@ export class EditQuiz {
     await this.quizAuthoring.updateDetails(this.id(), {
       title: this.detailsForm.title().value(),
       description: this.detailsForm.description().value(),
-      experiencePoints: this.detailsForm.experiencePoints().value(),
+      experiencePoints:
+        this.chainMembership()?.kind === 'Competition'
+          ? 0
+          : this.detailsForm.experiencePoints().value(),
       location: this.location(),
     });
   }
@@ -142,6 +154,7 @@ export class EditQuiz {
       this.quiz.reload();
     } catch (failure) {
       this.questionError.set(serverMessage(failure, 'Could not save the question.'));
+      this.bringToMessage('question-error');
     } finally {
       this.pending.set(false);
     }
@@ -158,6 +171,7 @@ export class EditQuiz {
         questionId,
         message: serverMessage(failure, 'Could not remove the question.'),
       });
+      this.bringToMessage('remove-error');
     } finally {
       this.pending.set(false);
     }
@@ -241,22 +255,30 @@ export class EditQuiz {
     this.pending.set(true);
     this.clearMessages();
     try {
-      const thematicChallengeId = this.quiz.hasValue()
-        ? this.quiz.value().thematicChallengeId
-        : null;
+      const chain = this.chainMembership();
       await this.quizAuthoring.remove(this.id());
       // A deleted quiz has no page to show, so the administrator returns to all quizzes,
-      // or to its thematic challenge when the quiz was in a chain.
-      if (thematicChallengeId === null) {
+      // or to the chain's owner when the quiz was in a chain.
+      if (chain === null) {
         await this.router.navigate(['/games/quizzes']);
+      } else if (chain.kind === 'Competition') {
+        await this.router.navigate(['/games/competitions', chain.chainId, 'edit']);
       } else {
-        await this.router.navigate(['/games/thematic-challenges', thematicChallengeId, 'edit']);
+        await this.router.navigate(['/games/thematic-challenges', chain.chainId, 'edit']);
       }
     } catch (failure) {
       this.confirmingDelete.set(false);
       this.transitionError.set(serverMessage(failure, 'Could not delete the quiz.'));
+      this.bringToMessage('transition-error');
     } finally {
       this.pending.set(false);
+    }
+  }
+
+  // When the server rejects a change to a quiz of a competition, the page shows its message.
+  private bringToMessage(id: string): void {
+    if (this.chainMembership()?.kind === 'Competition') {
+      focusElement(id);
     }
   }
 

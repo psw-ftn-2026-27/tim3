@@ -25,6 +25,10 @@ internal static class QuizConfiguration
         });
 
         builder.OwnsOne(quiz => quiz.Location);
+        builder.OwnsOne(quiz => quiz.ChainMembership, membership =>
+        {
+            membership.Property(value => value.Kind).HasConversion<string>().HasMaxLength(20);
+        });
 
         builder.HasMany(quiz => quiz.Questions)
             .WithOne()

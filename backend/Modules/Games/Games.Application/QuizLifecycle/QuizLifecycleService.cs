@@ -1,5 +1,5 @@
+using Games.Application.Chains;
 using Games.Application.Quizzes;
-using Games.Application.ThematicChallenges;
 using Games.Domain.Quizzes;
 using Shared.Domain.Exceptions;
 
@@ -8,12 +8,12 @@ namespace Games.Application.QuizLifecycle;
 public sealed class QuizLifecycleService
 {
     private readonly IQuizRepository _quizRepository;
-    private readonly ThematicChallengeChainGuard _chainGuard;
+    private readonly ChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
 
     public QuizLifecycleService(
         IQuizRepository quizRepository,
-        ThematicChallengeChainGuard chainGuard,
+        ChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork)
     {
         _quizRepository = quizRepository;
@@ -49,7 +49,7 @@ public sealed class QuizLifecycleService
     {
         var quiz = await GetQuizAsync(quizId);
 
-        await _chainGuard.EnsureEditableAsync(quiz.ThematicChallengeId);
+        await _chainGuard.EnsureEditableAsync(quiz.ChainMembership);
         quiz.EnsureCanBeDeleted();
         _quizRepository.Remove(quiz);
         await _unitOfWork.SaveChangesAsync();

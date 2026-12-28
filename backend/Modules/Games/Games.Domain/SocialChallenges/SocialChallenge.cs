@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -12,7 +13,7 @@ public sealed class SocialChallenge : AggregateRoot
     public Gathering Gathering { get; private set; }
     public Completion Completion { get; private set; }
     public Location? Location { get; private set; }
-    public Guid? ThematicChallengeId { get; private set; }
+    public ChainMembership? ChainMembership { get; private set; }
 
     private SocialChallenge()
     {
@@ -23,10 +24,11 @@ public sealed class SocialChallenge : AggregateRoot
     }
 
     public SocialChallenge(string name, ActivePeriod activePeriod, Gathering gathering, Completion completion,
-        Location? location, Guid? thematicChallengeId = null)
+        Location? location, ChainMembership? chainMembership = null)
         : base(Guid.NewGuid())
     {
         EnsureValidName(name);
+        EnsureValidExperience(completion, chainMembership);
 
         Name = name;
         Status = SocialChallengeStatus.Draft;
@@ -34,7 +36,7 @@ public sealed class SocialChallenge : AggregateRoot
         Gathering = gathering;
         Completion = completion;
         Location = location;
-        ThematicChallengeId = thematicChallengeId;
+        ChainMembership = chainMembership;
     }
 
     public void Update(string name, ActivePeriod activePeriod, Gathering gathering, Completion completion,
@@ -45,6 +47,7 @@ public sealed class SocialChallenge : AggregateRoot
             throw new DomainException("A social challenge can be changed only while it is a draft.");
         }
         EnsureValidName(name);
+        EnsureValidExperience(completion, ChainMembership);
 
         Name = name;
         ActivePeriod = activePeriod;
@@ -105,10 +108,10 @@ public sealed class SocialChallenge : AggregateRoot
     private void TransitionTo(SocialChallengeStatus target, string errorMessage,
         params SocialChallengeStatus[] allowedFrom)
     {
-        // A social challenge in a thematic challenge's chain follows that thematic challenge and has no lifecycle of its own.
-        if (ThematicChallengeId is not null)
+        // A social challenge in a chain follows its thematic challenge or competition and has no lifecycle of its own.
+        if (ChainMembership is not null)
         {
-            throw new DomainException("A social challenge in a thematic challenge changes its status only together with the thematic challenge.");
+            throw new DomainException("A social challenge in a chain changes its status only together with its thematic challenge or competition.");
         }
 
         ChangeStatus(target, errorMessage, allowedFrom);
@@ -123,6 +126,15 @@ public sealed class SocialChallenge : AggregateRoot
         }
 
         Status = target;
+    }
+
+    // Only the placement in a competition brings experience, so a social challenge in its chain awards none of its own.
+    private static void EnsureValidExperience(Completion completion, ChainMembership? chainMembership)
+    {
+        if (chainMembership?.Kind == ChainKind.Competition && completion.ExperienceGained != 0)
+        {
+            throw new DomainException("A social challenge in a competition does not award experience points of its own.");
+        }
     }
 
     private static void EnsureValidName(string name)

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
 using Shared.Domain.Exceptions;
@@ -190,7 +191,7 @@ public class QuizTests
     [Fact]
     public void Quiz_in_a_thematic_challenge_is_not_published_on_its_own()
     {
-        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), Guid.NewGuid());
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), new ChainMembership(ChainKind.ThematicChallenge, Guid.NewGuid()));
         quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
         quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
         quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
@@ -385,5 +386,23 @@ public class QuizTests
         var deletion = () => quiz.EnsureCanBeDeleted();
 
         deletion.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Quiz_in_a_competition_cannot_award_experience_of_its_own()
+    {
+        var competition = new ChainMembership(ChainKind.Competition, Guid.NewGuid());
+
+        var creation = () => new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "", 50), competition);
+
+        creation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Quiz_outside_a_competition_must_award_experience()
+    {
+        var creation = () => new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "", 0));
+
+        creation.Should().Throw<DomainException>();
     }
 }

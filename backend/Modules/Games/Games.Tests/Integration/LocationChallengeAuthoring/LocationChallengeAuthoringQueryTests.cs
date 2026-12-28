@@ -20,7 +20,7 @@ public class LocationChallengeAuthoringQueryTests : BaseIntegrationTest
 
         var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeSummaryDto>>("/api/games/location-challenges", JsonOptions);
 
-        var standaloneChallenges = LocationChallengeSeed.All.Where(challenge => challenge.ThematicChallengeId is null).ToList();
+        var standaloneChallenges = LocationChallengeSeed.All.Where(challenge => challenge.ChainMembership is null).ToList();
 
         challenges!.TotalCount.Should().Be(standaloneChallenges.Count);
         challenges.Items.Should().BeEquivalentTo(standaloneChallenges.Select(challenge =>
@@ -48,7 +48,7 @@ public class LocationChallengeAuthoringQueryTests : BaseIntegrationTest
         challenge.Should().BeEquivalentTo(new LocationChallengeDto(seeded.Id, seeded.Name,
             seeded.StartLocation.Latitude, seeded.StartLocation.Longitude, seeded.ExperienceGained,
             seeded.HiddenPoints.Select(point => new HiddenPointDto(point.Id, point.Photo,
-                point.Location.Latitude, point.Location.Longitude)).ToList(), seeded.ThematicChallengeId));
+                point.Location.Latitude, point.Location.Longitude)).ToList(), null));
     }
 
     [Fact]

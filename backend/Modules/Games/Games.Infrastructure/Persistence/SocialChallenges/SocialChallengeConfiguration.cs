@@ -30,5 +30,9 @@ internal static class SocialChallengeConfiguration
             completion.Property(value => value.EndMessage).HasColumnName("EndMessage");
         });
         builder.OwnsOne(socialChallenge => socialChallenge.Location);
+        builder.OwnsOne(socialChallenge => socialChallenge.ChainMembership, membership =>
+        {
+            membership.Property(value => value.Kind).HasConversion<string>().HasMaxLength(20);
+        });
     }
 }

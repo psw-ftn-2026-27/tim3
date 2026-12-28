@@ -1,0 +1,52 @@
+.card {
+  margin-inline: auto;
+  max-width: 40rem;
+  width: 100%;
+}
+
+.card h2,
+.chain p {
+  margin: 0;
+}
+
+// The shared .meta has no margin of its own, so the status needs one under the heading.
+.status {
+  margin-top: var(--space-3);
+}
+
+// The same missing margin, between the map and the list of challenges.
+.picked-pin {
+  margin-block: var(--space-3);
+}
+
+// Each challenge in the chain: its name and type on the left, Delete on the right.
+.chain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// The question about deleting is too long for the row, so it takes the line below.
+.chain li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.confirm {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.add-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

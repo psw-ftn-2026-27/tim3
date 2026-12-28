@@ -33,7 +33,7 @@ public sealed class QuizPlay
         {
             throw new DomainException("You're too far away.");
         }
-        _thematicChallengePlay.ActivateChainChallenge(quiz.ThematicChallengeId, quiz.Id, chain, now);
+        _thematicChallengePlay.ActivateChainChallenge(quiz.ChainMembership?.ThematicChallengeId, quiz.Id, chain, now);
 
         participation.StartPass(quiz.Questions.Select(question => question.Id).ToList());
     }
@@ -42,7 +42,7 @@ public sealed class QuizPlay
         ThematicChallengeChain? chain, Guid questionId, int answerIndex, DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
-        _thematicChallengePlay.EnsureNotExpired(quiz.ThematicChallengeId, chain, now);
+        _thematicChallengePlay.EnsureNotExpired(quiz.ChainMembership?.ThematicChallengeId, chain, now);
         var question = quiz.Questions.FirstOrDefault(question => question.Id == questionId)
             ?? throw new NotFoundException($"Question {questionId} does not exist.");
         if (answerIndex < 0 || answerIndex >= question.Answers.Count)
@@ -60,7 +60,7 @@ public sealed class QuizPlay
             var experienceGained = quiz.Details.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count;
             participation.Solve(now, experienceGained);
             explorerExperience.AddExperience(experienceGained);
-            _thematicChallengePlay.RecordSolved(quiz.ThematicChallengeId, quiz.Id, explorerExperience, chain, now);
+            _thematicChallengePlay.RecordSolved(quiz.ChainMembership?.ThematicChallengeId, quiz.Id, explorerExperience, chain, now);
         }
     }
 

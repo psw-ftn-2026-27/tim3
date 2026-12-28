@@ -1,0 +1,186 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/games/competitions"
+      ><span aria-hidden="true">← </span>Back to competitions</a
+    >
+  </div>
+
+  <h1>Edit competition{{ competition.hasValue() ? ': ' + competition.value().name : '' }}</h1>
+
+  <!-- While the competition reloads after a command, the form stays with what was typed in it. -->
+  @if (competition.isLoading() && !competition.hasValue()) {
+    <p class="loading">Loading competition...</p>
+  } @else if (competition.error()) {
+    @switch (competitionErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to edit this competition</h2>
+          <p>Competitions are managed by administrators, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators can edit competitions</h2>
+          <p>Administrators prepare competitions and their chains.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This competition does not exist</h2>
+          <p>It may have been deleted. Pick another competition from the list.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games/competitions">All competitions</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the competition</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="competition.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (competition.value(); as value) {
+    <div class="card stack">
+      <h2>Details</h2>
+      <p class="meta status">
+        <span class="badge">{{ value.status }}</span>
+      </p>
+
+      @if (value.status === 'Draft') {
+        <app-competition-form
+          [initial]="value"
+          [pending]="pending()"
+          [error]="error()"
+          (save)="edit($event)"
+        />
+
+        @if (success()) {
+          <p class="success" role="status">{{ success() }}</p>
+        }
+      } @else {
+        <p>{{ value.name }}</p>
+        <p class="meta">A competition can be changed only while it is a draft.</p>
+      }
+    </div>
+
+    <section class="card stack">
+      <h2>Chain</h2>
+
+      <app-location-map
+        [locations]="placeLocations()"
+        [pickingPin]="true"
+        (pinPicked)="pickPlace($event)"
+      />
+      <p class="meta picked-pin" role="status">
+        @if (pickedPlace(); as name) {
+          Selected pin: {{ name }}
+        } @else {
+          The map shows the saved gathering location and the challenges. Click a pin to see which
+          one it is.
+        }
+      </p>
+
+      @if (chainError()) {
+        <p id="chain-error" class="error" role="alert" tabindex="-1">{{ chainError() }}</p>
+      }
+
+      <ul class="chain">
+        @for (challenge of value.chain; track challenge.id) {
+          <li>
+            <div>
+              @if (value.status === 'Draft') {
+                <a [routerLink]="editPath(challenge)">{{ challenge.name }}</a>
+              } @else {
+                {{ challenge.name }}
+              }
+              <p class="meta">
+                {{ typeLabel(challenge) }}
+                @if (challenge.latitude === null) {
+                  · no location yet
+                }
+              </p>
+            </div>
+            @if (confirmingId() === challenge.id) {
+              <div class="confirm">
+                <p>
+                  Delete this {{ typeLabel(challenge).toLowerCase() }} permanently? It is not only
+                  taken out of the chain, and this cannot be undone.
+                </p>
+                <div class="add-links">
+                  <button
+                    id="confirm-delete"
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="removeFromChain(challenge)"
+                  >
+                    Delete permanently
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="cancelDelete(challenge)"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else if (value.status === 'Draft') {
+              <button
+                class="button"
+                type="button"
+                [id]="'delete-' + challenge.id"
+                [disabled]="pending()"
+                [attr.aria-label]="'Delete ' + challenge.name"
+                (click)="askToDelete(challenge)"
+              >
+                Delete
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="empty">
+            The chain has no challenges yet.
+            @if (value.status === 'Draft') {
+              Add the first one below.
+            }
+          </li>
+        }
+      </ul>
+
+      @if (value.status === 'Draft') {
+        <div class="add-links">
+          @if (value.type === 'Team') {
+            <a
+              class="button"
+              [routerLink]="['/games/competitions', value.id, 'add', 'social-challenge']"
+            >
+              Add social challenge
+            </a>
+          } @else {
+            <a class="button" [routerLink]="['/games/competitions', value.id, 'add', 'quiz']">
+              Add quiz
+            </a>
+            <a
+              class="button"
+              [routerLink]="['/games/competitions', value.id, 'add', 'location-challenge']"
+            >
+              Add location challenge
+            </a>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

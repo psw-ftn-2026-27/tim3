@@ -22,7 +22,7 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
 
         var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeToSolveDto>>("/api/games/location-challenges/solving", JsonOptions);
 
-        challenges!.TotalCount.Should().Be(LocationChallengeSeed.All.Count(challenge => challenge.ThematicChallengeId is null));
+        challenges!.TotalCount.Should().Be(LocationChallengeSeed.All.Count(challenge => challenge.ChainMembership is null));
         challenges.Items.Should().BeEquivalentTo(new[]
         {
             new LocationChallengeToSolveDto(fortress.Id, fortress.Name, fortress.StartLocation.Latitude,
@@ -41,7 +41,7 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
 
         challenges!.Items.Select(challenge => challenge.Id)
             .Should().BeEquivalentTo(LocationChallengeSeed.All
-                .Where(challenge => challenge.ThematicChallengeId is null)
+                .Where(challenge => challenge.ChainMembership is null)
                 .Select(challenge => challenge.Id));
         challenges.Items.Should().OnlyContain(challenge => challenge.State == LocationChallengeState.NotStarted);
     }
@@ -136,5 +136,15 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
         var response = await client.GetAsync($"/api/games/location-challenges/solving/{LocationChallengeSeed.SecretsOfTheFortress.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Location_challenge_from_a_competition_cannot_be_viewed_on_its_own()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/games/location-challenges/solving/{LocationChallengeSeed.IndividualRaceChainHiddenFountains.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

@@ -1,4 +1,5 @@
 using Games.Application.LocationChallenges;
+using Games.Domain.Chains;
 using Games.Domain.LocationChallenges;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +22,8 @@ internal sealed class LocationChallengeRepository : ILocationChallengeRepository
     public Task<List<LocationChallenge>> GetByThematicChallengeAsync(Guid thematicChallengeId)
     {
         return _dbContext.LocationChallenges
-            .Where(locationChallenge => locationChallenge.ThematicChallengeId == thematicChallengeId)
+            .Where(locationChallenge => locationChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && locationChallenge.ChainMembership.ChainId == thematicChallengeId)
             .ToListAsync();
     }
 

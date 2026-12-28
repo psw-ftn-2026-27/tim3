@@ -9,15 +9,17 @@
     }
   </div>
 
-  <div class="field">
-    <label for="experienceGained">XP</label>
-    <input id="experienceGained" type="number" [formField]="form.experienceGained" />
-    @if (form.experienceGained().touched()) {
-      @for (message of form.experienceGained().errors(); track $index) {
-        <p class="error">{{ message.message }}</p>
+  @if (awardsExperience()) {
+    <div class="field">
+      <label for="experienceGained">XP</label>
+      <input id="experienceGained" type="number" [formField]="form.experienceGained" />
+      @if (form.experienceGained().touched()) {
+        @for (message of form.experienceGained().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
       }
-    }
-  </div>
+    </div>
+  }
 
   <p class="meta">
     @if (startLocation() === null) {
@@ -118,7 +120,7 @@
   </div>
 
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p id="save-error" class="error" role="alert" tabindex="-1">{{ error() }}</p>
   }
 
   @if (openPoint() !== null) {

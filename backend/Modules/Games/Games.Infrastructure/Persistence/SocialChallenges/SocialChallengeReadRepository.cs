@@ -1,8 +1,11 @@
+using Games.Application.Chains;
+using Games.Application.CompetitionAuthoring;
 using Games.Application.SocialChallengeAuthoring;
 using Games.Application.SocialChallengePlaying;
 using Games.Application.SocialChallenges;
 using Games.Application.ThematicChallengeAuthoring;
 using Games.Application.ThematicChallenges;
+using Games.Domain.Chains;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.SocialChallenges;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +25,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
     public async Task<PageResult<SocialChallengeDto>> GetPageAsync(int page, int pageSize)
     {
         var socialChallenges = _dbContext.SocialChallenges
-            .Where(socialChallenge => socialChallenge.ThematicChallengeId == null)
+            .Where(socialChallenge => socialChallenge.ChainMembership == null)
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id);
 
@@ -48,7 +51,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
         var socialChallenges = _dbContext.SocialChallenges
             .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
                 && socialChallenge.Location != null
-                && (socialChallenge.ThematicChallengeId == null || runningChainChallengeIds.Contains(socialChallenge.Id)))
+                && (socialChallenge.ChainMembership == null || runningChainChallengeIds.Contains(socialChallenge.Id)))
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id);
 
@@ -76,11 +79,25 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
     public Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId)
     {
         return _dbContext.SocialChallenges
-            .Where(socialChallenge => socialChallenge.ThematicChallengeId == thematicChallengeId)
+            .Where(socialChallenge => socialChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && socialChallenge.ChainMembership.ChainId == thematicChallengeId)
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id)
             .Select(socialChallenge => new ChainChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge,
                 socialChallenge.Name, socialChallenge.Completion.ExperienceGained))
+            .ToListAsync();
+    }
+
+    public Task<List<CompetitionChallengeDto>> GetByCompetitionAsync(Guid competitionId)
+    {
+        return _dbContext.SocialChallenges
+            .Where(socialChallenge => socialChallenge.ChainMembership!.Kind == ChainKind.Competition
+                && socialChallenge.ChainMembership.ChainId == competitionId)
+            .OrderBy(socialChallenge => socialChallenge.Name)
+            .ThenBy(socialChallenge => socialChallenge.Id)
+            .Select(socialChallenge => new CompetitionChallengeDto(socialChallenge.Id, ChainChallengeType.SocialChallenge, socialChallenge.Name,
+                socialChallenge.Location == null ? null : socialChallenge.Location.Latitude,
+                socialChallenge.Location == null ? null : socialChallenge.Location.Longitude))
             .ToListAsync();
     }
 
@@ -99,6 +116,8 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
                 socialChallenge.Completion.EndMessage,
                 socialChallenge.Location == null ? null : socialChallenge.Location.Latitude,
                 socialChallenge.Location == null ? null : socialChallenge.Location.Longitude,
-                socialChallenge.ThematicChallengeId));
+                socialChallenge.ChainMembership == null
+                    ? null
+                    : new ChainMembershipDto(socialChallenge.ChainMembership.Kind, socialChallenge.ChainMembership.ChainId)));
     }
 }

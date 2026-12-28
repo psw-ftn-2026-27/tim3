@@ -1,6 +1,7 @@
 using AutoMapper;
+using Games.Application.Chains;
 using Games.Application.SocialChallenges;
-using Games.Application.ThematicChallenges;
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
 using Shared.Domain.Exceptions;
@@ -10,13 +11,13 @@ namespace Games.Application.SocialChallengeAuthoring;
 public sealed class SocialChallengeAuthoringService
 {
     private readonly ISocialChallengeRepository _socialChallengeRepository;
-    private readonly ThematicChallengeChainGuard _chainGuard;
+    private readonly ChallengeChainGuard _chainGuard;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
 
     public SocialChallengeAuthoringService(
         ISocialChallengeRepository socialChallengeRepository,
-        ThematicChallengeChainGuard chainGuard,
+        ChallengeChainGuard chainGuard,
         IUnitOfWork unitOfWork,
         IMapper mapper)
     {
@@ -28,13 +29,14 @@ public sealed class SocialChallengeAuthoringService
 
     public async Task<SocialChallengeDto> CreateAsync(CreateSocialChallengeDto dto)
     {
-        await _chainGuard.EnsureEditableAsync(dto.ThematicChallengeId);
+        var membership = dto.ChainMembership is null ? null : new ChainMembership(dto.ChainMembership.Kind, dto.ChainMembership.ChainId);
+        await _chainGuard.EnsureAcceptsSocialChallengeAsync(membership, dto.PeopleRequired);
         var activePeriod = new ActivePeriod(dto.ActivePeriodStart, dto.ActivePeriodEnd);
         var location = Location.FromOptionalCoordinates(dto.Latitude, dto.Longitude);
         var gathering = new Gathering(dto.PeopleRequired, dto.GatheringRadius);
         var completion = new Completion(dto.ExperienceGained, dto.EndMessage);
         var socialChallenge = new SocialChallenge(dto.Name, activePeriod, gathering, completion, location,
-            dto.ThematicChallengeId);
+            membership);
 
         _socialChallengeRepository.Add(socialChallenge);
         await _unitOfWork.SaveChangesAsync();
@@ -45,7 +47,7 @@ public sealed class SocialChallengeAuthoringService
     public async Task UpdateAsync(Guid socialChallengeId, UpdateSocialChallengeDto dto)
     {
         var socialChallenge = await GetSocialChallengeAsync(socialChallengeId);
-        await _chainGuard.EnsureEditableAsync(socialChallenge.ThematicChallengeId);
+        await _chainGuard.EnsureAcceptsSocialChallengeAsync(socialChallenge.ChainMembership, dto.PeopleRequired);
 
         var activePeriod = new ActivePeriod(dto.ActivePeriodStart, dto.ActivePeriodEnd);
         var location = Location.FromOptionalCoordinates(dto.Latitude, dto.Longitude);

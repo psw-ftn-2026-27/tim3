@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.Chains;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
@@ -29,7 +30,7 @@ public class ThematicChallengePublishingTests
 
     private static Quiz CreateReadyQuiz(Guid thematicChallengeId)
     {
-        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Trg slobode", "Odgovori na tri pitanja.", 30), thematicChallengeId);
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Trg slobode", "Odgovori na tri pitanja.", 30), new ChainMembership(ChainKind.ThematicChallenge, thematicChallengeId));
         quiz.AddQuestion("Prvo pitanje?", [new Answer("Da", true), new Answer("Ne", false)]);
         quiz.AddQuestion("Drugo pitanje?", [new Answer("Da", true), new Answer("Ne", false)]);
         quiz.AddQuestion("Treće pitanje?", [new Answer("Da", true), new Answer("Ne", false)]);
@@ -39,11 +40,11 @@ public class ThematicChallengePublishingTests
 
     private static SocialChallenge CreateSocialChallenge(Guid thematicChallengeId, Location? location) =>
         new("Podne na trgu", new ActivePeriod(new TimeOnly(12, 0), new TimeOnly(13, 0)), new Gathering(3, 10),
-            new Completion(100, "Bravo!"), location, thematicChallengeId);
+            new Completion(100, "Bravo!"), location, new ChainMembership(ChainKind.ThematicChallenge, thematicChallengeId));
 
     private static LocationChallenge CreateLocationChallenge(Guid thematicChallengeId) =>
         new("Skriveni trgovi", Square, 200, [new HiddenPoint("/api/media/images/trg.jpg", new Location(45.2563, 19.8467))],
-            thematicChallengeId);
+            new ChainMembership(ChainKind.ThematicChallenge, thematicChallengeId));
 
     [Fact]
     public void Thematic_challenge_with_fewer_than_two_challenges_in_its_chain_cannot_be_published()

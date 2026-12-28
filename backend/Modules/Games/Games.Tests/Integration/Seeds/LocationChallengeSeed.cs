@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 
@@ -12,28 +13,31 @@ internal static class LocationChallengeSeed
         [new HiddenPoint("/api/media/images/katedrala.jpg", new Location(45.2554, 19.8450))]);
     public static readonly LocationChallenge NoviSadWeekChainHiddenSquares = new("Skriveni trgovi", new Location(45.2551, 19.8451), 200,
         [new HiddenPoint("/api/media/images/trg-galerija.jpg", new Location(45.2563, 19.8467))],
-        ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
+        new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id));
 
     public static readonly LocationChallenge CroatiaMonthChainOldTownOfSplit = new("Stari grad Split", new Location(43.5081, 16.4402), 200,
         [new HiddenPoint("/api/media/images/dioklecijanova-palata.jpg", new Location(43.5083, 16.4400))],
-        ThematicChallengeSeed.DraftCroatiaMonthWithChain.Id);
+        new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.DraftCroatiaMonthWithChain.Id));
     public static readonly LocationChallenge CroatiaMonthChainZagrebUpperTown = new("Gornji grad Zagreb", new Location(45.8150, 15.9735), 200,
         [new HiddenPoint("/api/media/images/crkva-svetog-marka.jpg", new Location(45.8163, 15.9734))],
-        ThematicChallengeSeed.DraftCroatiaMonthWithChain.Id);
+        new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.DraftCroatiaMonthWithChain.Id));
     public static readonly LocationChallenge HungaryMonthChainBudapestBridges = new("Budimpeštanski mostovi", new Location(47.4979, 19.0402), 250,
         [new HiddenPoint("/api/media/images/lancani-most.jpg", new Location(47.4991, 19.0436))],
-        ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+        new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id));
     public static readonly LocationChallenge HungaryMonthChainLakeBalaton = new("Obala Balatona", new Location(46.9062, 17.8890), 250,
         [new HiddenPoint("/api/media/images/balaton.jpg", new Location(46.9070, 17.8900))],
-        ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+        new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id));
     public static readonly LocationChallenge BelgradeWeekChainKalemegdan = new("Kalemegdan", new Location(44.8231, 20.4500), 150,
         [new HiddenPoint("/api/media/images/pobednik.jpg", new Location(44.8233, 20.4472))],
-        ThematicChallengeSeed.PublishedExpiredBelgradeWeek.Id);
+        new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.PublishedExpiredBelgradeWeek.Id));
     public static readonly LocationChallenge BelgradeWeekChainSkadarlija = new("Skadarlija", new Location(44.8178, 20.4656), 150,
         [new HiddenPoint("/api/media/images/skadarlija.jpg", new Location(44.8175, 20.4662))],
-        ThematicChallengeSeed.PublishedExpiredBelgradeWeek.Id);
+        new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.PublishedExpiredBelgradeWeek.Id));
+    public static readonly LocationChallenge IndividualRaceChainHiddenFountains = new("Skrivene česme", new Location(45.2028, 19.9337), 0,
+        [new HiddenPoint("/api/media/images/cetiri-lava.jpg", new Location(45.2031, 19.9341))],
+        new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftIndividualRaceWithChain.Id));
 
     public static LocationChallenge[] All => [SecretsOfTheFortress, CornersOfTheOldTown, NoviSadWeekChainHiddenSquares,
         CroatiaMonthChainOldTownOfSplit, CroatiaMonthChainZagrebUpperTown, HungaryMonthChainBudapestBridges, HungaryMonthChainLakeBalaton,
-        BelgradeWeekChainKalemegdan, BelgradeWeekChainSkadarlija];
+        BelgradeWeekChainKalemegdan, BelgradeWeekChainSkadarlija, IndividualRaceChainHiddenFountains];
 }

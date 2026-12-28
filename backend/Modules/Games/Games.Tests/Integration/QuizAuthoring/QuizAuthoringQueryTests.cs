@@ -22,7 +22,7 @@ public class QuizAuthoringQueryTests : BaseIntegrationTest
 
         quizzes!.Items.Should().Contain(quiz => quiz.Id == QuizSeed.FortressQuiz.Id);
         quizzes.Items.Should().Contain(quiz => quiz.Id == QuizSeed.OtherAdministratorsQuiz.Id);
-        quizzes.TotalCount.Should().Be(QuizSeed.All.Count(quiz => quiz.ThematicChallengeId is null));
+        quizzes.TotalCount.Should().Be(QuizSeed.All.Count(quiz => quiz.ChainMembership is null));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class QuizAuthoringQueryTests : BaseIntegrationTest
         var quizzes = await client.GetFromJsonAsync<PageResult<QuizDto>>("/api/games/quizzes?page=2&pageSize=1", JsonOptions);
 
         quizzes!.Items.Should().ContainSingle();
-        quizzes.TotalCount.Should().Be(QuizSeed.All.Count(quiz => quiz.ThematicChallengeId is null));
+        quizzes.TotalCount.Should().Be(QuizSeed.All.Count(quiz => quiz.ChainMembership is null));
     }
 
     [Fact]

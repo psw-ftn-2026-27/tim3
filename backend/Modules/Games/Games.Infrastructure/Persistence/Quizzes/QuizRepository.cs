@@ -1,4 +1,5 @@
 using Games.Application.Quizzes;
+using Games.Domain.Chains;
 using Games.Domain.Quizzes;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +22,8 @@ internal sealed class QuizRepository : IQuizRepository
     public Task<List<Quiz>> GetByThematicChallengeAsync(Guid thematicChallengeId)
     {
         return _dbContext.Quizzes
-            .Where(quiz => quiz.ThematicChallengeId == thematicChallengeId)
+            .Where(quiz => quiz.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && quiz.ChainMembership.ChainId == thematicChallengeId)
             .ToListAsync();
     }
 

@@ -45,7 +45,7 @@ public sealed class QuizPlayingService
             ?? throw new DomainException("Unable to access your location.");
         var existingParticipation = await _participationRepository.GetAsync(quizId, explorerId);
         var participation = existingParticipation ?? new QuizParticipation(quizId, explorerId);
-        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ChainMembership?.ThematicChallengeId);
 
         _quizPlay.Activate(quiz, participation, chain,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
@@ -64,7 +64,7 @@ public sealed class QuizPlayingService
         var participation = await _participationRepository.GetAsync(quizId, explorerId)
             ?? throw new NotFoundException($"You have not started quiz {quizId}.");
         var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
-        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ThematicChallengeId);
+        var chain = await _chainLoader.LoadAsync(explorerId, quiz.ChainMembership?.ThematicChallengeId);
 
         _quizPlay.Answer(quiz, participation, explorerExperience, chain, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();

@@ -1,5 +1,6 @@
 using Games.Application.LocationChallengeParticipations;
 using Games.Application.LocationChallengeSolving;
+using Games.Domain.Chains;
 using Games.Domain.LocationChallenges;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -18,7 +19,7 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
     public async Task<PageResult<LocationChallengeToSolveDto>> GetPageAsync(Guid explorerId, int page, int pageSize)
     {
         var challengesToSolve = _dbContext.LocationChallenges
-            .Where(locationChallenge => locationChallenge.ThematicChallengeId == null);
+            .Where(locationChallenge => locationChallenge.ChainMembership == null);
         var totalCount = await challengesToSolve.CountAsync();
         var locationChallenges = await challengesToSolve
             .OrderBy(locationChallenge => locationChallenge.Name)
@@ -60,9 +61,20 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
             .FirstOrDefaultAsync();
         var discoveredPointIds = participation?.DiscoveredPointIds.ToList() ?? [];
 
+        // A challenge from a competition is not solved on its own, so its name and photos are not revealed either.
         var locationChallenge = await _dbContext.LocationChallenges
-            .Where(locationChallenge => locationChallenge.Id == locationChallengeId)
-            .Select(locationChallenge => new { locationChallenge.Id, locationChallenge.Name, locationChallenge.ExperienceGained, locationChallenge.ThematicChallengeId })
+            .Where(locationChallenge => locationChallenge.Id == locationChallengeId
+                && (locationChallenge.ChainMembership == null
+                    || locationChallenge.ChainMembership.Kind != ChainKind.Competition))
+            .Select(locationChallenge => new
+            {
+                locationChallenge.Id,
+                locationChallenge.Name,
+                locationChallenge.ExperienceGained,
+                ThematicChallengeId = locationChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                    ? locationChallenge.ChainMembership.ChainId
+                    : (Guid?)null
+            })
             .FirstOrDefaultAsync();
         if (locationChallenge is null)
         {

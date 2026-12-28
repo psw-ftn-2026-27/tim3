@@ -9,6 +9,11 @@
   margin: 0;
 }
 
+// The shared .meta has no margin of its own, so the status needs one under the heading.
+.status {
+  margin-top: var(--space-3);
+}
+
 // Each challenge in the chain: its name and type on the left, Delete on the right.
 .chain {
   display: flex;

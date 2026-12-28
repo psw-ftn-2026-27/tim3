@@ -20,6 +20,8 @@ export interface LocationChallengeFormValue {
 })
 export class LocationChallengeForm {
   readonly initial = input<LocationChallengeFormValue | null>(null);
+  // False for a challenge in a competition: only the placement there brings XP.
+  readonly awardsExperience = input(true);
   readonly pending = input(false);
   readonly error = input<string | null>(null);
   // The page uploads the photo of the open point and passes its address back here.
@@ -36,7 +38,9 @@ export class LocationChallengeForm {
   protected readonly form = form(signal({ name: '', experienceGained: 1 }), (path) => {
     required(path.name, { message: 'Name is required.' });
     required(path.experienceGained, { message: 'XP is required.' });
-    min(path.experienceGained, 1, { message: 'XP must be at least 1.' });
+    min(path.experienceGained, () => (this.awardsExperience() ? 1 : 0), {
+      message: 'XP must be at least 1.',
+    });
     max(path.experienceGained, 7000, { message: 'XP must be at most 7000.' });
   });
 
@@ -205,7 +209,7 @@ export class LocationChallengeForm {
       name: this.form.name().value(),
       startLatitude: start.latitude,
       startLongitude: start.longitude,
-      experienceGained: this.form.experienceGained().value(),
+      experienceGained: this.awardsExperience() ? this.form.experienceGained().value() : 0,
       hiddenPoints: this.hiddenPoints(),
     });
   }

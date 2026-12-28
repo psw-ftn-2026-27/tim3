@@ -2,6 +2,7 @@ using Games.Application.Quizzes;
 using Games.Application.ThematicChallengeParticipations;
 using Games.Application.ThematicChallenges;
 using Games.Application.ThematicChallengeSolving;
+using Games.Domain.Chains;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.ThematicChallengeParticipations;
 using Games.Domain.ThematicChallenges;
@@ -94,7 +95,8 @@ internal sealed class ThematicChallengePlayReadRepository : IThematicChallengePl
     private Task<List<ChainChallengeRow>> GetChainQuizzesAsync(Guid explorerId, Guid thematicChallengeId)
     {
         return _dbContext.Quizzes
-            .Where(quiz => quiz.ThematicChallengeId == thematicChallengeId)
+            .Where(quiz => quiz.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && quiz.ChainMembership.ChainId == thematicChallengeId)
             .OrderBy(quiz => quiz.Details.Title)
             .ThenBy(quiz => quiz.Id)
             .Select(quiz => new ChainChallengeRow(quiz.Id, ChainChallengeType.Quiz, quiz.Details.Title,
@@ -111,7 +113,8 @@ internal sealed class ThematicChallengePlayReadRepository : IThematicChallengePl
     private Task<List<ChainChallengeRow>> GetChainSocialChallengesAsync(Guid explorerId, Guid thematicChallengeId)
     {
         return _dbContext.SocialChallenges
-            .Where(socialChallenge => socialChallenge.ThematicChallengeId == thematicChallengeId)
+            .Where(socialChallenge => socialChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && socialChallenge.ChainMembership.ChainId == thematicChallengeId)
             .OrderBy(socialChallenge => socialChallenge.Name)
             .ThenBy(socialChallenge => socialChallenge.Id)
             .Select(socialChallenge => new ChainChallengeRow(socialChallenge.Id, ChainChallengeType.SocialChallenge,
@@ -136,7 +139,8 @@ internal sealed class ThematicChallengePlayReadRepository : IThematicChallengePl
     private Task<List<ChainChallengeRow>> GetChainLocationChallengesAsync(Guid explorerId, Guid thematicChallengeId)
     {
         return _dbContext.LocationChallenges
-            .Where(locationChallenge => locationChallenge.ThematicChallengeId == thematicChallengeId)
+            .Where(locationChallenge => locationChallenge.ChainMembership!.Kind == ChainKind.ThematicChallenge
+                && locationChallenge.ChainMembership.ChainId == thematicChallengeId)
             .OrderBy(locationChallenge => locationChallenge.Name)
             .ThenBy(locationChallenge => locationChallenge.Id)
             .Select(locationChallenge => new ChainChallengeRow(locationChallenge.Id, ChainChallengeType.LocationChallenge,

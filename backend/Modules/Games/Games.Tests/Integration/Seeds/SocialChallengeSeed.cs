@@ -1,3 +1,4 @@
+using Games.Domain.Chains;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
 
@@ -14,6 +15,7 @@ internal static class SocialChallengeSeed
     public static readonly SocialChallenge DraftNoviSadWeekChainGatheringOnTheQuay;
     public static readonly SocialChallenge DraftSuboticaWeekChainGatheringWithoutLocation;
     public static readonly SocialChallenge PublishedHungaryMonthChainGatheringOnTheChainBridge;
+    public static readonly SocialChallenge DraftTeamRaceChainGatheringOfFour = new("Okupljanje na Iriškom vencu", new ActivePeriod(new TimeOnly(9, 0), new TimeOnly(18, 0)), new Gathering(4, 10), new Completion(0, "Vrh je vaš!"), new Location(45.1580, 19.8620), new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftTeamRaceWithChain.Id));
 
     static SocialChallengeSeed()
     {
@@ -28,13 +30,13 @@ internal static class SocialChallengeSeed
         ArchivedPicnicInThePark.Publish();
         ArchivedPicnicInThePark.Archive();
 
-        DraftNoviSadWeekChainGatheringOnTheQuay = new("Okupljanje na keju", new ActivePeriod(new TimeOnly(17, 0), new TimeOnly(19, 0)), new Gathering(3, 5), new Completion(120, "Kej je vaš!"), new Location(45.2530, 19.8600), ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
+        DraftNoviSadWeekChainGatheringOnTheQuay = new("Okupljanje na keju", new ActivePeriod(new TimeOnly(17, 0), new TimeOnly(19, 0)), new Gathering(3, 5), new Completion(120, "Kej je vaš!"), new Location(45.2530, 19.8600), new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id));
 
-        PublishedHungaryMonthChainGatheringOnTheChainBridge = new("Okupljanje kod Lančanog mosta", new ActivePeriod(new TimeOnly(10, 0), new TimeOnly(12, 0)), new Gathering(3, 10), new Completion(180, "Most je vaš!"), new Location(47.4990, 19.0430), ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id);
+        PublishedHungaryMonthChainGatheringOnTheChainBridge = new("Okupljanje kod Lančanog mosta", new ActivePeriod(new TimeOnly(10, 0), new TimeOnly(12, 0)), new Gathering(3, 10), new Completion(180, "Most je vaš!"), new Location(47.4990, 19.0430), new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.PublishedCurrentHungaryMonth.Id));
         PublishedHungaryMonthChainGatheringOnTheChainBridge.PublishWithThematicChallenge();
 
-        DraftSuboticaWeekChainGatheringWithoutLocation = new("Okupljanje na Paliću", new ActivePeriod(new TimeOnly(16, 0), new TimeOnly(18, 0)), new Gathering(3, 10), new Completion(100, "Palić je vaš!"), null, ThematicChallengeSeed.DraftSuboticaWeekWithUnpublishableChain.Id);
+        DraftSuboticaWeekChainGatheringWithoutLocation = new("Okupljanje na Paliću", new ActivePeriod(new TimeOnly(16, 0), new TimeOnly(18, 0)), new Gathering(3, 10), new Completion(100, "Palić je vaš!"), null, new ChainMembership(ChainKind.ThematicChallenge, ThematicChallengeSeed.DraftSuboticaWeekWithUnpublishableChain.Id));
     }
 
-    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation, PublishedHungaryMonthChainGatheringOnTheChainBridge];
+    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation, PublishedHungaryMonthChainGatheringOnTheChainBridge, DraftTeamRaceChainGatheringOfFour];
 }

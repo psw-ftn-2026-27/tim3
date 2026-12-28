@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application.Chains;
 using Games.Application.LocationChallengeAuthoring;
+using Games.Domain.Chains;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Games.Infrastructure.Persistence;
@@ -48,7 +50,7 @@ public class LocationChallengeAuthoringCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var thematicChallengeId = ThematicChallengeSeed.DraftSerbiaMonthWithoutChain.Id;
         var request = new CreateLocationChallengeDto("Skrivena Golubačka tvrđava", 44.6626, 21.6800, 400,
-            [new CreateHiddenPointDto("/api/media/images/kula.jpg", 44.6630, 21.6810)], thematicChallengeId);
+            [new CreateHiddenPointDto("/api/media/images/kula.jpg", 44.6630, 21.6810)], new ChainMembershipDto(ChainKind.ThematicChallenge, thematicChallengeId));
 
         var response = await client.PostAsJsonAsync("/api/games/location-challenges", request);
 
@@ -56,7 +58,7 @@ public class LocationChallengeAuthoringCommandTests : BaseIntegrationTest
         var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.LocationChallenges.Single(challenge => challenge.Id == createdId);
-        stored.ThematicChallengeId.Should().Be(thematicChallengeId);
+        stored.ChainMembership.Should().Be(new ChainMembership(ChainKind.ThematicChallenge, thematicChallengeId));
     }
 
     [Fact]
@@ -64,7 +66,7 @@ public class LocationChallengeAuthoringCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var request = new CreateLocationChallengeDto("Skrivena Golubačka tvrđava", 44.6626, 21.6800, 400,
-            [new CreateHiddenPointDto("/api/media/images/kula.jpg", 44.6630, 21.6810)], Guid.NewGuid());
+            [new CreateHiddenPointDto("/api/media/images/kula.jpg", 44.6630, 21.6810)], new ChainMembershipDto(ChainKind.ThematicChallenge, Guid.NewGuid()));
         using var arrangeContext = Factory.CreateContext<GamesDbContext>();
         var challengeCountBefore = arrangeContext.LocationChallenges.Count();
 
@@ -73,6 +75,23 @@ public class LocationChallengeAuthoringCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         assertContext.LocationChallenges.Count().Should().Be(challengeCountBefore);
+    }
+
+    [Fact]
+    public async Task Location_challenge_created_for_a_competition_is_stored_in_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var competitionId = CompetitionSeed.DraftIndividualRaceWithChain.Id;
+        var request = new CreateLocationChallengeDto("Skriveni vinogradi", 45.2040, 19.9350, 0,
+            [new CreateHiddenPointDto("/api/media/images/podrum.jpg", 45.2045, 19.9360)], new ChainMembershipDto(ChainKind.Competition, competitionId));
+
+        var response = await client.PostAsJsonAsync("/api/games/location-challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.LocationChallenges.Single(challenge => challenge.Id == createdId);
+        stored.ChainMembership.Should().Be(new ChainMembership(ChainKind.Competition, competitionId));
     }
 
     [Fact]
@@ -234,5 +253,21 @@ public class LocationChallengeAuthoringCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         assertContext.LocationChallenges.Should().NotContain(challenge => challenge.Id == challengeId);
         assertContext.ThematicChallenges.Should().Contain(thematicChallenge => thematicChallenge.Id == ThematicChallengeSeed.DraftNoviSadWeekWithChain.Id);
+    }
+
+    [Fact]
+    public async Task Location_challenge_deleted_from_a_draft_competition_leaves_its_chain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var challengeId = LocationChallengeSeed.IndividualRaceChainHiddenFountains.Id;
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var challengeCountBefore = arrangeContext.LocationChallenges.Count();
+
+        var response = await client.DeleteAsync($"/api/games/location-challenges/{challengeId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.LocationChallenges.Count().Should().Be(challengeCountBefore - 1);
+        assertContext.LocationChallenges.Should().NotContain(challenge => challenge.Id == challengeId);
     }
 }

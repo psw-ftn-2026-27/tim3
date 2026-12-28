@@ -2,7 +2,7 @@
   <h2>{{ question() ? 'Edit question' : 'New question' }}</h2>
 
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p id="question-error" class="error" role="alert" tabindex="-1">{{ error() }}</p>
   }
 
   <div class="field">
@@ -22,7 +22,7 @@
         <input [id]="'answer-' + $index" type="text" [formField]="answer.text" />
       </div>
       <label class="correct">
-        <input type="checkbox" [formField]="answer.isCorrect" />
+        <input type="radio" [value]="$index.toString()" [formField]="form.correctAnswer" />
         Correct
       </label>
     </div>

@@ -64,6 +64,6 @@ public sealed class SocialChallengePlayingQueries
             socialChallenge.Gathering.PeopleRequired,
             status == SocialChallengeExecutionStatus.Solved ? socialChallenge.Completion.EndMessage : null,
             participant.ExperienceGained,
-            socialChallenge.ThematicChallengeId);
+            socialChallenge.ChainMembership?.ThematicChallengeId);
     }
 }
