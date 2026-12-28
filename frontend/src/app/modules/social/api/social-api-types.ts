@@ -274,3 +274,36 @@ export interface ClubActivityDto {
   busiestMonth: string | null;
   rating: ActivityRating;
 }
+
+export type PuzzleKind = 'Question' | 'ForeignLanguageMessage' | 'ScrambledLetters' | 'Riddle';
+
+export interface ScheduleOutingParcelDto {
+  day: string;
+  kind: PuzzleKind;
+  text: string;
+  acceptedAnswers: string[];
+}
+
+export interface ScheduleOutingDto {
+  title: string;
+  departureDate: string;
+  meetingPlace: string;
+  gatheringTime: string | null;
+  whatToBring: string;
+  destination: string;
+  parcels: ScheduleOutingParcelDto[];
+}
+
+export interface OutingAnnouncementDto {
+  id: string;
+  title: string;
+  departureDate: string;
+  meetingPlace: string;
+  gatheringTime: string;
+  whatToBring: string;
+  canCancel: boolean;
+}
+
+export interface ScheduledOutingDto {
+  announcement: OutingAnnouncementDto | null;
+}

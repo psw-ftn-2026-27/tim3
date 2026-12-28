@@ -1,0 +1,9 @@
+.plan {
+  margin-inline: auto;
+  max-width: 40rem;
+}
+
+.choices label {
+  --choice-tone: var(--color-social);
+  --choice-ink: var(--color-social-ink);
+}

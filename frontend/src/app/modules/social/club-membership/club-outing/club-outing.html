@@ -1,0 +1,74 @@
+<aside class="stack" aria-label="Outing">
+  @if (loading()) {
+    <p class="loading">Loading outing...</p>
+  } @else if (failed()) {
+    <div class="card">
+      <div class="empty-state" role="alert">
+        <h2>Could not load the outing</h2>
+        <p>Something went wrong on our side. Try again in a moment.</p>
+        <div class="empty-state-actions">
+          <button class="button" type="button" (click)="retry.emit()">Try again</button>
+        </div>
+      </div>
+    </div>
+  } @else if (announcement(); as announcement) {
+    <section class="card stack" aria-labelledby="outing-title">
+      <p class="meta">Upcoming outing</p>
+      <h2 id="outing-title">{{ announcement.title }}</h2>
+
+      <dl class="stats">
+        <dt>Departure</dt>
+        <dd>{{ departure(announcement.departureDate) }}</dd>
+        <dt>Meeting place</dt>
+        <dd>{{ announcement.meetingPlace }}</dd>
+        <dt>Gathering time</dt>
+        <dd>{{ gathering(announcement.gatheringTime) }}</dd>
+        <dt>What to bring</dt>
+        <dd>{{ announcement.whatToBring }}</dd>
+      </dl>
+
+      <!-- The server says whether the user may cancel; on the departure day nobody may. -->
+      @if (announcement.canCancel) {
+        @if (!confirmingCancel()) {
+          <div class="actions">
+            <button class="button" type="button" [disabled]="pending()" (click)="askToCancel()">
+              Cancel outing
+            </button>
+          </div>
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+        } @else {
+          <div class="stack" id="cancel-outing" tabindex="-1">
+            <p>Cancel {{ announcement.title }}? Members will no longer see it.</p>
+            <div class="actions">
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="pending()"
+                (click)="confirmCancel(announcement.id)"
+              >
+                Cancel outing
+              </button>
+              <button class="button" type="button" (click)="confirmingCancel.set(false)">
+                Keep outing
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  } @else if (canPlan()) {
+    <section class="card">
+      <div class="empty-state">
+        <h2>No outing planned</h2>
+        <p>Plan an outing with a puzzle parcel for each day until the departure.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" [routerLink]="['/social/clubs', clubId(), 'outing', 'new']"
+            >Plan an outing</a
+          >
+        </div>
+      </div>
+    </section>
+  }
+</aside>
