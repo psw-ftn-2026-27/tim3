@@ -30,7 +30,8 @@ backend/
                                    NamedCache with hit/miss counters and
                                    LastKnown (see Caching), SingleFlight and
                                    AddExternalService (see
-                                   External services)                        [platform]
+                                   External services), EmailQueue (see
+                                   Email)                                    [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed incl. caches, ClearCaches for a
                                    module without a database, test JWTs),
@@ -119,11 +120,15 @@ that students use but never modify or reference. It holds ASP.NET Core Identity 
 (`administrator`, `explorer`); the details live in the project itself.
 
 Its only surface toward other modules is `Identity.Contracts`: `IIdentityApi` searches
-explorers by display name, returns display names by ID, and tells whether a user exists
-and whether a user is an explorer. It is implemented inside `Identity` and registered by
+explorers by display name, returns display names by ID, and tells whether a user exists,
+whether a user is an explorer, and whether the user's e-mail address is confirmed. It is implemented inside `Identity` and registered by
 `AddIdentityModule`. The user name is the e-mail address, so a display name is the part
 before the `@`, unique regardless of case; the full address, password and list of roles
 never leave Identity.
+
+An account that has not confirmed its address may browse, but not buy: Payment asks
+`IsEmailConfirmedAsync` at checkout and when a gift card is bought. The answer is never
+cached and is not in the JWT, because a token would keep the old answer.
 
 What matters outside it: token validation is configured in `Host.Api`; role checks are
 `[Authorize(Roles = ...)]` attributes on controllers or actions. Controllers read the
@@ -334,6 +339,32 @@ is a platform decision.
 - Hosted services start in registration order, so a job that reads other modules belongs to
   a module that `Host.Api` registers last, after their initializers have migrated.
 - A test host removes the job and calls the application service itself.
+
+## Email
+
+Every message goes through the shared `EmailQueue` from `Shared.Infrastructure.Email`;
+never `new SmtpClient` in a module. A class takes `EmailQueue` in its constructor and calls
+`Enqueue(new EmailMessage(recipient, subject, body))`, which returns at once.
+`EmailSendingService`, a hosted service, sends the messages one by one and repeats a failed
+attempt (three attempts, with a growing pause).
+
+- The queue lives in the memory of one server instance: messages still waiting when the
+  server stops are lost. That is a settled trade-off instead of scheduled jobs, so queue only
+  a message the user can ask for again (a confirmation link, a password reset). A message
+  that must arrive, such as a receipt, is a platform decision first.
+- Settings under `Email` in `Host.Api/appsettings.json`, checked at startup. The SMTP password
+  comes from user-secrets or `Email__Smtp__Password`.
+- In development messages go to Mailpit, a local mail server that delivers nothing and shows
+  every message at `http://localhost:8025`. It is installed natively, like PostgreSQL, and
+  listens on port 1025. The application starts without it; a message is then given up after
+  its attempts and the failure is logged.
+- `Delivery` set to `Folder` writes each message to a text file instead, in
+  `backend/sent-emails/` (gitignored, it holds working links). `ExplorerApiFactory` uses it with
+  a temporary folder, so tests and CI need no mail server.
+- Never log a message's body: it can carry a link that opens an account.
+- Tests replace the port `IEmailSender` with a hand-written fake that keeps the messages
+  (Identity's `FakeEmailSender`). A message arrives after the response, so the test waits
+  for it.
 
 ## Validation and errors
 

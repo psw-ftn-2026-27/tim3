@@ -1,8 +1,8 @@
 using System.Net.Http.Json;
 using FluentAssertions;
 using Identity.Infrastructure;
-using Identity.Tests.Integration.Seeds;
 using Shared.Tests;
+using Shared.Tests.Seeds;
 using Social.Application.FollowSuggesting;
 using Social.Tests.Integration.Seeds;
 using Xunit;

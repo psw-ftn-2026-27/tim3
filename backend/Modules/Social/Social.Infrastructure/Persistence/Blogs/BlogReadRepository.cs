@@ -71,6 +71,7 @@ internal sealed class BlogReadRepository : IBlogReadRepository
             .Select(blog => new BlogDto(
                 blog.Id,
                 blog.AuthorId,
+                "",
                 blog.Title,
                 blog.Description,
                 blog.CreatedAt,

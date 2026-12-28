@@ -10,6 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Shared.Api\Shared.Api.csproj" />
     <ProjectReference Include="..\..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\Identity.Contracts\Identity.Contracts.csproj" />
   </ItemGroup>
@@ -18,6 +19,7 @@
     <InternalsVisibleTo Include="Identity.Tests" />
     <InternalsVisibleTo Include="Social.Tests" />
     <InternalsVisibleTo Include="Chats.Tests" />
+    <InternalsVisibleTo Include="Payment.Tests" />
   </ItemGroup>
 
 </Project>

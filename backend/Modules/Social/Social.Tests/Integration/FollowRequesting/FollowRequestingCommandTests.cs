@@ -237,4 +237,72 @@ public class FollowRequestingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Sending_a_follow_request_notifies_the_recipient()
+    {
+        var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
+        var before = await UnreadCountAsync(WellKnownUsers.SecondExplorer);
+
+        var response = await client.PostAsJsonAsync("/api/social/follow-requests",
+            new SendFollowRequestDto(WellKnownUsers.SecondExplorer));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await UnreadCountAsync(WellKnownUsers.SecondExplorer)).Should().Be(before + 1);
+        var newest = await NewestNotificationAsync(WellKnownUsers.SecondExplorer);
+        newest.Title.Should().Be("New follow request");
+        newest.Link.Should().Be("/social/profile");
+    }
+
+    [Fact]
+    public async Task Accepting_a_follow_request_notifies_the_sender()
+    {
+        var requestId = ProfileSeed.ExplorerPendingToSecondExplorer.SentRequests.Single().Id;
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var before = await UnreadCountAsync(WellKnownUsers.Explorer);
+
+        var response = await client.PostAsync($"/api/social/follow-requests/{requestId}/accept", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await UnreadCountAsync(WellKnownUsers.Explorer)).Should().Be(before + 1);
+        var newest = await NewestNotificationAsync(WellKnownUsers.Explorer);
+        newest.Title.Should().Be("Follow request accepted");
+        newest.Link.Should().Be($"/social/users/{WellKnownUsers.SecondExplorer}");
+    }
+
+    [Fact]
+    public async Task A_request_accepted_at_once_does_not_notify_as_a_follow_request()
+    {
+        // FourthExplorer already follows this user, so the request back becomes a follow at once (P4).
+        var client = Factory.CreateClientFor(ProfileSeed.UserFollowedByFourthExplorer, "explorer");
+        var before = await UnreadCountAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.PostAsJsonAsync("/api/social/follow-requests",
+            new SendFollowRequestDto(WellKnownUsers.FourthExplorer));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await UnreadCountAsync(WellKnownUsers.FourthExplorer)).Should().Be(before);
+    }
+
+    private async Task<int> UnreadCountAsync(Guid userId)
+    {
+        var client = Factory.CreateClientFor(userId, "explorer");
+        var response = await client.GetAsync("/api/notifications/unread-count");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<UnreadCountResponse>(JsonOptions);
+        return body!.Count;
+    }
+
+    private async Task<NotificationItem> NewestNotificationAsync(Guid userId)
+    {
+        var client = Factory.CreateClientFor(userId, "explorer");
+        var response = await client.GetAsync("/api/notifications?page=1&pageSize=20");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var page = await response.Content.ReadFromJsonAsync<NotificationsPage>(JsonOptions);
+        return page!.Items[0];
+    }
+
+    private sealed record UnreadCountResponse(int Count);
+    private sealed record NotificationsPage(List<NotificationItem> Items);
+    private sealed record NotificationItem(string Title, string Text, string? Link);
 }

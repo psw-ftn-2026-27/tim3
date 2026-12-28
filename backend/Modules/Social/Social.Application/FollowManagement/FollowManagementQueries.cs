@@ -42,9 +42,13 @@ public sealed class FollowManagementQueries
     {
         var names = await _identityApi.GetDisplayNamesAsync(userIds.Items);
         var namesById = names.ToDictionary(name => name.UserId, name => name.DisplayName);
+        var avatarsById = await _profileReadRepository.GetAvatarUrlsAsync(userIds.Items);
 
         var items = userIds.Items
-            .Select(userId => new ConnectedUserDto(userId, namesById.GetValueOrDefault(userId, "")))
+            .Select(userId => new ConnectedUserDto(
+                userId,
+                namesById.GetValueOrDefault(userId, ""),
+                avatarsById.GetValueOrDefault(userId)))
             .ToList();
         return new PageResult<ConnectedUserDto>(items, userIds.TotalCount);
     }

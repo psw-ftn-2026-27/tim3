@@ -25,6 +25,7 @@ using Payment.Api;
 using Payment.Infrastructure;
 using Recommendations.Infrastructure;
 using Scalar.AspNetCore;
+using Shared.Infrastructure.Email;
 using Social.Api;
 using Social.Infrastructure;
 using Weather.Infrastructure;
@@ -76,6 +77,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
 builder.Services.AddHealthChecks().AddCheck<ExternalServicesHealthCheck>("external-services");
+
+builder.Services.AddEmailSending(builder.Configuration);
 
 builder.Services
     .AddIdentityModule(builder.Configuration)

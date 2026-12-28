@@ -38,6 +38,9 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Database", _connection.ConnectionString);
         // No test touches the graph on a developer's computer; Recommendations.Tests turns it on.
         builder.UseSetting("Neo4j:Uri", "");
+        // Tests never need a mail server, not even the Mailpit used in development.
+        builder.UseSetting("Email:Delivery", "Folder");
+        builder.UseSetting("Email:FolderPath", Path.Combine(Path.GetTempPath(), "explorer-test-emails"));
     }
 
     /// <summary>

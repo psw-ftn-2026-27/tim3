@@ -162,6 +162,26 @@ namespace Social.Infrastructure.Persistence.Migrations
                     b.ToTable("ClubMembers", "social");
                 });
 
+            modelBuilder.Entity("Social.Domain.Outings.Outing", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("OrganizerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Outings", "social");
+                });
+
             modelBuilder.Entity("Social.Domain.Profiles.FollowRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -405,6 +425,105 @@ namespace Social.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ClubId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Social.Domain.Outings.Outing", b =>
+                {
+                    b.OwnsOne("Social.Domain.Outings.OutingDetails", "Details", b1 =>
+                        {
+                            b1.Property<Guid>("OutingId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("DepartureDate")
+                                .HasColumnType("date")
+                                .HasColumnName("DepartureDate");
+
+                            b1.Property<string>("Destination")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Destination");
+
+                            b1.Property<TimeOnly>("GatheringTime")
+                                .HasColumnType("time without time zone")
+                                .HasColumnName("GatheringTime");
+
+                            b1.Property<string>("MeetingPlace")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("MeetingPlace");
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Title");
+
+                            b1.Property<string>("WhatToBring")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("WhatToBring");
+
+                            b1.HasKey("OutingId");
+
+                            b1.ToTable("Outings", "social");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OutingId");
+                        });
+
+                    b.OwnsMany("Social.Domain.Outings.OutingParcel", "Parcels", b1 =>
+                        {
+                            b1.Property<Guid>("OutingId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("Day");
+
+                            b1.HasKey("OutingId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Outings", "social");
+
+                            b1
+                                .ToJson("Parcels")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OutingId");
+
+                            b1.OwnsOne("Social.Domain.Outings.Puzzle", "Puzzle", b2 =>
+                                {
+                                    b2.Property<Guid>("OutingParcelOutingId");
+
+                                    b2.Property<int>("OutingParcel__synthesizedOrdinal");
+
+                                    b2.PrimitiveCollection<string>("AcceptedAnswers")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Kind")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Text")
+                                        .IsRequired();
+
+                                    b2.HasKey("OutingParcelOutingId", "OutingParcel__synthesizedOrdinal");
+
+                                    b2.ToTable("Outings", "social");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("OutingParcelOutingId", "OutingParcel__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Puzzle")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Details")
+                        .IsRequired();
+
+                    b.Navigation("Parcels");
                 });
 
             modelBuilder.Entity("Social.Domain.Profiles.FollowRequest", b =>

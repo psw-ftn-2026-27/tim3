@@ -1,3 +1,4 @@
+using Identity.Contracts;
 using Payment.Application.BundlePurchases;
 using Payment.Application.Coupons;
 using Payment.Application.GiftCards;
@@ -22,6 +23,7 @@ public sealed class ShoppingCartCheckoutService
     private readonly ITourAvailability _availability;
     private readonly CartContentsReader _contents;
     private readonly CartPurchasing _purchasing;
+    private readonly IIdentityApi _identityApi;
     private readonly IUnitOfWork _unitOfWork;
 
     public ShoppingCartCheckoutService(
@@ -35,6 +37,7 @@ public sealed class ShoppingCartCheckoutService
         ITourAvailability availability,
         CartContentsReader contents,
         CartPurchasing purchasing,
+        IIdentityApi identityApi,
         IUnitOfWork unitOfWork)
     {
         _carts = carts;
@@ -47,11 +50,17 @@ public sealed class ShoppingCartCheckoutService
         _availability = availability;
         _contents = contents;
         _purchasing = purchasing;
+        _identityApi = identityApi;
         _unitOfWork = unitOfWork;
     }
 
     public async Task CheckoutAsync(Guid userId, CheckoutDto dto)
     {
+        if (!await _identityApi.IsEmailConfirmedAsync(userId))
+        {
+            throw new DomainException("Confirm your email address before you buy.");
+        }
+
         var cart = await _carts.GetByUserIdAsync(userId)
             ?? throw new DomainException("The cart is empty.");
         var contents = await _contents.ReadAsync(userId, cart.Items.Select(item => item.BundleId));

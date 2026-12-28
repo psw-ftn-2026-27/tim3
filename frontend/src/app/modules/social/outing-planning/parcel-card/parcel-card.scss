@@ -1,0 +1,15 @@
+.choices label {
+  --choice-tone: var(--color-social);
+  --choice-ink: var(--color-social-ink);
+}
+
+// An accepted answer with its Remove button beside it.
+.answer {
+  align-items: end;
+  display: flex;
+  gap: var(--space-3);
+}
+
+.answer .field {
+  flex: 1;
+}

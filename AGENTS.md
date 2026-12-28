@@ -31,9 +31,10 @@ Recommendations that links between users changed (`RequestRefresh`); the call ca
 data and losing it is harmless.
 
 **Stack:** ASP.NET Core on .NET 10 (backend), Angular (frontend), one repository, one
-PostgreSQL database. No Docker in this project; students run PostgreSQL natively. The
-platform's Recommendations module also keeps a rebuildable graph in Neo4j, which is
-optional on a workstation.
+PostgreSQL database. No Docker in this project; students run PostgreSQL and
+Mailpit (the local mail server for development) natively. The platform's
+Recommendations module also keeps a rebuildable graph in Neo4j, which is optional on a
+workstation.
 
 ## Repository layout
 

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace Identity.Tests.Integration.Seeds;
+namespace Shared.Tests.Seeds;
 
 public static class RoleSeed
 {

@@ -17,4 +17,5 @@ public static class WellKnownUsers
     public static readonly Guid SeventhExplorer = Guid.Parse("00000000-0000-0000-0000-000000000008");
     public static readonly Guid EighthExplorer = Guid.Parse("00000000-0000-0000-0000-000000000009");
     public static readonly Guid NinthExplorer = Guid.Parse("00000000-0000-0000-0000-00000000000a");
+    public static readonly Guid UnconfirmedExplorer = Guid.Parse("00000000-0000-0000-0000-00000000000b");
 }

@@ -66,4 +66,11 @@ export class ClubMembership {
   async deleteClub(clubId: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${clubId}`));
   }
+
+  // The outing is cancelled from its announcement on the club page.
+  async cancelOuting(clubId: string, outingId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${BASE_URL}/${clubId}/outings/${outingId}/cancel`, null),
+    );
+  }
 }
