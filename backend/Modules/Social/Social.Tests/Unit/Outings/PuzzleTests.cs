@@ -24,4 +24,27 @@ public class PuzzleTests
 
         creation.Should().Throw<DomainException>();
     }
+
+    [Theory]
+    [InlineData("AJFELOV TORANJ")]
+    [InlineData("ajfelovtoranj")]
+    [InlineData("Djakovo")]
+    public void Answer_is_accepted_regardless_of_letter_case_diacritics_and_spaces(string answer)
+    {
+        var puzzle = new Puzzle(PuzzleKind.Question, "Gde smo?", ["Ajfelov toranj", "Đakovo"]);
+
+        var isAccepted = puzzle.Accepts(answer);
+
+        isAccepted.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Different_answer_is_not_accepted()
+    {
+        var puzzle = new Puzzle(PuzzleKind.Question, "Gde smo?", ["Ajfelov toranj", "Đakovo"]);
+
+        var isAccepted = puzzle.Accepts("Akvadukt");
+
+        isAccepted.Should().BeFalse();
+    }
 }

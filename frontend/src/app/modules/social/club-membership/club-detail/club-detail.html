@@ -38,205 +38,255 @@
   } @else {
     @if (club.value(); as details) {
       <app-club-header
-        [clubId]="details.id"
         [name]="details.name"
         [images]="details.images"
-        current="about"
-        [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
+        [description]="details.description"
+        [memberCount]="details.members.length"
+        [role]="details.role"
       />
 
-      <!-- On a phone the outing column stands above the description. -->
-      <div [class.columns]="showOutingColumn()">
-        @if (showOutingColumn()) {
-          <app-club-outing
-            [clubId]="details.id"
-            [announcement]="outing.value()?.announcement ?? null"
-            [canPlan]="canModerate()"
-            [loading]="outing.isLoading() && !outing.hasValue()"
-            [failed]="outing.error() !== undefined"
-            [pending]="pending()"
-            [error]="cancelOutingError()"
-            (cancelOuting)="cancelOuting($event)"
-            (retry)="outing.reload()"
-          />
-        }
+      <!-- The tabs, and on their right what the user can do with the whole club. -->
+      <div class="tab-row">
+        <app-club-tabs
+          [clubId]="details.id"
+          current="about"
+          [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
+        />
 
-        <div class="stack">
-          <section class="card stack">
-            <p>{{ details.description }}</p>
-
-            <!-- The first image is the cover above; the others stand here. -->
-            @if (details.images.length > 1) {
-              <div class="images">
-                @for (image of details.images.slice(1); track $index) {
-                  <img class="photo" [src]="image" alt="Image of club {{ details.name }}" />
-                }
-              </div>
+        <div class="actions">
+          @if (isOwner()) {
+            <a class="button" [routerLink]="['/social/clubs', details.id, 'edit']">
+              <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20 H8 L19 9 L15 5 L4 16 Z M13 7 L17 11" />
+              </svg>
+              Edit<span class="visually-hidden"> club</span>
+            </a>
+            @if (!confirmingDelete()) {
+              <button class="button" type="button" [disabled]="pending()" (click)="askToDelete()">
+                <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16" />
+                </svg>
+                Delete<span class="visually-hidden"> club</span>
+              </button>
             }
+          }
 
-            @switch (details.membership) {
-              @case ('Member') {
-                <p class="meta">
-                  {{ isOwner() ? 'You own this club.' : 'You are a member of this club.' }}
-                </p>
-              }
-              @case ('Pending') {
-                <p class="meta">Your join request is pending.</p>
-                @if (withdrawError()) {
-                  <p class="error" role="alert">{{ withdrawError() }}</p>
-                }
-                <div class="actions">
+          @switch (details.membership) {
+            @case ('Pending') {
+              <p class="meta">Your join request is pending.</p>
+              <button
+                class="button"
+                type="button"
+                [disabled]="pending()"
+                (click)="withdrawRequest()"
+              >
+                Withdraw request
+              </button>
+            }
+            @case ('None') {
+              @if (isExplorer()) {
+                @if (isInvited()) {
+                  <p class="meta">You are invited to join this club.</p>
+                  <button
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="acceptInvitation()"
+                  >
+                    Accept invitation
+                  </button>
                   <button
                     class="button"
                     type="button"
                     [disabled]="pending()"
-                    (click)="withdrawRequest()"
+                    (click)="declineInvitation()"
                   >
-                    Withdraw request
+                    Decline
                   </button>
-                </div>
-              }
-              @case ('None') {
-                @if (isExplorer()) {
-                  @if (requestError()) {
-                    <p class="error" role="alert">{{ requestError() }}</p>
-                  }
-                  @if (isInvited()) {
-                    <p>You are invited to join this club.</p>
-                    <div class="actions">
-                      <button
-                        class="button button--primary"
-                        type="button"
-                        [disabled]="pending()"
-                        (click)="acceptInvitation()"
-                      >
-                        Accept invitation
-                      </button>
-                      <button
-                        class="button"
-                        type="button"
-                        [disabled]="pending()"
-                        (click)="declineInvitation()"
-                      >
-                        Decline
-                      </button>
-                    </div>
-                  } @else if (!receivedInvitations.isLoading()) {
-                    <div class="actions">
-                      <button
-                        class="button button--primary"
-                        type="button"
-                        [disabled]="pending()"
-                        (click)="requestToJoin()"
-                      >
-                        Request to join
-                      </button>
-                    </div>
-                  }
-                }
-              }
-            }
-
-            @if (isOwner()) {
-              <div class="actions">
-                <a class="button" [routerLink]="['/social/clubs', details.id, 'edit']">Edit club</a>
-                @if (!confirmingDelete()) {
+                } @else if (!receivedInvitations.isLoading()) {
                   <button
-                    class="button"
+                    class="button button--primary"
                     type="button"
                     [disabled]="pending()"
-                    (click)="askToDelete()"
+                    (click)="requestToJoin()"
                   >
-                    Delete club
+                    Request to join
                   </button>
-                }
-              </div>
-              @if (confirmingDelete()) {
-                <div class="stack" id="delete-club" tabindex="-1">
-                  <p>Delete {{ details.name }}? The club and its chronicle disappear for good.</p>
-                  <div class="actions">
-                    <button
-                      class="button button--primary"
-                      type="button"
-                      [disabled]="pending()"
-                      (click)="deleteClub()"
-                    >
-                      Delete
-                    </button>
-                    <button class="button" type="button" (click)="confirmingDelete.set(false)">
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              }
-              @if (deleteError()) {
-                <p class="error" role="alert">{{ deleteError() }}</p>
-              }
-            }
-          </section>
-
-          <section class="card stack">
-            <h2>Activity</h2>
-
-            @if (activity.isLoading()) {
-              <p class="loading">Loading activity...</p>
-            } @else if (activity.error()) {
-              <div class="empty-state" role="alert">
-                <h3>Could not load the activity</h3>
-                <p>Something went wrong on our side. Try again in a moment.</p>
-                <div class="empty-state-actions">
-                  <button class="button" type="button" (click)="activity.reload()">
-                    Try again
-                  </button>
-                </div>
-              </div>
-            } @else {
-              @if (activity.value(); as stats) {
-                <p>
-                  <span class="badge">{{ ratingLabel(stats.rating) }}</span>
-                </p>
-
-                <dl class="stats">
-                  <dt>Total outings</dt>
-                  <dd>{{ stats.totalOutings }}</dd>
-                  <dt>Outings in the last 3 months</dt>
-                  <dd>{{ stats.outingsInLastThreeMonths }}</dd>
-                  <dt>Average participants per outing</dt>
-                  <dd>{{ average(stats.averageParticipants) }}</dd>
-                </dl>
-
-                @if (stats.totalOutings === 0) {
-                  <p class="empty">
-                    No outings recorded yet.
-                    <a [routerLink]="['/social/clubs', details.id, 'chronicle']"
-                      >Open the chronicle</a
-                    >
-                  </p>
-                } @else {
-                  <h3>Most active members</h3>
-                  <ul class="users">
-                    @for (member of stats.mostActiveMembers; track member.userId) {
-                      <li class="request">
-                        <span>{{ member.displayName }}</span>
-                        <span class="meta"
-                          >{{ member.participations }}
-                          {{ member.participations === 1 ? 'outing' : 'outings' }}</span
-                        >
-                      </li>
-                    } @empty {
-                      <li class="empty">No current member has taken part yet.</li>
-                    }
-                  </ul>
-
-                  @if (stats.busiestMonth) {
-                    <p>Busiest month: {{ month(stats.busiestMonth) }}</p>
-                  }
                 }
               }
             }
-          </section>
+          }
         </div>
       </div>
+
+      <!-- The question and the errors of the buttons above stand right under them. -->
+      @if (confirmingDelete()) {
+        <div class="card stack" id="delete-club" tabindex="-1">
+          <p>Delete {{ details.name }}? The club and its chronicle disappear for good.</p>
+          <div class="actions">
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="pending()"
+              (click)="deleteClub()"
+            >
+              Delete
+            </button>
+            <button class="button" type="button" (click)="confirmingDelete.set(false)">
+              Cancel
+            </button>
+          </div>
+        </div>
+      }
+      @if (deleteError()) {
+        <p class="error" role="alert">{{ deleteError() }}</p>
+      }
+      @if (withdrawError()) {
+        <p class="error" role="alert">{{ withdrawError() }}</p>
+      }
+      @if (requestError()) {
+        <p class="error" role="alert">{{ requestError() }}</p>
+      }
+
+      <!-- The invitation waits for an answer, so it stands above the advent calendar. -->
+      @if (outingCalendar()?.showsInvitation) {
+        <section class="card stack invitation" aria-labelledby="invitation-title">
+          <div>
+            <h2 id="invitation-title">Your gift for today is here</h2>
+            <p class="meta">Open it to find today's puzzle about the outing.</p>
+          </div>
+          <div class="actions">
+            @if (todayParcel(); as parcel) {
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="pending()"
+                (click)="openParcel(parcel.day)"
+              >
+                Open it
+              </button>
+            }
+            <button
+              class="button"
+              type="button"
+              [disabled]="pending()"
+              (click)="dismissInvitation()"
+            >
+              Not now
+            </button>
+          </div>
+          @if (invitationError()) {
+            <p class="error" role="alert">{{ invitationError() }}</p>
+          }
+        </section>
+      }
+
+      @if (showOutingCard()) {
+        <app-club-outing
+          [clubId]="details.id"
+          [announcement]="outing.value()?.announcement ?? null"
+          [canPlan]="canModerate()"
+          [loading]="outing.isLoading() && !outing.hasValue()"
+          [failed]="outing.error() !== undefined"
+          [pending]="pending()"
+          [error]="cancelOutingError()"
+          [calendar]="outingCalendar()"
+          [calendarLoading]="calendar.isLoading() && !calendar.hasValue()"
+          [calendarFailed]="calendar.error() !== undefined"
+          [openDay]="openDay()"
+          [answer]="answerForm.answer"
+          [answerCorrect]="answerCorrect()"
+          [openError]="openParcelError()"
+          [answerError]="answerError()"
+          (cancelOuting)="cancelOuting($event)"
+          (retry)="outing.reload()"
+          (openParcel)="openParcel($event)"
+          (submitAnswer)="submitAnswer($event)"
+          (retryCalendar)="calendar.reload()"
+        />
+      }
+
+      <section class="stack" aria-labelledby="activity-title">
+        <h2 id="activity-title">Activity</h2>
+
+        @if (activity.isLoading()) {
+          <p class="loading">Loading activity...</p>
+        } @else if (activity.error()) {
+          <div class="empty-state" role="alert">
+            <h3>Could not load the activity</h3>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="activity.reload()">Try again</button>
+            </div>
+          </div>
+        } @else {
+          @if (activity.value(); as stats) {
+            <dl class="tiles">
+              <div class="card tile">
+                <dt>Total outings</dt>
+                <dd>{{ stats.totalOutings }}</dd>
+              </div>
+              <div class="card tile">
+                <dt>Last 3 months</dt>
+                <dd>{{ stats.outingsInLastThreeMonths }}</dd>
+              </div>
+              <div class="card tile">
+                <dt>Average participants</dt>
+                <dd>{{ average(stats.averageParticipants) }}</dd>
+              </div>
+              <div class="card tile">
+                <dt>Busiest month</dt>
+                <dd>{{ stats.busiestMonth ? month(stats.busiestMonth) : 'None yet' }}</dd>
+              </div>
+              <div class="card tile">
+                <dt>Rating</dt>
+                <dd>
+                  <span class="badge">{{ ratingLabel(stats.rating) }}</span>
+                </dd>
+              </div>
+            </dl>
+
+            @if (stats.totalOutings === 0) {
+              <p class="empty">
+                No outings recorded yet.
+                <a [routerLink]="['/social/clubs', details.id, 'chronicle']">Open the chronicle</a>
+              </p>
+            } @else {
+              <h3>Most active members</h3>
+              <ul class="members">
+                @for (member of stats.mostActiveMembers; track member.userId) {
+                  <li class="member">
+                    <span class="avatar" aria-hidden="true">{{
+                      member.displayName.charAt(0)
+                    }}</span>
+                    <span>
+                      {{ member.displayName }}
+                      <span class="meta"
+                        >{{ member.participations }}
+                        {{ member.participations === 1 ? 'outing' : 'outings' }}</span
+                      >
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="empty">No current member has taken part yet.</li>
+                }
+              </ul>
+            }
+          }
+        }
+      </section>
+
+      <!-- The first image is the cover above; the others stand here. -->
+      @if (details.images.length > 1) {
+        <section class="stack" aria-labelledby="photos-title">
+          <h2 id="photos-title">Photos</h2>
+          <div class="images">
+            @for (image of details.images.slice(1); track $index) {
+              <img class="photo" [src]="image" alt="Image of club {{ details.name }}" />
+            }
+          </div>
+        </section>
+      }
     }
   }
 </div>

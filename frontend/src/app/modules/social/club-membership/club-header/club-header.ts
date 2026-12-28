@@ -1,20 +1,19 @@
 import { Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { MemberRole } from '../../api/social-api-types';
 
-export type ClubPage = 'about' | 'members' | 'chronicle';
-
-// The top of every page of one club: its cover, its name and the links between its pages.
+// The top of every page of one club: its cover and its name. The About page also shows the
+// description, the number of members and the user's role in the club; the other pages leave
+// them out. The links between the pages stand under it, in ClubTabs.
 @Component({
-  imports: [RouterLink],
   selector: 'app-club-header',
   styleUrl: './club-header.scss',
   templateUrl: './club-header.html',
 })
 export class ClubHeader {
-  readonly clubId = input.required<string>();
   readonly name = input.required<string>();
   readonly images = input.required<string[]>();
-  readonly current = input.required<ClubPage>();
-  // Join requests that wait for the owner or a moderator; the Members tab shows their number.
-  readonly waitingRequests = input(0);
+  readonly description = input<string | null>(null);
+  readonly memberCount = input<number | null>(null);
+  // Null for a user who is not a member.
+  readonly role = input<MemberRole | null>(null);
 }

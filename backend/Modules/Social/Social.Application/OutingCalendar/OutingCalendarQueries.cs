@@ -1,0 +1,87 @@
+using Shared.Domain.Exceptions;
+using Social.Application.Clubs;
+using Social.Application.OutingParticipations;
+using Social.Application.Outings;
+using Social.Domain.ChronicleEntries;
+using Social.Domain.OutingParticipations;
+
+namespace Social.Application.OutingCalendar;
+
+public sealed class OutingCalendarQueries
+{
+    private readonly IClubRepository _clubRepository;
+    private readonly IOutingRepository _outingRepository;
+    private readonly IOutingParticipationRepository _participationRepository;
+    private readonly IOutingReadRepository _outingReadRepository;
+
+    public OutingCalendarQueries(
+        IClubRepository clubRepository,
+        IOutingRepository outingRepository,
+        IOutingParticipationRepository participationRepository,
+        IOutingReadRepository outingReadRepository)
+    {
+        _clubRepository = clubRepository;
+        _outingRepository = outingRepository;
+        _participationRepository = participationRepository;
+        _outingReadRepository = outingReadRepository;
+    }
+
+    // The club, the outing, the participation and ParcelSolving decide what the user may see; only the
+    // puzzles of unlocked days and the revealed destination are read, and never the accepted answers.
+    public async Task<ClubCalendarDto> GetCalendarAsync(Guid userId, Guid clubId)
+    {
+        // An empty calendar would hide that the club does not exist.
+        var club = await _clubRepository.GetByIdAsync(clubId);
+        if (club is null)
+        {
+            throw new NotFoundException($"Club {clubId} does not exist.");
+        }
+        if (!club.IsMember(userId))
+        {
+            return new ClubCalendarDto(null);
+        }
+
+        var today = ChronicleEntryDetails.TodayInSerbia();
+        var upcomingOutings = await _outingRepository.GetOfClubDepartingFromAsync(clubId, today);
+        var outing = upcomingOutings.FirstOrDefault(upcomingOuting => upcomingOuting.IsScheduledOn(today));
+        if (outing is null)
+        {
+            return new ClubCalendarDto(null);
+        }
+        var participation = await _participationRepository.GetAsync(outing.Id, userId);
+
+        var unlockedDays = outing.Parcels
+            .Select(parcel => parcel.Day)
+            .Where(day => outing.IsParcelUnlockedOn(day, today))
+            .ToList();
+        var contents = await _outingReadRepository.GetPuzzleContentsAsync(outing.Id, unlockedDays);
+        var destination = outing.IsDestinationRevealedOn(today)
+            ? await _outingReadRepository.GetDestinationAsync(outing.Id)
+            : null;
+
+        var parcels = outing.Parcels
+            .Select(parcel =>
+            {
+                var content = contents.FirstOrDefault(row => row.Day == parcel.Day);
+                var progress = participation?.Progress.FirstOrDefault(existing => existing.Day == parcel.Day);
+                return new CalendarParcelDto(parcel.Day, StateOf(outing.IsParcelUnlockedOn(parcel.Day, today), parcel.Day, today),
+                    progress?.IsOpened ?? false, progress?.IsSolved ?? false, content?.Kind, content?.Text);
+            })
+            .ToList();
+        return new ClubCalendarDto(new OutingCalendarDto(
+            outing.Id,
+            ParcelSolving.ShouldInvite(club, outing, participation, userId, today),
+            ParcelSolving.CanSolve(club, outing, userId, today),
+            destination,
+            parcels));
+    }
+
+    private static ParcelState StateOf(bool isUnlocked, DateOnly day, DateOnly today)
+    {
+        if (!isUnlocked)
+        {
+            return ParcelState.Locked;
+        }
+        return day == today ? ParcelState.Today : ParcelState.Past;
+    }
+}

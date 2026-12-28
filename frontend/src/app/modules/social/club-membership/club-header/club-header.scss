@@ -4,15 +4,51 @@
   display: block;
 }
 
-.head {
-  margin-bottom: var(--space-4);
+h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-// The name stands on the image, over a dark shade that keeps it readable on any photo.
+.head-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  max-width: 42rem;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+// The text stands on the image, over a dark shade that keeps it readable on any photo, even a
+// light one. The image keeps one height, so a long description is cut after a few lines.
 .head--image {
   border-radius: var(--radius-lg);
   display: grid;
+  height: 20rem;
   overflow: hidden;
+}
+
+// About 320px on a computer and 220px on a phone, the same on About, Members and Chronicle.
+@media (max-width: 40rem) {
+  .head--image {
+    height: 13.75rem;
+  }
 }
 
 .head--image > * {
@@ -20,38 +56,33 @@
 }
 
 .head--image::after {
-  background: linear-gradient(transparent 35%, rgb(0 0 0 / 0.7));
+  background: linear-gradient(rgb(0 0 0 / 0.05) 15%, rgb(0 0 0 / 0.8));
   content: '';
   grid-area: 1 / 1;
 }
 
 .cover {
-  height: clamp(9rem, 22vw, 15rem);
+  align-self: stretch;
+  height: 100%;
+  min-height: 0;
   object-fit: cover;
   width: 100%;
 }
 
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.head--image h1 {
+.head--image .head-text {
   align-self: end;
   color: #fff;
   padding: var(--space-5);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
   z-index: 1;
 }
 
-.count {
-  background: var(--color-accent);
-  border-radius: var(--radius-pill);
-  color: var(--color-accent-text);
-  margin-left: var(--space-1);
-  padding: 0 var(--space-2);
+// The badge keeps its own glass chip, so its text needs no shadow.
+.head--image .badge {
+  text-shadow: none;
 }
 
-// Read by screen readers, not shown: what the number on the tab counts.
+// Read by screen readers, not shown: what the badge says.
 .visually-hidden {
   clip-path: inset(50%);
   height: 1px;

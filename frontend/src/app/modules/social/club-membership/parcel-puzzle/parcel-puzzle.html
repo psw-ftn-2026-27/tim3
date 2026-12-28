@@ -1,0 +1,57 @@
+<section class="puzzle stack" id="parcel-puzzle" tabindex="-1" aria-labelledby="puzzle-title">
+  <div>
+    <p class="meta">{{ dayLabel(parcel().day) }}</p>
+    <h3 id="puzzle-title">{{ kindLabel(parcel().kind) }}</h3>
+  </div>
+
+  @if (parcel().kind === 'ScrambledLetters' && parcel().text; as text) {
+    <p class="visually-hidden">{{ text }}</p>
+    <div class="tiles" aria-hidden="true">
+      @for (letter of letters(text); track $index) {
+        @if (letter === ' ') {
+          <span class="tile-gap"></span>
+        } @else {
+          <span class="tile">{{ letter }}</span>
+        }
+      }
+    </div>
+  } @else {
+    <p class="puzzle-text">{{ parcel().text }}</p>
+  }
+
+  @if (answerCorrect() === true) {
+    <div class="celebration">
+      <span class="confetti-burst" aria-hidden="true">
+        @for (angle of confettiAngles; track angle) {
+          <span class="confetti" [style.--angle]="angle + 'deg'"></span>
+        }
+      </span>
+      <p class="success" role="status">Correct!</p>
+    </div>
+  } @else if (parcel().isSolved) {
+    <p><span class="badge">Solved</span></p>
+  } @else if (canSolve()) {
+    <form class="stack" (submit)="submitAnswer.emit($event)">
+      <div class="field">
+        <label for="parcel-answer">Your answer</label>
+        <input id="parcel-answer" type="text" autocomplete="off" [formField]="answer()" />
+        @if (answerCorrect() === false) {
+          <p class="error" role="status">Not quite, try again</p>
+        }
+      </div>
+      <div>
+        <button
+          class="button button--primary"
+          type="submit"
+          [disabled]="pending() || isAnswerBlank()"
+        >
+          Check
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (answerError()) {
+    <p class="error" role="alert">{{ answerError() }}</p>
+  }
+</section>

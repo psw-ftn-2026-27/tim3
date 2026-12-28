@@ -1,0 +1,237 @@
+// Every animation here starts from its first frame and ends in the element's own style, so with
+// animations turned off (prefers-reduced-motion, see _base.scss) the end state shows at once.
+
+:host {
+  display: block;
+}
+
+// The gifts share the width of the card evenly, none wider than about 260px; a short row is
+// centred, and on a phone they wrap.
+.gifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gifts > li {
+  flex: 1 1 5.5rem;
+  max-width: 16.25rem;
+}
+
+.gift-button {
+  align-items: center;
+  background: var(--glass-button);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--highlight);
+  color: var(--color-text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-3) var(--space-1);
+  width: 100%;
+}
+
+.gift-button:focus-visible {
+  outline-color: var(--color-violet);
+}
+
+.gift-button:disabled {
+  cursor: default;
+}
+
+.gift-button:not(:disabled):hover {
+  border-color: var(--color-violet);
+}
+
+// Today's parcel stands out with a gold ring and a gold knot, and bobs gently until it is opened.
+.gift-button--today {
+  border-color: var(--color-warning);
+  box-shadow:
+    0 0 0 2px var(--color-warning),
+    var(--highlight);
+}
+
+.gift-button--today .gift-knot {
+  fill: var(--color-warning);
+}
+
+.gift-button--today:not(.gift-button--selected) .gift {
+  animation: bob 2.6s ease-in-out infinite;
+}
+
+// The opened gift is brighter than the card around it.
+.gift-button--selected {
+  background: var(--glass-field);
+  border-color: var(--color-violet);
+}
+
+// Only the drawing of a locked gift fades; its date and caption stay readable.
+.gift-button--locked .gift-art {
+  opacity: 0.55;
+}
+
+.gift-art {
+  display: block;
+  position: relative;
+  width: 4.5rem;
+}
+
+.gift {
+  display: block;
+  overflow: visible;
+  width: 100%;
+}
+
+.gift-body {
+  fill: rgb(var(--glow-social) / 0.55);
+}
+
+.gift-lid-fill {
+  fill: rgb(var(--glow-social) / 0.85);
+}
+
+.gift-ribbon {
+  fill: rgb(var(--shadow-social));
+}
+
+.gift-knot {
+  fill: var(--color-violet);
+  stroke: rgb(var(--shadow-social));
+  stroke-width: 1.5;
+}
+
+// The lid turns around its left corner, the bow around its own centre.
+.gift-lid,
+.gift-bow {
+  transform-box: fill-box;
+}
+
+.gift-lid {
+  transform-origin: left bottom;
+}
+
+.gift-bow {
+  transform-origin: center;
+}
+
+// An untied parcel has no bow, only the ribbon.
+.gift--untied .gift-bow {
+  opacity: 0;
+}
+
+// Opening: the bow comes off and the lid lifts.
+.gift--open .gift-lid {
+  animation: lift 650ms var(--ease-spring);
+  transform: translate(-2px, -9px) rotate(-14deg);
+}
+
+.gift--open .gift-bow {
+  animation: untie 500ms var(--ease-out);
+  opacity: 0;
+  transform: translateY(-8px) rotate(35deg) scale(0.4);
+}
+
+// A locked parcel is grey and keeps its bow.
+.gift-button--locked .gift-body,
+.gift-button--locked .gift-lid-fill {
+  fill: var(--color-fill);
+  stroke: var(--line-strong);
+}
+
+.gift-button--locked .gift-ribbon,
+.gift-button--locked .gift-knot {
+  fill: var(--line-strong);
+  stroke: none;
+}
+
+// The padlock and the checkmark sit on the lower right corner of the gift.
+.mark {
+  bottom: -0.25rem;
+  height: 1.75rem;
+  position: absolute;
+  right: -0.5rem;
+  width: 1.75rem;
+}
+
+.lock-shackle {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2.5;
+}
+
+.lock-body {
+  fill: var(--color-text-muted);
+}
+
+.mark--solved {
+  animation: pop 400ms var(--ease-spring);
+}
+
+.check-circle {
+  fill: var(--color-success);
+}
+
+.check-tick {
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.gift-date {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.gift-weekday {
+  color: var(--color-text-muted);
+  display: block;
+  font-weight: 400;
+}
+
+.gift-caption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.2;
+}
+
+.gift-button--today .gift-caption {
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+}
+
+@keyframes lift {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes untie {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}

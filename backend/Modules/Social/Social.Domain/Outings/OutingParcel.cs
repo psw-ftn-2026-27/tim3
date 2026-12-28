@@ -19,7 +19,7 @@ public sealed record OutingParcel
         // The puzzle checks its own rules when it is created.
         if (puzzle is null)
         {
-            throw new DomainException("A parcel requires a puzzle.");
+            throw new DomainException("A gift requires a puzzle.");
         }
 
         Day = day;

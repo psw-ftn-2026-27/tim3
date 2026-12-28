@@ -1,5 +1,6 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { form } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { focusElement } from '../../../../shared/util/focus-element';
@@ -7,6 +8,7 @@ import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ActivityRating,
   ClubActivityDto,
+  ClubCalendarDto,
   ClubDetailsDto,
   ReceivedInvitationDto,
   ScheduledOutingDto,
@@ -14,6 +16,7 @@ import {
 import { ClubHeader } from '../club-header/club-header';
 import { ClubMembership } from '../club-membership';
 import { ClubOuting } from '../club-outing/club-outing';
+import { ClubTabs } from '../club-tabs/club-tabs';
 
 const RATING_LABELS: Record<ActivityRating, string> = {
   Active: 'Active',
@@ -22,7 +25,7 @@ const RATING_LABELS: Record<ActivityRating, string> = {
 };
 
 @Component({
-  imports: [ClubHeader, ClubOuting, RouterLink],
+  imports: [ClubHeader, ClubOuting, ClubTabs, RouterLink],
   selector: 'app-club-detail',
   styleUrl: './club-detail.scss',
   templateUrl: './club-detail.html',
@@ -46,10 +49,27 @@ export class ClubDetail {
     () => `/api/social/clubs/${this.id()}/activity`,
   );
 
-  // The announcement loads on its own, so when it fails only the outing card shows the error.
+  // The announcement loads on its own, so when it fails only the advent calendar card shows the error.
   protected readonly outing = httpResource<ScheduledOutingDto>(
     () => `/api/social/clubs/${this.id()}/outings/scheduled`,
   );
+
+  // The calendar of gifts loads on its own as well; it is empty for a non-member and without an outing.
+  protected readonly calendar = httpResource<ClubCalendarDto>(
+    () => `/api/social/clubs/${this.id()}/outings/calendar`,
+  );
+  protected readonly outingCalendar = computed(() =>
+    this.calendar.hasValue() ? this.calendar.value().calendar : null,
+  );
+  // "Open it" on the invitation opens the same parcel as a click on today's gift.
+  protected readonly todayParcel = computed(
+    () => this.outingCalendar()?.parcels.find((parcel) => parcel.state === 'Today') ?? null,
+  );
+
+  // The parcel whose puzzle is shown under the calendar, and the answer typed for it.
+  protected readonly openDay = signal<string | null>(null);
+  protected readonly answerForm = form(signal({ answer: '' }));
+  protected readonly answerCorrect = signal<boolean | null>(null);
 
   // Hiding the buttons is only display; the server decides who may send or resolve a request.
   protected readonly isExplorer = computed(
@@ -63,9 +83,9 @@ export class ClubDetail {
     () => this.isOwner() || (this.club.hasValue() && this.club.value().role === 'Moderator'),
   );
 
-  // Members see the outing column only while an outing is scheduled; the owner and the
+  // Members see the advent calendar card only while an outing is scheduled; the owner and the
   // moderators always see it, because it is where they plan one.
-  protected readonly showOutingColumn = computed(
+  protected readonly showOutingCard = computed(
     () =>
       this.canModerate() ||
       this.outing.error() !== undefined ||
@@ -89,6 +109,9 @@ export class ClubDetail {
   protected readonly deleteError = signal<string | null>(null);
   protected readonly confirmingDelete = signal(false);
   protected readonly cancelOutingError = signal<string | null>(null);
+  protected readonly invitationError = signal<string | null>(null);
+  protected readonly openParcelError = signal<string | null>(null);
+  protected readonly answerError = signal<string | null>(null);
 
   protected ratingLabel(rating: ActivityRating): string {
     return RATING_LABELS[rating];
@@ -196,10 +219,79 @@ export class ClubDetail {
     }
   }
 
+  protected async openParcel(day: string): Promise<void> {
+    const outingCalendar = this.outingCalendar();
+    if (outingCalendar === null) {
+      return;
+    }
+    this.clearErrors();
+    this.pending.set(true);
+    try {
+      await this.clubMembership.openParcel(this.id(), outingCalendar.outingId, day);
+      this.openDay.set(day);
+      this.answerCorrect.set(null);
+      this.answerForm.answer().value.set('');
+      this.calendar.reload();
+      focusElement('parcel-puzzle');
+    } catch (failure) {
+      this.openParcelError.set(serverMessage(failure, 'Could not open the gift.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // A wrong answer is not a failure: the server records the attempt and the user tries again.
+  protected async submitAnswer(event: Event): Promise<void> {
+    event.preventDefault();
+    const outingCalendar = this.outingCalendar();
+    const day = this.openDay();
+    const answer = this.answerForm.answer().value();
+    if (outingCalendar === null || day === null || answer.trim() === '') {
+      return;
+    }
+    this.clearErrors();
+    this.answerCorrect.set(null);
+    this.pending.set(true);
+    try {
+      const outcome = await this.clubMembership.submitAnswer(
+        this.id(),
+        outingCalendar.outingId,
+        day,
+        { answer },
+      );
+      this.answerCorrect.set(outcome.isCorrect);
+      this.calendar.reload();
+    } catch (failure) {
+      this.answerError.set(serverMessage(failure, 'Could not check the answer.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async dismissInvitation(): Promise<void> {
+    const outingCalendar = this.outingCalendar();
+    if (outingCalendar === null) {
+      return;
+    }
+    this.clearErrors();
+    this.pending.set(true);
+    try {
+      await this.clubMembership.dismissInvitation(this.id(), outingCalendar.outingId);
+      this.calendar.reload();
+    } catch (failure) {
+      this.invitationError.set(serverMessage(failure, 'Could not close the invitation.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   private clearErrors(): void {
     this.requestError.set(null);
     this.withdrawError.set(null);
     this.deleteError.set(null);
     this.cancelOutingError.set(null);
+    this.invitationError.set(null);
+    this.openParcelError.set(null);
+    this.answerError.set(null);
   }
 }

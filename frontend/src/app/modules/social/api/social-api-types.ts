@@ -320,3 +320,34 @@ export interface OutingAnnouncementDto {
 export interface ScheduledOutingDto {
   announcement: OutingAnnouncementDto | null;
 }
+
+export type ParcelState = 'Past' | 'Today' | 'Locked';
+
+export interface CalendarParcelDto {
+  day: string;
+  state: ParcelState;
+  isOpened: boolean;
+  isSolved: boolean;
+  kind: PuzzleKind | null;
+  text: string | null;
+}
+
+export interface OutingCalendarDto {
+  outingId: string;
+  showsInvitation: boolean;
+  canSolve: boolean;
+  destination: string | null;
+  parcels: CalendarParcelDto[];
+}
+
+export interface ClubCalendarDto {
+  calendar: OutingCalendarDto | null;
+}
+
+export interface SubmitAnswerDto {
+  answer: string;
+}
+
+export interface AnswerOutcomeDto {
+  isCorrect: boolean;
+}

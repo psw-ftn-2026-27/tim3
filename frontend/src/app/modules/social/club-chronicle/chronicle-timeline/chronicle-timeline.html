@@ -58,10 +58,9 @@
     }
   } @else {
     @if (club.value(); as details) {
-      <app-club-header
+      <app-club-header [name]="details.name" [images]="details.images" />
+      <app-club-tabs
         [clubId]="details.id"
-        [name]="details.name"
-        [images]="details.images"
         current="chronicle"
         [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
       />
