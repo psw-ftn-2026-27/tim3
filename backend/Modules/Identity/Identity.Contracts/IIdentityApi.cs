@@ -13,4 +13,7 @@ public interface IIdentityApi
     Task<bool> ExistsAsync(Guid userId);
 
     Task<bool> IsExplorerAsync(Guid userId);
+
+    // False for a user who does not exist.
+    Task<bool> IsEmailConfirmedAsync(Guid userId);
 }

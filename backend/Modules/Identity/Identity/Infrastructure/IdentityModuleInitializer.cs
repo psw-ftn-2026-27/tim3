@@ -51,7 +51,7 @@ internal sealed class IdentityModuleInitializer : IHostedService
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             foreach (var (id, email, role) in DemoUsers)
             {
-                var user = new ApplicationUser { Id = id, UserName = email, Email = email };
+                var user = new ApplicationUser { Id = id, UserName = email, Email = email, EmailConfirmed = true };
                 await userManager.CreateAsync(user, DemoPassword);
                 await userManager.AddToRoleAsync(user, role);
             }

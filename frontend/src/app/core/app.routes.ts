@@ -1,7 +1,11 @@
 import { Routes } from '@angular/router';
 import { Home } from './home/home';
+import { ChangePassword } from './auth/change-password/change-password';
+import { ConfirmEmail } from './auth/confirm-email/confirm-email';
+import { ForgotPassword } from './auth/forgot-password/forgot-password';
 import { Login } from './auth/login/login';
 import { Register } from './auth/register/register';
+import { ResetPassword } from './auth/reset-password/reset-password';
 import { Chat } from './chat/chat';
 import { Images } from './images/images';
 import { MapPage } from './map/map';
@@ -15,6 +19,11 @@ export const routes: Routes = [
   { path: '', component: Home },
   { path: 'login', component: Login },
   { path: 'register', component: Register },
+  // The server writes the next two addresses into its messages (AccountEmails in Identity).
+  { path: 'confirm-email', component: ConfirmEmail },
+  { path: 'reset-password', component: ResetPassword },
+  { path: 'forgot-password', component: ForgotPassword },
+  { path: 'change-password', component: ChangePassword },
   { path: 'images', component: Images },
   { path: 'map', component: MapPage },
   { path: 'admin/caches', component: Caches },

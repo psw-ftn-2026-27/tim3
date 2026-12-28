@@ -27,6 +27,10 @@ public sealed class GiftCardPurchasingService
 
     public async Task BuyAsync(Guid buyerId, BuyGiftCardDto dto)
     {
+        if (!await _identityApi.IsEmailConfirmedAsync(buyerId))
+        {
+            throw new DomainException("Confirm your email address before you buy.");
+        }
         if (!await _identityApi.IsExplorerAsync(dto.RecipientId))
         {
             throw new NotFoundException($"Explorer {dto.RecipientId} does not exist.");

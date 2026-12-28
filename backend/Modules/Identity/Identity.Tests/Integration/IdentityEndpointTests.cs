@@ -6,7 +6,7 @@ using FluentAssertions;
 using Identity.Core.DTOs;
 using Identity.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Identity.Tests.Integration.Seeds;
+using Shared.Tests.Seeds;
 using Xunit;
 
 namespace Identity.Tests.Integration;

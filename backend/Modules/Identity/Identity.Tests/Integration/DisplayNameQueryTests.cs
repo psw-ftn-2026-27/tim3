@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Identity.Contracts;
-using Identity.Tests.Integration.Seeds;
+using Shared.Tests.Seeds;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

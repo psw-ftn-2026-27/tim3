@@ -1,8 +1,12 @@
 <app-header />
+@if (account.waitsForConfirmation()) {
+  <app-confirm-email-bar />
+}
 
 <main class="container stack">
-  <!-- Every page change also refreshes the XP, the wallet and the cart in the header. -->
-  <router-outlet (activate)="status.reload()" />
+  <!-- Every page change also refreshes the XP, the wallet and the cart in the header, and the bar
+       that asks for a confirmed address. -->
+  <router-outlet (activate)="refresh()" />
 </main>
 
 @if (consent.configured) {

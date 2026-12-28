@@ -22,6 +22,11 @@ Instalirajte sledeće, redom kojim su navedeni:
    Ove vrednosti očekuje `appsettings.Development.json` i ne menjaju se lokalno. Provera: pgAdmin (instaliran uz PostgreSQL) uspešno se povezuje na lokalni server.
 5. **Node.js 22 LTS** — [nodejs.org](https://nodejs.org/). Istu verziju koristi CI. Provera: `node --version` ispisuje verziju koja počinje sa `v22.`.
 6. **Angular CLI** — `npm install -g @angular/cli`. Provera: `ng --version`.
+7. **Mailpit** — [mailpit.axllent.org](https://mailpit.axllent.org/docs/install/). Lokalni server za mejlove: prima sve što aplikacija pošalje i prikazuje u pregledaču, a nijednu poruku ne prosleđuje dalje.
+   - Windows: sa [stranice sa izdanjima](https://github.com/axllent/mailpit/releases) preuzmite arhivu za Windows, raspakujte je i pokrenite `mailpit.exe`.
+   - macOS: `brew install mailpit`, pa `brew services start mailpit`.
+
+   Portovi ostaju podrazumevani: `1025` za prijem poruka i `8025` za prikaz. Provera: `http://localhost:8025` prikazuje prazno sanduče.
 
 ## 2. Projekat
 
@@ -59,7 +64,7 @@ Ne zaustavljajući serversku aplikaciju, u drugom terminalu iz direktorijuma `fr
 npm start
 ```
 
-U pregledaču otvorite `http://localhost:4200` i prijavite se nalogom koji ste upravo registrovali. Uspešna prijava potvrđuje da klijentska aplikacija stiže do servera — razvojni server zahteve ka `/api` prosleđuje na `localhost:5000` prema datoteci `proxy.conf.json`.
+U pregledaču otvorite `http://localhost:4200` i prijavite se nalogom koji ste upravo registrovali. U sandučetu na `http://localhost:8025` nalazi se poruka sa linkom za potvrdu adrese; otvorite link i potvrdite adresu, jer nepotvrđen nalog ne može da kupuje. Uspešna prijava potvrđuje da klijentska aplikacija stiže do servera — razvojni server zahteve ka `/api` prosleđuje na `localhost:5000` prema datoteci `proxy.conf.json`.
 
 ## 4. Završna provera
 
@@ -84,4 +89,5 @@ Kada svi testovi i obe provere klijenta prođu, radna stanica je spremna.
 - **Aplikacija pada pri pokretanju uz grešku o konekciji** — PostgreSQL servis nije pokrenut, ili lozinka korisnika `postgres` nije `admin`. Lozinku možete promeniti kroz pgAdmin; ne menjajte `appsettings.Development.json`.
 - **Testovi padaju uz grešku o konekciji, a aplikacija radi** — vidite protokol [Testna baza podataka](testna-baza.md).
 - **Klijentska aplikacija se učitava, ali prijava i registracija ne rade** — serverska aplikacija nije pokrenuta. Klijent zahteve šalje serveru na `localhost:5000`, pa oba moraju raditi istovremeno.
+- **Mejl ne stiže u Mailpit** — Mailpit nije pokrenut. Aplikacija radi i bez njega, ali posle tri pokušaja odustaje od poruke i upisuje grešku u konzolu servera. Pokrenite Mailpit, pa zatražite nov link dugmetom „Send a new link".
 - **`ng` ili `npm` ne postoji kao komanda** — Node.js nije instaliran ili terminal je otvoren pre instalacije; otvorite nov terminal.
