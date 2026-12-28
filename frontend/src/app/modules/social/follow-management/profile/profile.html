@@ -396,30 +396,11 @@
       }
     </section>
 
-    @if (blogs.hasValue()) {
-      <section class="stack" aria-labelledby="blogs-title">
-        <div class="page-head">
-          <h2 id="blogs-title">My blogs</h2>
-          <div class="page-actions">
-            <a class="button" routerLink="/social/mine">All my blogs</a>
-          </div>
-        </div>
-        @if (shownBlogs().length === 0) {
-          <div class="empty-state">
-            <h2>You have not published a blog yet</h2>
-            <p>Your published blogs appear here.</p>
-            <div class="empty-state-actions">
-              <a class="button button--primary" routerLink="/social/create">Write a blog</a>
-            </div>
-          </div>
-        } @else {
-          <div class="grid">
-            @for (blog of shownBlogs(); track blog.id) {
-              <app-blog-card [blog]="blog" />
-            }
-          </div>
-        }
-      </section>
+    @if (earned.value(); as earned) {
+      <app-earned-identity
+        [completedTours]="earned.completedTours"
+        [achievements]="earned.achievements"
+      />
     }
   }
 </div>

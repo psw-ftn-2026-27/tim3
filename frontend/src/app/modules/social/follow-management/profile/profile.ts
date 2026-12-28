@@ -6,26 +6,25 @@ import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
-  BlogDto,
   ConnectedUserDto,
   FoundUserDto,
   IncomingFollowRequestDto,
   MyIdentityDto,
   ProfileSummaryDto,
   SentFollowRequestDto,
+  ViewedProfileDto,
 } from '../../api/social-api-types';
-import { BlogCard } from '../../blog-reading/blog-card/blog-card';
+import { EarnedIdentity } from '../../profile-viewing/earned-identity/earned-identity';
 import { FollowManagement } from '../follow-management';
 import { ListPaging } from '../list-paging/list-paging';
 import { ProfileLoadError } from '../profile-load-error/profile-load-error';
 
 const PAGE_SIZE = 20;
-const SHOWN_BLOGS = 3;
 
 type ProfileSection = 'followers' | 'following' | 'sent' | 'find';
 
 @Component({
-  imports: [BlogCard, FormField, ListPaging, ProfileLoadError, RouterLink],
+  imports: [EarnedIdentity, FormField, ListPaging, ProfileLoadError, RouterLink],
   selector: 'app-profile',
   styleUrl: './profile.scss',
   templateUrl: './profile.html',
@@ -60,15 +59,12 @@ export class Profile {
     () => `/api/social/follow-requests/incoming?page=${this.incomingPage()}&pageSize=${PAGE_SIZE}`,
   );
 
-  protected readonly blogs = httpResource<BlogDto[]>(() => '/api/social/blogs/mine');
-  protected readonly shownBlogs = computed(() =>
-    this.blogs.hasValue()
-      ? this.blogs
-          .value()
-          .filter((blog) => blog.status !== 'Draft')
-          .slice(0, SHOWN_BLOGS)
-      : [],
-  );
+  // The owner's own earned identity, shown at the bottom. The profile-view endpoint composes it
+  // from Exploration and Games; asked for one's own id, the owner sees every segment.
+  protected readonly earned = httpResource<ViewedProfileDto>(() => {
+    const userId = this.currentUserId();
+    return userId === null ? undefined : `/api/social/profiles/${userId}`;
+  });
 
   // Each list loads only while its section is open.
   protected readonly followers = httpResource<PageResult<ConnectedUserDto>>(() =>

@@ -24,6 +24,15 @@ img.avatar--large {
   min-width: 0;
 }
 
+.counts {
+  color: var(--color-text-muted);
+  margin: var(--space-1) 0 0;
+}
+
+.counts strong {
+  color: var(--color-text);
+}
+
 .bio {
   margin: var(--space-2) 0 0;
   overflow-wrap: anywhere;

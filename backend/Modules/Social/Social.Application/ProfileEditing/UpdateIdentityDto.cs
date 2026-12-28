@@ -7,4 +7,6 @@ public sealed record UpdateIdentityDto(
     string Bio,
     ProfileVisibility BioVisibility,
     string ReadinessStatus,
-    ProfileVisibility ReadinessStatusVisibility);
+    ProfileVisibility ReadinessStatusVisibility,
+    ProfileVisibility CompletedToursVisibility,
+    ProfileVisibility AchievementsVisibility);

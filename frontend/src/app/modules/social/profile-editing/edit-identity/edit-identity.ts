@@ -35,6 +35,8 @@ export class EditIdentity {
       bioVisibility: 'Everyone' as ProfileVisibility,
       readinessStatus: '',
       readinessStatusVisibility: 'Everyone' as ProfileVisibility,
+      completedToursVisibility: 'Everyone' as ProfileVisibility,
+      achievementsVisibility: 'Everyone' as ProfileVisibility,
     }),
     (path) => {
       maxLength(path.bio, MAX_BIO_LENGTH, {
@@ -69,6 +71,8 @@ export class EditIdentity {
           bioVisibility: identity.bioVisibility,
           readinessStatus: identity.readinessStatus,
           readinessStatusVisibility: identity.readinessStatusVisibility,
+          completedToursVisibility: identity.completedToursVisibility,
+          achievementsVisibility: identity.achievementsVisibility,
         });
       }
     });
@@ -112,6 +116,8 @@ export class EditIdentity {
         bioVisibility: this.form.bioVisibility().value(),
         readinessStatus: this.form.readinessStatus().value(),
         readinessStatusVisibility: this.form.readinessStatusVisibility().value(),
+        completedToursVisibility: this.form.completedToursVisibility().value(),
+        achievementsVisibility: this.form.achievementsVisibility().value(),
       });
       await this.router.navigate(['/social/profile']);
     } catch (failure) {

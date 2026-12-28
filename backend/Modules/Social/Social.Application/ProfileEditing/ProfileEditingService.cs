@@ -26,7 +26,9 @@ public sealed class ProfileEditingService
         profile.UpdateIdentity(
             request.AvatarUrl,
             new Bio(request.Bio, request.BioVisibility),
-            new ReadinessStatus(request.ReadinessStatus, request.ReadinessStatusVisibility));
+            new ReadinessStatus(request.ReadinessStatus, request.ReadinessStatusVisibility),
+            request.CompletedToursVisibility,
+            request.AchievementsVisibility);
 
         await _unitOfWork.SaveChangesAsync();
     }

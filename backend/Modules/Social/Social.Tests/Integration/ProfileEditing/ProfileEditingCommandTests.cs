@@ -22,7 +22,9 @@ public class ProfileEditingCommandTests : BaseIntegrationTest
             "Ljubitelj dugih šetnji.",
             ProfileVisibility.Everyone,
             "Tražim društvo za planinu.",
-            ProfileVisibility.FollowersOnly);
+            ProfileVisibility.FollowersOnly,
+            ProfileVisibility.Everyone,
+            ProfileVisibility.Everyone);
 
         var response = await client.PutAsJsonAsync("/api/social/profile/identity", request);
 
@@ -37,10 +39,32 @@ public class ProfileEditingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task User_sets_the_earned_segment_visibilities_and_both_are_stored_on_the_profile()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.NinthExplorer, "explorer");
+        var request = new UpdateIdentityDto(
+            null,
+            "",
+            ProfileVisibility.Everyone,
+            "",
+            ProfileVisibility.Everyone,
+            ProfileVisibility.FollowersOnly,
+            ProfileVisibility.FollowersOnly);
+
+        var response = await client.PutAsJsonAsync("/api/social/profile/identity", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.Profiles.Single(profile => profile.UserId == WellKnownUsers.NinthExplorer);
+        stored.CompletedToursVisibility.Should().Be(ProfileVisibility.FollowersOnly);
+        stored.AchievementsVisibility.Should().Be(ProfileVisibility.FollowersOnly);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_update_an_identity()
     {
         var client = Factory.CreateClient();
-        var request = new UpdateIdentityDto(null, "", ProfileVisibility.Everyone, "", ProfileVisibility.Everyone);
+        var request = new UpdateIdentityDto(null, "", ProfileVisibility.Everyone, "", ProfileVisibility.Everyone, ProfileVisibility.Everyone, ProfileVisibility.Everyone);
 
         var response = await client.PutAsJsonAsync("/api/social/profile/identity", request);
 
@@ -51,7 +75,7 @@ public class ProfileEditingCommandTests : BaseIntegrationTest
     public async Task Administrator_cannot_update_an_identity()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var request = new UpdateIdentityDto(null, "", ProfileVisibility.Everyone, "", ProfileVisibility.Everyone);
+        var request = new UpdateIdentityDto(null, "", ProfileVisibility.Everyone, "", ProfileVisibility.Everyone, ProfileVisibility.Everyone, ProfileVisibility.Everyone);
 
         var response = await client.PutAsJsonAsync("/api/social/profile/identity", request);
 

@@ -78,6 +78,11 @@ public sealed class FakeExplorationApi : IExplorationApi
 
     public Task<List<CompletedTour>> GetCompletedToursAsync(Guid userId)
     {
-        return Task.FromResult(new List<CompletedTour>());
+        var tours = CompletedTourStubSeed.All
+            .Where(entry => entry.UserId == userId)
+            .Select(entry => entry.Tour)
+            .OrderBy(tour => tour.Name)
+            .ToList();
+        return Task.FromResult(tours);
     }
 }

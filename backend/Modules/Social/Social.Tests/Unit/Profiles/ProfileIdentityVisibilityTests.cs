@@ -16,7 +16,9 @@ public class ProfileIdentityVisibilityTests
         profile.UpdateIdentity(
             "/avatar.jpg",
             new Bio("Planinar.", ProfileVisibility.Everyone),
-            new ReadinessStatus("Spreman.", ProfileVisibility.FollowersOnly));
+            new ReadinessStatus("Spreman.", ProfileVisibility.FollowersOnly),
+            ProfileVisibility.Everyone,
+            ProfileVisibility.Everyone);
         return profile;
     }
 
@@ -27,7 +29,9 @@ public class ProfileIdentityVisibilityTests
         profile.UpdateIdentity(
             "/avatar.jpg",
             new Bio("Planinar.", ProfileVisibility.FollowersOnly),
-            new ReadinessStatus("Spreman.", ProfileVisibility.FollowersOnly));
+            new ReadinessStatus("Spreman.", ProfileVisibility.FollowersOnly),
+            ProfileVisibility.Everyone,
+            ProfileVisibility.Everyone);
 
         var visible = profile.IdentityVisibleTo(Owner, false);
 

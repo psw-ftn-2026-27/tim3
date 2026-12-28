@@ -18,6 +18,13 @@ public sealed class Profile : AggregateRoot
     public Bio Bio { get; private set; }
     public ReadinessStatus ReadinessStatus { get; private set; }
 
+    // The earned segments (completed tours from Exploration, achievements from Games) carry no text
+    // of their own, so they are plain visibility levels, not value objects. The earned data is never
+    // stored here; it is fetched through the other modules' contracts by UserId when the profile is
+    // viewed. Only who may see each segment lives on the profile.
+    public ProfileVisibility CompletedToursVisibility { get; private set; }
+    public ProfileVisibility AchievementsVisibility { get; private set; }
+
     private Profile()
     {
         Following = null!;
@@ -33,15 +40,25 @@ public sealed class Profile : AggregateRoot
         RemovedFollowers = [];
         Bio = new Bio(string.Empty, ProfileVisibility.Everyone);
         ReadinessStatus = new ReadinessStatus(string.Empty, ProfileVisibility.Everyone);
+        CompletedToursVisibility = ProfileVisibility.Everyone;
+        AchievementsVisibility = ProfileVisibility.Everyone;
     }
 
     // The single point that changes the personal identity. The value objects carry their own
-    // rules (length, empty text), so the root only replaces what it holds.
-    public void UpdateIdentity(string? avatarUrl, Bio bio, ReadinessStatus readinessStatus)
+    // rules (length, empty text), so the root only replaces what it holds. The earned segments'
+    // visibilities are set here too; the earned data is not stored.
+    public void UpdateIdentity(
+        string? avatarUrl,
+        Bio bio,
+        ReadinessStatus readinessStatus,
+        ProfileVisibility completedToursVisibility,
+        ProfileVisibility achievementsVisibility)
     {
         AvatarUrl = avatarUrl;
         Bio = bio;
         ReadinessStatus = readinessStatus;
+        CompletedToursVisibility = completedToursVisibility;
+        AchievementsVisibility = achievementsVisibility;
     }
 
     public bool Follows(Guid userId)
@@ -61,6 +78,16 @@ public sealed class Profile : AggregateRoot
         return new VisibleIdentity(
             SegmentVisible(Bio.Visibility, isOwner, isFollower) ? Bio : null,
             SegmentVisible(ReadinessStatus.Visibility, isOwner, isFollower) ? ReadinessStatus : null);
+    }
+
+    // P3: the viewed profile decides which earned segments a viewer may see, by the same rule as the
+    // personal segments. The earned data itself comes from other modules; this only gates it.
+    public VisibleEarnedIdentity EarnedVisibleTo(Guid viewerId, bool isFollower)
+    {
+        var isOwner = viewerId == UserId;
+        return new VisibleEarnedIdentity(
+            SegmentVisible(CompletedToursVisibility, isOwner, isFollower),
+            SegmentVisible(AchievementsVisibility, isOwner, isFollower));
     }
 
     private static bool SegmentVisible(ProfileVisibility visibility, bool isOwner, bool isFollower)

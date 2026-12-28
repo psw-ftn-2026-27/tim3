@@ -26,11 +26,15 @@ internal sealed class ProfileReadRepository : IProfileReadRepository
                 profile.Bio.Text,
                 profile.Bio.Visibility,
                 profile.ReadinessStatus.Text,
-                profile.ReadinessStatus.Visibility))
+                profile.ReadinessStatus.Visibility,
+                profile.CompletedToursVisibility,
+                profile.AchievementsVisibility))
             .FirstOrDefaultAsync();
 
         // A user who has not edited their profile yet has no row; the form opens empty and public.
-        return identity ?? new MyIdentityDto(null, string.Empty, ProfileVisibility.Everyone, string.Empty, ProfileVisibility.Everyone);
+        return identity ?? new MyIdentityDto(
+            null, string.Empty, ProfileVisibility.Everyone, string.Empty, ProfileVisibility.Everyone,
+            ProfileVisibility.Everyone, ProfileVisibility.Everyone);
     }
 
     public async Task<PageResult<SentFollowRequestRowDto>> GetSentRequestsAsync(Guid senderId, int page, int pageSize)

@@ -46,6 +46,12 @@
       }
       <div class="profile-identity">
         <h1>{{ profile.displayName }}</h1>
+        <p class="counts">
+          <strong>{{ profile.followerCount }}</strong>
+          {{ profile.followerCount === 1 ? 'follower' : 'followers' }}
+          <span aria-hidden="true">&nbsp;·&nbsp;</span>
+          <strong>{{ profile.followingCount }}</strong> following
+        </p>
         @if (profile.bio) {
           <p class="bio">{{ profile.bio }}</p>
         }
@@ -54,5 +60,10 @@
         }
       </div>
     </header>
+
+    <app-earned-identity
+      [completedTours]="profile.completedTours"
+      [achievements]="profile.achievements"
+    />
   }
 </div>

@@ -44,6 +44,14 @@ internal static class ProfileConfiguration
                 .HasMaxLength(20).HasDefaultValueSql("'Everyone'").ValueGeneratedNever();
         });
         builder.Navigation(profile => profile.ReadinessStatus).IsRequired();
+
+        // The earned segments carry only a visibility level, mapped as strings like the value objects'
+        // levels above: NOT NULL with an "Everyone" default so the migration succeeds on existing rows,
+        // and written always so an edit can return a segment to public.
+        builder.Property(profile => profile.CompletedToursVisibility).HasConversion<string>()
+            .HasMaxLength(20).HasDefaultValueSql("'Everyone'").ValueGeneratedNever();
+        builder.Property(profile => profile.AchievementsVisibility).HasConversion<string>()
+            .HasMaxLength(20).HasDefaultValueSql("'Everyone'").ValueGeneratedNever();
     }
 
     private static void ConfigureFollowRequest(EntityTypeBuilder<FollowRequest> builder)

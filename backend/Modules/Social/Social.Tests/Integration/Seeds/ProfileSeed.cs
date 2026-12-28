@@ -19,8 +19,9 @@ internal static class ProfileSeed
     public static readonly Profile FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack;
     public static readonly Profile FollowingAUserWithoutAProfile;
     public static readonly Profile FifthExplorerFollowingExplorerAndSecondExplorer;
-    // SixthExplorer has a filled-in identity, each segment with its own visibility, so a read
-    // of the owner's identity can be shown returning the stored text and per-segment levels.
+    // SixthExplorer has a filled-in identity, each segment with its own visibility (including the
+    // two earned segments with different levels), so a read of the owner's identity can be shown
+    // returning the stored text and every per-segment level.
     public static readonly Profile SixthExplorerWithAFilledIdentity;
 
     static ProfileSeed()
@@ -44,10 +45,15 @@ internal static class ProfileSeed
         // FourthExplorer is one of the users that exists in Identity and carries a filled identity
         // with a mixed visibility: an "everyone" bio and a "followers only" readiness status, so a
         // viewer who does not follow them sees the bio but not the status.
+        // FourthExplorer's earned segments have mixed visibility too: completed tours are public, but
+        // achievements are followers-only, so a viewer who does not follow them sees the tours (seeded
+        // in CompletedTourStubSeed) but not the achievements.
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack.UpdateIdentity(
             "/api/media/images/fourth.jpg",
             new Bio("Istražujem skrivene staze.", ProfileVisibility.Everyone),
-            new ReadinessStatus("Spreman za dugu turu.", ProfileVisibility.FollowersOnly));
+            new ReadinessStatus("Spreman za dugu turu.", ProfileVisibility.FollowersOnly),
+            ProfileVisibility.Everyone,
+            ProfileVisibility.FollowersOnly);
 
         FollowingAUserWithoutAProfile = new(Guid.NewGuid());
         FollowingAUserWithoutAProfile.SendFollowRequest(Guid.NewGuid(), true, DateTime.UtcNow);
@@ -60,7 +66,9 @@ internal static class ProfileSeed
         SixthExplorerWithAFilledIdentity.UpdateIdentity(
             "/api/media/images/sixth.jpg",
             new Bio("Planinar i vodič.", ProfileVisibility.Everyone),
-            new ReadinessStatus("Spreman za vikend turu.", ProfileVisibility.FollowersOnly));
+            new ReadinessStatus("Spreman za vikend turu.", ProfileVisibility.FollowersOnly),
+            ProfileVisibility.Everyone,
+            ProfileVisibility.FollowersOnly);
     }
 
     public static Profile[] All =>
