@@ -8,7 +8,10 @@ public static class NotificationTypeRegistry
 {
     private static readonly List<NotificationTypeRegistration> Registrations =
     [
-        new("chats.moderation", "Chat moderation", "Chats")
+        new("chats.moderation", "Chat moderation", "Chats"),
+        new("social.follow-request", "Follow requests", "Social"),
+        new("social.follow-request-accepted", "Accepted follow requests", "Social"),
+        new("social.blog-comment", "Blog comments", "Social")
     ];
 
     // Every registered type, for the user's notification settings (P1).
