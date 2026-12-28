@@ -18,7 +18,16 @@
   margin-bottom: 0;
 }
 
-// A reached key point: its name and the time it was reached in one row, its secret below.
+// A key point's name with the "Audio" badge beside it, when the key point has a recording.
+.point-name {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// A reached key point: its name and the time it was reached in one row, its secret and the
+// text of its recording below.
 .reached-point-head {
   display: flex;
   flex-wrap: wrap;

@@ -20,6 +20,14 @@ internal static class TourExecutionSeed
     public static readonly TourExecution ThirdExplorerAbandonedLimanPastTheLimanPark;
     public static readonly TourExecution SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead;
 
+    // Tourists who are used only for listening to an audio guide, one published and one not, so that
+    // no other test sees their purchases or their active executions.
+    public static readonly Guid TouristOnTheStrandId = Guid.Parse("30000000-0000-0000-0000-000000000002");
+    public static readonly Guid TouristOnTheMonasteriesId = Guid.Parse("30000000-0000-0000-0000-000000000003");
+    public static readonly TourExecution TouristActiveOnTheStrandPastTheBridge;
+    public static readonly TourExecution TouristActiveOnTheMonasteriesPastKrusedol;
+    public static readonly TourExecution TouristCompletedTheStrand;
+
     static TourExecutionSeed()
     {
         var oldTown = TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint;
@@ -53,6 +61,17 @@ internal static class TourExecutionSeed
         SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead = new(WellKnownUsers.SecondExplorer, homesteads.Id, new GeoLocation(45.3050, 19.8100));
         SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead.ReachKeyPoint(homesteads.KeyPoints[0].Id, false);
         SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead.Abandon();
+
+        var strand = TourSeed.PublishedFreeStrand;
+        TouristActiveOnTheStrandPastTheBridge = new(TouristOnTheStrandId, strand.Id, new GeoLocation(45.2410, 19.8560));
+        TouristActiveOnTheStrandPastTheBridge.ReachKeyPoint(strand.KeyPoints[0].Id, false);
+        TouristCompletedTheStrand = new(TouristOnTheStrandId, strand.Id, new GeoLocation(45.2420, 19.8570));
+        TouristCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[0].Id, false);
+        TouristCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[1].Id, true);
+
+        var monasteries = TourSeed.PublishedMonasteries;
+        TouristActiveOnTheMonasteriesPastKrusedol = new(TouristOnTheMonasteriesId, monasteries.Id, new GeoLocation(45.1190, 19.9420));
+        TouristActiveOnTheMonasteriesPastKrusedol.ReachKeyPoint(monasteries.KeyPoints[0].Id, false);
     }
 
     public static TourExecution[] All =>
@@ -61,6 +80,7 @@ internal static class TourExecutionSeed
         EighthExplorerActiveOnTheOldTownPastTheMainSquare, SixthExplorerCompletedTheOldTown,
         NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman, FourthExplorerActiveOnLimanAfterTheTrialExpired,
         LimanPastTheFreeKeyPointsBoughtDuringTheTrial, ThirdExplorerAbandonedLimanPastTheLimanPark,
-        SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead
+        SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead, TouristActiveOnTheStrandPastTheBridge,
+        TouristActiveOnTheMonasteriesPastKrusedol, TouristCompletedTheStrand
     ];
 }

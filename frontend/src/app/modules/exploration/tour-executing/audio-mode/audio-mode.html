@@ -1,0 +1,80 @@
+<section class="card audio-mode" aria-labelledby="audio-mode-title">
+  <header class="head">
+    <div class="title">
+      <p class="meta">Audio guide</p>
+      <h2 id="audio-mode-title" tabindex="-1">{{ keyPointName() }}</h2>
+    </div>
+    <!-- Starting over is needed less often than the controls below, so it is a small button
+         in the corner. -->
+    @if (!error() && !autoplayBlocked()) {
+      <button
+        class="button restart"
+        type="button"
+        title="Restart"
+        aria-label="Restart"
+        (click)="restart.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    }
+  </header>
+
+  <p class="transcript">{{ transcript() }}</p>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else {
+    <div class="position">
+      <!-- Before the browser knows the length, the bar is empty: 0 of 1. -->
+      <progress
+        aria-label="Recording played"
+        [value]="duration() > 0 ? currentTime() : 0"
+        [max]="duration() > 0 ? duration() : 1"
+      ></progress>
+      <p class="meta times">
+        <span>{{ elapsed() }}</span>
+        <span>{{ total() }}</span>
+      </p>
+    </div>
+
+    @if (autoplayBlocked()) {
+      <div class="controls">
+        <button class="button button--primary big" type="button" (click)="togglePlay.emit()">
+          Play recording
+        </button>
+      </div>
+    } @else {
+      <div class="controls">
+        <button class="button big" type="button" (click)="skip.emit(-10)">−10 s</button>
+        <button class="button button--primary big" type="button" (click)="togglePlay.emit()">
+          {{ playing() ? 'Pause' : 'Play' }}
+        </button>
+        <button class="button big" type="button" (click)="skip.emit(10)">+10 s</button>
+      </div>
+    }
+  }
+
+  <!-- A single tap does not leave the audio mode: the explorer holds the button for two
+       seconds, with the pointer or with Space or Enter, and watches it fill from the left. -->
+  <div class="exit">
+    <button
+      class="button hold-exit"
+      type="button"
+      [class.holding]="holding()"
+      (pointerdown)="holdStart.emit()"
+      (pointerup)="holdEnd.emit()"
+      (pointerleave)="holdEnd.emit()"
+      (pointercancel)="holdEnd.emit()"
+      (keydown.space)="holdStart.emit()"
+      (keyup.space)="holdEnd.emit()"
+      (keydown.enter)="holdStart.emit()"
+      (keyup.enter)="holdEnd.emit()"
+      (contextmenu)="$event.preventDefault()"
+    >
+      <span>{{ holding() ? 'Keep holding…' : 'Hold to exit' }}</span>
+    </button>
+  </div>
+</section>

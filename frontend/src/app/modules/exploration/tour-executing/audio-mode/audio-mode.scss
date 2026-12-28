@@ -1,0 +1,147 @@
+// The audio mode covers the whole screen, the header included, over a dark backdrop, so a phone
+// in a pocket cannot press a link and leave the tour. Only the card in the middle answers.
+:host {
+  backdrop-filter: var(--glass-blur);
+  background: var(--backdrop);
+  display: grid;
+  inset: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  place-items: center;
+  position: fixed;
+  z-index: 20;
+}
+
+// The explorer looks at the place, not at the screen, so the parts stand well apart and the
+// controls are big enough to hit without looking closely.
+.audio-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 44rem;
+  padding: var(--space-6);
+  width: 100%;
+}
+
+// The name on the left, the small restart button in the top right corner.
+.head {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title p,
+.title h2 {
+  margin: 0;
+}
+
+.restart {
+  align-items: center;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  height: 3rem;
+  padding: 0;
+  width: 3rem;
+}
+
+.restart svg {
+  fill: none;
+  height: 1.25rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 1.25rem;
+}
+
+.audio-mode h2 {
+  font-size: var(--font-size-xl);
+}
+
+.transcript {
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.position {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+progress {
+  accent-color: var(--color-accent);
+  height: 0.75rem;
+  width: 100%;
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: center;
+}
+
+.big {
+  font-size: var(--font-size-lg);
+  min-height: 4rem;
+  min-width: 7rem;
+}
+
+// "Hold to exit" stands apart from the controls, so it is not pressed by mistake.
+.exit {
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-5);
+}
+
+// A long press on a phone would otherwise select the label or open a menu.
+.hold-exit {
+  isolation: isolate;
+  min-height: 3.5rem;
+  min-width: 12rem;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+// While the explorer holds the button, a band fills it from the left in the two seconds the page
+// waits (HOLD_TO_EXIT_MS in active-tour.ts); letting go empties it quickly.
+.hold-exit::before {
+  background: var(--color-exploration);
+  content: '';
+  inset: 0;
+  position: absolute;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 150ms ease-out;
+  z-index: -1;
+}
+
+.hold-exit.holding::before {
+  transform: scaleX(1);
+  transition: transform 2s linear;
+}
+
+.hold-exit.holding {
+  color: var(--color-exploration-ink);
+}

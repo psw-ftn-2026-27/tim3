@@ -1,3 +1,4 @@
+using Exploration.Application.AudioGuides;
 using Exploration.Application.TourExecuting;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.Tours;
@@ -16,7 +17,9 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
     }
 
     // The next key point is the first one by order that the execution has not reached. Its projection
-    // selects only its name and location, so its secret never leaves the database.
+    // selects only its name and location, so its secret never leaves the database. The same holds for
+    // the recordings of a published audio guide: a reached key point gets its recording, the next one
+    // only learns that it has one. An unpublished guide gives nothing.
     public Task<ActiveTourDto?> GetActiveAsync(Guid touristId)
     {
         return _dbContext.TourExecutions
@@ -32,19 +35,31 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                         .Select(keyPoint => new ReachedKeyPointDto(
                             keyPoint.Name,
                             keyPoint.Secret,
-                            execution.Completions.First(completion => completion.KeyPointId == keyPoint.Id).ReachedAt))
+                            execution.Completions.First(completion => completion.KeyPointId == keyPoint.Id).ReachedAt,
+                            _dbContext.AudioGuides
+                                .Where(audioGuide => audioGuide.TourId == tour.Id && audioGuide.IsPublished)
+                                .SelectMany(audioGuide => audioGuide.Recordings)
+                                .Where(recording => recording.KeyPointId == keyPoint.Id)
+                                .Select(recording => new AudioRecordingDto(recording.AudioAddress, recording.Transcript))
+                                .FirstOrDefault()))
                         .ToList(),
                     tour.KeyPoints
                         .Where(keyPoint => !execution.Completions.Any(completion => completion.KeyPointId == keyPoint.Id))
                         .OrderBy(keyPoint => keyPoint.Order)
                         .Select(keyPoint => new NextKeyPointDto(
                             keyPoint.Name,
-                            new GeoLocationDto(keyPoint.Location.Latitude, keyPoint.Location.Longitude)))
+                            new GeoLocationDto(keyPoint.Location.Latitude, keyPoint.Location.Longitude),
+                            false,
+                            _dbContext.AudioGuides.Any(audioGuide => audioGuide.TourId == tour.Id
+                                && audioGuide.IsPublished
+                                && audioGuide.Recordings.Any(recording => recording.KeyPointId == keyPoint.Id))))
                         .FirstOrDefault()))
             .FirstOrDefaultAsync();
     }
 
-    // Another tourist's execution is reported as missing, so its existence is not revealed.
+    // Another tourist's execution is reported as missing, so its existence is not revealed. Reached key
+    // points carry their recordings when the tour's audio guide is published, so the page can still play
+    // the last key point's recording after the tour has ended.
     public Task<TourExecutionDto?> GetByIdAsync(Guid touristId, Guid executionId)
     {
         return _dbContext.TourExecutions
@@ -60,7 +75,13 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                         .Select(keyPoint => new ReachedKeyPointDto(
                             keyPoint.Name,
                             keyPoint.Secret,
-                            execution.Completions.First(completion => completion.KeyPointId == keyPoint.Id).ReachedAt))
+                            execution.Completions.First(completion => completion.KeyPointId == keyPoint.Id).ReachedAt,
+                            _dbContext.AudioGuides
+                                .Where(audioGuide => audioGuide.TourId == tour.Id && audioGuide.IsPublished)
+                                .SelectMany(audioGuide => audioGuide.Recordings)
+                                .Where(recording => recording.KeyPointId == keyPoint.Id)
+                                .Select(recording => new AudioRecordingDto(recording.AudioAddress, recording.Transcript))
+                                .FirstOrDefault()))
                         .ToList()))
             .FirstOrDefaultAsync();
     }
