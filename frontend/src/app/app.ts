@@ -1,5 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { Account } from './core/auth/account';
+import { ConfirmEmailBar } from './core/auth/confirm-email-bar/confirm-email-bar';
 import { Consent } from './core/consent/consent';
 import { ExplorerStatus } from './core/header/explorer-status';
 import { Header } from './core/header/header';
@@ -11,7 +13,7 @@ const GLASS = '.button, .card, .table tbody tr';
 const TILTING = 'a.card, article.card';
 
 @Component({
-  imports: [Header, RouterOutlet],
+  imports: [ConfirmEmailBar, Header, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -24,7 +26,8 @@ const TILTING = 'a.card, article.card';
 })
 export class App {
   protected readonly consent = inject(Consent);
-  protected readonly status = inject(ExplorerStatus);
+  private readonly status = inject(ExplorerStatus);
+  protected readonly account = inject(Account);
   private readonly unreadNotifications = inject(UnreadNotifications);
   // Injected only to start page-view tracking for the whole visit.
   private readonly analytics = inject(Analytics);
@@ -39,6 +42,11 @@ export class App {
   constructor() {
     void this.unreadNotifications.reload();
     void this.unreadNotifications.connect();
+  }
+
+  protected refresh() {
+    this.status.reload();
+    this.account.recheck();
   }
 
   // The light follows the pointer: the element under it gets the pointer position

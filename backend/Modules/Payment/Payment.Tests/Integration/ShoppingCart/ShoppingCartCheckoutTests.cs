@@ -98,6 +98,18 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Buyer_with_an_unconfirmed_address_cannot_buy_what_is_in_the_cart()
+    {
+        var cart = ShoppingCartSeed.UnconfirmedBuyerCart;
+        using var client = Factory.CreateClientFor(cart.UserId, "explorer");
+
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
+
+        await AssertRejectedAsync(response);
+        await AssertCheckoutUnchangedAsync(cart, WalletSeed.UnconfirmedBuyerWalletWithDeposit);
+    }
+
+    [Fact]
     public async Task One_archived_tour_blocks_the_entire_purchase()
     {
         var cart = ShoppingCartSeed.ArchivedCheckoutCart;

@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+// The header leaves room under itself for the page (core/header/header.scss). The bar moves up
+// into that room and leaves the same room below, so it touches the header and not the page.
+.bar {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: calc(var(--space-6) * 1.25);
+  margin-top: calc(var(--space-6) * -1.25);
+  padding-block: var(--space-3);
+}
+
+.content {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+// The first text takes the free room, so the button stays on the right.
+.content p {
+  font-size: var(--font-size-sm);
+  margin: 0;
+}
+
+.content p:first-child {
+  flex: 1 1 20rem;
+}

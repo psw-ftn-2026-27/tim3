@@ -31,6 +31,7 @@
     }
 
     <div class="group">
+      <a class="item" routerLink="/change-password" (click)="close()">Change password</a>
       <button class="item" type="button" (click)="switchTheme($event)">
         {{ dark() ? 'Light theme' : 'Dark theme' }}
       </button>
