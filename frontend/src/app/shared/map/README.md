@@ -1,6 +1,6 @@
 # Map with locations
 
-The `LocationMap` component (`app-location-map`) is the platform's shared display component. It shows a map with one pin on every location it is given, optionally a route between them (straight lines or along the streets), and reports the route's length. Optionally it also shows a circle around a given centre. Optionally the user chooses a sequence of locations on it, the circle's centre, or one of the pins shown. Modules use it on their pages but do not change it. The platform page `/map` (`core/map/`) is an example of its use.
+The `LocationMap` component (`app-location-map`) is the platform's shared display component. It shows a map with one pin on every location it is given, optionally a route between them (straight lines or along the streets), and reports the route's length. Optionally it also shows a circle around a given centre, and areas with their own colours and labels. Optionally the user chooses a sequence of locations on it, the circle's centre, one of the pins shown, or one of the areas shown. Modules use it on their pages but do not change it. The platform page `/map` (`core/map/`) is an example of its use.
 
 ## Inputs and outputs
 
@@ -24,15 +24,19 @@ The `LocationMap` component (`app-location-map`) is the platform's shared displa
 - `circleCenterSet` is an output with the clicked place (`MapLocation`) while picking a circle.
 - `pickingPin: boolean` (default `false`) turns on picking a pin (see below): a click on a pin highlights it.
 - `pinPicked` is an output with the index (`number`) of the picked location in the `locations` array the page passed. It is reported only while picking a pin.
+- `areas: MapArea[]` (default `[]`, no areas) are the areas the map draws (see below). `MapArea` is `{ boundary: MapLocation[]; color: string; label: string; highlighted: boolean }` and is imported from `location-map.ts`.
+- `pickingArea: boolean` (default `false`) is a click mode: while it is on, a click on an area picks it instead of changing the sequence.
+- `areaPicked` is an output with the index (`number`) of the picked area in the `areas` array the page passed. It is reported only while picking an area.
 
 ## Look and view
 
-The basemap is OpenStreetMap, with the attribution in the map's corner; it needs no account or key. A colour filter on the tiles follows the site's theme: soft greys in the light theme and an inverted dark map in the dark theme, switched as soon as the user changes the theme. The route and circle are drawn in the accent colour, which stands out on both.
+The basemap is OpenStreetMap, with the attribution in the map's corner; it needs no account or key. A colour filter on the tiles follows the site's theme: soft greys in the light theme and an inverted dark map in the dark theme, switched as soon as the user changes the theme. The route and circle are drawn in the accent colour, which stands out on both. Areas are drawn in the colours the page gives them, under the pins, the route and the circle.
 
-When the map gets new things to show, it frames all pins, the position pin and the whole circle. With no location at all it shows Novi Sad. Otherwise the map keeps the view (panning and zoom) the user set:
+When the map gets new things to show, it frames all pins, the position pin, the whole circle and all areas. With nothing to show it shows Novi Sad. Otherwise the map keeps the view (panning and zoom) the user set:
 
 - when the map is redrawn without new things to show (the route arrived from the server, the route kind, click mode or theme changed);
 - when the sequence changed by the user's click or drag on the map, because the user did it on the part of the map they see;
+- when only the colour, label or highlighting of the areas changed, and their boundaries stayed the same;
 - when only the position pin moved that was already on the map, because the user set it by clicking on the part of the map they see.
 
 As soon as there is something to show, a "Show all" button in the top right corner frames everything again.
@@ -134,7 +138,7 @@ Saving the sequence is the page's job, as is checking the smallest required numb
 
 Features that depend on the user being on the spot ask for their current position. Until the position comes from a phone, the user sets it by clicking on the map. Whether the map offers setting the position is decided by the page; the platform page `/map` is an example.
 
-The map always shows the saved position from the `position` input as a green square without a number, unlike the location pins; the position pin is not dragged and not removed by a click. With `[positionSettable]="true"` the map also:
+The map always shows the saved position from the `position` input as a green square without a number, unlike the location pins; the position pin is not dragged and not removed by a click. A click on it goes to the map, except while picking an area, when it does nothing. With `[positionSettable]="true"` the map also:
 
 - when `positionMissing` is true, shows the message "Your position has not been set yet." on the map;
 - while `settingPosition` is on, reports the clicked place through `positionSet`, and the sequence's pins are not added, moved or removed;
@@ -155,11 +159,11 @@ The component does not keep the position. The page sends the clicked place to th
 />
 ```
 
-The page chooses the click mode, on `/map` with the buttons "Choose sequence", "Set position", "Choose circle" and "Pick a pin".
+The page chooses the click mode, on `/map` with the buttons "Choose sequence", "Set position", "Choose circle", "Pick a pin" and "Pick an area".
 
 ## Circle and choosing its centre
 
-A circle shows an area, for example the tour search area (E23) or the area for finding a hidden location (G21). The map draws it only when the page passes `circle`, with a centre and a radius in metres. The circle covers the points whose distance from the centre, measured along the Earth's surface, is not greater than the radius. It is drawn in the accent colour, like the route, and does not take clicks, so a click inside the circle goes to the map.
+A circle shows an area, for example the tour search area (E23) or the area for finding a hidden location (G21). The map draws it only when the page passes `circle`, with a centre and a radius in metres. The circle covers the points whose distance from the centre, measured along the Earth's surface, is not greater than the radius. It is drawn in the accent colour, like the route, and does not take clicks, so a click inside the circle goes to the map, or to the area under it while picking an area.
 
 The page sets the radius, and the component draws what it gets. When the page changes the radius, the circle is drawn again around the same centre. The page shows the radius in whatever unit suits it (for example km), but passes it to the map in metres. The page checks the radius is valid; until it is, the page passes `circle` as `null`.
 
@@ -184,7 +188,7 @@ protected readonly circle = computed<MapCircle | null>(() => {
 />
 ```
 
-The map does not report which points or entities are inside the circle, because it does not know module entities; the module's server decides that (for example Exploration in the location-based tour search). On the `/map` page the click mode is chosen with the buttons "Choose sequence", "Set position", "Choose circle" and "Pick a pin", so exactly one is always on; the radius is set in the "Radius (m)" field, and the circle is removed with the "Remove circle" button.
+The map does not report which points or entities are inside the circle, because it does not know module entities; the module's server decides that (for example Exploration in the location-based tour search). On the `/map` page the click mode is chosen with the buttons "Choose sequence", "Set position", "Choose circle", "Pick a pin" and "Pick an area", so exactly one is always on; the radius is set in the "Radius (m)" field, and the circle is removed with the "Remove circle" button.
 
 ## Picking a pin
 
@@ -226,9 +230,53 @@ protected search(): void {
 />
 ```
 
-Picking a pin can be turned on together with choosing a sequence (`selectable` and `pickingPin`), as the tour editor does: pins stay numbered and draggable, a click on the empty map adds a pin, and a click on a pin reports its index instead of removing it. Setting the position wins: while it is on (`positionSettable` and `settingPosition`), a click on a pin reports no index. Picking a pin and picking a circle can go together, as E23 uses them: a click on the empty map reports the circle's centre, and a click on a pin reports the index and no centre.
+Picking a pin can be turned on together with choosing a sequence (`selectable` and `pickingPin`), as the tour editor does: pins stay numbered and draggable, a click on the empty map adds a pin, and a click on a pin reports its index instead of removing it. Setting the position wins: while it is on (`positionSettable` and `settingPosition`), a click on a pin reports no index. Picking a pin and picking a circle can go together, as E23 uses them: a click on the empty map reports the circle's centre, and a click on a pin reports the index and no centre. How it goes together with picking an area is described below.
 
 On the `/map` page pin picking is turned on with the "Pick a pin" button; below the map it shows the picked location or "No pin picked.", and the "Other locations" button stands in for a new search.
+
+## Areas and picking an area
+
+Areas show parts of the map and their state, for example which neighbourhoods are free and which are conquered. The map draws every area in `areas`, and for each one the page sets:
+
+- `boundary`, the corners in order, at least three; the map joins the last one with the first;
+- `color`, any CSS colour, best a token (for example `'var(--color-success)'`), so it fits both themes;
+- `label`, the text in the middle of the area, always shown as plain text, never as HTML;
+- `highlighted`, whether the area stands out from the others with a thicker border and a stronger fill.
+
+The map does not know teams, clubs, conquering or saved neighbourhoods: the page decides what a colour and a label mean. Areas are expected not to overlap, and the map does not check it. To show a new state, the page passes a new array; while the boundaries stay the same, the map keeps the user's view.
+
+Without `pickingArea` areas do not take clicks, so a click inside an area works as on the empty map, for example it adds a pin while choosing a sequence. With `[pickingArea]="true"`:
+
+- a click on an area reports its index through `areaPicked`, one area per click;
+- a click outside all areas does nothing;
+- a click on a pin does not pick the area under it;
+- the sequence's pins are not added, moved or removed, so `locationsChange` is not reported.
+
+Setting the position (`positionSettable` and `settingPosition`) and picking a circle (`pickingCircle`) win: while one of them is on, a click reports the position or the centre, and no area. Picking a pin can go together with picking an area when `selectable` is off: a click on a pin reports the pin's index, and a click on an area the area's index.
+
+The component does not keep the picked area and does not highlight it by itself. The page builds the areas from its entities in the same order, finds the entity through the index, and highlights the area through `highlighted` if it wants to. When the page loads other areas, it clears its picked index, because the index would point to another entity in the new list.
+
+```ts
+protected readonly pickedAreaIndex = signal<number | null>(null);
+protected readonly areas = computed<MapArea[]>(() =>
+  this.neighbourhoods().map((neighbourhood, i) => ({
+    boundary: neighbourhood.boundary,
+    color: neighbourhood.team?.color ?? 'var(--color-text-muted)',
+    label: `${neighbourhood.name}: ${neighbourhood.team?.name ?? 'free'}`,
+    highlighted: i === this.pickedAreaIndex(),
+  })),
+);
+```
+
+```html
+<app-location-map
+  [areas]="areas()"
+  [pickingArea]="true"
+  (areaPicked)="pickedAreaIndex.set($event)"
+/>
+```
+
+The `/map` page shows a few Novi Sad neighbourhoods, free ones in grey and conquered ones in the colours of made-up teams. Area picking is turned on with the "Pick an area" button; below the map it shows the picked neighbourhood or "No area picked.", and the "Conquer" button changes the colour and label of the picked one, only on the page.
 
 ## Reading the position from a module
 
@@ -248,5 +296,5 @@ A module never reads the position through the position endpoints, because they s
 
 - Use the map only through the inputs and outputs described above. Do not access Leaflet from a module and do not add it to a module; a new map capability is a request to the platform team.
 - The page passes the locations to the component and reads them with its own `httpResource`. The only thing the component reads from the server itself is the street route, through its own `httpResource`. This is a deliberately approved exception to the rule that a resource lives only in the page: that way the whole failure handling (straight lines, message, straight-line length, output) is in one place, and modules use only the inputs and outputs. The exception holds only for platform components in `shared/`; in modules a resource still lives only in the page.
-- The component draws through the Leaflet library outside the component tree, so it uses `effect()` and access to its element (`inject(ElementRef)`). The Leaflet map is made once and removed with the component (`inject(DestroyRef)`); every drawing replaces only the pins, route and circle, so the tiles are not loaded again and the map does not flicker. This is an approved exception to the Angular subset, only for this component; do not copy it into modules. Leaflet builds the HTML of numbered pins and of pins in pin picking outside the template, so the component's styles do not reach it and the pins are styled inline with token values (`var(--color-accent)` and the like).
+- The component draws through the Leaflet library outside the component tree, so it uses `effect()` and access to its element (`inject(ElementRef)`). The Leaflet map is made once and removed with the component (`inject(DestroyRef)`); every drawing replaces only the pins, route, circle and areas, so the tiles are not loaded again and the map does not flicker. This is an approved exception to the Angular subset, only for this component; do not copy it into modules. Leaflet builds the HTML of numbered pins, of pins in pin picking and of area labels outside the template, so the component's styles do not reach it and they are styled inline with token values (`var(--color-accent)` and the like).
 - To pick light or dark tiles, the component injects the `Theme` service from `core/theme/` and reads its `dark` signal. This is the only import from `core/` into `shared/` and is likewise an approved exception for this component only; presentational components in modules still inject nothing.
