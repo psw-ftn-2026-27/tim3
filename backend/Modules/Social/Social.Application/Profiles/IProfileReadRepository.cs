@@ -14,4 +14,5 @@ public interface IProfileReadRepository
     Task<PageResult<Guid>> GetFollowerIdsAsync(Guid userId, int page, int pageSize);
     Task<PageResult<Guid>> GetFollowingIdsAsync(Guid userId, int page, int pageSize);
     Task<List<Guid>> GetFollowingIdsAsync(Guid userId);
+    Task<Dictionary<Guid, string?>> GetAvatarUrlsAsync(List<Guid> userIds);
 }

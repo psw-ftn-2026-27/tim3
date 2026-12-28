@@ -32,7 +32,25 @@ public sealed class BlogReadingQueries
         }
 
         blog = blog with { Comments = await WithAuthorNamesAsync(blog.Comments) };
-        return (await WithTourNamesAsync([blog]))[0];
+        return (await WithAuthorDisplayNamesAsync(await WithTourNamesAsync([blog])))[0];
+    }
+
+    // Each blog's author name is Identity's to tell, fetched in a single batch by author ID, the
+    // same way comment author names and tour names are resolved.
+    private async Task<List<BlogDto>> WithAuthorDisplayNamesAsync(List<BlogDto> blogs)
+    {
+        var authorIds = blogs.Select(blog => blog.AuthorId).Distinct().ToList();
+        if (authorIds.Count == 0)
+        {
+            return blogs;
+        }
+
+        var names = await _identityApi.GetDisplayNamesAsync(authorIds);
+        var namesById = names.ToDictionary(name => name.UserId, name => name.DisplayName);
+
+        return blogs
+            .Select(blog => blog with { AuthorDisplayName = namesById.GetValueOrDefault(blog.AuthorId, "") })
+            .ToList();
     }
 
     private async Task<List<CommentDto>> WithAuthorNamesAsync(List<CommentDto> comments)
@@ -76,7 +94,7 @@ public sealed class BlogReadingQueries
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var result = await _blogReadRepository.GetPublishedAsync(page, pageSize);
-        return result with { Items = await WithTourNamesAsync(result.Items) };
+        return result with { Items = await WithAuthorDisplayNamesAsync(await WithTourNamesAsync(result.Items)) };
     }
 
     // Highlighted (P1/P2): the tour's published blogs whose author the current user both follows
@@ -88,7 +106,7 @@ public sealed class BlogReadingQueries
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var result = await _blogReadRepository.GetByTourAsync(tourId, page, pageSize);
-        var blogs = result with { Items = await WithTourNamesAsync(result.Items) };
+        var blogs = result with { Items = await WithAuthorDisplayNamesAsync(await WithTourNamesAsync(result.Items)) };
 
         var followingIds = await _profileReadRepository.GetFollowingIdsAsync(currentUserId);
         var completerIds = followingIds.Count == 0
@@ -96,7 +114,7 @@ public sealed class BlogReadingQueries
             : await _explorationApi.GetTourCompletersAsync(tourId, followingIds);
         var highlighted = completerIds.Count == 0
             ? []
-            : await WithTourNamesAsync(await _blogReadRepository.GetPublishedByTourAndAuthorsAsync(tourId, completerIds));
+            : await WithAuthorDisplayNamesAsync(await WithTourNamesAsync(await _blogReadRepository.GetPublishedByTourAndAuthorsAsync(tourId, completerIds)));
 
         var tourNames = await _explorationApi.GetTourNamesAsync([tourId]);
         var tourName = tourNames.FirstOrDefault(name => name.TourId == tourId)?.Name;

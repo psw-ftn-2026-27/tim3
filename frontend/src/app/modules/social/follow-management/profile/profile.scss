@@ -19,6 +19,11 @@ img.avatar--large {
   object-fit: cover;
 }
 
+// Avatars in the people lists are images, so they fill the circle without stretching.
+img.avatar {
+  object-fit: cover;
+}
+
 .profile-identity {
   flex: 1;
   min-width: 0;

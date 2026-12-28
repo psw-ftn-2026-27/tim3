@@ -29,9 +29,14 @@ public sealed class FollowRequestingQueries
         var users = await _identityApi.SearchUsersAsync(text, userId, page, pageSize);
         var profile = await _profileRepository.GetByUserIdAsync(userId) ?? new Profile(userId);
         var now = DateTime.UtcNow;
+        var avatars = await _profileReadRepository.GetAvatarUrlsAsync(users.Items.Select(user => user.UserId).ToList());
 
         var items = users.Items
-            .Select(user => new FoundUserDto(user.UserId, user.DisplayName, ToDto(profile.RelationTo(user.UserId, now))))
+            .Select(user => new FoundUserDto(
+                user.UserId,
+                user.DisplayName,
+                avatars.GetValueOrDefault(user.UserId),
+                ToDto(profile.RelationTo(user.UserId, now))))
             .ToList();
         return new PageResult<FoundUserDto>(items, users.TotalCount);
     }
@@ -42,11 +47,14 @@ public sealed class FollowRequestingQueries
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var rows = await _profileReadRepository.GetSentRequestsAsync(userId, page, pageSize);
-        var names = await GetDisplayNamesAsync(rows.Items.Select(row => row.RecipientId).ToList());
+        var recipientIds = rows.Items.Select(row => row.RecipientId).ToList();
+        var names = await GetDisplayNamesAsync(recipientIds);
+        var avatars = await _profileReadRepository.GetAvatarUrlsAsync(recipientIds);
 
         var items = rows.Items
             .Select(row => new SentFollowRequestDto(
-                row.Id, row.RecipientId, names.GetValueOrDefault(row.RecipientId, ""), row.SentAt, row.Status))
+                row.Id, row.RecipientId, names.GetValueOrDefault(row.RecipientId, ""),
+                avatars.GetValueOrDefault(row.RecipientId), row.SentAt, row.Status))
             .ToList();
         return new PageResult<SentFollowRequestDto>(items, rows.TotalCount);
     }
@@ -57,11 +65,14 @@ public sealed class FollowRequestingQueries
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var rows = await _profileReadRepository.GetIncomingRequestsAsync(userId, page, pageSize);
-        var names = await GetDisplayNamesAsync(rows.Items.Select(row => row.SenderId).ToList());
+        var senderIds = rows.Items.Select(row => row.SenderId).ToList();
+        var names = await GetDisplayNamesAsync(senderIds);
+        var avatars = await _profileReadRepository.GetAvatarUrlsAsync(senderIds);
 
         var items = rows.Items
             .Select(row => new IncomingFollowRequestDto(
-                row.Id, row.SenderId, names.GetValueOrDefault(row.SenderId, ""), row.SentAt))
+                row.Id, row.SenderId, names.GetValueOrDefault(row.SenderId, ""),
+                avatars.GetValueOrDefault(row.SenderId), row.SentAt))
             .ToList();
         return new PageResult<IncomingFollowRequestDto>(items, rows.TotalCount);
     }

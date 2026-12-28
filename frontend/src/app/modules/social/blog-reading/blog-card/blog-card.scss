@@ -29,16 +29,22 @@ h2 {
   margin: 0;
 }
 
-// At most three lines of the description; the rest is on the blog page.
-.description {
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+// The author's name, tucked right under the title: small, muted, and a link to their profile.
+// align-self and position lift it above the card-covering title link so only the name is clickable,
+// while margin-bottom: auto pushes the footer to the bottom so cards stay equally tall.
+.author {
+  align-self: flex-start;
   color: var(--color-text-muted);
-  display: -webkit-box;
-  flex: 1;
-  line-clamp: 3;
+  font-size: var(--font-size-sm);
   margin: 0;
-  overflow: hidden;
+  margin-bottom: auto;
+  margin-top: calc(-1 * var(--space-2));
+  position: relative;
+  text-decoration: none;
+}
+
+.author:hover {
+  text-decoration: underline;
 }
 
 .title {

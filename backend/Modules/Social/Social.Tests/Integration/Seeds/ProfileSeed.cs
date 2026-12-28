@@ -24,6 +24,10 @@ internal static class ProfileSeed
     // returning the stored text and every per-segment level.
     public static readonly Profile SixthExplorerWithAFilledIdentity;
 
+    // FourthExplorer follows this user, who does not follow back. A request from this user to
+    // FourthExplorer is therefore accepted at once (P4), which must not be a "follow request".
+    public static readonly Guid UserFollowedByFourthExplorer = Guid.NewGuid();
+
     static ProfileSeed()
     {
         ExplorerPendingToSecondExplorer = new(WellKnownUsers.Explorer);
@@ -41,7 +45,7 @@ internal static class ProfileSeed
 
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack = new(WellKnownUsers.FourthExplorer);
         FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack.SendFollowRequest(WellKnownUsers.ThirdExplorer, true, DateTime.UtcNow);
-        FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack.SendFollowRequest(Guid.NewGuid(), true, DateTime.UtcNow);
+        FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack.SendFollowRequest(UserFollowedByFourthExplorer, true, DateTime.UtcNow);
         // FourthExplorer is one of the users that exists in Identity and carries a filled identity
         // with a mixed visibility: an "everyone" bio and a "followers only" readiness status, so a
         // viewer who does not follow them sees the bio but not the status.

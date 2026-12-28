@@ -17,6 +17,7 @@ export interface CommentDto {
 export interface BlogDto {
   id: string;
   authorId: string;
+  authorDisplayName: string;
   title: string;
   description: string;
   createdAt: string;
@@ -100,6 +101,7 @@ export interface RelationDto {
 export interface FoundUserDto {
   userId: string;
   displayName: string;
+  avatarUrl: string | null;
   relation: RelationDto;
 }
 
@@ -107,6 +109,7 @@ export interface SentFollowRequestDto {
   id: string;
   recipientId: string;
   recipientDisplayName: string;
+  recipientAvatarUrl: string | null;
   sentAt: string;
   status: FollowRequestStatus;
 }
@@ -115,6 +118,7 @@ export interface IncomingFollowRequestDto {
   id: string;
   senderId: string;
   senderDisplayName: string;
+  senderAvatarUrl: string | null;
   sentAt: string;
 }
 
@@ -152,6 +156,7 @@ export interface UpdateIdentityDto {
 export interface ConnectedUserDto {
   userId: string;
   displayName: string;
+  avatarUrl: string | null;
 }
 
 export interface CompletedTourDto {
