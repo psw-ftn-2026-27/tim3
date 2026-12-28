@@ -125,6 +125,13 @@ internal sealed class ProfileReadRepository : IProfileReadRepository
             .ToListAsync();
     }
 
+    public Task<List<FollowDto>> GetAllFollowsAsync()
+    {
+        return _dbContext.Profiles
+            .SelectMany(profile => profile.Following, (profile, followedId) => new FollowDto(profile.UserId, followedId))
+            .ToListAsync();
+    }
+
     // Avatars for a batch of users, so a list of people can show each one's picture.
     // A user who never edited their profile has no row and so no entry here.
     public async Task<Dictionary<Guid, string?>> GetAvatarUrlsAsync(List<Guid> userIds)

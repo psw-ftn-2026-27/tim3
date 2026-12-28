@@ -1,3 +1,4 @@
+using Recommendations.Contracts;
 using Social.Application.Profiles;
 using Social.Domain.Profiles;
 
@@ -7,11 +8,16 @@ public sealed class FollowManagementService
 {
     private readonly IProfileRepository _profileRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IRecommendationsApi _recommendationsApi;
 
-    public FollowManagementService(IProfileRepository profileRepository, IUnitOfWork unitOfWork)
+    public FollowManagementService(
+        IProfileRepository profileRepository,
+        IUnitOfWork unitOfWork,
+        IRecommendationsApi recommendationsApi)
     {
         _profileRepository = profileRepository;
         _unitOfWork = unitOfWork;
+        _recommendationsApi = recommendationsApi;
     }
 
     public async Task RemoveFollowerAsync(Guid userId, Guid followerId)
@@ -26,6 +32,7 @@ public sealed class FollowManagementService
 
         FollowerRemoval.Remove(remover, follower);
         await _unitOfWork.SaveChangesAsync();
+        _recommendationsApi.RequestRefresh();
     }
 
     public async Task UnfollowAsync(Guid userId, Guid followedId)
@@ -34,5 +41,6 @@ public sealed class FollowManagementService
 
         profile.Unfollow(followedId);
         await _unitOfWork.SaveChangesAsync();
+        _recommendationsApi.RequestRefresh();
     }
 }

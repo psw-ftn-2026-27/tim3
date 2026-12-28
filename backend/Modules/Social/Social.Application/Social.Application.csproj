@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\Exploration\Exploration.Contracts\Exploration.Contracts.csproj" />
     <ProjectReference Include="..\..\Games\Games.Contracts\Games.Contracts.csproj" />
     <ProjectReference Include="..\..\Notifications\Notifications.Contracts\Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\Recommendations\Recommendations.Contracts\Recommendations.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

@@ -35,6 +35,8 @@ MODULES = {
     "Notifications": ("Notifications", "NotificationsDbContext",
                       ["Notifications/Core/", "Notifications/Infrastructure/Persistence/"]),
     "Chats": ("Chats", "ChatsDbContext", ["Chats/Core/", "Chats/Infrastructure/Persistence/"]),
+    "Recommendations": ("Recommendations", "RecommendationsDbContext",
+                        ["Recommendations/Core/", "Recommendations/Infrastructure/Persistence/"]),
 }
 
 

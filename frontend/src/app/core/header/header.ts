@@ -7,6 +7,9 @@ import { ExplorerStatus } from './explorer-status';
 import { StatusChips } from './status-chips/status-chips';
 import { UserMenu } from './user-menu/user-menu';
 
+// Nobody wants to return to these after logging in, so they pass on the address they were given.
+const ACCOUNT_PAGES = ['login', 'register', 'forgot-password', 'reset-password', 'confirm-email'];
+
 // The bar at the top of every page: the main links, the explorer's XP, wallet and cart, the
 // bell and the account menu. Under it are the pages of the open module. On a phone or a tablet
 // the main links move to a bar at the bottom of the screen (see header.scss).
@@ -47,8 +50,8 @@ export class Header {
   ];
 
   // The pages of each module that this user may open, shown while the module is open.
-  // Bundles, coupons and trial analytics belong to Payment, but the user reaches them from Tours,
-  // where tours are bought and sold. The wallet's own pages have tabs in Payment.
+  // Bundles, coupons, partner pages and trial analytics belong to Payment, but the user reaches
+  // them from Tours, where tours are bought and sold. The wallet's own pages have tabs in Payment.
   protected readonly modules = computed(() => {
     const loggedIn = this.auth.isLoggedIn();
     const explorer = this.status.isExplorer();
@@ -69,6 +72,18 @@ export class Header {
             shown: explorer,
           },
           { path: '/payment/coupons', label: 'My coupons', exact: false, shown: explorer },
+          {
+            path: '/payment/partner-campaigns',
+            label: 'Partner Campaigns',
+            exact: false,
+            shown: explorer,
+          },
+          {
+            path: '/payment/partner-collections',
+            label: 'My Partner Collections',
+            exact: false,
+            shown: explorer,
+          },
           {
             path: '/payment/trial-analytics',
             label: 'Trial analytics',
@@ -115,6 +130,21 @@ export class Header {
         ],
       },
     ].map((module) => ({ ...module, links: module.links.filter((link) => link.shown) }));
+  });
+
+  // The open page with its parameters, so a guest who logs in from the header returns to it.
+  protected readonly returnUrl = computed<string | null>(() => {
+    const url = this.router.lastSuccessfulNavigation()?.finalUrl;
+    if (!url) {
+      return null;
+    }
+    const firstSegment = url.root.children['primary']?.segments[0]?.path;
+    if (firstSegment === undefined) {
+      return null;
+    }
+    return ACCOUNT_PAGES.includes(firstSegment)
+      ? (url.queryParams['returnUrl'] ?? null)
+      : url.toString();
   });
 
   // Position and width of the shared pill behind the main links, in pixels.

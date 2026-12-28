@@ -1,3 +1,4 @@
+using Recommendations.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.Clubs;
 using Social.Domain.Clubs;
@@ -8,11 +9,16 @@ public sealed class ClubManagementService
 {
     private readonly IClubRepository _clubRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IRecommendationsApi _recommendationsApi;
 
-    public ClubManagementService(IClubRepository clubRepository, IUnitOfWork unitOfWork)
+    public ClubManagementService(
+        IClubRepository clubRepository,
+        IUnitOfWork unitOfWork,
+        IRecommendationsApi recommendationsApi)
     {
         _clubRepository = clubRepository;
         _unitOfWork = unitOfWork;
+        _recommendationsApi = recommendationsApi;
     }
 
     public async Task<Guid> CreateAsync(Guid userId, CreateClubDto dto)
@@ -44,6 +50,7 @@ public sealed class ClubManagementService
         club.EnsureCanBeDeletedBy(userId);
         _clubRepository.Remove(club);
         await _unitOfWork.SaveChangesAsync();
+        _recommendationsApi.RequestRefresh();
     }
 
     private async Task<Club> GetClubAsync(Guid clubId)

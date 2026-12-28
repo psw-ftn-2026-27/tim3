@@ -1,5 +1,6 @@
 using Identity.Contracts;
 using Notifications.Contracts;
+using Recommendations.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.Profiles;
 using Social.Domain.Profiles;
@@ -14,17 +15,20 @@ public sealed class FollowRequestingService
     private readonly IProfileRepository _profileRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IIdentityApi _identityApi;
+    private readonly IRecommendationsApi _recommendationsApi;
     private readonly INotificationsApi _notificationsApi;
 
     public FollowRequestingService(
         IProfileRepository profileRepository,
         IUnitOfWork unitOfWork,
         IIdentityApi identityApi,
+        IRecommendationsApi recommendationsApi,
         INotificationsApi notificationsApi)
     {
         _profileRepository = profileRepository;
         _unitOfWork = unitOfWork;
         _identityApi = identityApi;
+        _recommendationsApi = recommendationsApi;
         _notificationsApi = notificationsApi;
     }
 
@@ -54,6 +58,11 @@ public sealed class FollowRequestingService
                 dto.RecipientId, FollowRequestType, "New follow request",
                 "Someone sent you a follow request.", "/social/profile");
         }
+        else
+        {
+            // Accepted at once, so a new link exists already; a pending request is not a link yet.
+            _recommendationsApi.RequestRefresh();
+        }
     }
 
     public async Task CancelAsync(Guid userId, Guid requestId)
@@ -74,6 +83,7 @@ public sealed class FollowRequestingService
 
         sender.AcceptFollowRequest(requestId, userId, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+        _recommendationsApi.RequestRefresh();
 
         // The accept reached the save, so the request was genuinely answered now (answering again throws).
         await _notificationsApi.SendAsync(

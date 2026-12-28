@@ -23,6 +23,7 @@ using Notifications.Infrastructure;
 using Notifications.Infrastructure.Delivery;
 using Payment.Api;
 using Payment.Infrastructure;
+using Recommendations.Infrastructure;
 using Scalar.AspNetCore;
 using Shared.Infrastructure.Email;
 using Social.Api;
@@ -90,7 +91,9 @@ builder.Services
     .AddExplorationModule(builder.Configuration)
     .AddGamesModule(builder.Configuration)
     .AddSocialModule(builder.Configuration)
-    .AddPaymentModule(builder.Configuration);
+    .AddPaymentModule(builder.Configuration)
+    // Last: its background job reads other modules, and hosted services start in this order.
+    .AddRecommendationsModule(builder.Configuration);
 
 var app = builder.Build();
 

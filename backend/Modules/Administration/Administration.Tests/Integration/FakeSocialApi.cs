@@ -21,6 +21,17 @@ public sealed class FakeSocialApi : ISocialApi
         return Task.FromResult(new List<UserClub>());
     }
 
+    // Administration does not read the links between users either.
+    public Task<List<UserFollow>> GetAllFollowsAsync()
+    {
+        return Task.FromResult(new List<UserFollow>());
+    }
+
+    public Task<List<UserClubMembership>> GetAllClubMembershipsAsync()
+    {
+        return Task.FromResult(new List<UserClubMembership>());
+    }
+
     private static int CountActiveClubs(DateRange range)
     {
         return ClubOutingStubSeed.All

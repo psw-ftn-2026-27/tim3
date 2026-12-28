@@ -98,8 +98,13 @@
             </svg>
           }
         </button>
-        <a class="login" routerLink="/login">Log in</a>
-        <a class="button button--primary" routerLink="/register">Register</a>
+        <a class="login" routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">Log in</a>
+        <a
+          class="button button--primary"
+          routerLink="/register"
+          [queryParams]="{ returnUrl: returnUrl() }"
+          >Register</a
+        >
       }
     </div>
   </div>

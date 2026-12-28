@@ -1,5 +1,6 @@
 using Social.Application.ChronicleEntries;
 using Social.Application.Clubs;
+using Social.Application.Profiles;
 using Social.Contracts;
 
 namespace Social.Application;
@@ -8,13 +9,16 @@ public sealed class SocialApi : ISocialApi
 {
     private readonly IChronicleEntryReadRepository _chronicleEntryReadRepository;
     private readonly IClubReadRepository _clubReadRepository;
+    private readonly IProfileReadRepository _profileReadRepository;
 
     public SocialApi(
         IChronicleEntryReadRepository chronicleEntryReadRepository,
-        IClubReadRepository clubReadRepository)
+        IClubReadRepository clubReadRepository,
+        IProfileReadRepository profileReadRepository)
     {
         _chronicleEntryReadRepository = chronicleEntryReadRepository;
         _clubReadRepository = clubReadRepository;
+        _profileReadRepository = profileReadRepository;
     }
 
     public async Task<List<ActiveClubCount>> GetActiveClubCountsAsync(List<DateRange> ranges)
@@ -36,6 +40,22 @@ public sealed class SocialApi : ISocialApi
         var clubs = await _clubReadRepository.GetClubsOfMemberAsync(userId);
         return clubs
             .Select(club => new UserClub(club.ClubId, club.Name, club.MemberIds))
+            .ToList();
+    }
+
+    public async Task<List<UserFollow>> GetAllFollowsAsync()
+    {
+        var follows = await _profileReadRepository.GetAllFollowsAsync();
+        return follows
+            .Select(follow => new UserFollow(follow.FollowerId, follow.FollowedId))
+            .ToList();
+    }
+
+    public async Task<List<UserClubMembership>> GetAllClubMembershipsAsync()
+    {
+        var memberships = await _clubReadRepository.GetAllMembershipsAsync();
+        return memberships
+            .Select(membership => new UserClubMembership(membership.ClubId, membership.UserId))
             .ToList();
     }
 

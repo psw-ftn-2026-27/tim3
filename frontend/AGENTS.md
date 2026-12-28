@@ -161,9 +161,13 @@ construct means adding a lesson, so treat it as a platform decision.
 - Routing: `router-outlet`, `routerLink`, `routerLinkActive` (with `ariaCurrentWhenActive`,
   only in the header), `loadChildren`, route parameters bound as
   signal inputs via `withComponentInputBinding`; `inject(Router)` only for navigation
-  after a command, and in the analytics service in `shared/analytics/` to track page views.
+  after a command, in the analytics service in `shared/analytics/` to track page views, and in
+  the header to know which page is open.
   The Games home is the one exception: it sends an administrator, who does not play, on to the
   quizzes.
+- After a login or a registration the user returns to the address in `returnUrl`, or home without
+  it. The header's links carry the open page with its parameters. A page with its own link to log
+  in or register adds it: `routerLink="/login" [queryParams]="{ returnUrl: '/payment/cart' }"`.
 - A route may give its page a starting choice through `data`, which arrives as an input like a
   route parameter (`startTab` in `games.routes.ts`, `startSection` in `social.routes.ts`). Every
   route that opens the page then gives it, because an input without a value is `undefined`.
@@ -203,7 +207,7 @@ Where a style goes, in order:
 
 A new top-level page of a module is added to the module's row under the main nav, in
 `core/header/header.ts` (platform-owned). The Tours row also holds the Payment pages a user
-reaches while buying or selling tours (bundles, coupons, trial analytics); their code and
+reaches while buying or selling tours (bundles, coupons, partner pages, trial analytics); their code and
 addresses stay in Payment, whose own tabs hold only the wallet, gift cards and purchased
 bundles. While a module is open, `--color-accent` is that
 module's ink (`_tokens.scss`), so its primary buttons take the module's colour.

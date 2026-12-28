@@ -4,8 +4,8 @@ namespace Host.Tests.DependencyTests;
 
 // Another module is reachable only through its Contracts project. Identity is reachable only
 // through Identity.Contracts, Maps only through Maps.Contracts, Weather only through
-// Weather.Contracts, Notifications only through Notifications.Contracts, and Media, Chats and
-// Administration by no module at all.
+// Weather.Contracts, Notifications only through Notifications.Contracts, Recommendations only
+// through Recommendations.Contracts, and Media, Chats and Administration by no module at all.
 public class ModuleIsolationTests : BaseArchitectureTests
 {
     [Theory]
@@ -119,6 +119,31 @@ public class ModuleIsolationTests : BaseArchitectureTests
         {
             AssertNoDependency(assembly, "Notifications");
         }
+    }
+
+    [Fact]
+    public void Recommendations_contracts_depend_on_nothing()
+    {
+        AssertNoDependency("Recommendations.Contracts",
+            "Recommendations", "Shared.Domain", "Shared.Api", "Shared.Infrastructure");
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Module_does_not_depend_on_recommendations(string module)
+    {
+        foreach (var assembly in Layers.Select(layer => $"{module}.{layer}"))
+        {
+            AssertNoDependency(assembly, "Recommendations");
+        }
+    }
+
+    // Recommendations reads Social, so it is the one platform module that could reach into it.
+    [Fact]
+    public void Recommendations_reaches_social_only_through_its_contracts()
+    {
+        AssertNoDependency("Recommendations",
+            "Social.Domain", "Social.Application", "Social.Infrastructure", "Social.Api");
     }
 
     [Fact]

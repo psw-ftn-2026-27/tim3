@@ -21,6 +21,18 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # Lozinka važi samo za ovaj kontejner i ovo pokretanje; testovi modula Recommendations brišu graf.
+      neo4j:
+        image: neo4j:5-community
+        env:
+          NEO4J_AUTH: neo4j/neo4j-${{ github.run_id }}
+        ports:
+          - 7687:7687
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p neo4j-${{ github.run_id }} 'RETURN 1'"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
 
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +56,10 @@ jobs:
           python3 .github/scripts/migrations/model_changes.py --all --no-build --configuration Release
 
       - name: Test
+        env:
+          Neo4j__Uri: bolt://localhost:7687
+          Neo4j__Username: neo4j
+          Neo4j__Password: neo4j-${{ github.run_id }}
         run: dotnet test --no-build --configuration Release
         working-directory: backend
 

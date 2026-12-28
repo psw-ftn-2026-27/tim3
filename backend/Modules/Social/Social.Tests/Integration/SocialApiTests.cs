@@ -14,7 +14,7 @@ public class SocialApiTests : BaseIntegrationTest
 {
     public SocialApiTests(SocialApiFactory factory) : base(factory)
     {
-        Factory.Reseed<SocialDbContext>([.. ClubSeed.All, .. ClubActivitySeed.All]);
+        Factory.Reseed<SocialDbContext>([.. ClubSeed.All, .. ClubActivitySeed.All, .. ProfileSeed.All]);
     }
 
     [Fact]
@@ -67,5 +67,34 @@ public class SocialApiTests : BaseIntegrationTest
         var clubs = await socialApi.GetClubsOfUserAsync(Guid.NewGuid());
 
         clubs.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task All_follows_contain_every_following_and_no_unanswered_request()
+    {
+        var expected = ProfileSeed.All.SelectMany(profile =>
+            profile.Following.Select(followedId => new UserFollow(profile.UserId, followedId)));
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var follows = await socialApi.GetAllFollowsAsync();
+
+        follows.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public async Task All_club_memberships_contain_every_member_including_the_owner_and_no_former_member()
+    {
+        var expected = ClubSeed.All.SelectMany(club =>
+            club.Members.Select(member => new UserClubMembership(club.Id, member.UserId)));
+        var walkersId = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember.Id;
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var memberships = await socialApi.GetAllClubMembershipsAsync();
+
+        memberships.Should().BeEquivalentTo(expected);
+        memberships.Should().Contain(new UserClubMembership(walkersId, WellKnownUsers.Explorer));
+        memberships.Should().NotContain(new UserClubMembership(walkersId, WellKnownUsers.FourthExplorer));
     }
 }

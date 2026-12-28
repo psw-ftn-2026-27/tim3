@@ -408,6 +408,69 @@
               />
             }
           }
+
+          <!-- No heading while loading: the section must not appear when there is no answer to show. -->
+          @if (suggestions.isLoading() && !suggestions.hasValue()) {
+            <p class="loading">Loading suggestions...</p>
+          } @else if (suggestions.error() || suggestions.value()?.isAvailable) {
+            <section class="stack" aria-labelledby="suggestions-title">
+              <h3 id="suggestions-title">People you may know</h3>
+
+              @if (followedMessage()) {
+                <p class="success" role="status">{{ followedMessage() }}</p>
+              }
+              @if (suggestionError()) {
+                <p class="error" role="alert">{{ suggestionError() }}</p>
+              }
+
+              @if (suggestions.error()) {
+                <app-profile-load-error
+                  [status]="suggestionsErrorStatus()"
+                  what="suggestions"
+                  (retry)="suggestions.reload()"
+                />
+              } @else if (suggestions.value()?.suggestions?.length === 0) {
+                <p class="empty">
+                  No suggestions yet. Follow someone or
+                  <a routerLink="/social/clubs">join a club</a>.
+                </p>
+              } @else if (suggestions.value(); as result) {
+                <ul class="people">
+                  @for (person of result.suggestions; track person.userId) {
+                    <li class="person">
+                      <span class="avatar" aria-hidden="true">{{
+                        person.displayName.charAt(0)
+                      }}</span>
+                      <span class="person-name">
+                        <a [routerLink]="['/social/users', person.userId]">{{
+                          person.displayName
+                        }}</a>
+                        @for (reason of reasons(person); track reason) {
+                          <span class="meta">{{ reason }}</span>
+                        }
+                      </span>
+                      <button
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="pending() || suggestions.isLoading()"
+                        (click)="followSuggestion(person)"
+                      >
+                        Follow
+                      </button>
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="pending() || suggestions.isLoading()"
+                        (click)="dismissSuggestion(person)"
+                      >
+                        Dismiss
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
         }
       }
     </section>
