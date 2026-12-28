@@ -1,0 +1,38 @@
+<div class="card stack">
+  <h3>{{ label() }}</h3>
+
+  <fieldset class="choices">
+    <legend>Puzzle</legend>
+    <div class="choices-options">
+      @for (option of puzzleKinds; track option.kind) {
+        <label>
+          <input type="radio" [value]="option.kind" [formField]="parcel().kind" />
+          {{ option.label }}
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <label [for]="'puzzle-text-' + index()">Text</label>
+    <textarea [id]="'puzzle-text-' + index()" rows="3" [formField]="parcel().text"></textarea>
+  </div>
+
+  @for (answer of parcel().answers; track $index; let answerIndex = $index) {
+    <div class="answer">
+      <div class="field">
+        <label [for]="'answer-' + index() + '-' + answerIndex"
+          >Accepted answer {{ answerIndex + 1 }}</label
+        >
+        <input [id]="'answer-' + index() + '-' + answerIndex" type="text" [formField]="answer" />
+      </div>
+      <button class="button" type="button" (click)="removeAnswer.emit(answerIndex)">Remove</button>
+    </div>
+  } @empty {
+    <p class="empty">No accepted answers yet. Add one below.</p>
+  }
+
+  <div>
+    <button class="button" type="button" (click)="addAnswer.emit()">Add answer</button>
+  </div>
+</div>

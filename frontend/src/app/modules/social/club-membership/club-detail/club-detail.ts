@@ -9,9 +9,11 @@ import {
   ClubActivityDto,
   ClubDetailsDto,
   ReceivedInvitationDto,
+  ScheduledOutingDto,
 } from '../../api/social-api-types';
 import { ClubHeader } from '../club-header/club-header';
 import { ClubMembership } from '../club-membership';
+import { ClubOuting } from '../club-outing/club-outing';
 
 const RATING_LABELS: Record<ActivityRating, string> = {
   Active: 'Active',
@@ -20,7 +22,7 @@ const RATING_LABELS: Record<ActivityRating, string> = {
 };
 
 @Component({
-  imports: [ClubHeader, RouterLink],
+  imports: [ClubHeader, ClubOuting, RouterLink],
   selector: 'app-club-detail',
   styleUrl: './club-detail.scss',
   templateUrl: './club-detail.html',
@@ -44,6 +46,11 @@ export class ClubDetail {
     () => `/api/social/clubs/${this.id()}/activity`,
   );
 
+  // The announcement loads on its own, so when it fails only the outing card shows the error.
+  protected readonly outing = httpResource<ScheduledOutingDto>(
+    () => `/api/social/clubs/${this.id()}/outings/scheduled`,
+  );
+
   // Hiding the buttons is only display; the server decides who may send or resolve a request.
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
@@ -54,6 +61,15 @@ export class ClubDetail {
   // The owner and the moderators answer join requests, so the Members tab tells them how many wait.
   protected readonly canModerate = computed(
     () => this.isOwner() || (this.club.hasValue() && this.club.value().role === 'Moderator'),
+  );
+
+  // Members see the outing column only while an outing is scheduled; the owner and the
+  // moderators always see it, because it is where they plan one.
+  protected readonly showOutingColumn = computed(
+    () =>
+      this.canModerate() ||
+      this.outing.error() !== undefined ||
+      (this.outing.hasValue() && this.outing.value().announcement !== null),
   );
 
   // The server refuses a join request from an invited explorer, so the page offers the invitation.
@@ -72,6 +88,7 @@ export class ClubDetail {
   protected readonly withdrawError = signal<string | null>(null);
   protected readonly deleteError = signal<string | null>(null);
   protected readonly confirmingDelete = signal(false);
+  protected readonly cancelOutingError = signal<string | null>(null);
 
   protected ratingLabel(rating: ActivityRating): string {
     return RATING_LABELS[rating];
@@ -166,9 +183,23 @@ export class ClubDetail {
     }
   }
 
+  protected async cancelOuting(outingId: string): Promise<void> {
+    this.clearErrors();
+    this.pending.set(true);
+    try {
+      await this.clubMembership.cancelOuting(this.id(), outingId);
+      this.outing.reload();
+    } catch (failure) {
+      this.cancelOutingError.set(serverMessage(failure, 'Could not cancel the outing.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   private clearErrors(): void {
     this.requestError.set(null);
     this.withdrawError.set(null);
     this.deleteError.set(null);
+    this.cancelOutingError.set(null);
   }
 }

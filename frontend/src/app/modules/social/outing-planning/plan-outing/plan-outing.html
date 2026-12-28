@@ -1,0 +1,123 @@
+<div class="plan stack">
+  <div>
+    <a class="button" [routerLink]="['/social/clubs', id()]"
+      ><span aria-hidden="true">← </span>Back to the club</a
+    >
+  </div>
+
+  <h1>Plan an outing</h1>
+
+  <form class="stack" (submit)="submit($event)">
+    <section class="card stack" aria-labelledby="about-title">
+      <h2 id="about-title">About the outing</h2>
+
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" type="text" [formField]="form.title" />
+        @if (form.title().touched()) {
+          @for (message of form.title().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <fieldset class="choices">
+        <legend>Departure date</legend>
+        <div class="choices-options">
+          @for (day of departureDays; track day.date) {
+            <label>
+              <input
+                type="radio"
+                [value]="day.date"
+                [formField]="form.departureDate"
+                (change)="addMissingParcels()"
+              />
+              {{ day.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="meeting-place">Meeting place</label>
+        <input id="meeting-place" type="text" [formField]="form.meetingPlace" />
+        @if (form.meetingPlace().touched()) {
+          @for (message of form.meetingPlace().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="gathering-time">Gathering time</label>
+        <input id="gathering-time" type="time" [formField]="form.gatheringTime" />
+        @if (form.gatheringTime().touched()) {
+          @for (message of form.gatheringTime().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="what-to-bring">What to bring</label>
+        <textarea id="what-to-bring" rows="3" [formField]="form.whatToBring"></textarea>
+        @if (form.whatToBring().touched()) {
+          @for (message of form.whatToBring().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="destination">Destination</label>
+        <input id="destination" type="text" [formField]="form.destination" />
+        <p class="meta">Members do not see the destination until the departure day.</p>
+        @if (form.destination().touched()) {
+          @for (message of form.destination().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="parcels-title">
+      <h2 id="parcels-title">Parcels</h2>
+
+      @if (dayCount(form.departureDate().value()) === 0) {
+        <p class="empty">Pick a departure date first.</p>
+      } @else {
+        @for (parcel of form.parcels; track $index; let parcelIndex = $index) {
+          @if (parcelIndex < dayCount(form.departureDate().value())) {
+            <app-parcel-card
+              [parcel]="parcel"
+              [index]="parcelIndex"
+              [label]="parcelLabel(parcelIndex)"
+              (addAnswer)="addAnswer(parcelIndex)"
+              (removeAnswer)="removeAnswer(parcelIndex, $event)"
+            />
+          }
+        }
+
+        @if (form.parcels().touched()) {
+          @for (message of form.parcels().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      }
+    </section>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div>
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="!form().valid() || pending()"
+      >
+        Save outing
+      </button>
+    </div>
+  </form>
+</div>
