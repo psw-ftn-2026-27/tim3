@@ -121,6 +121,22 @@ public class GiftCardPurchasingCommandTests : BaseIntegrationTest
         stored.Transactions.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Buyer_with_an_unconfirmed_address_buys_no_card_and_keeps_the_balance()
+    {
+        var wallet = WalletSeed.UnconfirmedBuyerWalletWithDeposit;
+        using var client = Factory.CreateClientFor(wallet.UserId, "explorer");
+
+        var response = await client.PostAsJsonAsync(
+            "/api/payment/gift-cards", new BuyGiftCardDto(GiftCardSeed.SecondDemoExplorerId, 10, null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        (await context.GiftCards.AnyAsync(card => card.BuyerId == wallet.UserId)).Should().BeFalse();
+        var stored = await context.Wallets.SingleAsync(item => item.Id == wallet.Id);
+        stored.Balance.Should().Be(wallet.Balance);
+    }
+
     [Theory]
     [InlineData(null, HttpStatusCode.Unauthorized)]
     [InlineData("administrator", HttpStatusCode.Forbidden)]

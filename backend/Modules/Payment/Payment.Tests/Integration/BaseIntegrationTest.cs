@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Identity.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -39,5 +40,6 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<PaymentDbContext>(PaymentSeed.All);
+        Factory.Reseed<IdentityModuleDbContext>(BuyerAccountSeed.All);
     }
 }

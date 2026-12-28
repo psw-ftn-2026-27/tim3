@@ -12,11 +12,14 @@ public sealed class IdentityController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly JwtTokenFactory _tokenFactory;
+    private readonly AccountEmails _accountEmails;
 
-    public IdentityController(UserManager<ApplicationUser> userManager, JwtTokenFactory tokenFactory)
+    public IdentityController(UserManager<ApplicationUser> userManager, JwtTokenFactory tokenFactory,
+        AccountEmails accountEmails)
     {
         _userManager = userManager;
         _tokenFactory = tokenFactory;
+        _accountEmails = accountEmails;
     }
 
     [HttpPost("register")]
@@ -36,6 +39,8 @@ public sealed class IdentityController : ControllerBase
         {
             throw new InvalidOperationException("Could not assign the explorer role to a registered user.");
         }
+
+        await _accountEmails.SendConfirmationAsync(user);
 
         return new AccessTokenDto(_tokenFactory.CreateToken(user, await _userManager.GetRolesAsync(user)));
     }

@@ -153,6 +153,9 @@ construct means adding a lesson, so treat it as a platform decision.
   change. `App` reloads them on the router outlet's `(activate)` event, that is on every
   page change, and `core/header/status-interceptor.ts` after every successful Payment command,
   so the header is right without a page change. Feature modules never import or refresh them.
+- The same exception holds for `core/auth/account.ts`: it keeps whether the user's e-mail
+  address is confirmed, because `app-confirm-email-bar` shows it above every page. `App`
+  asks again on every page change until the address is confirmed.
 - Forms: Signal Forms (`form()`, `FormField`, validators from
   `@angular/forms/signals`). No Reactive Forms, no template-driven forms.
 - Routing: `router-outlet`, `routerLink`, `routerLinkActive` (with `ariaCurrentWhenActive`,

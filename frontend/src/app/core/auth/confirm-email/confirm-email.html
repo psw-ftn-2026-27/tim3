@@ -1,0 +1,29 @@
+<div class="card stack">
+  <h1>Confirm your email</h1>
+
+  @if (confirmed()) {
+    <p class="success" role="status">Your email address is confirmed. You can now buy tours.</p>
+    @if (auth.isLoggedIn()) {
+      <a class="button button--primary" routerLink="/exploration">Browse tours</a>
+    } @else {
+      <a class="button button--primary" routerLink="/login">Log in</a>
+    }
+  } @else if (complete()) {
+    <p>One click and your account is ready for buying tours.</p>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+      @if (!auth.isLoggedIn()) {
+        <p><a routerLink="/login">Log in</a> to ask for a new link.</p>
+      }
+    }
+
+    <button class="button button--primary" type="button" [disabled]="pending()" (click)="confirm()">
+      Confirm my email
+    </button>
+  } @else {
+    <p class="error" role="alert">
+      This link is not complete. Copy the whole address from the message.
+    </p>
+  }
+</div>

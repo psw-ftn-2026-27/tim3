@@ -15,6 +15,9 @@ coverage/
 # Uploaded images in local development (Media:StoragePath)
 backend/media-storage/
 
+# Messages written in local development (Email:FolderPath); they hold working account links
+backend/sent-emails/
+
 # Visual Studio
 .vs/
 *.user

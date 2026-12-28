@@ -118,6 +118,11 @@ internal sealed class IdentityApi : IIdentityApi
         return _dbContext.Users.AnyAsync(user => user.Id == userId);
     }
 
+    public Task<bool> IsEmailConfirmedAsync(Guid userId)
+    {
+        return _dbContext.Users.AnyAsync(user => user.Id == userId && user.EmailConfirmed);
+    }
+
     public Task<bool> IsExplorerAsync(Guid userId)
     {
         var explorerRoleIds = _dbContext.Roles

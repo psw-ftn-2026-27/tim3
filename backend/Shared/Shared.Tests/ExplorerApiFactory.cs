@@ -36,6 +36,9 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Database", _connection.ConnectionString);
+        // Tests never need a mail server, not even the Mailpit used in development.
+        builder.UseSetting("Email:Delivery", "Folder");
+        builder.UseSetting("Email:FolderPath", Path.Combine(Path.GetTempPath(), "explorer-test-emails"));
     }
 
     /// <summary>
