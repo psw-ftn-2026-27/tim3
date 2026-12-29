@@ -1,5 +1,7 @@
 using Maps.Core;
+using Maps.Core.Neighbourhoods;
 using Maps.Core.UserPositions;
+using Maps.Infrastructure.Persistence.Neighbourhoods;
 using Maps.Infrastructure.Persistence.UserPositions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -14,6 +16,7 @@ internal sealed class MapsDbContext : DbContext, IUnitOfWork
     public MapsDbContext(DbContextOptions<MapsDbContext> options) : base(options) { }
 
     public DbSet<UserPosition> UserPositions => Set<UserPosition>();
+    public DbSet<Neighbourhood> Neighbourhoods => Set<Neighbourhood>();
 
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -42,5 +45,6 @@ internal sealed class MapsDbContext : DbContext, IUnitOfWork
     {
         builder.HasDefaultSchema("maps");
         builder.ConfigureUserPositions();
+        builder.ConfigureNeighbourhoods();
     }
 }

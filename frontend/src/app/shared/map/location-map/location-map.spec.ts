@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import * as L from 'leaflet';
-import { LocationMap, MapCircle, MapLocation, RouteKind } from './location-map';
+import { LocationMap, MapArea, MapCircle, MapLocation, RouteKind } from './location-map';
 
 // One degree of longitude at the equator, measured along the Earth's surface (radius 6371 km).
 const ONE_DEGREE_KM = (Math.PI * 6371) / 180;
@@ -11,6 +11,30 @@ const WALKING_ROUTES_URL = '/api/maps/walking-routes';
 const MESSAGE = 'The route does not follow the streets: straight lines are shown.';
 const LIMIT_MESSAGE = 'You have entered the maximum number of pins.';
 const NO_POSITION_MESSAGE = 'Your position has not been set yet.';
+
+// Two squares side by side, with a gap between them.
+const WEST: MapArea = {
+  boundary: square(0, 0),
+  color: '#aa0000',
+  label: 'West: <b>Wolves</b>',
+  highlighted: false,
+};
+const EAST: MapArea = {
+  boundary: square(0, 3),
+  color: '#00aa00',
+  label: 'East: free',
+  highlighted: true,
+};
+
+// A square with sides of 2 degrees around the given centre.
+function square(latitude: number, longitude: number): MapLocation[] {
+  return [
+    { latitude: latitude - 1, longitude: longitude - 1 },
+    { latitude: latitude - 1, longitude: longitude + 1 },
+    { latitude: latitude + 1, longitude: longitude + 1 },
+    { latitude: latitude + 1, longitude: longitude - 1 },
+  ];
+}
 
 describe('LocationMap', () => {
   let fixture: ComponentFixture<LocationMap>;
@@ -26,6 +50,7 @@ describe('LocationMap', () => {
   let fittedBounds: ReturnType<typeof vi.spyOn>;
   let centers: MapLocation[];
   let picks: number[];
+  let areaPicks: number[];
 
   function show(locations: MapLocation[], route: RouteKind): void {
     fixture.componentRef.setInput('locations', locations);
@@ -115,6 +140,32 @@ describe('LocationMap', () => {
       .filter((i) => i !== -1);
   }
 
+  function showAreas(areas: MapArea[], pickingArea = false): void {
+    fixture.componentRef.setInput('areas', areas);
+    fixture.componentRef.setInput('pickingArea', pickingArea);
+    fixture.detectChanges();
+  }
+
+  function elements(selector: string): Element[] {
+    return Array.from(fixture.nativeElement.querySelectorAll(selector));
+  }
+
+  // A real click at a location, with the elements drawn there from the top one down. jsdom does
+  // not lay out elements, so the test finds the one the browser would hit: leaflet.css lets only
+  // elements with the leaflet-interactive class take clicks, and any other lets the click through
+  // to what is under it, in the end the map itself.
+  function clickAt(location: MapLocation, ...drawnThere: Element[]): void {
+    const map = addedTiles.mock.calls.at(-1)![0] as L.Map;
+    const point = map.latLngToContainerPoint(L.latLng(location.latitude, location.longitude));
+    const hit =
+      drawnThere.find((element) => element.classList.contains('leaflet-interactive')) ??
+      map.getContainer();
+    hit.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, clientX: point.x, clientY: point.y }),
+    );
+    fixture.detectChanges();
+  }
+
   function walkingRouteRequests(): number {
     return httpTesting.match((request) => request.url.startsWith(WALKING_ROUTES_URL)).length;
   }
@@ -136,6 +187,8 @@ describe('LocationMap', () => {
     positions = [];
     centers = [];
     picks = [];
+    areaPicks = [];
+    fixture.componentInstance.areaPicked.subscribe((index) => areaPicks.push(index));
     fixture.componentInstance.pinPicked.subscribe((index) => picks.push(index));
     fixture.componentInstance.circleCenterSet.subscribe((center) => centers.push(center));
     fixture.componentInstance.positionSet.subscribe((position) => positions.push(position));
@@ -709,5 +762,120 @@ describe('LocationMap', () => {
     expect(changes).toEqual([]);
     expect(picks).toEqual([0]);
     expect(pinNumbers()).toEqual(['1', '2']);
+  });
+
+  it('draws every area in its colour with its label and highlighting, and when the page changes them shows the new state and keeps the view', () => {
+    showAreas([WEST, EAST]);
+    expect(elements('.map-area').map((area) => area.getAttribute('stroke'))).toEqual([
+      '#aa0000',
+      '#00aa00',
+    ]);
+    expect(elements('.map-area').map((area) => area.getAttribute('fill'))).toEqual([
+      '#aa0000',
+      '#00aa00',
+    ]);
+    // The label is text, so HTML in a name typed by a user is shown and not run.
+    expect(elements('.map-area-label').map((label) => label.textContent)).toEqual([
+      'West: <b>Wolves</b>',
+      'East: free',
+    ]);
+    const borders = elements('.map-area').map((area) => Number(area.getAttribute('stroke-width')));
+    expect(borders[1]).toBeGreaterThan(borders[0]);
+    const map = addedTiles.mock.calls.at(-1)![0] as L.Map;
+    const framed = fittedBounds.mock.calls.at(-1)![0] as L.LatLngBounds;
+    for (const corner of [...WEST.boundary, ...EAST.boundary]) {
+      expect(framed.contains(L.latLng(corner.latitude, corner.longitude))).toBe(true);
+    }
+
+    map.setView(L.latLng(0.5, 0.5), 7);
+    // New arrays with the same corners, as a page that builds its areas again passes them.
+    showAreas([
+      { ...WEST, boundary: square(0, 0), highlighted: true },
+      {
+        boundary: square(0, 3),
+        color: '#0000aa',
+        label: 'East: Foxes',
+        highlighted: false,
+      },
+    ]);
+    expect(elements('.map-area').map((area) => area.getAttribute('stroke'))).toEqual([
+      '#aa0000',
+      '#0000aa',
+    ]);
+    expect(elements('.map-area-label').map((label) => label.textContent)).toEqual([
+      'West: <b>Wolves</b>',
+      'East: Foxes',
+    ]);
+    const newBorders = elements('.map-area').map((area) =>
+      Number(area.getAttribute('stroke-width')),
+    );
+    expect(newBorders).toEqual([borders[1], borders[0]]);
+    expect(map.getZoom()).toBe(7);
+    expect(map.getCenter()).toEqual(L.latLng(0.5, 0.5));
+  });
+
+  it('while picking an area a click on an area reports only its index and adds no pin', () => {
+    select([], 'none');
+    showAreas([WEST, EAST], true);
+
+    clickAt({ latitude: 0, longitude: 3 }, elements('.map-area')[1]);
+    expect(areaPicks).toEqual([1]);
+
+    // Outside all areas a click picks nothing.
+    clickAt({ latitude: 5, longitude: 5 });
+    expect(areaPicks).toEqual([1]);
+    expect(changes).toEqual([]);
+    expect(picks).toEqual([]);
+    expect(centers).toEqual([]);
+    expect(positions).toEqual([]);
+  });
+
+  it('without area picking a click inside an area adds a pin as on the empty map and reports no area', () => {
+    select([], 'none');
+    showAreas([WEST, EAST]);
+
+    clickAt({ latitude: 0, longitude: 3 }, elements('.map-area')[1]);
+    expect(areaPicks).toEqual([]);
+    expect(changes.length).toBe(1);
+    expect(changes[0].length).toBe(1);
+    // The place is read from whole pixels, so it is only close to the clicked one.
+    expect(changes[0][0].latitude).toBeCloseTo(0, 1);
+    expect(changes[0][0].longitude).toBeCloseTo(3, 1);
+  });
+
+  it('draws a pin inside an area above it, and a click on the pin does not pick the area', () => {
+    const inside = { latitude: 0, longitude: 0 };
+    // The lowest layer that holds pins, as leaflet.css sets it; jsdom does not load that file.
+    const overlayPaneZIndex = 400;
+    fixture.componentRef.setInput('position', inside);
+    showAreas([WEST, EAST], true);
+
+    // Pins are drawn differently when they are only shown, picked, or chosen as a sequence.
+    for (const [selectable, pickingPin] of [
+      [false, false],
+      [false, true],
+      [true, false],
+    ]) {
+      fixture.componentRef.setInput('selectable', selectable);
+      fixture.componentRef.setInput('pickingPin', pickingPin);
+      show([inside], 'none');
+
+      const area = elements('.map-area')[0];
+      for (const drawn of [area, elements('.map-area-label')[0]]) {
+        const pane = drawn.closest<HTMLElement>('.leaflet-pane')!;
+        expect(Number(pane.style.zIndex)).toBeGreaterThan(0);
+        expect(Number(pane.style.zIndex)).toBeLessThan(overlayPaneZIndex);
+      }
+      for (const pin of [elements('.map-pin')[0], elements('.map-position')[0]]) {
+        expect(pin.closest('.leaflet-overlay-pane, .leaflet-marker-pane')).not.toBeNull();
+        clickAt(inside, pin, area);
+      }
+    }
+    expect(areaPicks).toEqual([]);
+    expect(changes).toEqual([]);
+
+    // The same place without a pin on top does pick the area.
+    clickAt(inside, elements('.map-area')[0]);
+    expect(areaPicks).toEqual([0]);
   });
 });

@@ -1,0 +1,207 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Neighbourhoods</h1>
+
+    @if (isAdministrator() && neighbourhoods.hasValue()) {
+      <div class="page-actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="action() !== null"
+          (click)="openAdd()"
+        >
+          New neighbourhood
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (!auth.isLoggedIn()) {
+    <div class="empty-state" role="alert">
+      <h2>Log in to manage the neighbourhoods</h2>
+      <p>The neighbourhoods are managed by logged-in administrators.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/login">Log in</a>
+      </div>
+    </div>
+  } @else if (!isAdministrator()) {
+    <div class="empty-state" role="alert">
+      <h2>Only administrators can manage the neighbourhoods</h2>
+      <p>This page is for administrators. You can go back to the home page.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/">Home</a>
+      </div>
+    </div>
+  } @else if (neighbourhoods.isLoading() && !neighbourhoods.hasValue()) {
+    <p class="loading">Loading neighbourhoods...</p>
+  } @else if (neighbourhoods.error()) {
+    @switch (neighbourhoodsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to manage the neighbourhoods</h2>
+          <p>
+            The neighbourhoods are managed by logged-in administrators, and your session may have
+            expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the neighbourhoods</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="neighbourhoods.reload()">
+              Try again
+            </button>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <!-- The route joins the first two points, before there is an area to show. pickingPin keeps a
+         click on a pin from removing it; the page does nothing with the picked pin. -->
+    <app-location-map
+      id="neighbourhood-map"
+      [locations]="points()"
+      [route]="'straight'"
+      [selectable]="drawing() && !pending()"
+      [pickingPin]="true"
+      [maxPins]="maxPins()"
+      [areas]="areas()"
+      [keepView]="drawing()"
+      (locationsChange)="changePoints($event)"
+    />
+
+    @if (drawing()) {
+      <section class="card stack" aria-labelledby="form-title">
+        <h2 id="form-title">
+          {{ action() === 'add' ? 'New neighbourhood' : 'Edit ' + chosen()?.name }}
+        </h2>
+        <p class="meta">
+          @if (action() === 'add') {
+            Click the map to add from 3 to 30 points, in order around the neighbourhood. Drag a
+            point to move it.
+          } @else {
+            Drag a point to move it.
+          }
+          Near a point of another neighbourhood, a point takes that place.
+        </p>
+        @if (pointError()) {
+          <p class="error" role="alert">{{ pointError() }}</p>
+        }
+
+        <!-- novalidate: the page shows its own messages, not the browser's. -->
+        <form class="stack" novalidate (submit)="save($event)">
+          <div class="field">
+            <label for="neighbourhood-name">Name</label>
+            <input id="neighbourhood-name" type="text" [formField]="form.name" />
+            @if (form.name().touched()) {
+              @for (message of form.name().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          @if (saveError()) {
+            <p class="error" role="alert">{{ saveError() }}</p>
+          }
+          <div class="actions">
+            @if (action() === 'add') {
+              <button
+                class="button"
+                type="button"
+                [disabled]="pending() || points().length === 0"
+                (click)="undoLastPoint()"
+              >
+                Undo last point
+              </button>
+            }
+            <button class="button button--primary" type="submit" [disabled]="pending()">
+              Save
+            </button>
+            <button class="button" type="button" [disabled]="pending()" (click)="close()">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    @if (deleteError()) {
+      <p class="error" role="alert">{{ deleteError() }}</p>
+    }
+
+    @if ((neighbourhoods.value() ?? []).length === 0) {
+      <div class="empty-state">
+        <h2>No neighbourhoods yet</h2>
+        <p>Draw the first neighbourhood on the map.</p>
+        <div class="empty-state-actions">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="action() !== null"
+            (click)="openAdd()"
+          >
+            New neighbourhood
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (neighbourhood of neighbourhoods.value() ?? []; track neighbourhood.id) {
+              <tr>
+                <td>{{ neighbourhood.name }}</td>
+                <td>
+                  <div class="actions">
+                    @if (action() === 'delete' && chosen()?.id === neighbourhood.id) {
+                      <button
+                        id="confirm-delete"
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="delete(neighbourhood)"
+                      >
+                        Confirm delete
+                      </button>
+                      <button class="button" type="button" [disabled]="pending()" (click)="close()">
+                        Cancel
+                      </button>
+                    } @else {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="action() !== null"
+                        (click)="openEdit(neighbourhood)"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="action() !== null"
+                        (click)="openDelete(neighbourhood)"
+                      >
+                        Delete
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

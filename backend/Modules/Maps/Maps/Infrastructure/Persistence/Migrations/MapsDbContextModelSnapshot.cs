@@ -18,10 +18,24 @@ namespace Maps.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("maps")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Maps.Core.Neighbourhoods.Neighbourhood", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Neighbourhoods", "maps");
+                });
 
             modelBuilder.Entity("Maps.Core.UserPositions.UserPosition", b =>
                 {
@@ -40,6 +54,49 @@ namespace Maps.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("UserPositions", "maps");
+                });
+
+            modelBuilder.Entity("Maps.Core.Neighbourhoods.Neighbourhood", b =>
+                {
+                    b.OwnsOne("Maps.Core.Neighbourhoods.Boundary", "Boundary", b1 =>
+                        {
+                            b1.Property<Guid>("NeighbourhoodId");
+
+                            b1.HasKey("NeighbourhoodId");
+
+                            b1.ToTable("Neighbourhoods", "maps");
+
+                            b1
+                                .ToJson("Boundary")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("NeighbourhoodId");
+
+                            b1.OwnsMany("Maps.Core.UserPositions.Coordinates", "Points", b2 =>
+                                {
+                                    b2.Property<Guid>("BoundaryNeighbourhoodId");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<double>("Latitude");
+
+                                    b2.Property<double>("Longitude");
+
+                                    b2.HasKey("BoundaryNeighbourhoodId", "__synthesizedOrdinal");
+
+                                    b2.ToTable("Neighbourhoods", "maps");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("BoundaryNeighbourhoodId");
+                                });
+
+                            b1.Navigation("Points");
+                        });
+
+                    b.Navigation("Boundary")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Maps.Core.UserPositions.UserPosition", b =>

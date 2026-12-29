@@ -4,6 +4,7 @@ import { FormField, form, validate } from '@angular/forms/signals';
 import { UserPositionDto } from '../../shared/api/maps';
 import {
   LocationMap,
+  MapArea,
   MapCircle,
   MapLocation,
   RouteKind,
@@ -25,6 +26,71 @@ const OTHER_LOCATIONS: MapLocation[] = [
   { latitude: 45.2636, longitude: 19.8314 },
 ];
 
+// Made-up teams and roughly drawn Novi Sad neighbourhoods, only to show areas on the map.
+interface Team {
+  name: string;
+  color: string;
+}
+
+interface Neighbourhood {
+  name: string;
+  // null while the neighbourhood is free.
+  team: Team | null;
+  boundary: MapLocation[];
+}
+
+const FREE_COLOR = 'var(--color-text-muted)';
+const VUKOVI: Team = { name: 'Vukovi', color: 'var(--color-exploration-ink)' };
+const SOKOLOVI: Team = { name: 'Sokolovi', color: 'var(--color-games-ink)' };
+// The team the "Conquer" button conquers for. It holds nothing at the start, so the first
+// conquest of any neighbourhood is visible.
+const CONQUERING_TEAM: Team = { name: 'Lisice', color: 'var(--color-violet)' };
+
+const START_NEIGHBOURHOODS: Neighbourhood[] = [
+  {
+    name: 'Stari grad',
+    team: SOKOLOVI,
+    boundary: [
+      { latitude: 45.2531, longitude: 19.8405 },
+      { latitude: 45.2595, longitude: 19.8385 },
+      { latitude: 45.2622, longitude: 19.8495 },
+      { latitude: 45.2572, longitude: 19.8558 },
+      { latitude: 45.2528, longitude: 19.8545 },
+    ],
+  },
+  {
+    name: 'Liman',
+    team: VUKOVI,
+    boundary: [
+      { latitude: 45.2425, longitude: 19.8225 },
+      { latitude: 45.2432, longitude: 19.8475 },
+      { latitude: 45.2375, longitude: 19.8485 },
+      { latitude: 45.2345, longitude: 19.8375 },
+      { latitude: 45.2362, longitude: 19.8235 },
+    ],
+  },
+  {
+    name: 'Grbavica',
+    team: null,
+    boundary: [
+      { latitude: 45.2445, longitude: 19.8295 },
+      { latitude: 45.2515, longitude: 19.8285 },
+      { latitude: 45.2522, longitude: 19.8395 },
+      { latitude: 45.2447, longitude: 19.8415 },
+    ],
+  },
+  {
+    name: 'Petrovaradin',
+    team: null,
+    boundary: [
+      { latitude: 45.2542, longitude: 19.8615 },
+      { latitude: 45.2525, longitude: 19.8705 },
+      { latitude: 45.2465, longitude: 19.8715 },
+      { latitude: 45.2478, longitude: 19.8598 },
+    ],
+  },
+];
+
 @Component({
   imports: [FormField, LocationMap],
   selector: 'app-map',
@@ -42,12 +108,15 @@ export class MapPage {
 
   private readonly userPositioning = inject(UserPositioning);
 
-  // Click mode: exactly one is always on, so picking a circle or a pin is never on together
-  // with choosing a sequence.
-  protected readonly clickMode = signal<'sequence' | 'position' | 'circle' | 'pin'>('sequence');
+  // Click mode: exactly one is always on, so picking a circle, a pin or an area is never on
+  // together with choosing a sequence.
+  protected readonly clickMode = signal<'sequence' | 'position' | 'circle' | 'pin' | 'area'>(
+    'sequence',
+  );
   protected readonly settingPosition = computed(() => this.clickMode() === 'position');
   protected readonly pickingCircle = computed(() => this.clickMode() === 'circle');
   protected readonly pickingPin = computed(() => this.clickMode() === 'pin');
+  protected readonly pickingArea = computed(() => this.clickMode() === 'area');
 
   // The page holds the picked index: the map reports an index into locations, and the page
   // finds the location through it. Every change of locations clears the index, just as the map
@@ -57,6 +126,23 @@ export class MapPage {
     const index = this.pickedIndex();
     return index === null ? null : { number: index + 1, location: this.locations()[index] };
   });
+
+  // The page holds the neighbourhoods and the picked index, and gives the map only areas: a team
+  // becomes a colour and a label, and the picked neighbourhood is highlighted.
+  private readonly neighbourhoods = signal<Neighbourhood[]>(START_NEIGHBOURHOODS);
+  protected readonly pickedAreaIndex = signal<number | null>(null);
+  protected readonly pickedNeighbourhood = computed(() => {
+    const index = this.pickedAreaIndex();
+    return index === null ? null : this.neighbourhoods()[index];
+  });
+  protected readonly areas = computed<MapArea[]>(() =>
+    this.neighbourhoods().map((neighbourhood, i) => ({
+      boundary: neighbourhood.boundary,
+      color: neighbourhood.team?.color ?? FREE_COLOR,
+      label: `${neighbourhood.name}: ${neighbourhood.team?.name ?? 'free'}`,
+      highlighted: i === this.pickedAreaIndex(),
+    })),
+  );
 
   // The page holds the circle's centre: the map reports the click, and the page passes it back through circle.
   protected readonly circleCenter = signal<MapLocation | null>(null);
@@ -130,6 +216,16 @@ export class MapPage {
   // chosen again), and changeLocations also clears the picked index.
   protected showOtherLocations(): void {
     this.changeLocations([...OTHER_LOCATIONS]);
+  }
+
+  // Only on the page, nothing is sent to the server: the picked neighbourhood gets a new team,
+  // so the map gets its new colour and label.
+  protected conquer(): void {
+    this.neighbourhoods.update((neighbourhoods) =>
+      neighbourhoods.map((neighbourhood, i) =>
+        i === this.pickedAreaIndex() ? { ...neighbourhood, team: CONQUERING_TEAM } : neighbourhood,
+      ),
+    );
   }
 
   // The pin moves only after the server saves the position and the page reads it again; until

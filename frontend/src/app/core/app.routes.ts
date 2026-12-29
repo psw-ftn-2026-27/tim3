@@ -11,6 +11,7 @@ import { Images } from './images/images';
 import { MapPage } from './map/map';
 import { AnalyticsDashboard } from './analytics-dashboard/analytics-dashboard';
 import { Caches } from './caches/caches';
+import { Neighbourhoods } from './neighbourhoods/neighbourhoods';
 import { NotFound } from './not-found/not-found';
 import { Notifications } from './notifications/notifications';
 import { NotificationPreferences } from './notifications/notification-settings/notification-preferences/notification-preferences';
@@ -28,6 +29,7 @@ export const routes: Routes = [
   { path: 'map', component: MapPage },
   { path: 'admin/caches', component: Caches },
   { path: 'admin/analytics', component: AnalyticsDashboard },
+  { path: 'admin/map', component: Neighbourhoods },
   { path: 'chat/tours/:tourId', component: Chat },
   { path: 'chat/challenges/:challengeId', component: Chat },
   { path: 'chat/users/:firstUserId/:secondUserId', component: Chat },
