@@ -58,7 +58,7 @@
   } @else if (wrapUp.value(); as wrap) {
     <!-- The head and the tiles continue the advent calendar card of the club page. -->
     <section class="card stack story" aria-labelledby="wrap-up-title">
-      <div>
+      <div class="title-group">
         <p class="story-label">
           <svg class="label-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" />
@@ -100,7 +100,7 @@
     @if (wrap.statistics.hardestPuzzle; as hardest) {
       <div class="highlights">
         <section class="card stack hardest" aria-labelledby="hardest-title">
-          <div>
+          <div class="title-group">
             <h2 id="hardest-title">Hardest puzzle</h2>
             <p class="meta">The gift of {{ day(hardest.day) }}</p>
           </div>
@@ -157,7 +157,7 @@
       </section>
     } @else {
       <section class="card stack" aria-labelledby="attendance-title">
-        <div>
+        <div class="title-group">
           <h2 id="attendance-title">Who was there?</h2>
           <p class="meta">
             Mark who came and write a few words. We will turn it into a story for the club.

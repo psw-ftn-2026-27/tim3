@@ -109,8 +109,10 @@
           <p class="error" role="alert">{{ commandError() }}</p>
         }
 
-        <h1 id="story-title" class="title">{{ story.title }}</h1>
-        <p class="meta">{{ date() }} · {{ story.place }} · {{ people() }}</p>
+        <div class="title-group">
+          <h1 id="story-title" class="title">{{ story.title }}</h1>
+          <p class="meta">{{ date() }} · {{ story.place }} · {{ people() }}</p>
+        </div>
         @if (story.isFromAdventCalendar || story.kind === 'Competition') {
           <p class="marks">
             @if (story.kind === 'Competition') {

@@ -15,7 +15,6 @@
   font-size: var(--font-size-sm);
   font-weight: 600;
   gap: var(--space-2);
-  margin: 0 0 var(--space-2);
 }
 
 .label-icon {
@@ -33,7 +32,6 @@
   color: var(--color-warning);
   font-size: clamp(var(--font-size-xl), 6vw, 3rem);
   font-weight: 500;
-  margin-bottom: var(--space-2);
 }
 
 .story-destination {
@@ -121,16 +119,6 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   white-space: pre-line;
-}
-
-// Only the bottom margin goes, so the stack still spaces the day, the text and the sentence below.
-.hardest .meta,
-.hardest h2 {
-  margin-bottom: 0;
-}
-
-.hardest h2 + .meta {
-  margin-top: var(--space-1);
 }
 
 // The podium: the first place stands in the middle and highest, the second on its left and the
@@ -225,4 +213,15 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
+
+// A heading with the line that belongs to it: the same small gap on every club page.
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title-group > * {
+  margin: 0;
 }

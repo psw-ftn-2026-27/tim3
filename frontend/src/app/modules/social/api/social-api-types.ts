@@ -74,6 +74,7 @@ export interface ClubDto {
   name: string;
   description: string;
   images: string[];
+  isMember: boolean;
 }
 
 export interface CreateClubDto {

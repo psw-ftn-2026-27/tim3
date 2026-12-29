@@ -202,6 +202,7 @@
   gap: var(--space-3);
 }
 
+.latest-head h2,
 .activity-head h2 {
   margin: 0;
 }
@@ -220,4 +221,15 @@
   .tiles {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+// A heading with the line that belongs to it: the same small gap on every club page.
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title-group > * {
+  margin: 0;
 }
