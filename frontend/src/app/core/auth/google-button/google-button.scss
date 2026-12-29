@@ -1,0 +1,14 @@
+// Google's frame is light; without this the browser paints a white box behind it in the dark theme.
+:host {
+  color-scheme: light;
+  display: block;
+}
+
+// Without a button (no client ID, or the script did not load) the element takes no space.
+:host:empty {
+  display: none;
+}
+
+:host([inert]) {
+  opacity: 0.5;
+}

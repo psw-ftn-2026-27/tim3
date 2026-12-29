@@ -1,28 +1,14 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { BannedProblemDetails } from '../../../shared/api/identity';
 import { serverMessage } from '../../../shared/util/server-message';
 import { Auth } from '../auth';
+import { GoogleButton } from '../google-button/google-button';
 import { returnAddress } from '../return-url';
-
-// The server tells the reason and the end of a ban only after the right password.
-function banMessage(failure: unknown): string | null {
-  if (!(failure instanceof HttpErrorResponse) || failure.error?.reason !== 'Banned') {
-    return null;
-  }
-  const ban = failure.error as BannedProblemDetails;
-  const end =
-    ban.bannedUntil === null
-      ? 'permanently'
-      : 'until ' +
-        new Date(ban.bannedUntil).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
-  return `This account is banned ${end}. Reason: ${ban.banReason}`;
-}
+import { banMessage, needsNewPassword } from '../sign-in-failure';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, GoogleButton, RouterLink],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',
@@ -46,18 +32,36 @@ export class Login {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  // Adds the link to a new password to the error.
+  protected readonly newPasswordNeeded = signal(false);
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
+    const typed = this.form().value();
+    await this.enter(
+      () => this.auth.login(typed.email, typed.password),
+      'Login failed. Please try again.',
+    );
+  }
+
+  protected async signInWithGoogle(credential: string): Promise<void> {
+    await this.enter(
+      () => this.auth.signInWithGoogle(credential),
+      'Google sign-in failed. Please try again.',
+    );
+  }
+
+  // Runs the command, then opens the page the user came from or shows why the command failed.
+  private async enter(command: () => Promise<void>, fallback: string): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
+    this.newPasswordNeeded.set(false);
     try {
-      await this.auth.login(this.form.email().value(), this.form.password().value());
+      await command();
       await this.router.navigateByUrl(returnAddress(this.returnUrl()));
     } catch (failure) {
-      this.error.set(
-        banMessage(failure) ?? serverMessage(failure, 'Login failed. Please try again.'),
-      );
+      this.error.set(banMessage(failure) ?? serverMessage(failure, fallback));
+      this.newPasswordNeeded.set(needsNewPassword(failure));
     } finally {
       this.pending.set(false);
     }

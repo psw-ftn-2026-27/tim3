@@ -3,10 +3,12 @@ import { FormField, email, form, minLength, required } from '@angular/forms/sign
 import { Router, RouterLink } from '@angular/router';
 import { serverMessage } from '../../../shared/util/server-message';
 import { Auth } from '../auth';
+import { GoogleButton } from '../google-button/google-button';
 import { returnAddress } from '../return-url';
+import { banMessage, needsNewPassword } from '../sign-in-failure';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, GoogleButton, RouterLink],
   selector: 'app-register',
   styleUrl: './register.scss',
   templateUrl: './register.html',
@@ -27,16 +29,36 @@ export class Register {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  // Adds the link to a new password to the error.
+  protected readonly newPasswordNeeded = signal(false);
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
+    const typed = this.form().value();
+    await this.enter(
+      () => this.auth.register(typed.email, typed.password),
+      'Registration failed. Please try again.',
+    );
+  }
+
+  protected async signInWithGoogle(credential: string): Promise<void> {
+    await this.enter(
+      () => this.auth.signInWithGoogle(credential),
+      'Google sign-in failed. Please try again.',
+    );
+  }
+
+  // Runs the command, then opens the page the user came from or shows why the command failed.
+  private async enter(command: () => Promise<void>, fallback: string): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
+    this.newPasswordNeeded.set(false);
     try {
-      await this.auth.register(this.form.email().value(), this.form.password().value());
+      await command();
       await this.router.navigateByUrl(returnAddress(this.returnUrl()));
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'Registration failed. Please try again.'));
+      this.error.set(banMessage(failure) ?? serverMessage(failure, fallback));
+      this.newPasswordNeeded.set(needsNewPassword(failure));
     } finally {
       this.pending.set(false);
     }

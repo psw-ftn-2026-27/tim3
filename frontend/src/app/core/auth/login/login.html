@@ -46,13 +46,20 @@
     </div>
 
     @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+      <p class="error" role="alert">
+        {{ error() }}
+        @if (newPasswordNeeded()) {
+          <a routerLink="/forgot-password" queryParamsHandling="preserve">Set a new password</a>
+        }
+      </p>
     }
 
     <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
       Log in
     </button>
   </form>
+
+  <app-google-button [disabled]="pending()" (credential)="signInWithGoogle($event)" />
 
   <p><a routerLink="/forgot-password" queryParamsHandling="preserve">Forgot your password?</a></p>
   <p>No account yet? <a routerLink="/register" queryParamsHandling="preserve">Register</a></p>

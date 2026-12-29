@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Identity.Core.GoogleSignIn;
 using Identity.Infrastructure;
 using Identity.Tests.Integration.Seeds;
 using Shared.Tests.Seeds;
@@ -28,6 +29,8 @@ public sealed class IdentityApiFactory : ExplorerApiFactory
             services.AddSingleton<IEmailSender>(Emails);
             services.RemoveAll<INotificationsApi>();
             services.AddSingleton<INotificationsApi>(Notifications);
+            services.RemoveAll<IGoogleCredentialVerifier>();
+            services.AddSingleton<IGoogleCredentialVerifier, FakeGoogleCredentialVerifier>();
         });
     }
 }
@@ -49,7 +52,7 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<IdentityModuleDbContext>(
-            [.. IdentitySeed.All, .. AdministratorSeed.All, .. SessionSeed.All, .. BanHistorySeed.All]);
+            [.. IdentitySeed.All, .. AdministratorSeed.All, .. GoogleLoginSeed.All, .. SessionSeed.All, .. BanHistorySeed.All]);
         Factory.Emails.Clear();
     }
 }

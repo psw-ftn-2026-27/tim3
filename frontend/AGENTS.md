@@ -130,6 +130,10 @@ right after a successful command (`shared/analytics/README.md`, in Serbian).
     never reads the JWT, never calls `refresh` or `logout`, never uses the keys `explorer.token`
     and `explorer.session-end`, and never opens `/login` itself after a 401; it shows the usual
     error state.
+- "Sign in with Google" on `/login` and `/register` is a platform exception in
+  `core/auth/google-button/`: Google's script draws the button inside the component's own element
+  (`inject(ElementRef)`), so its template is empty. `google-identity.ts` loads the script once, when
+  a page with the button first opens, and hands over the credential, which is never stored or logged.
 
 ## The Angular subset
 
@@ -273,8 +277,10 @@ assigned to the platform team, and misalignment is an accepted learning experien
 - Build-time settings live in `src/environments/`: `environment.ts` for production and
   `environment.development.ts`, which `fileReplacements` in `angular.json` swaps in for
   the development build (`npm start`). Code imports only `environment`. Today it holds
-  `analyticsMeasurementId`, the Google Analytics 4 measurement ID; an empty string means
-  analytics is off. A developer may put a test property's ID in the development file
-  locally, but never commits it. Adding a setting is a platform decision.
+  `analyticsMeasurementId`, the Google Analytics 4 measurement ID (an empty string means
+  analytics is off), and `googleClientId`, the client ID of "Sign in with Google" (an empty
+  string means the button is not shown and its script is not loaded). A developer may put a
+  test ID in the development file locally, but never commits it. Adding a setting is a
+  platform decision.
 - Do not produce Vitest tests unless specifically instructed. Frontend testing is not
   taught; it is a platform-team assignment.
