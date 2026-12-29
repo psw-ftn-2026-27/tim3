@@ -35,7 +35,7 @@ public class ParcelSolvingTests
         var club = CreateClub();
         var outing = CreateOuting(club);
 
-        var shouldInvite = ParcelSolving.ShouldInvite(club, outing, null, WellKnownUsers.ThirdExplorer, Today);
+        var shouldInvite = ParcelSolving.ShouldInvite(new ParcelSolver(club, outing, null, WellKnownUsers.ThirdExplorer), Today);
 
         shouldInvite.Should().BeTrue();
     }
@@ -46,7 +46,7 @@ public class ParcelSolvingTests
         var club = CreateClub();
         var outing = CreateOuting(club);
 
-        var shouldInvite = ParcelSolving.ShouldInvite(club, outing, null, WellKnownUsers.Explorer, Today);
+        var shouldInvite = ParcelSolving.ShouldInvite(new ParcelSolver(club, outing, null, WellKnownUsers.Explorer), Today);
 
         shouldInvite.Should().BeFalse();
     }
@@ -57,7 +57,7 @@ public class ParcelSolvingTests
         var club = CreateClub();
         var outing = CreateOuting(club);
 
-        var answering = () => ParcelSolving.SubmitAnswer(club, outing, null, WellKnownUsers.Explorer, Today, "kula", Today);
+        var answering = () => ParcelSolving.SubmitAnswer(new ParcelSolver(club, outing, null, WellKnownUsers.Explorer), Today, "kula", Today);
 
         answering.Should().Throw<NotFoundException>();
     }
@@ -68,8 +68,34 @@ public class ParcelSolvingTests
         var club = CreateClub();
         var outing = CreateOuting(club);
 
-        var answering = () => ParcelSolving.SubmitAnswer(club, outing, null, WellKnownUsers.FifthExplorer, Today, "kula", Today);
+        var answering = () => ParcelSolving.SubmitAnswer(new ParcelSolver(club, outing, null, WellKnownUsers.FifthExplorer), Today, "kula", Today);
 
         answering.Should().Throw<NotFoundException>();
+    }
+
+    [Fact]
+    public void Answer_on_the_departure_day_is_rejected()
+    {
+        var club = CreateClub();
+        var outing = CreateOuting(club);
+        var departureDay = Today.AddDays(3);
+
+        var answering = () => ParcelSolving.SubmitAnswer(new ParcelSolver(club, outing, null, WellKnownUsers.ThirdExplorer),
+            Today.AddDays(2), "kula", departureDay);
+
+        answering.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Answer_for_a_cancelled_outing_is_rejected()
+    {
+        var club = CreateClub();
+        var outing = CreateOuting(club);
+        outing.Cancel(Today);
+
+        var answering = () => ParcelSolving.SubmitAnswer(new ParcelSolver(club, outing, null, WellKnownUsers.ThirdExplorer),
+            Today, "kula", Today);
+
+        answering.Should().Throw<DomainException>();
     }
 }

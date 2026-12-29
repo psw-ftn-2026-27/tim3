@@ -148,6 +148,43 @@
         <p class="error" role="alert">{{ requestError() }}</p>
       }
 
+      <!-- A past outing waits for its attendance, so it stands above the rest of the page; it is
+           smaller than the advent calendar card, one row for each outing. -->
+      @if (awaitingOutings.error()) {
+        <div class="card">
+          <div class="empty-state" role="alert">
+            <h2>Could not load the past outings</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="awaitingOutings.reload()">
+                Try again
+              </button>
+            </div>
+          </div>
+        </div>
+      } @else if (awaitingOutings.hasValue() && awaitingOutings.value().length > 0) {
+        <section class="card wrap-up" aria-label="Outings to wrap up">
+          <ul class="wrap-up-list">
+            @for (past of awaitingOutings.value(); track past.id) {
+              <li class="wrap-up-row">
+                <svg class="wrap-up-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" />
+                </svg>
+                <p class="wrap-up-text">
+                  <span class="wrap-up-title">{{ past.title }}</span> is over. Who was there?
+                  <span class="meta">{{ departure(past.departureDate) }}</span>
+                </p>
+                <a
+                  class="button button--primary"
+                  [routerLink]="['/social/clubs', details.id, 'outing', past.id, 'wrap-up']"
+                  >Wrap up the outing<span class="visually-hidden"> {{ past.title }}</span></a
+                >
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <!-- The invitation waits for an answer, so it stands above the advent calendar. -->
       @if (outingCalendar()?.showsInvitation) {
         <section class="card stack invitation" aria-labelledby="invitation-title">

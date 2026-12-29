@@ -105,7 +105,13 @@ namespace Social.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("OutingId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OutingId")
+                        .IsUnique();
 
                     b.ToTable("ChronicleEntries", "social");
                 });

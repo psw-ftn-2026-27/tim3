@@ -1,0 +1,228 @@
+// The head of the wrap-up has the lilac-to-violet background of the advent calendar card on the
+// club page, so the two read as one story. Both colours are module tokens, light in the light
+// theme and deep in the dark one.
+.story {
+  background:
+    radial-gradient(30rem 16rem at 100% 0%, rgb(var(--glow-social) / 0.4), transparent 70%),
+    linear-gradient(135deg, var(--color-social), rgb(var(--glow-social) / 0.3));
+  border-color: rgb(var(--glow-social) / 0.6);
+}
+
+.story-label {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: flex;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.label-icon {
+  fill: none;
+  height: 1rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 1rem;
+}
+
+// The outing's title in the heading serif and the gold of the advent calendar's title.
+.story-title {
+  color: var(--color-warning);
+  font-size: clamp(var(--font-size-xl), 6vw, 3rem);
+  font-weight: 500;
+  margin-bottom: var(--space-2);
+}
+
+.story-destination {
+  color: var(--color-text);
+  font-family: var(--font-family-heading);
+  font-size: clamp(var(--font-size-lg), 4vw, 2rem);
+  font-weight: 600;
+  margin: 0;
+}
+
+// The statistics as large tiles, as many in a row as fit; two on a phone.
+.tiles {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin: 0;
+}
+
+.tile {
+  background: var(--glass-field);
+  border: 1px solid var(--chip-border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-1);
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-4);
+}
+
+.tile dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.tile dd {
+  font-family: var(--font-family-heading);
+  font-size: clamp(var(--font-size-xl), 5vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0;
+}
+
+// The share of members who took part, also as a gold bar.
+.bar {
+  background: var(--line);
+  border-radius: var(--radius-pill);
+  display: block;
+  height: 0.5rem;
+  margin-top: var(--space-2);
+  overflow: hidden;
+}
+
+.bar-fill {
+  background: var(--color-warning);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
+// The hardest puzzle and the podium side by side; on a phone one under the other.
+.highlights {
+  display: grid;
+  gap: var(--space-4);
+  // Each card is as tall as its content, without an empty strip at the bottom.
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+// The hardest puzzle is ringed in gold, like the gift of the day in the calendar.
+.hardest {
+  border-color: var(--color-warning);
+  box-shadow:
+    0 0 0 1px var(--color-warning),
+    var(--shadow),
+    var(--highlight);
+}
+
+.puzzle-text {
+  background: var(--color-warning-bg);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-lg);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  white-space: pre-line;
+}
+
+// Only the bottom margin goes, so the stack still spaces the day, the text and the sentence below.
+.hardest .meta,
+.hardest h2 {
+  margin-bottom: 0;
+}
+
+.hardest h2 + .meta {
+  margin-top: var(--space-1);
+}
+
+// The podium: the first place stands in the middle and highest, the second on its left and the
+// third on its right. With one or two solvers the steps stay centred.
+.podium {
+  align-items: flex-end;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  align-items: center;
+  display: flex;
+  flex: 0 1 9rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: center;
+}
+
+.solver-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.step .meta {
+  margin: 0;
+}
+
+.pedestal {
+  align-items: flex-start;
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-top: 4px solid var(--place);
+  display: flex;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  justify-content: center;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  width: 100%;
+}
+
+// No token names gold, silver or bronze, so the places borrow the nearest ones: the gold of the
+// calendar, the muted grey and the clay of Games, each with its own pale background.
+.step--gold {
+  order: 2;
+  --place: var(--color-warning);
+}
+
+.step--gold .pedestal {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  height: 6rem;
+}
+
+.step--silver {
+  order: 1;
+  --place: var(--color-text-muted);
+}
+
+.step--silver .pedestal {
+  background: var(--color-fill);
+  color: var(--color-text-muted);
+  height: 4.5rem;
+}
+
+.step--bronze {
+  order: 3;
+  --place: var(--color-games-ink);
+}
+
+.step--bronze .pedestal {
+  background: var(--color-games);
+  color: var(--color-games-ink);
+  height: 3.5rem;
+}
+
+.step--gold .avatar {
+  box-shadow: 0 0 0 2px var(--color-warning);
+}
+
+// Read by screen readers, not shown: the place of each solver.
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

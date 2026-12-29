@@ -1,0 +1,143 @@
+:host {
+  display: block;
+}
+
+.members {
+  border: none;
+  margin-inline: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+// The count stands apart from the member cards above it.
+.marked-count {
+  margin-top: var(--space-4);
+}
+
+// The lines saying what is missing sit right under the button.
+.publish .meta {
+  margin-top: var(--space-2);
+}
+
+// The hint about the gift on the left, "Select all" on the right; on a phone they wrap.
+.members-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.members-head .meta {
+  margin: 0;
+}
+
+// The member cards in as many columns as fit, one on a phone.
+.member-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  list-style: none;
+  // The top margin comes from the stack, so the cards stand apart from the hint above them.
+  margin-bottom: 0;
+  margin-inline: 0;
+  padding: 0;
+}
+
+// A member card: glass like the fields, lilac with a violet edge once the member is marked.
+.member-card {
+  align-items: center;
+  background: var(--glass-field);
+  border: var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-3);
+  position: relative;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.member-card:hover {
+  border-color: var(--line-strong);
+}
+
+.member-card:has(:checked) {
+  background: var(--color-social);
+  border-color: var(--color-violet);
+}
+
+.member-card:has(:focus-visible) {
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+.member-card:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+// The checkbox covers its card invisibly, as in the shared .choices.
+.member-card input {
+  cursor: inherit;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+.member-name {
+  flex: 1;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+// An empty circle that fills with a violet tick when the member is marked.
+.check {
+  align-items: center;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 1.5rem;
+  justify-content: center;
+  width: 1.5rem;
+}
+
+.member-card:has(:checked) .check {
+  background: var(--color-violet);
+  border-color: var(--color-violet);
+}
+
+.member-card:has(:checked) .check::after {
+  color: var(--color-social);
+  content: '✓';
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+// The small gift, in the gold of the advent calendar.
+.gift {
+  fill: none;
+  flex-shrink: 0;
+  height: 1.1rem;
+  stroke: var(--color-warning);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vertical-align: -0.2em;
+  width: 1.1rem;
+}
+
+// Read by screen readers, not shown: that the gift marks a member who tried a puzzle.
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

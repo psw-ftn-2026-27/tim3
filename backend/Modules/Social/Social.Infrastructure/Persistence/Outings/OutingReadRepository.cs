@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Social.Application.OutingCalendar;
 using Social.Application.OutingPlanning;
 using Social.Application.Outings;
 

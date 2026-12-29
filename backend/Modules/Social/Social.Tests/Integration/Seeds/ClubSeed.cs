@@ -9,7 +9,8 @@ namespace Social.Tests.Integration.Seeds;
 // has a pending invitation for FourthExplorer. In Historians, owned by SecondExplorer, ThirdExplorer
 // is a moderator, FourthExplorer is a regular member and Explorer's request to join is pending.
 // In Walkers, owned by Explorer, SecondExplorer is a moderator, ThirdExplorer is a regular member
-// and FourthExplorer is a former member, removed by the owner.
+// and FourthExplorer is a former member, removed by the owner. In Rowers, owned by FifthExplorer,
+// SeventhExplorer is a member.
 internal static class ClubSeed
 {
     public static readonly Club Hikers;
@@ -19,6 +20,7 @@ internal static class ClubSeed
     public static readonly Club PhotographersWithAPendingInvitation;
     public static readonly Club HistoriansWithAModeratorAMemberAndAPendingRequest;
     public static readonly Club WalkersWithAModeratorAMemberAndAFormerMember;
+    public static readonly Club RowersWithAMember;
 
     static ClubSeed()
     {
@@ -54,6 +56,10 @@ internal static class ClubSeed
         WalkersWithAModeratorAMemberAndAFormerMember.Invite(WellKnownUsers.Explorer, WellKnownUsers.FourthExplorer);
         WalkersWithAModeratorAMemberAndAFormerMember.AcceptInvitation(WellKnownUsers.FourthExplorer);
         WalkersWithAModeratorAMemberAndAFormerMember.RemoveMember(WellKnownUsers.Explorer, WellKnownUsers.FourthExplorer);
+
+        RowersWithAMember = new(WellKnownUsers.FifthExplorer, "Veslači Dunava", "Klub ljubitelja veslanja po Dunavu i kanalima.", ["/api/media/images/veslaci.jpg"]);
+        RowersWithAMember.RequestToJoin(WellKnownUsers.SeventhExplorer);
+        RowersWithAMember.AcceptRequest(WellKnownUsers.FifthExplorer, WellKnownUsers.SeventhExplorer);
     }
 
     public static Club[] All =>
@@ -64,6 +70,7 @@ internal static class ClubSeed
         RunnersWithAPendingInvitation,
         PhotographersWithAPendingInvitation,
         HistoriansWithAModeratorAMemberAndAPendingRequest,
-        WalkersWithAModeratorAMemberAndAFormerMember
+        WalkersWithAModeratorAMemberAndAFormerMember,
+        RowersWithAMember
     ];
 }

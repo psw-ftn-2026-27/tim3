@@ -316,6 +316,7 @@ export interface OutingAnnouncementDto {
   gatheringTime: string;
   whatToBring: string;
   canCancel: boolean;
+  canWrapUp: boolean;
 }
 
 export interface ScheduledOutingDto {
@@ -351,4 +352,55 @@ export interface SubmitAnswerDto {
 
 export interface AnswerOutcomeDto {
   isCorrect: boolean;
+}
+
+export interface AwaitingOutingDto {
+  id: string;
+  title: string;
+  departureDate: string;
+}
+
+export interface HardestPuzzleDto {
+  day: string;
+  text: string;
+  solvedShare: number;
+  wrongAttemptsPerAttempter: number;
+}
+
+export interface TopSolverDto {
+  userId: string;
+  displayName: string;
+  solved: number;
+  wrongAttempts: number;
+}
+
+export interface OutingStatisticsDto {
+  participantCount: number;
+  participationShare: number;
+  solvedAllCount: number;
+  averageSolved: number;
+  hardestPuzzle: HardestPuzzleDto | null;
+  topSolvers: TopSolverDto[];
+}
+
+export interface WrapUpMemberDto {
+  userId: string;
+  displayName: string;
+  hasParticipated: boolean;
+}
+
+export interface OutingWrapUpDto {
+  outingId: string;
+  title: string;
+  departureDate: string;
+  destination: string;
+  giftCount: number;
+  statistics: OutingStatisticsDto;
+  members: WrapUpMemberDto[];
+  isRecorded: boolean;
+}
+
+export interface RecordAttendanceDto {
+  participantIds: string[];
+  description: string;
 }

@@ -28,6 +28,16 @@ export interface MapCircle {
   radiusInMetres: number;
 }
 
+// An area on the map. The page decides what its colour, label and highlighting mean.
+export interface MapArea {
+  // The corners in order, at least three; the map closes the line itself.
+  boundary: MapLocation[];
+  // Any CSS colour.
+  color: string;
+  label: string;
+  highlighted: boolean;
+}
+
 // The OpenStreetMap basemap needs no account or key and works on any domain.
 const TILES_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILES_ATTRIBUTION =
@@ -44,6 +54,13 @@ const DARK_TILES_FILTER =
 const DEFAULT_CENTER = L.latLng(45.2671, 19.8335);
 const DEFAULT_ZOOM = 12;
 const MAX_FIT_ZOOM = 15;
+
+// Areas and their labels have their own layers on the map. leaflet.css puts the layers that hold
+// pins, the route and the circle at 400 and above, so everything else is drawn over the areas.
+const AREAS_PANE = 'areas';
+const AREAS_Z_INDEX = '350';
+const AREA_LABELS_PANE = 'area-labels';
+const AREA_LABELS_Z_INDEX = '360';
 
 // How long the message about the maximum number of pins stays visible.
 const LIMIT_MESSAGE_MS = 3000;
@@ -82,6 +99,14 @@ export class LocationMap {
   // the pins stay numbered and draggable, and a click on one reports its index instead of removing
   // it. Setting the position wins, so while it is on no index is reported.
   readonly pickingPin = input(false);
+  // The areas the map draws under everything else. The page sets their colours, labels and highlighting.
+  readonly areas = input<MapArea[]>([]);
+  // Click mode: while on, a click on an area reports its index instead of changing the sequence.
+  // Setting the position and picking a circle win, so while one of them is on no index is reported.
+  readonly pickingArea = input(false);
+  // While on, the map keeps the view the user set whatever the page passes, because the page itself
+  // corrects or redraws what the user is drawing. The first drawing still frames everything.
+  readonly keepView = input(false);
 
   readonly routeLength = output<number>();
   readonly routeNotAlongStreets = output<void>();
@@ -97,6 +122,9 @@ export class LocationMap {
   // The index of the picked location in the locations array the page passed, not its coordinates.
   // The page finds its entity through the index.
   readonly pinPicked = output<number>();
+  // The index of the clicked area in the areas array the page passed. The map does not highlight
+  // the area by itself: the page does it through areas.
+  readonly areaPicked = output<number>();
 
   protected readonly showPositionMissing = computed(
     () => this.positionSettable() && this.positionMissing(),
@@ -104,7 +132,11 @@ export class LocationMap {
 
   // The "Show all" button appears only when there is something to frame.
   protected readonly hasContent = computed(
-    () => this.locations().length > 0 || this.position() !== null || this.circle() !== null,
+    () =>
+      this.locations().length > 0 ||
+      this.position() !== null ||
+      this.circle() !== null ||
+      this.areas().length > 0,
   );
 
   // The highlighted pin while picking a pin; null until one is picked or when new locations arrive.
@@ -144,6 +176,7 @@ export class LocationMap {
     locations: MapLocation[];
     position: MapLocation | null;
     circle: MapCircle | null;
+    areas: MapArea[];
   } | null = null;
 
   // The last sequence this map reported. When the page passes it back, the change came from
@@ -152,7 +185,7 @@ export class LocationMap {
 
   // The map is made once, on the first drawing, and lives as long as the component, so its tiles
   // are not loaded again and the map does not flicker. Every drawing only replaces the pins,
-  // route and circle, which all live in one layer group.
+  // route, circle and areas, which all live in one layer group.
   private map: L.Map | null = null;
   private readonly layers = L.layerGroup();
   // What a click on the empty map does in the current click mode; null when it does nothing.
@@ -165,18 +198,27 @@ export class LocationMap {
       const locations = this.locations();
       const position = this.position();
       const circle = this.circle();
-      this.draw(locations, this.route(), this.selectable(), position, circle, this.theme.dark());
-      this.previouslyShown = { locations, position, circle };
+      const areas = this.areas();
+      this.draw(
+        locations,
+        this.route(),
+        this.selectable(),
+        position,
+        circle,
+        areas,
+        this.theme.dark(),
+      );
+      this.previouslyShown = { locations, position, circle, areas };
     });
     inject(DestroyRef).onDestroy(() => this.map?.remove());
   }
 
-  // Frames all pins, the position pin and the whole circle again.
+  // Frames all pins, the position pin, the whole circle and all areas again.
   protected showAll(event: MouseEvent): void {
     // The button sits on top of the map, so its click must not also reach the map (it would add a pin).
     event.stopPropagation();
     if (this.map !== null) {
-      this.frame(this.map, this.locations(), this.position(), this.circle());
+      this.frame(this.map, this.locations(), this.position(), this.circle(), this.areas());
     }
   }
 
@@ -186,6 +228,7 @@ export class LocationMap {
     selectable: boolean,
     position: MapLocation | null,
     circle: MapCircle | null,
+    areas: MapArea[],
     dark: boolean,
   ): void {
     // New locations clear the highlighted pin, while redrawing the same locations keeps it.
@@ -198,8 +241,8 @@ export class LocationMap {
     // Leaflet builds its panes outside the template, so the filter is set inline on the tile pane.
     map.getPane('tilePane')!.style.filter = dark ? DARK_TILES_FILTER : LIGHT_TILES_FILTER;
 
-    if (!this.keepsView(locations, position, circle)) {
-      this.frame(map, locations, position, circle);
+    if (!this.keepsView(locations, position, circle, areas)) {
+      this.frame(map, locations, position, circle, areas);
     }
 
     // While setting the position, a click reports the position, and the sequence's pins are
@@ -207,18 +250,22 @@ export class LocationMap {
     const settingPosition = this.positionSettable() && this.settingPosition();
     // While picking a circle, a click reports the centre, and the sequence's pins are also only shown.
     const pickingCircle = !settingPosition && this.pickingCircle();
-    const editable = !settingPosition && !pickingCircle;
+    // While picking an area, a click on an area reports its index and a click elsewhere does nothing.
+    // The pins then take clicks without acting on them, so a click on a pin does not pick the area under it.
+    const pickingArea = !settingPosition && !pickingCircle && this.pickingArea();
+    const editable = !settingPosition && !pickingCircle && !pickingArea;
     if (settingPosition) {
       this.onMapClick = (point) => this.positionSet.emit(toMapLocation(point));
     } else if (pickingCircle) {
       this.onMapClick = (point) => this.circleCenterSet.emit(toMapLocation(point));
-    } else if (selectable) {
+    } else if (selectable && !pickingArea) {
       this.onMapClick = (point) => this.addLocation(point);
     } else {
       this.onMapClick = null;
     }
+    areas.forEach((area, i) => this.addArea(area, i, pickingArea));
     if (position !== null) {
-      this.addPositionPin(toLatLng(position));
+      this.addPositionPin(toLatLng(position), pickingArea);
     }
 
     const points = locations.map(toLatLng);
@@ -236,7 +283,7 @@ export class LocationMap {
     // the map, so it does not report a centre.
     const pickingPin = !selectable && !settingPosition && this.pickingPin();
     if (selectable) {
-      points.forEach((point, i) => this.addNumberedPin(point, i, editable));
+      points.forEach((point, i) => this.addNumberedPin(point, i, editable, pickingArea));
     } else if (pickingPin) {
       this.addPickablePins(points);
     } else {
@@ -248,13 +295,15 @@ export class LocationMap {
     if (route === 'none') {
       return;
     }
+    // While picking an area, a click on the route goes to the area under it.
+    const line = { className: 'map-route', color, interactive: !pickingArea };
     if (points.length < 2) {
       this.routeLength.emit(0);
       return;
     }
 
     if (route === 'straight' || this.notAlongStreets()) {
-      L.polyline(points, { className: 'map-route', color }).addTo(this.layers);
+      L.polyline(points, line).addTo(this.layers);
       this.routeLength.emit(lengthInKilometres(points));
       if (route === 'streets') {
         this.routeNotAlongStreets.emit();
@@ -265,9 +314,7 @@ export class LocationMap {
     // Along the streets: until the answer arrives, only the pins are shown.
     if (this.walkingRoute.hasValue()) {
       const walkingRoute = this.walkingRoute.value();
-      L.polyline(walkingRoute.points.map(toLatLng), { className: 'map-route', color }).addTo(
-        this.layers,
-      );
+      L.polyline(walkingRoute.points.map(toLatLng), line).addTo(this.layers);
       this.routeLength.emit(walkingRoute.lengthInKilometres);
     }
   }
@@ -276,6 +323,8 @@ export class LocationMap {
   private createMap(): L.Map {
     const map = L.map(this.host);
     L.tileLayer(TILES_URL, { attribution: TILES_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+    map.createPane(AREAS_PANE).style.zIndex = AREAS_Z_INDEX;
+    map.createPane(AREA_LABELS_PANE).style.zIndex = AREA_LABELS_Z_INDEX;
     this.layers.addTo(map);
     // One click handler for the map's whole life; what a click does depends on the click mode.
     map.on('click', (event) => this.onMapClick?.(event.latlng));
@@ -286,30 +335,37 @@ export class LocationMap {
   // The map keeps the view the user set unless it got new things to show. It keeps it when:
   // - nothing shown changed (the redraw came from the route, the theme, or the click mode);
   // - the sequence changed by the user's click or drag, so on the part of the map they see;
-  // - only the position pin moved, because the user set it by clicking on the part of the map they see.
+  // - only the colour, label or highlighting of the areas changed, not their boundaries;
+  // - only the position pin moved, because the user set it by clicking on the part of the map they see;
+  // - the page asked for it with keepView.
   private keepsView(
     locations: MapLocation[],
     position: MapLocation | null,
     circle: MapCircle | null,
+    areas: MapArea[],
   ): boolean {
     const previous = this.previouslyShown;
+    if (previous !== null && this.keepView()) {
+      return true;
+    }
     if (previous === null || previous.circle !== circle) {
       return false;
     }
     const sameLocations = locations === previous.locations || locations === this.reportedLocations;
     const positionKept =
       position === previous.position || (previous.position !== null && position !== null);
-    return sameLocations && positionKept;
+    return sameLocations && positionKept && sameBoundaries(areas, previous.areas);
   }
 
-  // The map frames all pins, the position pin and the whole circle; with nothing to show, Novi Sad.
+  // The map frames all pins, the position pin, the whole circle and all areas; with nothing to show, Novi Sad.
   private frame(
     map: L.Map,
     locations: MapLocation[],
     position: MapLocation | null,
     circle: MapCircle | null,
+    areas: MapArea[],
   ): void {
-    const framed = locations.map(toLatLng);
+    const framed = [...locations, ...areas.flatMap((area) => area.boundary)].map(toLatLng);
     if (position !== null) {
       framed.push(toLatLng(position));
     }
@@ -324,8 +380,35 @@ export class LocationMap {
     map.fitBounds(bounds, { maxZoom: MAX_FIT_ZOOM, padding: [24, 24] });
   }
 
+  // An area with its label in the middle. Unless an area is being picked, it does not take clicks,
+  // so a click inside it goes to the map.
+  private addArea(area: MapArea, index: number, picking: boolean): void {
+    const polygon = L.polygon(area.boundary.map(toLatLng), {
+      className: area.highlighted ? 'map-area map-area--highlighted' : 'map-area',
+      color: area.color,
+      fillOpacity: area.highlighted ? 0.5 : 0.2,
+      interactive: picking,
+      pane: AREAS_PANE,
+      weight: area.highlighted ? 5 : 2,
+    }).addTo(this.layers);
+    if (picking) {
+      polygon.on('click', () => this.areaPicked.emit(index));
+    }
+    L.marker(polygon.getCenter(), {
+      icon: areaLabelIcon(area.label),
+      interactive: false,
+      keyboard: false,
+      pane: AREA_LABELS_PANE,
+    }).addTo(this.layers);
+  }
+
   // A pin with its number. Leaflet builds its HTML outside the template, so it is styled inline from tokens.
-  private addNumberedPin(point: L.LatLng, index: number, editable: boolean): void {
+  private addNumberedPin(
+    point: L.LatLng,
+    index: number,
+    editable: boolean,
+    pickingArea: boolean,
+  ): void {
     const icon = L.divIcon({
       className: 'map-pin',
       html:
@@ -340,7 +423,8 @@ export class LocationMap {
     const title = editable
       ? `Location ${index + 1}: drag to move, click to ${picking ? 'open' : 'remove'}`
       : `Location ${index + 1}`;
-    const marker = L.marker(point, { draggable: editable, icon, interactive: editable, title });
+    const interactive = editable || pickingArea;
+    const marker = L.marker(point, { draggable: editable, icon, interactive, title });
     marker.addTo(this.layers);
     if (!editable) {
       return;
@@ -369,8 +453,9 @@ export class LocationMap {
   }
 
   // The position pin is a square without a number, unlike the sequence's round pins. It does not
-  // take clicks, so a click on it goes to the map.
-  private addPositionPin(point: L.LatLng): void {
+  // take clicks, so a click on it goes to the map, except while picking an area: then a click on
+  // it does nothing.
+  private addPositionPin(point: L.LatLng, pickingArea: boolean): void {
     const icon = L.divIcon({
       className: 'map-position',
       html:
@@ -379,7 +464,7 @@ export class LocationMap {
         'outline: 2px solid var(--color-success);"></span>',
       iconSize: [18, 18],
     });
-    L.marker(point, { icon, interactive: false, title: 'Your position' }).addTo(this.layers);
+    L.marker(point, { icon, interactive: pickingArea, title: 'Your position' }).addTo(this.layers);
   }
 
   private addLocation(point: L.LatLng): void {
@@ -434,6 +519,34 @@ function pickablePinIcon(picked: boolean): L.DivIcon {
       `border: ${border}px solid var(--color-accent);"></span>`,
     iconSize: [size, size],
   });
+}
+
+// An area's label. The page may put a name typed by a user in it, so it is set as text, never as HTML.
+function areaLabelIcon(label: string): L.DivIcon {
+  const text = document.createElement('span');
+  text.textContent = label;
+  text.style.cssText =
+    'position: absolute; transform: translate(-50%, -50%); white-space: nowrap; ' +
+    'padding: var(--space-1) var(--space-2); border-radius: var(--radius); ' +
+    'background: var(--color-surface); color: var(--color-text); font-size: var(--font-size-sm);';
+  return L.divIcon({ className: 'map-area-label', html: text, iconSize: [0, 0] });
+}
+
+// Compares the boundaries point by point, because a page may build new arrays when only a colour changes.
+function sameBoundaries(areas: MapArea[], previous: MapArea[]): boolean {
+  return (
+    areas.length === previous.length &&
+    areas.every((area, i) => {
+      const boundary = previous[i].boundary;
+      return (
+        area.boundary.length === boundary.length &&
+        area.boundary.every(
+          (point, j) =>
+            point.latitude === boundary[j].latitude && point.longitude === boundary[j].longitude,
+        )
+      );
+    })
+  );
 }
 
 function toMapLocation(point: L.LatLng): MapLocation {

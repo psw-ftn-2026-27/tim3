@@ -202,4 +202,21 @@ public class OutingCalendarCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Answer_to_a_puzzle_that_is_already_solved_is_rejected_and_the_participation_does_not_change()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SeventhExplorer, "explorer");
+        var outing = OutingSeed.RowersOutingInThreeDays;
+        var participation = OutingParticipationSeed.SeventhExplorerInRowersOutingWhoSolvedTodaysPuzzle;
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/social/clubs/{outing.ClubId}/outings/{outing.Id}/parcels/{Today:yyyy-MM-dd}/answers", new SubmitAnswerDto("Dunav"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        var stored = assertContext.OutingParticipations.Single(existing => existing.Id == participation.Id);
+        stored.Progress.Single().IsSolved.Should().BeTrue();
+        stored.Progress.Single().WrongAttempts.Should().Be(0);
+    }
 }

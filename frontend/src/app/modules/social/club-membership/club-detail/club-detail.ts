@@ -7,6 +7,7 @@ import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ActivityRating,
+  AwaitingOutingDto,
   ClubActivityDto,
   ClubCalendarDto,
   ClubDetailsDto,
@@ -92,6 +93,12 @@ export class ClubDetail {
       (this.outing.hasValue() && this.outing.value().announcement !== null),
   );
 
+  // Past outings whose attendance is not saved yet. Only the owner and the moderators wrap them
+  // up, so only they ask; the list stands above the rest of the page until each one is saved.
+  protected readonly awaitingOutings = httpResource<AwaitingOutingDto[]>(() =>
+    this.canModerate() ? `/api/social/clubs/${this.id()}/outings/awaiting-wrap-up` : undefined,
+  );
+
   // The server refuses a join request from an invited explorer, so the page offers the invitation.
   protected readonly receivedInvitations = httpResource<ReceivedInvitationDto[]>(() =>
     this.isExplorer() ? '/api/social/clubs/invitations' : undefined,
@@ -120,6 +127,16 @@ export class ClubDetail {
   // "3.5"
   protected average(participants: number): string {
     return (Math.round(participants * 10) / 10).toString();
+  }
+
+  // "Sun 27 Dec"
+  protected departure(departureDate: string): string {
+    return new Date(departureDate).toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
   }
 
   // "October 2026"

@@ -1,4 +1,3 @@
-using Social.Application.OutingCalendar;
 using Social.Application.OutingPlanning;
 
 namespace Social.Application.Outings;

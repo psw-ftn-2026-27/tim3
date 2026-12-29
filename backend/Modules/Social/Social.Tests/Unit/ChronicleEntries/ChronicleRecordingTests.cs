@@ -27,7 +27,7 @@ public class ChronicleRecordingTests
     }
 
     private static ChronicleEntry RecordBy(Club club, Guid authorId, List<Guid> participantIds) =>
-        ChronicleRecording.Record(club, authorId,
+        ChronicleRecording.Record(club, authorId, null,
             new ChronicleEntryDetails("Prolećna šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.", [], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null)));
 
     private static void EditBy(Club club, ChronicleEntry entry, Guid userId, List<Guid> participantIds) =>
