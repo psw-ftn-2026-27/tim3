@@ -32,6 +32,13 @@ namespace Recommendations.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.PrimitiveCollection<List<Guid>>("_dismissedTourIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("DismissedTourIds")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
                     b.PrimitiveCollection<List<Guid>>("_dismissedUserIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

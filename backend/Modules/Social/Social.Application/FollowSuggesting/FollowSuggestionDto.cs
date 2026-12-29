@@ -5,6 +5,7 @@ namespace Social.Application.FollowSuggesting;
 public sealed record FollowSuggestionDto(
     Guid UserId,
     string DisplayName,
+    string? AvatarUrl,
     bool HasSharedFollows,
     int? SharedFollowCount,
     List<string> SharedClubNames);

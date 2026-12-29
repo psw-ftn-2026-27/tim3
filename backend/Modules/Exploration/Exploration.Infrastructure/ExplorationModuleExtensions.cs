@@ -8,11 +8,13 @@ using Exploration.Application.TourExecuting;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.TourReviewing;
 using Exploration.Application.Tours;
+using Exploration.Application.TourSuggesting;
 using Exploration.Application.TrialOffering;
 using Exploration.Contracts;
 using Exploration.Domain.AudioGuides;
 using Exploration.Domain.Reviews;
 using Exploration.Domain.TourExecutions;
+using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Infrastructure.Persistence.AudioGuides;
 using Exploration.Infrastructure.Persistence.Reviews;
@@ -56,6 +58,9 @@ public static class ExplorationModuleExtensions
         services.AddScoped<AudioGuidePolicy>();
         services.AddScoped<AudioGuideAuthoringService>();
         services.AddScoped<AudioGuideAuthoringQueries>();
+        services.AddScoped<NextTourPolicy>();
+        services.AddScoped<TourSuggestingService>();
+        services.AddScoped<TourSuggestingQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 

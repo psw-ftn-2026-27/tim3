@@ -1,6 +1,7 @@
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.Tours;
+using Exploration.Application.TourSuggesting;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -180,6 +181,24 @@ internal sealed class TourReadRepository : ITourReadRepository
                 start.Id,
                 start.FirstKeyPoint.Location.Latitude,
                 start.FirstKeyPoint.Location.Longitude))
+            .ToListAsync();
+    }
+
+    public Task<List<Guid>> GetNewestPublishedIdsBySameAuthorAsync(Guid tourId)
+    {
+        return PublishedTours()
+            .Where(tour => _dbContext.Tours.Any(given => given.Id == tourId && given.AuthorId == tour.AuthorId))
+            .OrderByDescending(tour => tour.PublishedAt)
+            .ThenBy(tour => tour.Id)
+            .Select(tour => tour.Id)
+            .ToListAsync();
+    }
+
+    public Task<List<PublishedCandidateDto>> GetPublishedCandidatesAsync(List<Guid> tourIds)
+    {
+        return PublishedTours()
+            .Where(tour => tourIds.Contains(tour.Id))
+            .Select(tour => new PublishedCandidateDto(tour.Id, tour.Name, tour.AuthorId))
             .ToListAsync();
     }
 

@@ -32,7 +32,8 @@ public class FollowSuggestingQueryTests : BaseIntegrationTest
             WellKnownUsers.SixthExplorer,
             WellKnownUsers.FifthExplorer);
         suggestions.Suggestions[0].Should().BeEquivalentTo(
-            new FollowSuggestionDto(WellKnownUsers.NinthExplorer, "ninth.explorer", true, 6, []));
+            new FollowSuggestionDto(WellKnownUsers.NinthExplorer, "ninth.explorer", null, true, 6, []));
+        suggestions.Suggestions[3].AvatarUrl.Should().Be(ProfileSeed.SixthExplorerWithAFilledIdentity.AvatarUrl);
     }
 
     [Fact]

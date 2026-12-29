@@ -49,8 +49,9 @@ backend/
       Administration.Tests/                                                  [platform]
     Recommendations/
       Recommendations/             single project, platform-owned: people a user
-                                   could know, from a Neo4j graph; no
-                                   controllers, see Graph store              [platform]
+                                   could know and tours to take next, from a
+                                   Neo4j graph; no controllers, see Graph
+                                   store                                     [platform]
       Recommendations.Contracts/   IRecommendationsApi, the only part other
                                    modules may reference                     [platform]
       Recommendations.Tests/                                                 [platform]
@@ -308,13 +309,15 @@ never a hard-coded address, timeout, User-Agent, or key.
 
 ## Graph store
 
-`Recommendations` keeps follows and club memberships as a graph in Neo4j, because "whom do
-the people I follow follow" is one short query there. No other module uses Neo4j or
-references `Neo4j.Driver`.
+`Recommendations` keeps follows, club memberships, completed tours and purchases as a graph
+in Neo4j, because "whom do the people I follow follow" is one short query there. No other
+module uses Neo4j or references `Neo4j.Driver`.
 
-- The graph holds identifiers only. Names and everything else stay with their owner.
+- The graph holds identifiers and links only, plus the time a tour was completed, which gives
+  the order of a user's tours. Names and everything else stay with their owner.
 - It is a copy, never a source of truth: it may be deleted at any time and is rebuilt from
-  `ISocialApi`. Data that cannot be rebuilt (dismissed people) is in PostgreSQL.
+  `ISocialApi`, `IExplorationApi` and `IPaymentApi`. Data that cannot be rebuilt (dismissed
+  people and tours) is in PostgreSQL.
 - A rebuild replaces the whole graph in one transaction, with parameterised `UNWIND`
   batches. Only features of Neo4j Community are used, with its single database `neo4j`.
 - It is optional locally. With an empty `Neo4j:Uri` or `Neo4j:Password` the application runs
@@ -322,7 +325,8 @@ references `Neo4j.Driver`.
   unavailable service; an unreachable graph gives the same answer within seconds. The
   password comes from user-secrets or `Neo4j__Password`, never from a file in the repository.
 - The answer may be one rebuild old, so the asking module checks against current data
-  whatever must hold when it is shown (Social's `FollowSuggestingQueries`).
+  whatever must hold when it is shown (Social's `FollowSuggestingQueries`, Exploration's
+  `TourSuggestingQueries`).
 - `ExplorerApiFactory` turns the graph off. Only `Recommendations.Tests` turns it on, and
   its `[Neo4jFact]` tests are skipped where no password is set; CI always runs them.
 

@@ -18,4 +18,10 @@ public interface ITourExecutionReadRepository
 
     // Each tour the tourist has completed at least once, ordered by name.
     Task<List<CompletedTourDto>> GetCompletedToursAsync(Guid touristId);
+
+    // Each tourist and tour once, with the end of the run completed first.
+    Task<List<TourCompletionDto>> GetAllCompletionsAsync();
+
+    // Null when the execution is missing, belongs to another tourist or is not completed.
+    Task<Guid?> GetCompletedTourIdAsync(Guid touristId, Guid executionId);
 }

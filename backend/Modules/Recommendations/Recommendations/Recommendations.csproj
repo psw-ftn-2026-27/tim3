@@ -9,6 +9,8 @@
     <ProjectReference Include="..\..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\Recommendations.Contracts\Recommendations.Contracts.csproj" />
     <ProjectReference Include="..\..\Social\Social.Contracts\Social.Contracts.csproj" />
+    <ProjectReference Include="..\..\Exploration\Exploration.Contracts\Exploration.Contracts.csproj" />
+    <ProjectReference Include="..\..\Payment\Payment.Contracts\Payment.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

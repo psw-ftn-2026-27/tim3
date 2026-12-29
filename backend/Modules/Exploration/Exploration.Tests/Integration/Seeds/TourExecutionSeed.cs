@@ -28,6 +28,10 @@ internal static class TourExecutionSeed
     public static readonly TourExecution TouristActiveOnTheMonasteriesPastKrusedol;
     public static readonly TourExecution TouristCompletedTheStrand;
 
+    // Used only for a suggested path that contains a tour this tourist bought.
+    public static readonly Guid TouristWhoBoughtTheGalleriesId = Guid.Parse("30000000-0000-0000-0000-000000000004");
+    public static readonly TourExecution TouristWhoBoughtTheGalleriesCompletedTheOldTown;
+
     static TourExecutionSeed()
     {
         var oldTown = TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint;
@@ -39,6 +43,11 @@ internal static class TourExecutionSeed
         SixthExplorerCompletedTheOldTown.ReachKeyPoint(oldTown.KeyPoints[0].Id, false);
         SixthExplorerCompletedTheOldTown.ReachKeyPoint(oldTown.KeyPoints[1].Id, false);
         SixthExplorerCompletedTheOldTown.ReachKeyPoint(oldTown.KeyPoints[2].Id, true);
+
+        TouristWhoBoughtTheGalleriesCompletedTheOldTown = new(TouristWhoBoughtTheGalleriesId, oldTown.Id, new GeoLocation(45.2551, 19.8451));
+        TouristWhoBoughtTheGalleriesCompletedTheOldTown.ReachKeyPoint(oldTown.KeyPoints[0].Id, false);
+        TouristWhoBoughtTheGalleriesCompletedTheOldTown.ReachKeyPoint(oldTown.KeyPoints[1].Id, false);
+        TouristWhoBoughtTheGalleriesCompletedTheOldTown.ReachKeyPoint(oldTown.KeyPoints[2].Id, true);
 
         var liman = TourSeed.PublishedPaidLiman;
         NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman = new(WellKnownUsers.NinthExplorer, liman.Id, new GeoLocation(45.2440, 19.8560));
@@ -81,6 +90,7 @@ internal static class TourExecutionSeed
         NinthExplorerOnTrialPastTheFreeKeyPointsOfLiman, FourthExplorerActiveOnLimanAfterTheTrialExpired,
         LimanPastTheFreeKeyPointsBoughtDuringTheTrial, ThirdExplorerAbandonedLimanPastTheLimanPark,
         SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead, TouristActiveOnTheStrandPastTheBridge,
-        TouristActiveOnTheMonasteriesPastKrusedol, TouristCompletedTheStrand
+        TouristActiveOnTheMonasteriesPastKrusedol, TouristCompletedTheStrand,
+        TouristWhoBoughtTheGalleriesCompletedTheOldTown
     ];
 }

@@ -66,7 +66,7 @@
 
       <h3>Reached key points</h3>
       @if (details.reachedKeyPoints.length > 0) {
-        <ol class="stack">
+        <ol class="steps">
           @for (point of details.reachedKeyPoints; track $index) {
             <li class="reached-point">
               <div class="reached-point-head">
@@ -83,5 +83,64 @@
         <p class="empty">You reached no key points on this tour.</p>
       }
     </section>
+
+    <!-- Suggestions are an extra: when they fail or are unavailable, the section is left out. -->
+    @if (nextTour.isLoading() && !nextTour.hasValue()) {
+      <p class="loading">Loading a suggestion…</p>
+    } @else if (nextTour.hasValue() && nextTour.value().status !== 'Unavailable') {
+      <section class="card stack" aria-labelledby="next-tour-title">
+        <h2 id="next-tour-title" tabindex="-1">Where to next</h2>
+
+        @if (nextTour.value().suggestion; as suggestion) {
+          <div class="suggestion">
+            <!-- Tours have no picture of their own, so a drawn route stands in its place. -->
+            <span class="cover" aria-hidden="true">
+              <svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice">
+                <path d="M10 66C50 20 70 74 105 44S150 8 188 22" />
+                <circle cx="10" cy="66" r="4" />
+                <circle cx="105" cy="44" r="4" />
+                <circle cx="188" cy="22" r="4" />
+              </svg>
+            </span>
+            <div class="suggestion-text">
+              <h3>
+                <a [routerLink]="['/exploration', suggestion.tourId]">{{ suggestion.name }}</a>
+              </h3>
+              <p class="meta">{{ reasonText(suggestion) }}</p>
+            </div>
+            <button
+              class="button"
+              type="button"
+              [disabled]="pending() || nextTour.isLoading()"
+              (click)="dismiss(suggestion)"
+            >
+              Dismiss
+            </button>
+          </div>
+
+          @if (dismissError()) {
+            <p id="dismiss-error" class="error" role="alert" tabindex="-1">{{ dismissError() }}</p>
+          }
+
+          @if (suggestion.path.length > 0) {
+            <div class="path">
+              <h3>Often explored in this order</h3>
+              <ol class="steps">
+                @for (tour of suggestion.path; track tour.id) {
+                  <li>
+                    <a [routerLink]="['/exploration', tour.id]">{{ tour.name }}</a>
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+        } @else {
+          <p class="empty">
+            We have no suggestions for you right now.
+            <a routerLink="/exploration">See all tours</a>.
+          </p>
+        }
+      </section>
+    }
   }
 </div>
