@@ -1,14 +1,23 @@
 import { Component, input, output } from '@angular/core';
+import { FieldTree, FormField } from '@angular/forms/signals';
 
-// The edition line of the club news: the month on show and the arrows to the older and the newer one.
+// The months of one year that have stories, as the month picker lists them under that year.
+export interface EditionYear {
+  year: number;
+  months: { value: string; label: string }[];
+}
+
+// The edition line of the club news: the picker of the month on show, between the arrows to the
+// older and the newer one. The page owns the form, so the arrows and the picker change one value.
 @Component({
+  imports: [FormField],
   selector: 'app-news-edition',
   styleUrl: './news-edition.scss',
   templateUrl: './news-edition.html',
 })
 export class NewsEdition {
-  // "December 2026 · 3 stories"
-  readonly label = input.required<string>();
+  readonly month = input.required<FieldTree<string>>();
+  readonly years = input.required<EditionYear[]>();
   readonly hasOlder = input.required<boolean>();
   readonly hasNewer = input.required<boolean>();
 

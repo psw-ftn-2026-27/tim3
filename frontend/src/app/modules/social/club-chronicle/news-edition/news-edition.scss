@@ -1,12 +1,11 @@
 .edition {
   align-items: center;
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
-.label {
-  font-weight: 600;
-  margin: 0;
-  min-width: 12rem;
-  text-align: center;
+// The picker takes the room the arrows leave, so on a phone the line fills the width.
+.edition select {
+  flex: 1;
+  min-width: 11rem;
 }

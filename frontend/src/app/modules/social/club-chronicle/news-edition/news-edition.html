@@ -1,21 +1,33 @@
-<nav class="edition" aria-label="Editions">
-  <button
-    class="button arrow"
-    type="button"
-    aria-label="Older month"
-    [disabled]="!hasOlder()"
-    (click)="older.emit()"
-  >
-    <span aria-hidden="true">←</span>
-  </button>
-  <p class="label" aria-live="polite">{{ label() }}</p>
-  <button
-    class="button arrow"
-    type="button"
-    aria-label="Newer month"
-    [disabled]="!hasNewer()"
-    (click)="newer.emit()"
-  >
-    <span aria-hidden="true">→</span>
-  </button>
-</nav>
+<div class="field">
+  <label for="news-month">Month</label>
+  <nav class="edition" aria-label="Editions">
+    <button
+      class="button arrow"
+      type="button"
+      aria-label="Older month"
+      [disabled]="!hasOlder()"
+      (click)="older.emit()"
+    >
+      <span aria-hidden="true">←</span>
+    </button>
+    <!-- Only the months that have stories are offered, the newest first, grouped by year. -->
+    <select id="news-month" [formField]="month()">
+      @for (group of years(); track group.year) {
+        <optgroup label="{{ group.year }}">
+          @for (option of group.months; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </optgroup>
+      }
+    </select>
+    <button
+      class="button arrow"
+      type="button"
+      aria-label="Newer month"
+      [disabled]="!hasNewer()"
+      (click)="newer.emit()"
+    >
+      <span aria-hidden="true">→</span>
+    </button>
+  </nav>
+</div>

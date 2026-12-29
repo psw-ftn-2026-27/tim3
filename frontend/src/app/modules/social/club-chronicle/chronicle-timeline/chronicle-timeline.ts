@@ -4,11 +4,16 @@ import { FormField, form } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
-import { ChronicleEntryDto, ChronicleMonthDto, ClubDetailsDto } from '../../api/social-api-types';
+import {
+  ChronicleEntryDto,
+  ChronicleMonthDto,
+  ClubDetailsDto,
+  EntryKind,
+} from '../../api/social-api-types';
 import { ClubHeader } from '../../club-membership/club-header/club-header';
 import { ClubTabs } from '../../club-membership/club-tabs/club-tabs';
 import { LeadStory } from '../lead-story/lead-story';
-import { NewsEdition } from '../news-edition/news-edition';
+import { EditionYear, NewsEdition } from '../news-edition/news-edition';
 import { NewsMasthead } from '../news-masthead/news-masthead';
 import { SportsColumn } from '../sports-column/sports-column';
 import { StoryTeaser } from '../story-teaser/story-teaser';
@@ -42,21 +47,56 @@ export class ChronicleTimeline {
   // The club tells the page who the owner and the moderators are, so it can show "Write a story".
   protected readonly club = httpResource<ClubDetailsDto>(() => `/api/social/clubs/${this.id()}`);
 
-  // Only months that have stories can be leafed through, from the newest; the page opens on the newest.
+  // Only months that have stories can be picked, from the newest; the page opens on the newest.
   protected readonly months = httpResource<ChronicleMonthDto[]>(
     () => `/api/social/clubs/${this.id()}/chronicle/months`,
   );
-  protected readonly monthIndex = signal(0);
-  protected readonly month = computed(() =>
-    this.months.hasValue() ? (this.months.value()[this.monthIndex()] ?? null) : null,
+
+  // The month on show and the kind of stories. The newest month is the empty value, so the picker
+  // shows it before the user picks anything; an empty kind means every story.
+  private readonly filterModel = signal<{ month: string; kind: '' | EntryKind }>({
+    month: '',
+    kind: '',
+  });
+  protected readonly filterForm = form(this.filterModel);
+  protected readonly kind = computed(() => this.filterModel().kind);
+
+  protected readonly monthList = computed(() =>
+    this.months.hasValue() ? this.months.value() : [],
   );
+
+  protected readonly monthIndex = computed(() => {
+    const index = this.monthList().findIndex(
+      (month, position) => this.monthValue(month, position) === this.filterModel().month,
+    );
+    return Math.max(index, 0);
+  });
+
+  protected readonly month = computed(() => this.monthList()[this.monthIndex()] ?? null);
+
+  // The picker's options: the months of each year, the newest year first.
+  protected readonly editionYears = computed(() => {
+    const years: EditionYear[] = [];
+    this.monthList().forEach((month, position) => {
+      let group = years.find((year) => year.year === month.year);
+      if (group === undefined) {
+        group = { year: month.year, months: [] };
+        years.push(group);
+      }
+      group.months.push({ value: this.monthValue(month, position), label: this.monthName(month) });
+    });
+    return years;
+  });
+
+  // "&kind=Competition", or nothing for every kind.
+  private readonly kindQuery = computed(() => (this.kind() === '' ? '' : `&kind=${this.kind()}`));
 
   protected readonly monthEntries = httpResource<PageResult<ChronicleEntryDto>>(() => {
     const month = this.month();
     if (month === null || this.searchedText() !== null) {
       return undefined;
     }
-    return `/api/social/clubs/${this.id()}/chronicle?year=${month.year}&month=${month.month}&pageSize=${MONTH_SIZE}`;
+    return `/api/social/clubs/${this.id()}/chronicle?year=${month.year}&month=${month.month}${this.kindQuery()}&pageSize=${MONTH_SIZE}`;
   });
 
   // The search looks through the stories of every month; while it is active the edition is hidden.
@@ -70,26 +110,20 @@ export class ChronicleTimeline {
     if (text === null) {
       return undefined;
     }
-    return `/api/social/clubs/${this.id()}/chronicle?text=${encodeURIComponent(text)}&page=${this.searchPage()}&pageSize=${SEARCH_PAGE_SIZE}`;
+    return `/api/social/clubs/${this.id()}/chronicle?text=${encodeURIComponent(text)}${this.kindQuery()}&page=${this.searchPage()}&pageSize=${SEARCH_PAGE_SIZE}`;
   });
 
-  // "December 2026 · 3 stories"
-  protected readonly editionLabel = computed(() => {
-    const month = this.month();
-    if (month === null) {
-      return '';
-    }
-    const name = new Date(Date.UTC(month.year, month.month - 1, 1)).toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-    return `${name} · ${month.entryCount} ${month.entryCount === 1 ? 'story' : 'stories'}`;
+  // "Stories", "Outings" or "Competitions": the word for what the filter lets through.
+  protected readonly kindTitle = computed(() => {
+    const kind = this.kind();
+    return kind === 'Outing' ? 'Outings' : kind === 'Competition' ? 'Competitions' : 'Stories';
   });
 
   // The server sends the stories from the newest, so the lead is the newest outing, or the newest
   // competition when the month has no outing. The other competitions go to Sports, the other outings below.
-  private readonly entries = computed(() => this.monthEntries.value()?.items ?? []);
+  private readonly entries = computed(() =>
+    this.monthEntries.hasValue() ? this.monthEntries.value().items : [],
+  );
   protected readonly lead = computed(
     () => this.entries().find((entry) => entry.kind === 'Outing') ?? this.entries().at(0) ?? null,
   );
@@ -114,12 +148,43 @@ export class ChronicleTimeline {
     return club.ownerId === this.auth.user()?.id || club.role === 'Moderator';
   });
 
+  // "December 2026"
+  protected monthName(month: ChronicleMonthDto): string {
+    return new Date(Date.UTC(month.year, month.month - 1, 1)).toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+
+  // "2026-11", or the empty value for the newest month.
+  private monthValue(month: ChronicleMonthDto, position: number): string {
+    return position === 0 ? '' : `${month.year}-${month.month}`;
+  }
+
   protected showOlder(): void {
-    this.monthIndex.update((index) => index + 1);
+    this.showMonthAt(this.monthIndex() + 1);
   }
 
   protected showNewer(): void {
-    this.monthIndex.update((index) => index - 1);
+    this.showMonthAt(this.monthIndex() - 1);
+  }
+
+  private showMonthAt(position: number): void {
+    const month = this.monthList()[position];
+    if (month !== undefined) {
+      this.filterModel.update((filter) => ({ ...filter, month: this.monthValue(month, position) }));
+    }
+  }
+
+  // Another kind starts the search results from their first page.
+  protected kindChanged(): void {
+    this.searchPage.set(1);
+  }
+
+  protected clearKind(): void {
+    this.filterModel.update((filter) => ({ ...filter, kind: '' }));
+    this.searchPage.set(1);
   }
 
   protected search(event: Event): void {
@@ -138,7 +203,8 @@ export class ChronicleTimeline {
   }
 
   protected hasNextSearchPage(): boolean {
-    return this.searchPage() * SEARCH_PAGE_SIZE < (this.searchResults.value()?.totalCount ?? 0);
+    const total = this.searchResults.hasValue() ? this.searchResults.value().totalCount : 0;
+    return this.searchPage() * SEARCH_PAGE_SIZE < total;
   }
 
   protected previousSearchPage(): void {

@@ -38,48 +38,79 @@
   } @else {
     @if (club.value(); as details) {
       <app-club-header [name]="details.name" [images]="details.images" />
-      <app-club-tabs
-        [clubId]="details.id"
-        current="chronicle"
-        [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
-      />
+
+      <!-- The tabs, and on their right what the owner and the moderators can add to the news. -->
+      <div class="tab-row">
+        <app-club-tabs
+          [clubId]="details.id"
+          current="chronicle"
+          [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
+        />
+        @if (canModerate()) {
+          <a
+            class="button button--primary"
+            [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
+          >
+            Write a story
+          </a>
+        }
+      </div>
 
       <section class="card stack newspaper" aria-label="Club news">
+        <!-- The month, the kind and the search in one row; on a phone one under the other. The
+             month and the kind show only once the club has a story. -->
         <div class="toolbar">
-          @if (searchedText() === null && month() !== null) {
-            <app-news-edition
-              [label]="editionLabel()"
-              [hasOlder]="monthIndex() < (months.value()?.length ?? 0) - 1"
-              [hasNewer]="monthIndex() > 0"
-              (older)="showOlder()"
-              (newer)="showNewer()"
-            />
-          }
-
-          <div class="tools">
-            <form class="search" role="search" (submit)="search($event)">
-              <div class="field">
-                <label class="visually-hidden" for="news-search"
-                  >Search stories by title or place</label
-                >
-                <input
-                  id="news-search"
-                  type="search"
-                  placeholder="Search title or place"
-                  [formField]="searchForm.text"
-                />
-              </div>
-              <button class="button" type="submit">Search</button>
-            </form>
-            @if (canModerate()) {
-              <a
-                class="button button--primary"
-                [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
-              >
-                Write a story
-              </a>
+          @if (month() !== null) {
+            @if (searchedText() === null) {
+              <app-news-edition
+                [month]="filterForm.month"
+                [years]="editionYears()"
+                [hasOlder]="monthIndex() < monthList().length - 1"
+                [hasNewer]="monthIndex() > 0"
+                (older)="showOlder()"
+                (newer)="showNewer()"
+              />
             }
-          </div>
+            <fieldset class="choices">
+              <legend>Kind</legend>
+              <div class="choices-options">
+                <label>
+                  <input
+                    type="radio"
+                    value=""
+                    [formField]="filterForm.kind"
+                    (change)="kindChanged()"
+                  />
+                  All
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    value="Outing"
+                    [formField]="filterForm.kind"
+                    (change)="kindChanged()"
+                  />
+                  Outings
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    value="Competition"
+                    [formField]="filterForm.kind"
+                    (change)="kindChanged()"
+                  />
+                  Competitions
+                </label>
+              </div>
+            </fieldset>
+          }
+          <form class="search" role="search" (submit)="search($event)">
+            <div class="field">
+              <label for="news-search">Search by title or place</label>
+              <input id="news-search" type="search" [formField]="searchForm.text" />
+            </div>
+            <button class="button" type="submit">Search</button>
+          </form>
         </div>
 
         <app-news-masthead [name]="details.name" />
@@ -88,14 +119,13 @@
           <section class="stack" aria-labelledby="results-title">
             <div class="results-head">
               <h3 id="results-title">
-                Stories matching “{{ searchedText() }}”
+                {{ kindTitle() }} matching “{{ searchedText() }}”
                 @if (searchResults.hasValue()) {
                   ({{ searchResults.value().totalCount }})
                 }
               </h3>
               <button class="button" type="button" (click)="clearSearch()">Clear search</button>
             </div>
-
             @if (searchResults.isLoading()) {
               <p class="loading">Searching...</p>
             } @else if (searchResults.error()) {
@@ -108,34 +138,51 @@
                   </button>
                 </div>
               </div>
-            } @else if (searchResults.value(); as results) {
-              <ul class="results">
-                @for (entry of results.items; track entry.id) {
-                  <li><app-story-teaser [entry]="entry" /></li>
-                } @empty {
-                  <li class="empty">No story has this title or place. Try another word.</li>
-                }
-              </ul>
-
-              @if (results.totalCount > results.items.length) {
-                <div class="paging">
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="searchPage() === 1"
-                    (click)="previousSearchPage()"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    class="button"
-                    type="button"
-                    [disabled]="!hasNextSearchPage()"
-                    (click)="nextSearchPage()"
-                  >
-                    Next
-                  </button>
+            } @else if (searchResults.hasValue()) {
+              @if (searchResults.value().items.length === 0) {
+                <div class="empty-state">
+                  @if (kind() === '') {
+                    <h3>No story matches “{{ searchedText() }}”</h3>
+                    <p>
+                      The search looks at the titles and the places of every month. Try another
+                      word.
+                    </p>
+                  } @else {
+                    <h3>No {{ kindTitle().toLowerCase() }} match “{{ searchedText() }}”</h3>
+                    <p>Try another word, or show every kind of story.</p>
+                    <div class="empty-state-actions">
+                      <button class="button" type="button" (click)="clearKind()">
+                        Clear filters
+                      </button>
+                    </div>
+                  }
                 </div>
+              } @else {
+                <ul class="results">
+                  @for (entry of searchResults.value().items; track entry.id) {
+                    <li><app-story-teaser [entry]="entry" /></li>
+                  }
+                </ul>
+                @if (searchResults.value().totalCount > searchResults.value().items.length) {
+                  <div class="paging">
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="searchPage() === 1"
+                      (click)="previousSearchPage()"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="!hasNextSearchPage()"
+                      (click)="nextSearchPage()"
+                    >
+                      Next
+                    </button>
+                  </div>
+                }
               }
             }
           </section>
@@ -151,25 +198,7 @@
               </button>
             </div>
           </div>
-        } @else if (lead(); as leadEntry) {
-          <div class="front">
-            <app-lead-story class="lead" [entry]="leadEntry" />
-            <app-sports-column class="sports" [entries]="competitions()" />
-          </div>
-
-          @if (otherStories().length > 0) {
-            <section
-              class="more"
-              aria-label="More stories"
-              [class.more--one]="otherStories().length === 1"
-              [class.more--two]="otherStories().length === 2"
-            >
-              @for (entry of otherStories(); track entry.id) {
-                <app-story-teaser [entry]="entry" [wide]="otherStories().length === 1" />
-              }
-            </section>
-          }
-        } @else {
+        } @else if (month() === null) {
           <div class="empty-state">
             <h3>The first story is still to be written.</h3>
             <p>
@@ -189,6 +218,32 @@
                 </a>
               </div>
             }
+          </div>
+        } @else if (lead(); as leadEntry) {
+          <div class="front">
+            <app-lead-story class="lead" [entry]="leadEntry" />
+            <app-sports-column class="sports" [entries]="competitions()" />
+          </div>
+          @if (otherStories().length > 0) {
+            <section
+              class="more"
+              aria-label="More stories"
+              [class.more--one]="otherStories().length === 1"
+              [class.more--two]="otherStories().length === 2"
+            >
+              @for (entry of otherStories(); track entry.id) {
+                <app-story-teaser [entry]="entry" [wide]="otherStories().length === 1" />
+              }
+            </section>
+          }
+        } @else if (month(); as shown) {
+          <!-- The month has stories, but none of the picked kind. -->
+          <div class="empty-state">
+            <h3>No {{ kindTitle().toLowerCase() }} in {{ monthName(shown) }}</h3>
+            <p>Pick another month, or show every kind of story.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="clearKind()">Clear filters</button>
+            </div>
           </div>
         }
       </section>

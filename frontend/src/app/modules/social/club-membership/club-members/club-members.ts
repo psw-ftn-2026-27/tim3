@@ -47,7 +47,7 @@ export class ClubMembers {
   );
 
   protected readonly crew = computed(() =>
-    [...(this.club.value()?.members ?? [])].sort(
+    [...(this.club.hasValue() ? this.club.value().members : [])].sort(
       (first, second) => ROLE_ORDER[first.role] - ROLE_ORDER[second.role],
     ),
   );
@@ -63,10 +63,16 @@ export class ClubMembers {
     };
   }
 
+  // The invitations still waiting; a failed load shows its own error and lists none.
+  protected readonly waitingInvitations = computed(() =>
+    this.invitations.hasValue() ? this.invitations.value() : [],
+  );
+
   // The requests and the invitations waiting for an answer; the section is left out without any.
   protected readonly waitingCount = computed(() => {
-    const requests = this.canModerate() ? (this.club.value()?.pendingRequests.length ?? 0) : 0;
-    return requests + (this.invitations.value()?.length ?? 0);
+    const requests =
+      this.canModerate() && this.club.hasValue() ? this.club.value().pendingRequests.length : 0;
+    return requests + this.waitingInvitations().length;
   });
 
   // "Invite someone" opens the search of explorers under the crew.
@@ -184,7 +190,8 @@ export class ClubMembers {
   }
 
   protected hasNextPage(): boolean {
-    return this.page() * PAGE_SIZE < (this.invitees.value()?.totalCount ?? 0);
+    const total = this.invitees.hasValue() ? this.invitees.value().totalCount : 0;
+    return this.page() * PAGE_SIZE < total;
   }
 
   protected previousPage(): void {

@@ -94,7 +94,7 @@
                 </li>
               }
             }
-            @for (invitee of invitations.value() ?? []; track invitee.userId) {
+            @for (invitee of waitingInvitations(); track invitee.userId) {
               <li class="person">
                 <app-member-avatar [name]="invitee.displayName" [avatarUrl]="invitee.avatarUrl" />
                 <span class="who">

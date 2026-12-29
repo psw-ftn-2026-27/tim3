@@ -1,5 +1,5 @@
-// The edition line on the left, the search and "Write a story" on the right; on a phone they stack.
-.toolbar {
+// The tabs on the left, "Write a story" on the right; on a phone the button wraps below.
+.tab-row {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -7,18 +7,34 @@
   justify-content: space-between;
 }
 
-.tools,
-.search,
+// The month, the kind and the search in one row, their controls on one line; the search takes
+// the room the others leave. On a phone they stand one under the other.
+.toolbar {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.search {
+  align-items: end;
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 16rem;
+}
+
+.search .field {
+  flex: 1;
+  min-width: 0;
+}
+
 .results-head,
 .paging {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.tools {
-  margin-left: auto;
 }
 
 .results-head {
@@ -74,17 +90,12 @@
 }
 
 @media (max-width: 48rem) {
-  .tools {
-    margin-left: 0;
-    width: 100%;
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .search {
-    flex: 1;
-  }
-
-  .search .field {
-    flex: 1;
     min-width: 0;
   }
 
@@ -99,14 +110,4 @@
     padding-left: 0;
     padding-top: var(--space-5);
   }
-}
-
-// Read by screen readers, not shown: the label of the search field.
-.visually-hidden {
-  clip-path: inset(50%);
-  height: 1px;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
 }
