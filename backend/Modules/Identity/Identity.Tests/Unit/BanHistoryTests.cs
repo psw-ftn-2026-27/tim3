@@ -40,7 +40,7 @@ public sealed class BanHistoryTests
     {
         var history = new BanHistory(Guid.NewGuid());
 
-        var ban = () => history.Ban(false, BanDuration.SevenDays, reason, AdministratorId, BannedAt);
+        var ban = () => history.Ban(new BanDecision(BanDuration.SevenDays, reason, AdministratorId, BannedAt), false);
 
         ban.Should().Throw<DomainException>();
         history.Bans.Should().BeEmpty();
@@ -51,7 +51,7 @@ public sealed class BanHistoryTests
     {
         var history = new BanHistory(Guid.NewGuid());
 
-        var ban = () => history.Ban(true, BanDuration.SevenDays, "Spam", AdministratorId, BannedAt);
+        var ban = () => history.Ban(new BanDecision(BanDuration.SevenDays, "Spam", AdministratorId, BannedAt), true);
 
         ban.Should().Throw<DomainException>();
         history.Bans.Should().BeEmpty();
@@ -62,7 +62,7 @@ public sealed class BanHistoryTests
     {
         var history = BannedHistory(BanDuration.SevenDays);
 
-        var ban = () => history.Ban(false, BanDuration.Permanent, "Insults", AdministratorId, BannedAt.AddDays(1));
+        var ban = () => history.Ban(new BanDecision(BanDuration.Permanent, "Insults", AdministratorId, BannedAt.AddDays(1)), false);
 
         ban.Should().Throw<DomainException>();
         history.Bans.Should().ContainSingle().Which.Duration.Should().Be(BanDuration.SevenDays);
@@ -86,7 +86,7 @@ public sealed class BanHistoryTests
     private static BanHistory BannedHistory(BanDuration duration)
     {
         var history = new BanHistory(Guid.NewGuid());
-        history.Ban(false, duration, "Spam", AdministratorId, BannedAt);
+        history.Ban(new BanDecision(duration, "Spam", AdministratorId, BannedAt), false);
         return history;
     }
 }

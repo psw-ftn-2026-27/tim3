@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Notifications.Contracts;
 using Shared.Infrastructure.Email;
 using Shared.Tests;
 using Xunit;
@@ -16,6 +17,7 @@ namespace Identity.Tests.Integration;
 public sealed class IdentityApiFactory : ExplorerApiFactory
 {
     public FakeEmailSender Emails { get; } = new();
+    public FakeNotificationsApi Notifications { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -24,6 +26,8 @@ public sealed class IdentityApiFactory : ExplorerApiFactory
         {
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
+            services.RemoveAll<INotificationsApi>();
+            services.AddSingleton<INotificationsApi>(Notifications);
         });
     }
 }

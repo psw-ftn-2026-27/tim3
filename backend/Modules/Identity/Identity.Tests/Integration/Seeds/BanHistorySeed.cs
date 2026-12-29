@@ -15,16 +15,16 @@ internal static class BanHistorySeed
     {
         ThirdExplorerBannedPermanently = new BanHistory(WellKnownUsers.ThirdExplorer);
         ThirdExplorerBannedPermanently.Ban(
-            false, BanDuration.Permanent, "Fraud", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-2));
+            new BanDecision(BanDuration.Permanent, "Fraud", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-2)), false);
         FourthExplorerWithExpiredBan = new BanHistory(WellKnownUsers.FourthExplorer);
         FourthExplorerWithExpiredBan.Ban(
-            false, BanDuration.SevenDays, "Spam", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-8));
+            new BanDecision(BanDuration.SevenDays, "Spam", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-8)), false);
         UnconfirmedExplorerBannedAgainAfterLift = new BanHistory(WellKnownUsers.UnconfirmedExplorer);
         UnconfirmedExplorerBannedAgainAfterLift.Ban(
-            false, BanDuration.Permanent, "Spam", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-5));
+            new BanDecision(BanDuration.Permanent, "Spam", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-5)), false);
         UnconfirmedExplorerBannedAgainAfterLift.Lift(WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-4));
         UnconfirmedExplorerBannedAgainAfterLift.Ban(
-            false, BanDuration.ThirtyDays, "Insults in a chat", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-3));
+            new BanDecision(BanDuration.ThirtyDays, "Insults in a chat", WellKnownUsers.Administrator, DateTime.UtcNow.AddDays(-3)), false);
 
         All = [ThirdExplorerBannedPermanently, FourthExplorerWithExpiredBan, UnconfirmedExplorerBannedAgainAfterLift];
     }

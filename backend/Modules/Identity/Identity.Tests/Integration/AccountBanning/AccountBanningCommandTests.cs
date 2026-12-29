@@ -47,6 +47,53 @@ public sealed class AccountBanningCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Ban_closes_the_open_connections_of_the_user()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var closedBefore = Factory.Notifications.ClosedConnections.ToList();
+
+        var response = await client.PostAsJsonAsync(BanUrl(WellKnownUsers.Explorer), SevenDayBan, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Factory.Notifications.ClosedConnections.Should().Equal([.. closedBefore, WellKnownUsers.Explorer]);
+    }
+
+    // The status code is left open: what is promised is that the ban is already saved by then.
+    [Fact]
+    public async Task Ban_is_in_force_even_when_the_connections_cannot_be_closed()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        await client.PostAsJsonAsync(BanUrl(FakeNotificationsApi.UnreachableUser), SevenDayBan, JsonOptions);
+
+        (await HistoryOfAsync(FakeNotificationsApi.UnreachableUser))!.Bans.Should().ContainSingle();
+        (await EndReasonsOfSessionsAsync(FakeNotificationsApi.UnreachableUser)).Should().OnlyContain(reason => reason == SessionEndReason.Banned);
+    }
+
+    [Fact]
+    public async Task Rejected_ban_closes_no_connections()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var closedBefore = Factory.Notifications.ClosedConnections.ToList();
+
+        var response = await client.PostAsJsonAsync(BanUrl(WellKnownUsers.Administrator), SevenDayBan, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Factory.Notifications.ClosedConnections.Should().Equal(closedBefore);
+    }
+
+    [Fact]
+    public async Task Ban_without_a_chosen_duration_is_rejected_and_not_recorded()
+    {
+        using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsJsonAsync(BanUrl(WellKnownUsers.Explorer), new { SevenDayBan.Reason }, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await HistoryOfAsync(WellKnownUsers.Explorer)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task Account_that_does_not_exist_cannot_be_banned()
     {
         using var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

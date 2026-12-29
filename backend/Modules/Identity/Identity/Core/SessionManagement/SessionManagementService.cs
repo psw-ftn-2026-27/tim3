@@ -26,8 +26,7 @@ public sealed class SessionManagementService
     public async Task<SessionStartResult> StartAsync(ApplicationUser user)
     {
         var now = DateTime.UtcNow;
-        var history = await _banHistoryRepository.GetByUserAsync(user.Id);
-        var ban = history?.ActiveBanAt(now);
+        var ban = await GetActiveBanAsync(user.Id, now);
         if (ban is not null)
         {
             return new SessionStartResult(null, new ActiveBan(ban.Reason, ban.BannedUntil));
@@ -52,12 +51,7 @@ public sealed class SessionManagementService
         }
 
         var now = DateTime.UtcNow;
-        var history = await _banHistoryRepository.GetByUserAsync(session.UserId);
-        if (history?.ActiveBanAt(now) is not null)
-        {
-            // A session started at the same moment as the ban was not there for the ban to end.
-            session.End(SessionEndReason.Banned, now);
-        }
+        await EndSessionIfBannedAsync(session, now);
 
         var newRefreshToken = RefreshTokenSecret.Generate();
         var outcome = session.Refresh(tokenHash, RefreshTokenSecret.Hash(newRefreshToken), now);
@@ -92,6 +86,22 @@ public sealed class SessionManagementService
             session.End(SessionEndReason.PasswordChanged, now);
         }
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    // A session started at the same moment as the ban was not there for the ban to end.
+    // The caller saves.
+    private async Task EndSessionIfBannedAsync(Session session, DateTime now)
+    {
+        if (await GetActiveBanAsync(session.UserId, now) is not null)
+        {
+            session.End(SessionEndReason.Banned, now);
+        }
+    }
+
+    private async Task<Ban?> GetActiveBanAsync(Guid userId, DateTime now)
+    {
+        var history = await _banHistoryRepository.GetByUserAsync(userId);
+        return history?.ActiveBanAt(now);
     }
 
     // The roles are read every time, so a refreshed JWT carries the current ones.

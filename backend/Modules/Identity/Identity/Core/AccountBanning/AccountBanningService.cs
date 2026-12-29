@@ -34,7 +34,7 @@ public sealed class AccountBanningService
         var history = await GetOrCreateHistoryAsync(userId);
 
         var now = DateTime.UtcNow;
-        history.Ban(isAdministrator, dto.Duration, dto.Reason, administratorId, now);
+        history.Ban(new BanDecision(dto.Duration, dto.Reason, administratorId, now), isAdministrator);
         foreach (var session in await _sessionRepository.GetActiveByUserAsync(userId))
         {
             session.End(SessionEndReason.Banned, now);

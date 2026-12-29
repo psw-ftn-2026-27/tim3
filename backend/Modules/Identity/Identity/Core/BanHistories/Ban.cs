@@ -17,18 +17,18 @@ public sealed class Ban : Entity
 
     private Ban() { }
 
-    internal Ban(BanDuration duration, string reason, Guid bannedBy, DateTime bannedAt) : base(Guid.NewGuid())
+    internal Ban(BanDecision decision) : base(Guid.NewGuid())
     {
-        if (string.IsNullOrWhiteSpace(reason))
+        if (string.IsNullOrWhiteSpace(decision.Reason))
         {
             throw new DomainException("A ban must have a reason.");
         }
 
-        Duration = duration;
-        Reason = reason;
-        BannedBy = bannedBy;
-        BannedAt = bannedAt;
-        BannedUntil = EndOf(duration, bannedAt);
+        Duration = decision.Duration;
+        Reason = decision.Reason;
+        BannedBy = decision.BannedBy;
+        BannedAt = decision.BannedAt;
+        BannedUntil = EndOf(decision.Duration, decision.BannedAt);
     }
 
     internal bool IsActiveAt(DateTime moment)

@@ -22,18 +22,18 @@ public sealed class BanHistory : AggregateRoot
     }
 
     // Roles are not part of this aggregate, so the caller says whether the user is an administrator.
-    public void Ban(bool isAdministrator, BanDuration duration, string reason, Guid bannedBy, DateTime moment)
+    public void Ban(BanDecision decision, bool isAdministrator)
     {
         if (isAdministrator)
         {
             throw new DomainException("An administrator cannot be banned.");
         }
-        if (ActiveBanAt(moment) is not null)
+        if (ActiveBanAt(decision.BannedAt) is not null)
         {
             throw new DomainException("This account is already banned.");
         }
 
-        _bans.Add(new Ban(duration, reason, bannedBy, moment));
+        _bans.Add(new Ban(decision));
         _revision++;
     }
 

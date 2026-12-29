@@ -78,6 +78,33 @@ public sealed class SessionManagementCommandTests : BaseIntegrationTest
         problem.Extensions.Should().NotContainKeys("reason", "banReason", "bannedUntil");
     }
 
+    // The lift goes through its own endpoint, so the login meets exactly what a lift leaves behind.
+    [Fact]
+    public async Task User_whose_ban_was_lifted_logs_in_but_the_sessions_ended_by_the_ban_stay_ended()
+    {
+        using var administrator = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var lift = await administrator.PostAsync($"/api/identity/accounts/{WellKnownUsers.ThirdExplorer}/lift-ban", null);
+        lift.EnsureSuccessStatusCode();
+        using var client = Factory.CreateClient();
+        var request = new LoginDto(UserSeed.ThirdExplorer.Email!, UserSeed.Password);
+
+        var response = await client.PostAsJsonAsync("/api/identity/login", request);
+
+        await ShouldStartNewSessionAsync(response, WellKnownUsers.ThirdExplorer);
+        (await EndReasonAsync(SessionSeed.ThirdExplorerEndedByBan)).Should().Be(SessionEndReason.Banned);
+    }
+
+    [Fact]
+    public async Task User_whose_ban_has_expired_logs_in()
+    {
+        using var client = Factory.CreateClient();
+        var request = new LoginDto(UserSeed.FourthExplorer.Email!, UserSeed.Password);
+
+        var response = await client.PostAsJsonAsync("/api/identity/login", request);
+
+        await ShouldStartNewSessionAsync(response, WellKnownUsers.FourthExplorer);
+    }
+
     [Fact]
     public async Task User_refreshes_the_session_and_gets_a_new_JWT()
     {
@@ -140,6 +167,19 @@ public sealed class SessionManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task User_whose_ban_has_expired_refreshes_the_session()
+    {
+        using var client = ClientWithToken(SessionSeed.StartedAfterExpiredBanToken);
+
+        var response = await client.PostAsync(RefreshUrl, null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var session = await SessionWithTokenAsync(RefreshCookie(response).Value.Value!);
+        session.Id.Should().Be(SessionSeed.FourthExplorerStartedAfterExpiredBan.Id);
+        session.EndReason.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Visitor_without_a_token_cannot_refresh_a_session()
     {
         using var client = Factory.CreateClient();
@@ -180,6 +220,17 @@ public sealed class SessionManagementCommandTests : BaseIntegrationTest
         var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Add(HeaderNames.Cookie, $"{CookieName}={refreshToken}");
         return client;
+    }
+
+    private async Task ShouldStartNewSessionAsync(HttpResponseMessage response, Guid userId)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<AccessTokenDto>();
+        new JwtSecurityTokenHandler().ReadJwtToken(body!.AccessToken).Subject.Should().Be(userId.ToString());
+        var session = await SessionWithTokenAsync(RefreshCookie(response).Value.Value!);
+        SessionSeed.All.Should().NotContain(seeded => seeded.Id == session.Id);
+        session.UserId.Should().Be(userId);
+        session.EndReason.Should().BeNull();
     }
 
     private static SetCookieHeaderValue RefreshCookie(HttpResponseMessage response)
