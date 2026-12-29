@@ -24,6 +24,18 @@ public class OutingCalendarQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Organizer_sees_the_calendar_but_cannot_solve_its_gifts()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var outing = OutingSeed.WalkersOutingInThreeDays;
+
+        var calendar = await client.GetFromJsonAsync<ClubCalendarDto>($"/api/social/clubs/{outing.ClubId}/outings/calendar", JsonOptions);
+
+        calendar!.Calendar!.OutingId.Should().Be(outing.Id);
+        calendar.Calendar.CanSolve.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Calendar_offers_the_invitation_to_a_member_without_a_participation()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");

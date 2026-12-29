@@ -1,0 +1,20 @@
+<a
+  class="teaser"
+  [class.teaser--wide]="wide()"
+  [class.card]="card()"
+  [routerLink]="['/social/clubs', entry().clubId, 'chronicle', entry().id]"
+>
+  @if (entry().images.length > 0) {
+    <img class="photo" [src]="entry().images[0]" alt="" />
+  }
+  <span class="body">
+    <span class="title">{{ entry().title }}</span>
+    <span class="meta">{{ date(entry().outingDate) }} · {{ entry().place }}</span>
+    @if (entry().kind === 'Competition') {
+      <app-placement-medal [placement]="entry().placement" />
+    }
+    @if (entry().isFromAdventCalendar) {
+      <app-advent-mark />
+    }
+  </span>
+</a>

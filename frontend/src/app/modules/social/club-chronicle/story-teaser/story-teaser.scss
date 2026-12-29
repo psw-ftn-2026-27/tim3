@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.teaser {
+  border-radius: var(--radius);
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  text-decoration: none;
+}
+
+.teaser:hover .title,
+.teaser:focus-visible .title {
+  text-decoration: underline;
+}
+
+.photo {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  object-fit: cover;
+  width: 100%;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+// Photo on the left, text on the right; on a phone they stack again.
+.teaser--wide {
+  align-items: center;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 1fr 1fr;
+}
+
+.teaser--wide:not(:has(.photo)) {
+  grid-template-columns: 1fr;
+}
+
+.teaser--wide .title {
+  font-size: var(--font-size-xl);
+}
+
+@media (max-width: 48rem) {
+  .teaser--wide {
+    grid-template-columns: 1fr;
+  }
+}

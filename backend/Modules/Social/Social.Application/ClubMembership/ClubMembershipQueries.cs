@@ -1,17 +1,21 @@
 using Identity.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.Clubs;
+using Social.Application.Profiles;
 
 namespace Social.Application.ClubMembership;
 
 public sealed class ClubMembershipQueries
 {
     private readonly IClubReadRepository _clubReadRepository;
+    private readonly IProfileReadRepository _profileReadRepository;
     private readonly IIdentityApi _identityApi;
 
-    public ClubMembershipQueries(IClubReadRepository clubReadRepository, IIdentityApi identityApi)
+    public ClubMembershipQueries(IClubReadRepository clubReadRepository, IProfileReadRepository profileReadRepository,
+        IIdentityApi identityApi)
     {
         _clubReadRepository = clubReadRepository;
+        _profileReadRepository = profileReadRepository;
         _identityApi = identityApi;
     }
 
@@ -25,7 +29,9 @@ public sealed class ClubMembershipQueries
 
         var role = RoleOf(userId, club);
         var visibleRequesterIds = role is MemberRole.Owner or MemberRole.Moderator ? club.RequesterIds : [];
-        var names = await GetDisplayNamesAsync([.. club.MemberIds, .. visibleRequesterIds]);
+        List<Guid> shownIds = [.. club.MemberIds, .. visibleRequesterIds];
+        var names = await GetDisplayNamesAsync(shownIds);
+        var avatars = await _profileReadRepository.GetAvatarUrlsAsync(shownIds);
 
         return new ClubDetailsDto(
             club.Id,
@@ -33,10 +39,10 @@ public sealed class ClubMembershipQueries
             club.Name,
             club.Description,
             club.Images,
-            ToMemberDtos(club, names),
+            ToMemberDtos(club, names, avatars),
             MembershipOf(userId, club),
             role,
-            ToUserDtos(visibleRequesterIds, names));
+            ToUserDtos(visibleRequesterIds, names, avatars));
     }
 
     private static MembershipState MembershipOf(Guid userId, ClubDetailsRowDto club)
@@ -71,17 +77,20 @@ public sealed class ClubMembershipQueries
         return MemberRole.Member;
     }
 
-    private static List<ClubMemberDto> ToMemberDtos(ClubDetailsRowDto club, Dictionary<Guid, string> names)
+    private static List<ClubMemberDto> ToMemberDtos(ClubDetailsRowDto club, Dictionary<Guid, string> names,
+        Dictionary<Guid, string?> avatars)
     {
         return club.MemberIds
-            .Select(memberId => new ClubMemberDto(memberId, names.GetValueOrDefault(memberId, ""), RoleOfMember(memberId, club)))
+            .Select(memberId => new ClubMemberDto(memberId, names.GetValueOrDefault(memberId, ""), RoleOfMember(memberId, club),
+                avatars.GetValueOrDefault(memberId)))
             .ToList();
     }
 
-    private static List<ClubUserDto> ToUserDtos(List<Guid> userIds, Dictionary<Guid, string> names)
+    private static List<ClubUserDto> ToUserDtos(List<Guid> userIds, Dictionary<Guid, string> names,
+        Dictionary<Guid, string?> avatars)
     {
         return userIds
-            .Select(userId => new ClubUserDto(userId, names.GetValueOrDefault(userId, "")))
+            .Select(userId => new ClubUserDto(userId, names.GetValueOrDefault(userId, ""), avatars.GetValueOrDefault(userId)))
             .ToList();
     }
 

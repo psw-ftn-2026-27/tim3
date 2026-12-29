@@ -73,27 +73,31 @@
     }
   </div>
 
-  <app-image-picker
-    [file]="selectedImage()"
-    [pending]="imagePending()"
-    (fileChange)="selectedImage.set($event)"
-    (send)="sendImage()"
-  />
+  <!-- As in the other forms, every field is required unless its label says it is optional. -->
+  <fieldset class="photos">
+    <legend>Photos (optional)</legend>
+    <app-image-picker
+      [file]="selectedImage()"
+      [pending]="imagePending()"
+      (fileChange)="selectedImage.set($event)"
+      (send)="sendImage()"
+    />
 
-  @if (imageError()) {
-    <p class="error" role="alert">{{ imageError() }}</p>
-  }
-
-  <ul class="images">
-    @for (image of form.images().value(); track $index) {
-      <li>
-        <img class="thumbnail" [src]="image" alt="Added photo" />
-        <button class="button" type="button" (click)="removeImage($index)">Remove</button>
-      </li>
-    } @empty {
-      <li class="empty">No photos added yet. Add one with the picker above.</li>
+    @if (imageError()) {
+      <p class="error" role="alert">{{ imageError() }}</p>
     }
-  </ul>
+
+    <ul class="images">
+      @for (image of form.images().value(); track $index) {
+        <li>
+          <img class="thumbnail" [src]="image" alt="Added photo" />
+          <button class="button" type="button" (click)="removeImage($index)">Remove</button>
+        </li>
+      } @empty {
+        <li class="empty">No photos added yet. Add one with the picker above.</li>
+      }
+    </ul>
+  </fieldset>
 
   <fieldset class="participants">
     <legend>Participants</legend>

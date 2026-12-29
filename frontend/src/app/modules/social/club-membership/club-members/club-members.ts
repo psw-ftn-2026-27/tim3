@@ -4,16 +4,22 @@ import { FormField, form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ClubDetailsDto, ClubUserDto } from '../../api/social-api-types';
+import { ClubDetailsDto, ClubMemberDto, ClubUserDto, MemberRole } from '../../api/social-api-types';
 import { ClubHeader } from '../club-header/club-header';
 import { ClubTabs } from '../club-tabs/club-tabs';
+import { MemberAvatar } from '../member-avatar/member-avatar';
+import { MemberCard, MemberCommands } from '../member-card/member-card';
 import { ClubMembership } from '../club-membership';
 
 const PAGE_SIZE = 20;
 
+// The owner first, then the moderators, then the other members.
+const ROLE_ORDER: Record<MemberRole, number> = { Owner: 0, Moderator: 1, Member: 2 };
+
 @Component({
-  imports: [ClubHeader, ClubTabs, FormField, RouterLink],
+  imports: [ClubHeader, ClubTabs, FormField, MemberAvatar, MemberCard, RouterLink],
   selector: 'app-club-members',
   styleUrl: './club-members.scss',
   templateUrl: './club-members.html',
@@ -39,6 +45,43 @@ export class ClubMembers {
   protected readonly canModerate = computed(
     () => this.isOwner() || (this.club.hasValue() && this.club.value().role === 'Moderator'),
   );
+
+  protected readonly crew = computed(() =>
+    [...(this.club.hasValue() ? this.club.value().members : [])].sort(
+      (first, second) => ROLE_ORDER[first.role] - ROLE_ORDER[second.role],
+    ),
+  );
+
+  // The same rules as before, now gathered for the menu of each card: the owner promotes a regular
+  // member, hands over the ownership and removes anyone but themselves; a moderator removes a regular member.
+  protected commandsFor(member: ClubMemberDto): MemberCommands {
+    const byOwner = this.isOwner() && member.role !== 'Owner';
+    return {
+      promote: byOwner && member.role === 'Member',
+      transfer: byOwner,
+      remove: byOwner || (this.canModerate() && member.role === 'Member'),
+    };
+  }
+
+  // The invitations still waiting; a failed load shows its own error and lists none.
+  protected readonly waitingInvitations = computed(() =>
+    this.invitations.hasValue() ? this.invitations.value() : [],
+  );
+
+  // The requests and the invitations waiting for an answer; the section is left out without any.
+  protected readonly waitingCount = computed(() => {
+    const requests =
+      this.canModerate() && this.club.hasValue() ? this.club.value().pendingRequests.length : 0;
+    return requests + this.waitingInvitations().length;
+  });
+
+  // "Invite someone" opens the search of explorers under the crew.
+  protected readonly inviting = signal(false);
+
+  protected openInvite(): void {
+    this.inviting.set(true);
+    focusElement('invitee-text');
+  }
 
   // Only the owner sees the pending invitations, so nobody else sends this request.
   protected readonly invitations = httpResource<ClubUserDto[]>(() =>
@@ -147,7 +190,8 @@ export class ClubMembers {
   }
 
   protected hasNextPage(): boolean {
-    return this.page() * PAGE_SIZE < (this.invitees.value()?.totalCount ?? 0);
+    const total = this.invitees.hasValue() ? this.invitees.value().totalCount : 0;
+    return this.page() * PAGE_SIZE < total;
   }
 
   protected previousPage(): void {

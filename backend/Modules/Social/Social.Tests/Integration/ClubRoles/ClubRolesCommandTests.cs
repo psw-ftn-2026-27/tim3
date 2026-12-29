@@ -123,4 +123,50 @@ public class ClubRolesCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Promoted_member_is_notified()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.PostAsync($"/api/social/clubs/{clubId}/members/{WellKnownUsers.FourthExplorer}/promote", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(before + 1);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.FourthExplorer);
+        newest.Title.Should().Be("You are a moderator");
+        newest.Link.Should().Be($"/social/clubs/{clubId}");
+    }
+
+    [Fact]
+    public async Task New_owner_is_notified()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.PostAsync(
+            $"/api/social/clubs/{clubId}/members/{WellKnownUsers.FourthExplorer}/transfer-ownership", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(before + 1);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.FourthExplorer);
+        newest.Title.Should().Be("You own a club");
+        newest.Link.Should().Be($"/social/clubs/{clubId}");
+    }
+
+    [Fact]
+    public async Task Promoting_in_another_users_club_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.PostAsync($"/api/social/clubs/{clubId}/members/{WellKnownUsers.FourthExplorer}/promote", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(before);
+    }
 }

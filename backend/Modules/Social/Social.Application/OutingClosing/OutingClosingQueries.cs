@@ -7,6 +7,7 @@ using Social.Application.Outings;
 using Social.Domain.ChronicleEntries;
 using Social.Domain.Clubs;
 using Social.Domain.OutingParticipations;
+using Social.Domain.Outings;
 
 namespace Social.Application.OutingClosing;
 
@@ -40,17 +41,12 @@ public sealed class OutingClosingQueries
     public async Task<OutingWrapUpDto> GetWrapUpAsync(Guid userId, Guid clubId, Guid outingId)
     {
         var club = await GetClubAsync(clubId);
-        var outing = await _outingRepository.GetInClubAsync(clubId, outingId);
-        if (outing is null)
-        {
-            throw new NotFoundException($"Outing {outingId} does not exist.");
-        }
+        var outing = await GetOutingAsync(clubId, outingId);
         OutingWrapUp.EnsureCanBeSeenBy(club, outing, userId, ChronicleEntryDetails.TodayInSerbia());
 
         var participations = await _participationRepository.GetAllOfOutingAsync(outingId);
         var existingEntry = await _chronicleEntryRepository.GetOfOutingAsync(outingId);
         var report = OutingAnalysis.Analyze(club, outing, participations);
-        var hardestPuzzle = await ToDtoAsync(outingId, report.HardestPuzzle);
         var names = await GetDisplayNamesAsync(club.Members.Select(member => member.UserId).ToList());
 
         return new OutingWrapUpDto(
@@ -59,16 +55,7 @@ public sealed class OutingClosingQueries
             outing.Details.DepartureDate,
             outing.Details.Destination,
             outing.Parcels.Count,
-            new OutingStatisticsDto(
-                report.ParticipantCount,
-                report.ParticipationShare,
-                report.SolvedAllCount,
-                report.AverageSolved,
-                hardestPuzzle,
-                report.TopSolvers
-                    .Select(solver => new TopSolverDto(solver.MemberId, names.GetValueOrDefault(solver.MemberId, ""),
-                        solver.Solved, solver.WrongAttempts))
-                    .ToList()),
+            await ToStatisticsAsync(outingId, report, names),
             club.Members
                 .Select(member => new WrapUpMemberDto(member.UserId, names.GetValueOrDefault(member.UserId, ""),
                     report.ParticipantIds.Contains(member.UserId)))
@@ -96,6 +83,21 @@ public sealed class OutingClosingQueries
             .ToList();
     }
 
+    private async Task<OutingStatisticsDto> ToStatisticsAsync(Guid outingId, OutingReport report,
+        Dictionary<Guid, string> names)
+    {
+        return new OutingStatisticsDto(
+            report.ParticipantCount,
+            report.ParticipationShare,
+            report.SolvedAllCount,
+            report.AverageSolved,
+            await ToDtoAsync(outingId, report.HardestPuzzle),
+            report.TopSolvers
+                .Select(solver => new TopSolverDto(solver.MemberId, names.GetValueOrDefault(solver.MemberId, ""),
+                    solver.Solved, solver.WrongAttempts))
+                .ToList());
+    }
+
     private async Task<HardestPuzzleDto?> ToDtoAsync(Guid outingId, HardestPuzzle? hardestPuzzle)
     {
         if (hardestPuzzle is null)
@@ -117,6 +119,16 @@ public sealed class OutingClosingQueries
             throw new NotFoundException($"Club {clubId} does not exist.");
         }
         return club;
+    }
+
+    private async Task<Outing> GetOutingAsync(Guid clubId, Guid outingId)
+    {
+        var outing = await _outingRepository.GetInClubAsync(clubId, outingId);
+        if (outing is null)
+        {
+            throw new NotFoundException($"Outing {outingId} does not exist.");
+        }
+        return outing;
     }
 
     private async Task<Dictionary<Guid, string>> GetDisplayNamesAsync(List<Guid> userIds)

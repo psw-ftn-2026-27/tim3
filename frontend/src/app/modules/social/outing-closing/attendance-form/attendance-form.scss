@@ -9,6 +9,11 @@
   padding: 0;
 }
 
+// The legend is hidden, so the first visible row takes no gap above it.
+.members > legend + * {
+  margin-top: 0;
+}
+
 // The count stands apart from the member cards above it.
 .marked-count {
   margin-top: var(--space-4);

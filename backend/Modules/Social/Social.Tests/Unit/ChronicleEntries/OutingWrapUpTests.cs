@@ -35,7 +35,8 @@ public class OutingWrapUpTests
             DepartureDay.AddDays(-3));
 
     private static ChronicleEntry RecordBy(Club club, Outing outing, ChronicleEntry? existingEntry, Guid userId, DateOnly today) =>
-        OutingWrapUp.Record(club, outing, existingEntry, userId, [WellKnownUsers.ThirdExplorer], "Popeli smo se na kulu.", today);
+        OutingWrapUp.Record(new AttendanceRecorder(club, outing, existingEntry, userId), [WellKnownUsers.ThirdExplorer],
+            "Popeli smo se na kulu.", today);
 
     [Theory]
     [InlineData(0)]
@@ -161,7 +162,7 @@ public class OutingWrapUpTests
         var club = CreateClubWithAModeratorAndAMember();
         var outing = CreateOuting(club);
 
-        var entry = OutingWrapUp.Record(club, outing, null, WellKnownUsers.Explorer,
+        var entry = OutingWrapUp.Record(new AttendanceRecorder(club, outing, null, WellKnownUsers.Explorer),
             [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer], "Popeli smo se na kulu.", DepartureDay);
 
         entry.ClubId.Should().Be(club.Id);

@@ -122,7 +122,7 @@
       <!-- The question and the errors of the buttons above stand right under them. -->
       @if (confirmingDelete()) {
         <div class="card stack" id="delete-club" tabindex="-1">
-          <p>Delete {{ details.name }}? The club and its chronicle disappear for good.</p>
+          <p>Delete {{ details.name }}? The club and its news disappear for good.</p>
           <div class="actions">
             <button
               class="button button--primary"
@@ -188,7 +188,7 @@
       <!-- The invitation waits for an answer, so it stands above the advent calendar. -->
       @if (outingCalendar()?.showsInvitation) {
         <section class="card stack invitation" aria-labelledby="invitation-title">
-          <div>
+          <div class="title-group">
             <h2 id="invitation-title">Your gift for today is here</h2>
             <p class="meta">Open it to find today's puzzle about the outing.</p>
           </div>
@@ -221,7 +221,7 @@
       @if (showOutingCard()) {
         <app-club-outing
           [clubId]="details.id"
-          [announcement]="outing.value()?.announcement ?? null"
+          [announcement]="outing.hasValue() ? outing.value().announcement : null"
           [canPlan]="canModerate()"
           [loading]="outing.isLoading() && !outing.hasValue()"
           [failed]="outing.error() !== undefined"
@@ -243,8 +243,50 @@
         />
       }
 
+      <!-- A failed load hides only the stories, with its own message; no story hides the section. -->
+      @if (latestStories.error()) {
+        <section class="stack" aria-labelledby="latest-title">
+          <h2 id="latest-title">Latest from the club</h2>
+          <div class="empty-state" role="alert">
+            <h3>Could not load the latest stories</h3>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="latestStories.reload()">
+                Try again
+              </button>
+            </div>
+          </div>
+        </section>
+      } @else if (latestStories.hasValue()) {
+        @if (latestStories.value().items; as stories) {
+          @if (stories.length > 0) {
+            <section class="stack" aria-labelledby="latest-title">
+              <div class="latest-head">
+                <h2 id="latest-title">Latest from the club</h2>
+                <a class="button" [routerLink]="['/social/clubs', details.id, 'chronicle']"
+                  >All stories</a
+                >
+              </div>
+              <div class="latest">
+                @for (story of stories; track story.id) {
+                  <app-story-teaser [entry]="story" [card]="true" />
+                }
+              </div>
+            </section>
+          }
+        }
+      }
+
       <section class="stack" aria-labelledby="activity-title">
-        <h2 id="activity-title">Activity</h2>
+        <div class="activity-head">
+          <h2 id="activity-title">Activity</h2>
+          @if (activity.hasValue()) {
+            <span class="badge"
+              ><span class="visually-hidden">Rating: </span
+              >{{ ratingLabel(activity.value().rating) }}</span
+            >
+          }
+        </div>
 
         @if (activity.isLoading()) {
           <p class="loading">Loading activity...</p>
@@ -275,18 +317,12 @@
                 <dt>Busiest month</dt>
                 <dd>{{ stats.busiestMonth ? month(stats.busiestMonth) : 'None yet' }}</dd>
               </div>
-              <div class="card tile">
-                <dt>Rating</dt>
-                <dd>
-                  <span class="badge">{{ ratingLabel(stats.rating) }}</span>
-                </dd>
-              </div>
             </dl>
 
             @if (stats.totalOutings === 0) {
               <p class="empty">
                 No outings recorded yet.
-                <a [routerLink]="['/social/clubs', details.id, 'chronicle']">Open the chronicle</a>
+                <a [routerLink]="['/social/clubs', details.id, 'chronicle']">Open Club news</a>
               </p>
             } @else {
               <h3>Most active members</h3>

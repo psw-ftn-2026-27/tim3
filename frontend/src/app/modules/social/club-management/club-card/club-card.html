@@ -7,6 +7,8 @@
 
   @if (isOwn()) {
     <span class="badge">Your club</span>
+  } @else if (club().isMember) {
+    <span class="badge">Member</span>
   }
 
   <h2>{{ club().name }}</h2>

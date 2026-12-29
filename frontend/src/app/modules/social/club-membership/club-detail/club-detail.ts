@@ -3,11 +3,13 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { form } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
+import { PageResult } from '../../../../shared/api/page-result';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ActivityRating,
   AwaitingOutingDto,
+  ChronicleEntryDto,
   ClubActivityDto,
   ClubCalendarDto,
   ClubDetailsDto,
@@ -17,6 +19,7 @@ import {
 import { ClubHeader } from '../club-header/club-header';
 import { ClubMembership } from '../club-membership';
 import { ClubOuting } from '../club-outing/club-outing';
+import { StoryTeaser } from '../../club-chronicle/story-teaser/story-teaser';
 import { ClubTabs } from '../club-tabs/club-tabs';
 
 const RATING_LABELS: Record<ActivityRating, string> = {
@@ -26,7 +29,7 @@ const RATING_LABELS: Record<ActivityRating, string> = {
 };
 
 @Component({
-  imports: [ClubHeader, ClubOuting, ClubTabs, RouterLink],
+  imports: [ClubHeader, ClubOuting, ClubTabs, RouterLink, StoryTeaser],
   selector: 'app-club-detail',
   styleUrl: './club-detail.scss',
   templateUrl: './club-detail.html',
@@ -48,6 +51,11 @@ export class ClubDetail {
   // The activity loads on its own, so when it fails only the Activity card shows the error.
   protected readonly activity = httpResource<ClubActivityDto>(
     () => `/api/social/clubs/${this.id()}/activity`,
+  );
+
+  // The three newest stories of the club news; the section is left out while the club has none.
+  protected readonly latestStories = httpResource<PageResult<ChronicleEntryDto>>(
+    () => `/api/social/clubs/${this.id()}/chronicle?page=1&pageSize=3`,
   );
 
   // The announcement loads on its own, so when it fails only the advent calendar card shows the error.
@@ -139,10 +147,10 @@ export class ClubDetail {
     });
   }
 
-  // "October 2026"
+  // "Oct 2026"
   protected month(busiestMonth: string): string {
     return new Date(busiestMonth).toLocaleDateString('en-US', {
-      month: 'long',
+      month: 'short',
       year: 'numeric',
       timeZone: 'UTC',
     });

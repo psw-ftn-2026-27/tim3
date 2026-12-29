@@ -138,4 +138,73 @@ public class OutingPlanningCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Scheduled_outing_notifies_every_member_but_the_organizer_without_naming_the_destination()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var club = ClubSeed.HistoriansWithAModeratorAMemberAndAPendingRequest;
+        var ownerBefore = await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer);
+        var memberBefore = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+        var organizerBefore = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{club.Id}/outings", CreateScheduleRequest());
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer)).Should().Be(ownerBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(memberBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(organizerBefore);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.FourthExplorer);
+        newest.Title.Should().Be("Your first gift is waiting");
+        newest.Text.Should().Contain(club.Name).And.NotContain(CreateScheduleRequest().Destination);
+        newest.Link.Should().Be($"/social/clubs/{club.Id}");
+    }
+
+    [Fact]
+    public async Task Rejected_scheduling_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var scheduledOuting = OutingSeed.WalkersOutingInThreeDays;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{scheduledOuting.ClubId}/outings", CreateScheduleRequest());
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task Cancelled_outing_notifies_the_members_but_neither_the_organizer_nor_the_user_who_cancelled_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var outing = OutingSeed.WalkersOutingInThreeDays;
+        var memberBefore = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+        var organizerBefore = await CountUnreadNotificationsAsync(WellKnownUsers.Explorer);
+        var cancellingBefore = await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer);
+
+        var response = await client.PostAsync($"/api/social/clubs/{outing.ClubId}/outings/{outing.Id}/cancel", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(memberBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.Explorer)).Should().Be(organizerBefore);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer)).Should().Be(cancellingBefore);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.ThirdExplorer);
+        newest.Title.Should().Be("Outing cancelled");
+        newest.Text.Should().NotContain(outing.Details.Destination);
+        newest.Link.Should().Be($"/social/clubs/{outing.ClubId}");
+    }
+
+    [Fact]
+    public async Task Rejected_cancellation_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var otherClub = ClubSeed.HistoriansWithAModeratorAMemberAndAPendingRequest;
+        var outing = OutingSeed.WalkersOutingInThreeDays;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsync($"/api/social/clubs/{otherClub.Id}/outings/{outing.Id}/cancel", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(before);
+    }
 }

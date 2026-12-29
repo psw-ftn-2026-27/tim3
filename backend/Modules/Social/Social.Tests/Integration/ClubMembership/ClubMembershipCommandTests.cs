@@ -208,4 +208,86 @@ public class ClubMembershipCommandTests : BaseIntegrationTest
     {
         return context.Clubs.AsEnumerable().Sum(club => club.JoinRequests.Count);
     }
+
+    [Fact]
+    public async Task Request_to_join_notifies_the_owner_and_the_moderators_but_not_a_regular_member()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
+        var clubId = ClubSeed.HistoriansWithAModeratorAMemberAndAPendingRequest.Id;
+        var ownerBefore = await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer);
+        var moderatorBefore = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+        var memberBefore = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.PostAsync($"/api/social/clubs/{clubId}/join-requests", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer)).Should().Be(ownerBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(moderatorBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(memberBefore);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.SecondExplorer);
+        newest.Title.Should().Be("New join request");
+        newest.Text.Should().Contain(ClubSeed.HistoriansWithAModeratorAMemberAndAPendingRequest.Name);
+        newest.Link.Should().Be($"/social/clubs/{clubId}/members");
+    }
+
+    [Fact]
+    public async Task Request_to_join_from_a_member_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var clubId = ClubSeed.HistoriansWithAModeratorAMemberAndAPendingRequest.Id;
+        var ownerBefore = await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer);
+
+        var response = await client.PostAsync($"/api/social/clubs/{clubId}/join-requests", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer)).Should().Be(ownerBefore);
+    }
+
+    [Fact]
+    public async Task Accepted_request_notifies_the_requester()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsync(
+            $"/api/social/clubs/{clubId}/join-requests/{WellKnownUsers.ThirdExplorer}/accept", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(before + 1);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.ThirdExplorer);
+        newest.Title.Should().Be("Join request accepted");
+        newest.Link.Should().Be($"/social/clubs/{clubId}");
+    }
+
+    [Fact]
+    public async Task Declined_request_notifies_the_requester()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsync(
+            $"/api/social/clubs/{clubId}/join-requests/{WellKnownUsers.ThirdExplorer}/reject", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(before + 1);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.ThirdExplorer);
+        newest.Title.Should().Be("Join request declined");
+        newest.Link.Should().Be($"/social/clubs/{clubId}");
+    }
+
+    [Fact]
+    public async Task Accepting_a_request_in_another_users_club_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsync(
+            $"/api/social/clubs/{clubId}/join-requests/{WellKnownUsers.ThirdExplorer}/accept", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(before);
+    }
 }

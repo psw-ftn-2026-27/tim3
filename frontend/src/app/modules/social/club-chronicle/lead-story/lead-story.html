@@ -1,0 +1,19 @@
+<article class="lead" aria-labelledby="lead-title">
+  <p class="kicker">{{ entry().kind === 'Competition' ? 'Competition' : 'Club outing' }}</p>
+  <h3 id="lead-title" class="title">
+    <a [routerLink]="['/social/clubs', entry().clubId, 'chronicle', entry().id]">{{
+      entry().title
+    }}</a>
+  </h3>
+  @if (entry().isFromAdventCalendar) {
+    <app-advent-mark />
+  }
+  @if (entry().images.length > 0) {
+    <img class="photo" [src]="entry().images[0]" alt="Photo of {{ entry().title }}" />
+  }
+  <p class="meta">{{ date() }} · {{ entry().place }} · {{ people() }}</p>
+  @if (entry().kind === 'Competition') {
+    <p class="placement"><app-placement-medal [placement]="entry().placement" /></p>
+  }
+  <p class="text" [class.text--columns]="twoColumns()">{{ entry().description }}</p>
+</article>

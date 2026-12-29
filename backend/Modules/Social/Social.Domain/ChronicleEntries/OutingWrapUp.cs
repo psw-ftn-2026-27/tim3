@@ -22,22 +22,23 @@ public static class OutingWrapUp
     // P9: the entry carries the outing's title, departure date and destination as the place, the
     // description and the members marked as present, without photos; P8 and the chronicle rules are
     // checked by ChronicleRecording.
-    public static ChronicleEntry Record(Club club, Outing outing, ChronicleEntry? existingEntry, Guid userId,
-        List<Guid>? participantIds, string description, DateOnly today)
+    public static ChronicleEntry Record(AttendanceRecorder recorder, List<Guid>? participantIds, string description,
+        DateOnly today)
     {
-        EnsureOwnerOrModerator(club, outing, userId);
+        var outing = recorder.Outing;
+        EnsureOwnerOrModerator(recorder.Club, outing, recorder.UserId);
         if (!outing.CanBeWrappedUpOn(today))
         {
             throw new DomainException("This outing cannot be wrapped up: it was cancelled or its departure day has not come yet.");
         }
-        if (!AwaitsWrapUp(outing, existingEntry, today))
+        if (!AwaitsWrapUp(outing, recorder.ExistingEntry, today))
         {
             throw new DomainException("This outing is already in the chronicle.");
         }
 
         var details = new ChronicleEntryDetails(outing.Details.Title, outing.Details.DepartureDate, outing.Details.Destination,
             description, [], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null));
-        return ChronicleRecording.Record(club, userId, outing.Id, details);
+        return ChronicleRecording.Record(recorder.Club, recorder.UserId, outing.Id, details);
     }
 
     // P1, P2: only an owner or a moderator sees the statistics, from the departure day of an outing

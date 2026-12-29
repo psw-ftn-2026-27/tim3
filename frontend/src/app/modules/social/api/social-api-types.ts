@@ -74,6 +74,7 @@ export interface ClubDto {
   name: string;
   description: string;
   images: string[];
+  isMember: boolean;
 }
 
 export interface CreateClubDto {
@@ -203,12 +204,14 @@ export type MemberRole = 'Owner' | 'Moderator' | 'Member';
 export interface ClubUserDto {
   userId: string;
   displayName: string;
+  avatarUrl: string | null;
 }
 
 export interface ClubMemberDto {
   userId: string;
   displayName: string;
   role: MemberRole;
+  avatarUrl: string | null;
 }
 
 export interface ClubDetailsDto {
@@ -234,6 +237,15 @@ export type Placement = 'FirstPlace' | 'SecondPlace' | 'ThirdPlace' | 'Participa
 
 export interface ChronicleFilterDto {
   kind: EntryKind | null;
+  year: number | null;
+  month: number | null;
+  text: string | null;
+}
+
+export interface ChronicleMonthDto {
+  year: number;
+  month: number;
+  entryCount: number;
 }
 
 export interface ChronicleEntryDto {
@@ -248,6 +260,7 @@ export interface ChronicleEntryDto {
   participants: ClubUserDto[];
   kind: EntryKind;
   placement: Placement | null;
+  isFromAdventCalendar: boolean;
 }
 
 export interface RecordChronicleEntryDto {

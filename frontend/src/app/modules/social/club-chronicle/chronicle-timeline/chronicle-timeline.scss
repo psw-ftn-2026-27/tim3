@@ -1,21 +1,113 @@
-.images,
-.paging,
-.actions,
-.filters {
+// The tabs on the left, "Write a story" on the right; on a phone the button wraps below.
+.tab-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+// The month, the kind and the search in one row, their controls on one line; the search takes
+// the room the others leave. On a phone they stand one under the other.
+.toolbar {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.search {
+  align-items: end;
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 16rem;
+}
+
+.search .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.results-head,
+.paging {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.thumbnail {
-  border-radius: var(--radius);
-  height: 6rem;
-  object-fit: cover;
-  width: 6rem;
+.results-head {
+  justify-content: space-between;
 }
 
-.placement {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
+.results-head h3 {
   margin: 0;
+}
+
+// The lead story takes two thirds of the width; Sports stands beside it, behind a thin line.
+.front {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 2fr 1fr;
+}
+
+.sports {
+  border-left: 1px solid var(--line);
+  padding-left: var(--space-5);
+}
+
+// The other stories of the month, in three columns under a thin line.
+.more {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(3, 1fr);
+  padding-top: var(--space-5);
+}
+
+// One story fills the row, two share it.
+.more--one {
+  grid-template-columns: 1fr;
+}
+
+.more--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.results li + li {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
+
+@media (max-width: 48rem) {
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search {
+    min-width: 0;
+  }
+
+  .front,
+  .more {
+    grid-template-columns: 1fr;
+  }
+
+  .sports {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+    padding-top: var(--space-5);
+  }
 }

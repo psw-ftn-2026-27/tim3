@@ -25,7 +25,7 @@ public sealed class ClubManagementController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<PageResult<ClubDto>>> GetPage([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        return await _managementQueries.GetPageAsync(page, pageSize);
+        return await _managementQueries.GetPageAsync(User.GetUserId(), page, pageSize);
     }
 
     [HttpPost]

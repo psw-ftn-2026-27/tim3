@@ -25,4 +25,36 @@ public class ClubManagementQueryTests : BaseIntegrationTest
             && club.OwnerId == WellKnownUsers.SecondExplorer
             && club.Images.Count == ClubSeed.FortressLovers.Images.Count);
     }
+
+    [Fact]
+    public async Task Clubs_of_the_user_come_first_and_are_marked_as_theirs()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var memberClubIds = ClubSeed.All
+            .Where(club => club.Members.Any(member => member.UserId == WellKnownUsers.Explorer))
+            .Select(club => club.Id)
+            .ToList();
+
+        var clubs = await client.GetFromJsonAsync<PageResult<ClubDto>>("/api/social/clubs", JsonOptions);
+
+        memberClubIds.Should().NotBeEmpty();
+        clubs!.Items.Take(memberClubIds.Count).Select(club => club.Id).Should().BeEquivalentTo(memberClubIds);
+        clubs.Items.Should().OnlyContain(club => club.IsMember == memberClubIds.Contains(club.Id));
+    }
+
+    [Fact]
+    public async Task First_page_of_clubs_holds_the_clubs_of_the_user()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var memberClubIds = ClubSeed.All
+            .Where(club => club.Members.Any(member => member.UserId == WellKnownUsers.Explorer))
+            .Select(club => club.Id)
+            .ToList();
+
+        var clubs = await client.GetFromJsonAsync<PageResult<ClubDto>>(
+            $"/api/social/clubs?page=1&pageSize={memberClubIds.Count}", JsonOptions);
+
+        clubs!.Items.Select(club => club.Id).Should().BeEquivalentTo(memberClubIds);
+        clubs.TotalCount.Should().Be(ClubSeed.All.Length);
+    }
 }

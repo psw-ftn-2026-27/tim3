@@ -29,6 +29,12 @@ public sealed class ClubChronicleController : ControllerBase
         return await _chronicleQueries.GetChronicleAsync(id, filter, page, pageSize);
     }
 
+    [HttpGet("{id:guid}/chronicle/months")]
+    public async Task<ActionResult<List<ChronicleMonthDto>>> GetMonths(Guid id)
+    {
+        return await _chronicleQueries.GetMonthsAsync(id);
+    }
+
     [HttpGet("{id:guid}/chronicle/{entryId:guid}")]
     public async Task<ActionResult<ChronicleEntryDto>> GetEntry(Guid id, Guid entryId)
     {

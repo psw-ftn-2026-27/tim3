@@ -29,7 +29,7 @@ export class EditEntry {
   readonly id = input.required<string>();
   readonly entryId = input.required<string>();
 
-  // The page loads the entry itself, because the chronicle page's state does not survive navigation.
+  // The page loads the entry itself, because the story page's state does not survive navigation.
   protected readonly entry = httpResource<ChronicleEntryDto>(
     () => `/api/social/clubs/${this.id()}/chronicle/${this.entryId()}`,
   );
@@ -106,9 +106,9 @@ export class EditEntry {
     this.error.set(null);
     try {
       await this.clubChronicle.edit(this.id(), this.entryId(), dto);
-      await this.router.navigate(['/social/clubs', this.id(), 'chronicle']);
+      await this.router.navigate(['/social/clubs', this.id(), 'chronicle', this.entryId()]);
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'Could not save the entry.'));
+      this.error.set(serverMessage(failure, 'Could not save the story.'));
     } finally {
       this.pending.set(false);
     }

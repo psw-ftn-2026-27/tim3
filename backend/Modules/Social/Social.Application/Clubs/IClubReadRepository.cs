@@ -7,7 +7,7 @@ namespace Social.Application.Clubs;
 
 public interface IClubReadRepository
 {
-    Task<PageResult<ClubDto>> GetPageAsync(int page, int pageSize);
+    Task<PageResult<ClubDto>> GetPageAsync(Guid userId, int page, int pageSize);
     Task<bool> ExistsAsync(Guid clubId);
     Task<ClubDetailsRowDto?> GetDetailsAsync(Guid clubId);
     Task<ClubInvitationsRowDto?> GetInvitationsAsync(Guid clubId);

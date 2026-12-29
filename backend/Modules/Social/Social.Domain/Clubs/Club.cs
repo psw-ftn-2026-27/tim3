@@ -176,6 +176,15 @@ public sealed class Club : AggregateRoot
             || _members.Any(member => member.UserId == userId && member.Role == ClubRole.Moderator);
     }
 
+    // The members who answer join requests: the owner and the moderators.
+    public List<Guid> GetOwnerAndModeratorIds()
+    {
+        return _members
+            .Select(member => member.UserId)
+            .Where(IsOwnerOrModerator)
+            .ToList();
+    }
+
     public bool IsMember(Guid userId)
     {
         return _members.Any(member => member.UserId == userId);

@@ -4,13 +4,13 @@
   </div>
 
   @if (club.isLoading()) {
-    <p class="loading">Loading chronicle...</p>
+    <p class="loading">Loading club news...</p>
   } @else if (club.error()) {
     @switch (clubErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
-          <h2>Log in to see this chronicle</h2>
-          <p>Club chronicles are shown to logged-in users, and your session may have expired.</p>
+          <h2>Log in to read the club news</h2>
+          <p>Club news is shown to logged-in users, and your session may have expired.</p>
           <div class="empty-state-actions">
             <a class="button button--primary" routerLink="/login">Log in</a>
           </div>
@@ -35,286 +35,218 @@
         </div>
       }
     }
-  } @else if (chronicle.error()) {
-    @switch (chronicleErrorStatus()) {
-      @case (401) {
-        <div class="empty-state" role="alert">
-          <h2>Log in to see this chronicle</h2>
-          <p>Club chronicles are shown to logged-in users, and your session may have expired.</p>
-          <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Log in</a>
-          </div>
-        </div>
-      }
-      @default {
-        <div class="empty-state" role="alert">
-          <h2>Could not load the chronicle</h2>
-          <p>Something went wrong on our side. Try again in a moment.</p>
-          <div class="empty-state-actions">
-            <button class="button" type="button" (click)="chronicle.reload()">Try again</button>
-          </div>
-        </div>
-      }
-    }
   } @else {
     @if (club.value(); as details) {
       <app-club-header [name]="details.name" [images]="details.images" />
-      <app-club-tabs
-        [clubId]="details.id"
-        current="chronicle"
-        [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
-      />
 
-      <div class="page-head">
-        <h2>Chronicle</h2>
+      <!-- The tabs, and on their right what the owner and the moderators can add to the news. -->
+      <div class="tab-row">
+        <app-club-tabs
+          [clubId]="details.id"
+          current="chronicle"
+          [waitingRequests]="canModerate() ? details.pendingRequests.length : 0"
+        />
+        @if (canModerate()) {
+          <a
+            class="button button--primary"
+            [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
+          >
+            Write a story
+          </a>
+        }
+      </div>
 
-        <div class="page-actions">
-          @if (canModerate()) {
-            <a
-              class="button button--primary"
-              [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
-            >
-              Add entry
-            </a>
+      <section class="card stack newspaper" aria-label="Club news">
+        <!-- The month, the kind and the search in one row; on a phone one under the other. The
+             month and the kind show only once the club has a story. -->
+        <div class="toolbar">
+          @if (month() !== null) {
+            @if (searchedText() === null) {
+              <app-news-edition
+                [month]="filterForm.month"
+                [years]="editionYears()"
+                [hasOlder]="monthIndex() < monthList().length - 1"
+                [hasNewer]="monthIndex() > 0"
+                (older)="showOlder()"
+                (newer)="showNewer()"
+              />
+            }
+            <fieldset class="choices">
+              <legend>Kind</legend>
+              <div class="choices-options">
+                <label>
+                  <input
+                    type="radio"
+                    value=""
+                    [formField]="filterForm.kind"
+                    (change)="kindChanged()"
+                  />
+                  All
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    value="Outing"
+                    [formField]="filterForm.kind"
+                    (change)="kindChanged()"
+                  />
+                  Outings
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    value="Competition"
+                    [formField]="filterForm.kind"
+                    (change)="kindChanged()"
+                  />
+                  Competitions
+                </label>
+              </div>
+            </fieldset>
           }
-        </div>
-      </div>
-
-      <div class="filters">
-        <button
-          class="button"
-          type="button"
-          [class.button--primary]="filter().kind === null"
-          [attr.aria-pressed]="filter().kind === null"
-          (click)="setFilter(null)"
-        >
-          All
-        </button>
-        <button
-          class="button"
-          type="button"
-          [class.button--primary]="filter().kind === 'Outing'"
-          [attr.aria-pressed]="filter().kind === 'Outing'"
-          (click)="setFilter('Outing')"
-        >
-          Outings
-        </button>
-        <button
-          class="button"
-          type="button"
-          [class.button--primary]="filter().kind === 'Competition'"
-          [attr.aria-pressed]="filter().kind === 'Competition'"
-          (click)="setFilter('Competition')"
-        >
-          Competitions
-        </button>
-      </div>
-
-      @if (commandError()) {
-        <p class="error" role="alert">{{ commandError() }}</p>
-      }
-
-      @if (years().length === 0 && filter().kind !== null) {
-        <div class="empty-state">
-          <h2>
-            @if (filter().kind === 'Competition') {
-              No competitions recorded yet.
-            } @else {
-              No outings recorded yet.
-            }
-          </h2>
-          <p>
-            Pick All to see every entry of the chronicle.
-            @if (canModerate()) {
-              You can also add an entry of this kind.
-            }
-          </p>
-          <div class="empty-state-actions">
-            <button class="button" type="button" (click)="setFilter(null)">Clear filters</button>
-            @if (canModerate()) {
-              <a
-                class="button button--primary"
-                [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
-              >
-                Add entry
-              </a>
-            }
-          </div>
-        </div>
-      } @else if (years().length === 0) {
-        <div class="empty-state">
-          <h2>No outings yet</h2>
-          <p>
-            @if (canModerate()) {
-              Record the first outing the club held.
-            } @else {
-              Outings appear here when the club's owner or moderators record them.
-            }
-          </p>
-          @if (canModerate()) {
-            <div class="empty-state-actions">
-              <a
-                class="button button--primary"
-                [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
-              >
-                Add entry
-              </a>
+          <form class="search" role="search" (submit)="search($event)">
+            <div class="field">
+              <label for="news-search">Search by title or place</label>
+              <input id="news-search" type="search" [formField]="searchForm.text" />
             </div>
-          }
+            <button class="button" type="submit">Search</button>
+          </form>
         </div>
-      } @else {
-        @for (year of years(); track year.year) {
-          <section class="stack">
-            <h3>{{ year.year }}</h3>
 
-            @for (month of year.months; track month.month) {
-              <section class="stack">
-                <h4>{{ month.month }}</h4>
+        <app-news-masthead [name]="details.name" />
 
-                @for (entry of month.entries; track entry.id) {
-                  <article class="card stack">
-                    <h5>{{ entry.title }}</h5>
-                    @if (entry.kind === 'Competition') {
-                      <p class="placement">
-                        @switch (entry.placement) {
-                          @case ('FirstPlace') {
-                            <span role="img" aria-label="Gold medal">🥇</span> 1st place
-                          }
-                          @case ('SecondPlace') {
-                            <span role="img" aria-label="Silver medal">🥈</span> 2nd place
-                          }
-                          @case ('ThirdPlace') {
-                            <span role="img" aria-label="Bronze medal">🥉</span> 3rd place
-                          }
-                          @case ('Participation') {
-                            Participation
-                          }
-                        }
-                      </p>
-                    }
-                    <p class="meta">{{ date(entry.outingDate) }} · {{ entry.place }}</p>
-                    <p>{{ entry.description }}</p>
-
-                    @if (entry.images.length) {
-                      <div class="images">
-                        @for (image of entry.images; track $index) {
-                          <img class="thumbnail" [src]="image" alt="Photo of {{ entry.title }}" />
-                        }
-                      </div>
-                    }
-
-                    @if (entry.participants.length) {
-                      <p class="meta">Participants: {{ participantNames(entry) }}</p>
-                    } @else {
-                      <p class="empty">No participants listed.</p>
-                    }
-
-                    @if (confirmingDeleteId() === entry.id) {
-                      <div class="stack">
-                        <p>Delete {{ entry.title }}? It disappears from the chronicle for good.</p>
-                        <div class="actions">
-                          <button
-                            class="button button--primary"
-                            type="button"
-                            [disabled]="pending()"
-                            (click)="delete(entry.id)"
-                          >
-                            Confirm
-                          </button>
-                          <button
-                            class="button"
-                            type="button"
-                            (click)="confirmingDeleteId.set(null)"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    } @else if (confirmingRemoveMeId() === entry.id) {
-                      <div class="stack">
-                        <p>Remove yourself from this outing?</p>
-                        <div class="actions">
-                          <button
-                            class="button button--primary"
-                            type="button"
-                            [disabled]="pending()"
-                            (click)="removeMe(entry.id)"
-                          >
-                            Confirm
-                          </button>
-                          <button
-                            class="button"
-                            type="button"
-                            (click)="confirmingRemoveMeId.set(null)"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    } @else if (canEdit(entry) || canDelete(entry) || isParticipant(entry)) {
-                      <div class="actions">
-                        @if (canEdit(entry)) {
-                          <a
-                            class="button"
-                            [routerLink]="[
-                              '/social/clubs',
-                              details.id,
-                              'chronicle',
-                              entry.id,
-                              'edit',
-                            ]"
-                          >
-                            Edit
-                          </a>
-                        }
-                        @if (canDelete(entry)) {
-                          <button
-                            class="button"
-                            type="button"
-                            [disabled]="pending()"
-                            (click)="askToDelete(entry.id)"
-                          >
-                            Delete
-                          </button>
-                        }
-                        @if (isParticipant(entry)) {
-                          <button
-                            class="button"
-                            type="button"
-                            [disabled]="pending()"
-                            (click)="askToRemoveMe(entry.id)"
-                          >
-                            Remove me
-                          </button>
-                        }
-                      </div>
-                    }
-                  </article>
+        @if (searchedText() !== null) {
+          <section class="stack" aria-labelledby="results-title">
+            <div class="results-head">
+              <h3 id="results-title">
+                {{ kindTitle() }} matching “{{ searchedText() }}”
+                @if (searchResults.hasValue()) {
+                  ({{ searchResults.value().totalCount }})
                 }
-              </section>
+              </h3>
+              <button class="button" type="button" (click)="clearSearch()">Clear search</button>
+            </div>
+            @if (searchResults.isLoading()) {
+              <p class="loading">Searching...</p>
+            } @else if (searchResults.error()) {
+              <div class="empty-state" role="alert">
+                <h3>Could not search the club news</h3>
+                <p>Something went wrong on our side. Try again in a moment.</p>
+                <div class="empty-state-actions">
+                  <button class="button" type="button" (click)="searchResults.reload()">
+                    Try again
+                  </button>
+                </div>
+              </div>
+            } @else if (searchResults.hasValue()) {
+              @if (searchResults.value().items.length === 0) {
+                <div class="empty-state">
+                  @if (kind() === '') {
+                    <h3>No story matches “{{ searchedText() }}”</h3>
+                    <p>
+                      The search looks at the titles and the places of every month. Try another
+                      word.
+                    </p>
+                  } @else {
+                    <h3>No {{ kindTitle().toLowerCase() }} match “{{ searchedText() }}”</h3>
+                    <p>Try another word, or show every kind of story.</p>
+                    <div class="empty-state-actions">
+                      <button class="button" type="button" (click)="clearKind()">
+                        Clear filters
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <ul class="results">
+                  @for (entry of searchResults.value().items; track entry.id) {
+                    <li><app-story-teaser [entry]="entry" /></li>
+                  }
+                </ul>
+                @if (searchResults.value().totalCount > searchResults.value().items.length) {
+                  <div class="paging">
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="searchPage() === 1"
+                      (click)="previousSearchPage()"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="!hasNextSearchPage()"
+                      (click)="nextSearchPage()"
+                    >
+                      Next
+                    </button>
+                  </div>
+                }
+              }
             }
           </section>
+        } @else if (months.isLoading() || monthEntries.isLoading()) {
+          <p class="loading">Loading club news...</p>
+        } @else if (months.error() || monthEntries.error()) {
+          <div class="empty-state" role="alert">
+            <h3>Could not load the club news</h3>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="months.reload(); monthEntries.reload()">
+                Try again
+              </button>
+            </div>
+          </div>
+        } @else if (month() === null) {
+          <div class="empty-state">
+            <h3>The first story is still to be written.</h3>
+            <p>
+              @if (canModerate()) {
+                Write about an outing or a competition the club took part in.
+              } @else {
+                Stories appear here when the club's owner or moderators write them.
+              }
+            </p>
+            @if (canModerate()) {
+              <div class="empty-state-actions">
+                <a
+                  class="button button--primary"
+                  [routerLink]="['/social/clubs', details.id, 'chronicle', 'new']"
+                >
+                  Write a story
+                </a>
+              </div>
+            }
+          </div>
+        } @else if (lead(); as leadEntry) {
+          <div class="front">
+            <app-lead-story class="lead" [entry]="leadEntry" />
+            <app-sports-column class="sports" [entries]="competitions()" />
+          </div>
+          @if (otherStories().length > 0) {
+            <section
+              class="more"
+              aria-label="More stories"
+              [class.more--one]="otherStories().length === 1"
+              [class.more--two]="otherStories().length === 2"
+            >
+              @for (entry of otherStories(); track entry.id) {
+                <app-story-teaser [entry]="entry" [wide]="otherStories().length === 1" />
+              }
+            </section>
+          }
+        } @else if (month(); as shown) {
+          <!-- The month has stories, but none of the picked kind. -->
+          <div class="empty-state">
+            <h3>No {{ kindTitle().toLowerCase() }} in {{ monthName(shown) }}</h3>
+            <p>Pick another month, or show every kind of story.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="clearKind()">Clear filters</button>
+            </div>
+          </div>
         }
-
-        <div class="paging">
-          <button
-            class="button"
-            type="button"
-            [disabled]="page() === 1 || pending()"
-            (click)="previousPage()"
-          >
-            Newer entries
-          </button>
-          <button
-            class="button"
-            type="button"
-            [disabled]="!hasNextPage() || pending()"
-            (click)="nextPage()"
-          >
-            Older entries
-          </button>
-        </div>
-      }
+      </section>
     }
   }
 </div>

@@ -4,21 +4,85 @@
   gap: var(--space-2);
 }
 
-.users {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.crew-title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  margin: 0;
+}
+
+// The crew is a grid of cards; on a phone two cards stand in a row.
+.crew {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.request {
+// The last place in the grid: a dashed card with a plus that opens the search below.
+.invite {
+  align-items: center;
+  background: none;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  font-weight: 600;
+  gap: var(--space-2);
+  height: 100%;
+  justify-content: center;
+  min-height: 11rem;
+  padding: var(--space-5);
+  width: 100%;
+}
+
+.invite:hover,
+.invite:focus-visible {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.plus {
+  align-items: center;
+  border: 2px dashed currentColor;
+  border-radius: 50%;
+  display: flex;
+  font-size: var(--font-size-xl);
+  height: 3.5rem;
+  justify-content: center;
+  width: 3.5rem;
+}
+
+// Requests to join and invitations, each with the person's avatar and its own buttons.
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.person {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  justify-content: space-between;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 8rem;
+}
+
+.name {
+  font-weight: 600;
 }
 
 .search,
@@ -30,4 +94,21 @@
 
 .search .field {
   flex: 1;
+}
+
+@media (max-width: 48rem) {
+  .crew {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+// A heading with the line that belongs to it: the same small gap on every club page.
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title-group > * {
+  margin: 0;
 }

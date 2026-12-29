@@ -17,14 +17,15 @@ internal sealed class ClubReadRepository : IClubReadRepository
         _dbContext = dbContext;
     }
 
-    public async Task<PageResult<ClubDto>> GetPageAsync(int page, int pageSize)
+    public async Task<PageResult<ClubDto>> GetPageAsync(Guid userId, int page, int pageSize)
     {
         var clubs = _dbContext.Clubs
-            .OrderBy(club => club.Name)
+            .OrderByDescending(club => club.Members.Any(member => member.UserId == userId))
+            .ThenBy(club => club.Name)
             .ThenBy(club => club.Id);
 
         var totalCount = await clubs.CountAsync();
-        var items = await ProjectToDtos(clubs)
+        var items = await ProjectToDtos(clubs, userId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -96,7 +97,7 @@ internal sealed class ClubReadRepository : IClubReadRepository
             .ToListAsync();
     }
 
-    private static IQueryable<ClubDto> ProjectToDtos(IQueryable<Club> clubs)
+    private static IQueryable<ClubDto> ProjectToDtos(IQueryable<Club> clubs, Guid userId)
     {
         return clubs
             .Select(club => new ClubDto(
@@ -104,6 +105,7 @@ internal sealed class ClubReadRepository : IClubReadRepository
                 club.OwnerId,
                 club.Name,
                 club.Description,
-                club.Images));
+                club.Images,
+                club.Members.Any(member => member.UserId == userId)));
     }
 }

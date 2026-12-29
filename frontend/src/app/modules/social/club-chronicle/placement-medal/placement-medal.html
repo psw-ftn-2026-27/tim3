@@ -1,0 +1,14 @@
+@switch (placement()) {
+  @case ('FirstPlace') {
+    <span role="img" aria-label="Gold medal">🥇</span> 1st place
+  }
+  @case ('SecondPlace') {
+    <span role="img" aria-label="Silver medal">🥈</span> 2nd place
+  }
+  @case ('ThirdPlace') {
+    <span role="img" aria-label="Bronze medal">🥉</span> 3rd place
+  }
+  @case ('Participation') {
+    Participation
+  }
+}

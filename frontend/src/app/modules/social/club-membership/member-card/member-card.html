@@ -1,0 +1,67 @@
+<div class="card member" [class.member--open]="open()">
+  @if (hasCommands()) {
+    <div class="menu-anchor" (focusout)="leave($event)">
+      <button
+        class="dots"
+        type="button"
+        [attr.aria-controls]="menuId()"
+        [attr.aria-expanded]="open()"
+        [attr.aria-label]="'Actions for ' + member().displayName"
+        [disabled]="pending()"
+        (click)="open.set(!open())"
+      >
+        <span aria-hidden="true">⋯</span>
+      </button>
+
+      @if (open()) {
+        <div class="menu" [id]="menuId()">
+          @if (commands().promote) {
+            <button class="item" type="button" (click)="choose('promote')">Make moderator</button>
+          }
+          @if (commands().transfer) {
+            <button class="item" type="button" (click)="choose('transfer')">Make owner</button>
+          }
+          @if (commands().remove) {
+            <button class="item item--danger" type="button" (click)="choose('remove')">
+              Remove
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <app-member-avatar
+    size="large"
+    [name]="member().displayName"
+    [avatarUrl]="member().avatarUrl"
+    [owner]="member().role === 'Owner'"
+  />
+  <p class="name">{{ member().displayName }}</p>
+
+  @switch (member().role) {
+    @case ('Owner') {
+      <span class="badge role role--owner"><span aria-hidden="true">👑 </span>Owner</span>
+    }
+    @case ('Moderator') {
+      <span class="badge role"><span aria-hidden="true">🛡️ </span>Moderator</span>
+    }
+  }
+
+  @if (confirmingTransfer()) {
+    <div class="confirm">
+      <p>Make {{ member().displayName }} the owner? You become a regular member.</p>
+      <div class="actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="confirmTransfer.emit()"
+        >
+          Confirm
+        </button>
+        <button class="button" type="button" (click)="cancelTransfer.emit()">Cancel</button>
+      </div>
+    </div>
+  }
+</div>

@@ -1,11 +1,11 @@
 <div class="card stack">
   <div>
     <a class="button" [routerLink]="['/social/clubs', id(), 'chronicle']"
-      ><span aria-hidden="true">← </span>Back to the chronicle</a
+      ><span aria-hidden="true">← </span>Back to Club news</a
     >
   </div>
 
-  <h1>Add entry</h1>
+  <h1>Write a story</h1>
 
   @if (club.isLoading()) {
     <p class="loading">Loading club...</p>
@@ -13,7 +13,7 @@
     @switch (clubErrorStatus()) {
       @case (401) {
         <div class="empty-state" role="alert">
-          <h2>Log in to add an entry</h2>
+          <h2>Log in to write a story</h2>
           <p>
             Entries are added by the club's owner and moderators, and your session may have expired.
           </p>

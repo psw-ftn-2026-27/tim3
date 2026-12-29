@@ -110,7 +110,7 @@
 .tiles {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   margin: 0;
 }
 
@@ -170,4 +170,66 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
+
+// The newest stories of the club news, as plain links under one heading.
+.latest-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+// Three story cards side by side; on a phone one under another.
+.latest {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 48rem) {
+  .latest {
+    grid-template-columns: 1fr;
+  }
+}
+
+// The rating stands beside the heading, so the four tiles fit in one row.
+.activity-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.latest-head h2,
+.activity-head h2 {
+  margin: 0;
+}
+
+// Read by screen readers, not shown: what the badge beside the heading says.
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (max-width: 48rem) {
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+// A heading with the line that belongs to it: the same small gap on every club page.
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title-group > * {
+  margin: 0;
 }

@@ -1,0 +1,5 @@
+@if (avatarUrl(); as url) {
+  <img class="picture" [src]="url" alt="" />
+} @else {
+  {{ initials() }}
+}

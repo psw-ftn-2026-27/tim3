@@ -36,35 +36,37 @@ h1 {
 }
 
 // The text stands on the image, over a dark shade that keeps it readable on any photo, even a
-// light one. The image keeps one height, so a long description is cut after a few lines.
+// light one. The description is cut after a few lines; a title on two lines makes the header
+// taller instead of being cut, so nothing in it overlaps.
 .head--image {
   border-radius: var(--radius-lg);
   display: grid;
-  height: 20rem;
+  min-height: 20rem;
   overflow: hidden;
+  position: relative;
 }
 
-// About 320px on a computer and 220px on a phone, the same on About, Members and Chronicle.
+// At least about 320px on a computer and 220px on a phone, the same on About, Members and Club news.
 @media (max-width: 40rem) {
   .head--image {
-    height: 13.75rem;
+    min-height: 13.75rem;
   }
 }
 
-.head--image > * {
-  grid-area: 1 / 1;
+// The image and the shade cover the whole header, whatever height the text gives it.
+.cover,
+.head--image::after {
+  inset: 0;
+  position: absolute;
 }
 
 .head--image::after {
   background: linear-gradient(rgb(0 0 0 / 0.05) 15%, rgb(0 0 0 / 0.8));
   content: '';
-  grid-area: 1 / 1;
 }
 
 .cover {
-  align-self: stretch;
   height: 100%;
-  min-height: 0;
   object-fit: cover;
   width: 100%;
 }

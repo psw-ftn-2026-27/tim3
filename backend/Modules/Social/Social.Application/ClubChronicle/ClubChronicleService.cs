@@ -1,3 +1,4 @@
+using Notifications.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.ChronicleEntries;
 using Social.Application.Clubs;
@@ -9,18 +10,23 @@ namespace Social.Application.ClubChronicle;
 // The club is loaded only to be asked about roles and membership; only the entry changes.
 public sealed class ClubChronicleService
 {
+    private const string StoryType = "social.club-story";
+
     private readonly IChronicleEntryRepository _chronicleEntryRepository;
     private readonly IClubRepository _clubRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly INotificationsApi _notificationsApi;
 
     public ClubChronicleService(
         IChronicleEntryRepository chronicleEntryRepository,
         IClubRepository clubRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        INotificationsApi notificationsApi)
     {
         _chronicleEntryRepository = chronicleEntryRepository;
         _clubRepository = clubRepository;
         _unitOfWork = unitOfWork;
+        _notificationsApi = notificationsApi;
     }
 
     public async Task<Guid> RecordEntryAsync(Guid userId, Guid clubId, RecordChronicleEntryDto dto)
@@ -33,6 +39,7 @@ public sealed class ClubChronicleService
         _chronicleEntryRepository.Add(entry);
         await _unitOfWork.SaveChangesAsync();
 
+        await NotifyParticipantsAsync(club, entry);
         return entry.Id;
     }
 
@@ -84,5 +91,17 @@ public sealed class ClubChronicleService
             throw new NotFoundException($"Chronicle entry {entryId} does not exist.");
         }
         return entry;
+    }
+
+    // The participants of a new story hear that they are in it; the author is not told about their own story.
+    private async Task NotifyParticipantsAsync(Club club, ChronicleEntry entry)
+    {
+        var recipientIds = entry.Details.ParticipantIds.Where(participantId => participantId != entry.AuthorId);
+        foreach (var recipientId in recipientIds)
+        {
+            await _notificationsApi.SendAsync(recipientId, StoryType, "New club story",
+                $"{club.Name} published \"{entry.Details.Title}\", and you are in it.",
+                $"/social/clubs/{club.Id}/chronicle/{entry.Id}");
+        }
     }
 }

@@ -1,4 +1,5 @@
 using Identity.Contracts;
+using Notifications.Contracts;
 using Recommendations.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.Clubs;
@@ -6,23 +7,31 @@ using Social.Domain.Clubs;
 
 namespace Social.Application.ClubRoster;
 
+// A command that reaches its save always changed the club (the aggregate throws otherwise). The owner
+// cannot invite or remove themselves, so the user told is never the user acting.
 public sealed class ClubRosterService
 {
+    private const string InvitationType = "social.club-invitation";
+    private const string MembershipType = "social.club-membership";
+
     private readonly IClubRepository _clubRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IIdentityApi _identityApi;
     private readonly IRecommendationsApi _recommendationsApi;
+    private readonly INotificationsApi _notificationsApi;
 
     public ClubRosterService(
         IClubRepository clubRepository,
         IUnitOfWork unitOfWork,
         IIdentityApi identityApi,
-        IRecommendationsApi recommendationsApi)
+        IRecommendationsApi recommendationsApi,
+        INotificationsApi notificationsApi)
     {
         _clubRepository = clubRepository;
         _unitOfWork = unitOfWork;
         _identityApi = identityApi;
         _recommendationsApi = recommendationsApi;
+        _notificationsApi = notificationsApi;
     }
 
     public async Task InviteAsync(Guid userId, Guid clubId, Guid inviteeId)
@@ -35,6 +44,9 @@ public sealed class ClubRosterService
 
         club.Invite(userId, inviteeId);
         await _unitOfWork.SaveChangesAsync();
+
+        await _notificationsApi.SendAsync(inviteeId, InvitationType, "Club invitation",
+            $"You were invited to join {club.Name}.", $"/social/clubs/{clubId}");
     }
 
     public async Task WithdrawInvitationAsync(Guid userId, Guid clubId, Guid inviteeId)
@@ -69,6 +81,9 @@ public sealed class ClubRosterService
         club.RemoveMember(userId, memberId);
         await _unitOfWork.SaveChangesAsync();
         _recommendationsApi.RequestRefresh();
+
+        await _notificationsApi.SendAsync(memberId, MembershipType, "Removed from a club",
+            $"You were removed from {club.Name}.", $"/social/clubs/{clubId}");
     }
 
     private async Task<Club> GetClubAsync(Guid clubId)

@@ -28,6 +28,21 @@ public class ClubMembershipQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Members_carry_the_picture_of_their_profile_and_a_member_without_one_has_none()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seeded = ClubSeed.CyclistsWithAMemberAndAPendingRequest;
+        var profile = ProfileSeed.FourthExplorerFollowingThirdExplorerAndAUserWhoDoesNotFollowBack;
+
+        var club = await client.GetFromJsonAsync<ClubDetailsDto>($"/api/social/clubs/{seeded.Id}", JsonOptions);
+
+        club!.Members.Should().ContainSingle(member => member.UserId == WellKnownUsers.FourthExplorer)
+            .Which.AvatarUrl.Should().Be(profile.AvatarUrl);
+        club.Members.Should().ContainSingle(member => member.UserId == WellKnownUsers.Explorer)
+            .Which.AvatarUrl.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Owner_sees_pending_requests_with_the_requesters_display_names()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
