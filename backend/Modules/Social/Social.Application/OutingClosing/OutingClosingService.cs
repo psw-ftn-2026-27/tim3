@@ -40,8 +40,8 @@ public sealed class OutingClosingService
         }
         var existingEntry = await _chronicleEntryRepository.GetOfOutingAsync(outingId);
 
-        var entry = OutingWrapUp.Record(club, outing, existingEntry, userId, dto.ParticipantIds, dto.Description,
-            ChronicleEntryDetails.TodayInSerbia());
+        var entry = OutingWrapUp.Record(new AttendanceRecorder(club, outing, existingEntry, userId), dto.ParticipantIds,
+            dto.Description, ChronicleEntryDetails.TodayInSerbia());
         _chronicleEntryRepository.Add(entry);
         await _unitOfWork.SaveChangesAsync();
 

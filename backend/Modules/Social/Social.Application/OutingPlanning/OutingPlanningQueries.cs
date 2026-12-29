@@ -3,6 +3,8 @@ using Social.Application.ChronicleEntries;
 using Social.Application.Clubs;
 using Social.Application.Outings;
 using Social.Domain.ChronicleEntries;
+using Social.Domain.Clubs;
+using Social.Domain.Outings;
 
 namespace Social.Application.OutingPlanning;
 
@@ -30,12 +32,7 @@ public sealed class OutingPlanningQueries
     // the user may wrap the outing up is answered by OutingWrapUp, so the client never compares dates.
     public async Task<ScheduledOutingDto> GetScheduledOutingAsync(Guid userId, Guid clubId)
     {
-        // An empty announcement would hide that the club does not exist.
-        var club = await _clubRepository.GetByIdAsync(clubId);
-        if (club is null)
-        {
-            throw new NotFoundException($"Club {clubId} does not exist.");
-        }
+        var club = await GetClubAsync(clubId);
         if (!club.IsMember(userId))
         {
             return new ScheduledOutingDto(null);
@@ -49,15 +46,31 @@ public sealed class OutingPlanningQueries
             return new ScheduledOutingDto(null);
         }
 
+        return new ScheduledOutingDto(await ToAnnouncementAsync(club, outing, userId, today));
+    }
+
+    private async Task<Club> GetClubAsync(Guid clubId)
+    {
+        // An empty announcement would hide that the club does not exist.
+        var club = await _clubRepository.GetByIdAsync(clubId);
+        if (club is null)
+        {
+            throw new NotFoundException($"Club {clubId} does not exist.");
+        }
+        return club;
+    }
+
+    private async Task<OutingAnnouncementDto?> ToAnnouncementAsync(Club club, Outing outing, Guid userId, DateOnly today)
+    {
         var row = await _outingReadRepository.GetAnnouncementAsync(outing.Id);
         if (row is null)
         {
-            return new ScheduledOutingDto(null);
+            return null;
         }
         var existingEntry = await _chronicleEntryRepository.GetOfOutingAsync(outing.Id);
         var canCancel = club.IsOwnerOrModerator(userId) && outing.CanBeCancelledOn(today);
         var canWrapUp = club.IsOwnerOrModerator(userId) && OutingWrapUp.AwaitsWrapUp(outing, existingEntry, today);
-        return new ScheduledOutingDto(new OutingAnnouncementDto(row.Id, row.Title, row.DepartureDate, row.MeetingPlace,
-            row.GatheringTime, row.WhatToBring, canCancel, canWrapUp));
+        return new OutingAnnouncementDto(row.Id, row.Title, row.DepartureDate, row.MeetingPlace,
+            row.GatheringTime, row.WhatToBring, canCancel, canWrapUp);
     }
 }

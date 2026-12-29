@@ -3,6 +3,7 @@ using Social.Application.Clubs;
 using Social.Application.OutingParticipations;
 using Social.Application.Outings;
 using Social.Domain.ChronicleEntries;
+using Social.Domain.Clubs;
 using Social.Domain.OutingParticipations;
 using Social.Domain.Outings;
 
@@ -31,12 +32,7 @@ public sealed class OutingCalendarQueries
     // puzzles of unlocked days and the revealed destination are read, and never the accepted answers.
     public async Task<ClubCalendarDto> GetCalendarAsync(Guid userId, Guid clubId)
     {
-        // An empty calendar would hide that the club does not exist.
-        var club = await _clubRepository.GetByIdAsync(clubId);
-        if (club is null)
-        {
-            throw new NotFoundException($"Club {clubId} does not exist.");
-        }
+        var club = await GetClubAsync(clubId);
         if (!club.IsMember(userId))
         {
             return new ClubCalendarDto(null);
@@ -51,6 +47,23 @@ public sealed class OutingCalendarQueries
         }
         var participation = await _participationRepository.GetAsync(outing.Id, userId);
 
+        return new ClubCalendarDto(await ToCalendarAsync(new ParcelSolver(club, outing, participation, userId), today));
+    }
+
+    private async Task<Club> GetClubAsync(Guid clubId)
+    {
+        // An empty calendar would hide that the club does not exist.
+        var club = await _clubRepository.GetByIdAsync(clubId);
+        if (club is null)
+        {
+            throw new NotFoundException($"Club {clubId} does not exist.");
+        }
+        return club;
+    }
+
+    private async Task<OutingCalendarDto> ToCalendarAsync(ParcelSolver solver, DateOnly today)
+    {
+        var outing = solver.Outing;
         var unlockedDays = outing.Parcels
             .Select(parcel => parcel.Day)
             .Where(day => outing.IsParcelUnlockedOn(day, today))
@@ -60,13 +73,12 @@ public sealed class OutingCalendarQueries
             ? await _outingReadRepository.GetDestinationAsync(outing.Id)
             : null;
 
-        var solver = new ParcelSolver(club, outing, participation, userId);
-        return new ClubCalendarDto(new OutingCalendarDto(
+        return new OutingCalendarDto(
             outing.Id,
             ParcelSolving.ShouldInvite(solver, today),
             ParcelSolving.CanSolve(solver, today),
             destination,
-            ToParcels(outing, participation, contents, today)));
+            ToParcels(outing, solver.Participation, contents, today));
     }
 
     // One parcel for each day of the outing, with the user's progress and, for an unlocked day, its puzzle.
