@@ -2,7 +2,6 @@ import { Component, inject, input, signal } from '@angular/core';
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { serverMessage } from '../../../shared/util/server-message';
-import { UnreadNotifications } from '../../notifications/unread-notifications';
 import { Auth } from '../auth';
 import { returnAddress } from '../return-url';
 
@@ -15,10 +14,12 @@ import { returnAddress } from '../return-url';
 export class Login {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
-  private readonly unreadNotifications = inject(UnreadNotifications);
 
   // Read from the address: the page to open afterwards.
   readonly returnUrl = input<string>();
+  // Read from the address: why the user was logged out. Anyone can write that part of a link, so
+  // the page has its own text for every reason it knows and shows nothing for any other value.
+  readonly reason = input<string>();
 
   protected readonly form = form(signal({ email: '', password: '' }), (path) => {
     required(path.email, { message: 'Email is required.' });
@@ -36,9 +37,6 @@ export class Login {
     this.error.set(null);
     try {
       await this.auth.login(this.form.email().value(), this.form.password().value());
-      // The bell in the header shows the new user's unread count, and new notifications live.
-      await this.unreadNotifications.reload();
-      void this.unreadNotifications.connect();
       await this.router.navigateByUrl(returnAddress(this.returnUrl()));
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Login failed. Please try again.'));

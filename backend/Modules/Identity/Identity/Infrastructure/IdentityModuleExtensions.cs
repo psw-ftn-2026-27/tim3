@@ -1,5 +1,8 @@
 using Identity.Contracts;
 using Identity.Core;
+using Identity.Core.SessionManagement;
+using Identity.Core.Sessions;
+using Identity.Infrastructure.Sessions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +18,9 @@ public static class IdentityModuleExtensions
         services.AddModuleDbContext<IdentityModuleDbContext>(configuration, "identity");
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
         services.AddScoped<JwtTokenFactory>();
+        services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<IdentityModuleDbContext>());
+        services.AddScoped<SessionManagementService>();
         services.AddScoped<AccountEmails>();
         services.AddOptions<AccountLinkSettings>()
             .Bind(configuration.GetSection("AccountLinks"))

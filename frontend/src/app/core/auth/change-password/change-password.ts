@@ -22,7 +22,6 @@ export class ChangePassword {
   });
 
   protected readonly pending = signal(false);
-  protected readonly changed = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected async submit(event: Event): Promise<void> {
@@ -34,7 +33,8 @@ export class ChangePassword {
         this.form.currentPassword().value(),
         this.form.newPassword().value(),
       );
-      this.changed.set(true);
+      // The server ended every session, this one too, so the user logs in with the new password.
+      this.auth.endSession('password-changed');
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Your password was not changed. Please try again.'));
     } finally {

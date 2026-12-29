@@ -115,6 +115,21 @@ right after a successful command (`shared/analytics/README.md`, in Serbian).
   removing a path another module links to is a cross-team change; flag it.
 - The one legitimately shared state is the current user (identity, roles) in `core/`.
   Modules read it; only the platform team writes it.
+- Keeping the user logged in is a platform pattern in `core/auth/`, and feature modules do
+  nothing for it:
+  - The JWT lasts 15 minutes and is kept in `localStorage`. What renews it is an `HttpOnly`
+    cookie, which no script can read and the browser sends on its own.
+  - `auth-interceptor.ts` adds the JWT to every request, renews an expired one before sending, and
+    after a 401 renews it and repeats the request once. Simultaneous requests share one refresh.
+  - When the server rejects the refresh, `Auth.endSession(reason)` opens `/login`, which shows the
+    message for the reason and returns the user to their page. Any other failure of the refresh,
+    such as a lost connection, fails only the request, and the user stays logged in.
+  - Tabs follow each other through the browser's `storage` event: a new JWT is taken over, a logout
+    leads every tab to the home page, and an ended session leads every tab to `/login`.
+  - A feature module sends its requests through `HttpClient` or `httpResource()`, never `fetch`. It
+    never reads the JWT, never calls `refresh` or `logout`, never uses the keys `explorer.token`
+    and `explorer.session-end`, and never opens `/login` itself after a 401; it shows the usual
+    error state.
 
 ## The Angular subset
 
@@ -131,8 +146,11 @@ construct means adding a lesson, so treat it as a platform decision.
 - State: `signal()` and `computed()`. `effect()` only when a signal must
   drive something outside the component tree, and it needs a reason. Page-scoped state, including its read resources, lives in the page.
   State that outlives a page lives in a service holding signals, `providedIn: 'root'`.
-  The platform analytics service in `shared/analytics/` alone holds an `effect()` that reads
-  `Router.lastSuccessfulNavigation` and the consent, and reads the user with `untracked()`.
+  Two platform services alone hold an `effect()` with `untracked()`: the analytics service in
+  `shared/analytics/`, which reads `Router.lastSuccessfulNavigation` and the consent, and
+  `core/notifications/unread-notifications.ts`, which opens and closes the SignalR connection
+  as the user changes. `Auth.user` alone gives `computed()` an `equal` function, so that a
+  renewed JWT of the same user does not load everything again.
 - Types: the typed event map in `shared/analytics/` (`keyof` with a generic parameter) is a
   platform-only construct; students only call `record()` and add names to the map.
 - Timers: a page that must repeat something on its own (the chat reloading its messages,
@@ -161,8 +179,9 @@ construct means adding a lesson, so treat it as a platform decision.
 - Routing: `router-outlet`, `routerLink`, `routerLinkActive` (with `ariaCurrentWhenActive`,
   only in the header), `loadChildren`, route parameters bound as
   signal inputs via `withComponentInputBinding`; `inject(Router)` only for navigation
-  after a command, in the analytics service in `shared/analytics/` to track page views, and in
-  the header to know which page is open.
+  after a command, in the analytics service in `shared/analytics/` to track page views, in
+  the header to know which page is open, and in `core/auth/auth.ts` to leave the page when the
+  session ends.
   The Games home is the one exception: it sends an administrator, who does not play, on to the
   quizzes.
 - After a login or a registration the user returns to the address in `returnUrl`, or home without
@@ -186,7 +205,8 @@ construct means adding a lesson, so treat it as a platform decision.
   page takes the user there with `focusElement(id)` from `shared/util/focus-element.ts`: it
   scrolls the element to the middle of the screen and focuses it.
 - No RxJS in student code. `Observable` appears only as the return type of `HttpClient`
-  writes, immediately awaited. No NgRx, no facades.
+  writes, immediately awaited. The platform's interceptors in `core/` use a few operators,
+  because an interceptor must return an `Observable`. No NgRx, no facades.
 
 ## Styling
 
