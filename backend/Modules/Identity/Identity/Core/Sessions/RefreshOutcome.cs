@@ -8,6 +8,7 @@ public enum RefreshOutcome
     LoggedOut,
     PasswordChanged,
     TokenReused,
+    Banned,
     // Never returned by a session: the request carries no token, or one that no session has.
     SessionNotFound
 }

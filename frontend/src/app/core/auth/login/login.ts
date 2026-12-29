@@ -1,9 +1,25 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { BannedProblemDetails } from '../../../shared/api/identity';
 import { serverMessage } from '../../../shared/util/server-message';
 import { Auth } from '../auth';
 import { returnAddress } from '../return-url';
+
+// The server tells the reason and the end of a ban only after the right password.
+function banMessage(failure: unknown): string | null {
+  if (!(failure instanceof HttpErrorResponse) || failure.error?.reason !== 'Banned') {
+    return null;
+  }
+  const ban = failure.error as BannedProblemDetails;
+  const end =
+    ban.bannedUntil === null
+      ? 'permanently'
+      : 'until ' +
+        new Date(ban.bannedUntil).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
+  return `This account is banned ${end}. Reason: ${ban.banReason}`;
+}
 
 @Component({
   imports: [FormField, RouterLink],
@@ -39,7 +55,9 @@ export class Login {
       await this.auth.login(this.form.email().value(), this.form.password().value());
       await this.router.navigateByUrl(returnAddress(this.returnUrl()));
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'Login failed. Please try again.'));
+      this.error.set(
+        banMessage(failure) ?? serverMessage(failure, 'Login failed. Please try again.'),
+      );
     } finally {
       this.pending.set(false);
     }

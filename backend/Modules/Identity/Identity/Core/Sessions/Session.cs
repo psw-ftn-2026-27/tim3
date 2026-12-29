@@ -64,6 +64,7 @@ public sealed class Session : AggregateRoot
             SessionEndReason.LoggedOut => RefreshOutcome.LoggedOut,
             SessionEndReason.PasswordChanged => RefreshOutcome.PasswordChanged,
             SessionEndReason.TokenReused => RefreshOutcome.TokenReused,
+            SessionEndReason.Banned => RefreshOutcome.Banned,
             _ => throw new ArgumentOutOfRangeException(nameof(reason))
         };
     }

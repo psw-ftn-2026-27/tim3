@@ -1,0 +1,158 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/admin/users"><span aria-hidden="true">← </span>Back to users</a>
+  </div>
+
+  @if (account.isLoading() && !account.hasValue()) {
+    <p class="loading">Loading account...</p>
+  } @else if (account.error()) {
+    @switch (accountErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see this account</h2>
+          <p>
+            The accounts are shown to logged-in administrators, and your session may have expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators can see the accounts</h2>
+          <p>The accounts are for administrators. You can go back to the home page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/">Home</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This account does not exist</h2>
+          <p>Pick another account from the list.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/admin/users">All users</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the account</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="account.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (account.value(); as details) {
+    <div class="page-head">
+      <h1>{{ details.displayName }}</h1>
+    </div>
+
+    <p>
+      @if (!details.isBanned) {
+        <span class="badge">Not banned</span>
+      } @else if (details.bannedUntil === null) {
+        <span class="badge">Banned permanently</span>
+      } @else {
+        <span class="badge">Banned until {{ when(details.bannedUntil) }}</span>
+      }
+    </p>
+
+    <section class="card stack" aria-labelledby="decision-title">
+      <h2 id="decision-title">
+        {{ details.isBanned ? 'Lift the ban' : 'Ban this account' }}
+      </h2>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      @if (details.isBanned) {
+        <p>The user can log in again as soon as the ban is lifted.</p>
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="lift()"
+        >
+          Lift ban
+        </button>
+      } @else if (details.isAdministrator) {
+        <p>This is the account of an administrator, so it cannot be banned.</p>
+      } @else {
+        <!-- novalidate: the page shows its own messages, not the browser's. -->
+        <form class="stack" novalidate (submit)="ban($event)">
+          <fieldset class="choices">
+            <legend>Duration</legend>
+            <div class="choices-options">
+              <label>
+                <input type="radio" value="SevenDays" [formField]="form.duration" />
+                {{ durationName('SevenDays') }}
+              </label>
+              <label>
+                <input type="radio" value="ThirtyDays" [formField]="form.duration" />
+                {{ durationName('ThirtyDays') }}
+              </label>
+              <label>
+                <input type="radio" value="Permanent" [formField]="form.duration" />
+                {{ durationName('Permanent') }}
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="ban-reason">Reason, shown to the user</label>
+            <textarea id="ban-reason" rows="4" [formField]="form.reason"></textarea>
+            @if (form.reason().touched()) {
+              @for (message of form.reason().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <button class="button button--primary" type="submit" [disabled]="pending()">
+            Ban account
+          </button>
+        </form>
+      }
+    </section>
+
+    <section class="stack" aria-labelledby="history-title">
+      <h2 id="history-title">Earlier decisions</h2>
+
+      @if (details.bans.length === 0) {
+        <p class="empty">This account has never been banned.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Duration</th>
+                <th scope="col">Reason</th>
+                <th scope="col">Banned</th>
+                <th scope="col">Until</th>
+                <th scope="col">Lifted</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ban of details.bans; track ban.id) {
+                <tr>
+                  <td>{{ durationName(ban.duration) }}</td>
+                  <td class="reason">{{ ban.reason }}</td>
+                  <td>{{ when(ban.bannedAt) }} by {{ ban.bannedBy }}</td>
+                  <td>{{ ban.bannedUntil === null ? '—' : when(ban.bannedUntil) }}</td>
+                  <td>
+                    {{ ban.liftedAt === null ? '—' : when(ban.liftedAt) + ' by ' + ban.liftedBy }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

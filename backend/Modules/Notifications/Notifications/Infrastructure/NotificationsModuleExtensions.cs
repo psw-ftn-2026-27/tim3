@@ -33,6 +33,8 @@ public static class NotificationsModuleExtensions
         services.AddScoped<NotificationSettingsQueries>();
         services.AddScoped<INotificationsApi, NotificationsApi>();
         services.AddSingleton<INotificationDelivery, SignalRNotificationDelivery>();
+        services.AddSingleton<OpenConnections>();
+        services.AddSingleton<IOpenConnections>(provider => provider.GetRequiredService<OpenConnections>());
 
         return services;
     }

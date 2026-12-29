@@ -58,10 +58,21 @@ public sealed class IdentityController : ControllerBase
         return await StartSessionAsync(user);
     }
 
-    private async Task<AccessTokenDto> StartSessionAsync(ApplicationUser user)
+    private async Task<ActionResult<AccessTokenDto>> StartSessionAsync(ApplicationUser user)
     {
-        var tokens = await _sessionManagement.StartAsync(user);
-        RefreshTokenCookie.Write(Response, tokens);
-        return new AccessTokenDto(tokens.AccessToken);
+        var result = await _sessionManagement.StartAsync(user);
+        if (result.Tokens is null)
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "This account is banned.",
+                extensions: new Dictionary<string, object?>
+                {
+                    ["reason"] = "Banned",
+                    ["banReason"] = result.Ban!.Reason,
+                    ["bannedUntil"] = result.Ban.BannedUntil
+                });
+        }
+
+        RefreshTokenCookie.Write(Response, result.Tokens);
+        return new AccessTokenDto(result.Tokens.AccessToken);
     }
 }
