@@ -28,10 +28,16 @@ public sealed class FakeRecommendationsApi : IRecommendationsApi
         return Task.CompletedTask;
     }
 
-    // Exploration asks nothing about people and never requests a refresh.
+    // Exploration asks nothing about people or their settings and never requests a refresh.
     public Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId) => throw new NotSupportedException();
 
     public Task DismissUserAsync(Guid userId, Guid dismissedUserId) => throw new NotSupportedException();
+
+    public Task<UserRecommendationSettings> GetSettingsAsync(Guid userId) => throw new NotSupportedException();
+
+    public Task OptOutAsync(Guid userId) => throw new NotSupportedException();
+
+    public Task OptInAsync(Guid userId) => throw new NotSupportedException();
 
     public void RequestRefresh() => throw new NotSupportedException();
 }

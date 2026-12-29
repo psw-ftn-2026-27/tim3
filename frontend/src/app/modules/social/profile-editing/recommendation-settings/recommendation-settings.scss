@@ -1,0 +1,35 @@
+// The component's own element is inline by default, which ignores the space the page's
+// .stack puts above it; as a block it keeps that space.
+:host {
+  display: block;
+}
+
+.title {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+// The explanation and its button stand side by side; on a phone the button goes below.
+.choice {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-between;
+
+  p {
+    color: var(--color-text-muted);
+    flex: 1 1 18rem;
+    margin: 0;
+  }
+
+  .button {
+    flex-shrink: 0;
+  }
+}

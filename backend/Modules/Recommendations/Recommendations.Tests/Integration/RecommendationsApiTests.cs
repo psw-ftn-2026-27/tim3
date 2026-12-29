@@ -92,6 +92,89 @@ public class RecommendationsApiTests : BaseIntegrationTest
         lookup.PopularTourIds.Should().Equal(TourLinkStubSeed.LakesId);
     }
 
+    [Neo4jFact]
+    public async Task Person_who_opted_out_is_not_suggested_to_others()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+        await recommendationsApi.OptOutAsync(WellKnownUsers.SixthExplorer);
+
+        var lookup = await recommendationsApi.GetUserCandidatesAsync(WellKnownUsers.Explorer);
+
+        lookup.Candidates.Select(candidate => candidate.UserId).Should().Equal(WellKnownUsers.FifthExplorer);
+    }
+
+    [Neo4jFact]
+    public async Task Person_who_opted_out_still_gets_their_own_suggestions()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+        await recommendationsApi.OptOutAsync(WellKnownUsers.Explorer);
+
+        var lookup = await recommendationsApi.GetUserCandidatesAsync(WellKnownUsers.Explorer);
+
+        lookup.Candidates.Select(candidate => candidate.UserId).Should()
+            .Equal(WellKnownUsers.SixthExplorer, WellKnownUsers.FifthExplorer);
+    }
+
+    // Without FourthExplorer, everyone Explorer follows also follows SixthExplorer, so the number of
+    // shared follows is hidden as well.
+    [Neo4jFact]
+    public async Task Person_linked_only_through_someone_who_opted_out_is_not_suggested()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+        await recommendationsApi.OptOutAsync(WellKnownUsers.FourthExplorer);
+
+        var lookup = await recommendationsApi.GetUserCandidatesAsync(WellKnownUsers.Explorer);
+
+        lookup.Should().BeEquivalentTo(UserCandidateLookup.Available(
+            [new UserCandidate(WellKnownUsers.SixthExplorer, true, null, [LinkStubSeed.SharedClubId])]));
+    }
+
+    [Neo4jFact]
+    public async Task Next_tour_taken_by_three_users_of_whom_one_opted_out_is_not_common()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+        await recommendationsApi.OptOutAsync(WellKnownUsers.FourthExplorer);
+
+        var lookup = await recommendationsApi.GetTourCandidatesAsync(WellKnownUsers.Explorer, TourLinkStubSeed.FortressId);
+
+        lookup.Status.Should().Be(TourLookupStatus.Available);
+        lookup.CommonNextTours.Should().BeEmpty();
+    }
+
+    [Neo4jFact]
+    public async Task Person_who_opted_in_again_is_suggested_to_others()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+        await recommendationsApi.OptOutAsync(WellKnownUsers.SixthExplorer);
+        await recommendationsApi.OptInAsync(WellKnownUsers.SixthExplorer);
+
+        var lookup = await recommendationsApi.GetUserCandidatesAsync(WellKnownUsers.Explorer);
+
+        lookup.Candidates.Select(candidate => candidate.UserId).Should()
+            .Equal(WellKnownUsers.SixthExplorer, WellKnownUsers.FifthExplorer);
+    }
+
+    [Fact]
+    public async Task User_who_never_chose_has_not_opted_out()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+
+        var settings = await recommendationsApi.GetSettingsAsync(WellKnownUsers.Explorer);
+
+        settings.HasOptedOut.Should().BeFalse();
+    }
+
     [Fact]
     public async Task Candidates_are_unavailable_when_the_graph_cannot_be_reached()
     {

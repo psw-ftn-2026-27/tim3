@@ -9,6 +9,8 @@ namespace Social.Tests.Integration;
 public sealed class FakeRecommendationsApi : IRecommendationsApi
 {
     public List<(Guid UserId, Guid DismissedUserId)> Dismissals { get; } = [];
+    public List<Guid> OptOuts { get; } = [];
+    public List<Guid> OptIns { get; } = [];
     public int RefreshRequestCount { get; private set; }
 
     public Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId)
@@ -20,6 +22,23 @@ public sealed class FakeRecommendationsApi : IRecommendationsApi
     public Task DismissUserAsync(Guid userId, Guid dismissedUserId)
     {
         Dismissals.Add((userId, dismissedUserId));
+        return Task.CompletedTask;
+    }
+
+    public Task<UserRecommendationSettings> GetSettingsAsync(Guid userId)
+    {
+        return Task.FromResult(new UserRecommendationSettings(false));
+    }
+
+    public Task OptOutAsync(Guid userId)
+    {
+        OptOuts.Add(userId);
+        return Task.CompletedTask;
+    }
+
+    public Task OptInAsync(Guid userId)
+    {
+        OptIns.Add(userId);
         return Task.CompletedTask;
     }
 

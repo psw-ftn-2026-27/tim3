@@ -317,7 +317,7 @@ module uses Neo4j or references `Neo4j.Driver`.
   the order of a user's tours. Names and everything else stay with their owner.
 - It is a copy, never a source of truth: it may be deleted at any time and is rebuilt from
   `ISocialApi`, `IExplorationApi` and `IPaymentApi`. Data that cannot be rebuilt (dismissed
-  people and tours) is in PostgreSQL.
+  people and tours, and who opted out) is in PostgreSQL.
 - A rebuild replaces the whole graph in one transaction, with parameterised `UNWIND`
   batches. Only features of Neo4j Community are used, with its single database `neo4j`.
 - It is optional locally. With an empty `Neo4j:Uri` or `Neo4j:Password` the application runs

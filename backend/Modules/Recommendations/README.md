@@ -22,16 +22,20 @@ Praćenja i članstva pripadaju modulu Social, završene ture modulu Exploration
 - Lista tura i lista nizova imaju najviše po 50 članova, od najčešćih.
 - Odbačena tura ostaje zapamćena i posle nove izgradnje grafa.
 - Odbačena osoba se tom korisniku više ne preporučuje, ni posle ponovne izgradnje grafa. Korisnik ne može da odbaci samog sebe.
+- Korisnik može da isključi upotrebu svojih podataka za tuđe preporuke. Isključen korisnik nije kandidat nikome, a njegova praćenja, završene ture i kupovine se ne broje u tuđim preporukama. Broj zajedničkih praćenja i broj ljudi koje korisnik prati računaju se bez isključenih, a prelaz mora da napravi najmanje 3 korisnika koji nisu isključeni. Isključen korisnik i dalje dobija svoje preporuke.
+- Isključivanje važi odmah i ostaje zapamćeno i posle nove izgradnje grafa. Korisnik koji ništa nije birao nije isključen.
 
 ## Kontrakt
 
-`Recommendations.Contracts` sadrži interfejs `IRecommendationsApi` sa šest metoda:
+`Recommendations.Contracts` sadrži interfejs `IRecommendationsApi` sa devet metoda:
 
 - `GetUserCandidatesAsync(Guid userId)` vraća `UserCandidateLookup` sa statusom `Available` i kandidatima (možda nijednim), ili `Unavailable` kada graf nije podešen ili ne odgovara. Nedostupan graf je odgovor, a ne izuzetak. `UserCandidate` nosi identifikator osobe, da li ima zajedničkih praćenja, njihov broj koji sme da se prikaže ili `null`, i identifikatore zajedničkih klubova.
 - `DismissUserAsync(Guid userId, Guid dismissedUserId)` pamti odbačenu osobu. Ponovno odbacivanje ne menja ništa, a odbacivanje samog sebe baca `DomainException`.
 - `GetTourCandidatesAsync(Guid userId, Guid completedTourId)` vraća `TourCandidateLookup` sa statusom `Available`, čestim sledećim turama i brojem korisnika za svaku, najpopularnijim turama i svim turama koje je korisnik odbacio, ili `Unavailable`. Odbačene ture se vraćaju zato što modul koji pita ima i svoje kandidate.
 - `GetTourPathsAsync(Guid tourId)` vraća `TourPathLookup` sa čestim nastavcima date ture od još dve ture, ili `Unavailable`. Niz je čest koliko i njegov ređi prelaz.
 - `DismissTourAsync(Guid userId, Guid tourId)` pamti odbačenu turu. Ponovno odbacivanje ne menja ništa.
+- `GetSettingsAsync(Guid userId)` vraća `UserRecommendationSettings` sa podatkom da li je korisnik isključen (`HasOptedOut`).
+- `OptOutAsync(Guid userId)` isključuje upotrebu korisnikovih podataka za tuđe preporuke, a `OptInAsync(Guid userId)` je ponovo uključuje. Ponovljen poziv ne menja ništa.
 - `RequestRefresh()` javlja da su se praćenja ili članstva promenila i odmah se vraća. Ne nosi podatke, a izgubljen poziv ne pravi štetu. Poziva se posle uspešnog `SaveChangesAsync`. Ovo je jedini izuzetak od pravila da modul koji poseduje uzrok ne obaveštava druge (vidi odeljak Events u `backend/AGENTS.md`).
 
 Podaci iz grafa smeju da kasne do sledeće izgradnje. Zato modul koji pita u trenutku prikaza sam proverava sve što tada mora da važi: da li korisnik osobu već prati, da li su oboje i dalje u klubu i da li osoba još postoji, a za turu da li je objavljena i da li ju je korisnik u međuvremenu kupio ili završio.
@@ -40,7 +44,9 @@ Podaci iz grafa smeju da kasne do sledeće izgradnje. Zato modul koji pita u tre
 
 Graf je u bazi Neo4j. Čvorovi su `User`, `Club` i `Tour`, samo sa svojstvom `id`, a veze `FOLLOWS` (korisnik prati korisnika), `MEMBER_OF` (korisnik je član kluba), `COMPLETED` (korisnik je završio turu) i `BOUGHT` (korisnik je kupio turu). Veza `COMPLETED` nosi i vreme prvog završetka `completedAt`, jer ono određuje redosled tura. Imena, nazivi i svi drugi podaci ostaju u PostgreSQL-u.
 
-Graf nikada nije izvor istine: sme da se obriše u bilo kom trenutku, a sledeća izgradnja ga vraća. Odbačene osobe i ture se ne mogu izračunati iz drugih podataka, pa se čuvaju u PostgreSQL-u, u šemi `recommendations`.
+Graf nikada nije izvor istine: sme da se obriše u bilo kom trenutku, a sledeća izgradnja ga vraća. Odbačene osobe i ture i izbor korisnika da se isključi ne mogu se izračunati iz drugih podataka, pa se čuvaju u PostgreSQL-u, u šemi `recommendations`.
+
+Isključen korisnik ostaje u grafu sa svim svojim vezama, jer iz njih dobija svoje preporuke. Spisak isključenih se čita iz PostgreSQL-a pri svakom pitanju i predaje upitu nad grafom, pa izbor važi bez nove izgradnje.
 
 `GraphBuildingService.RebuildAsync` uzima sva praćenja i članstva kroz `ISocialApi`, završene ture kroz `IExplorationApi` i kupovine kroz `IPaymentApi` i menja ceo graf u jednoj transakciji, pa niko ne vidi napola izgrađene veze. Poziva ga posao u pozadini `GraphRefreshJob`:
 

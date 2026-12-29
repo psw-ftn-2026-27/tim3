@@ -20,10 +20,13 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
     private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(3);
 
+    // Opted-out people are left out of followedCount too: SharedFollows compares it with sharedFollowCount,
+    // so both must count the same people.
     private const string LinkedUsersQuery = """
         MATCH (me:User {id: $userId})
         CALL (me) {
-            MATCH (me)-[:FOLLOWS]->(:User)-[:FOLLOWS]->(candidate:User)
+            MATCH (me)-[:FOLLOWS]->(followed:User)-[:FOLLOWS]->(candidate:User)
+            WHERE NOT followed.id IN $optedOutUserIds
             RETURN candidate
             UNION
             MATCH (me)-[:MEMBER_OF]->(:Club)<-[:MEMBER_OF]-(candidate:User)
@@ -32,10 +35,17 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
         WITH me, candidate
         WHERE candidate <> me
             AND NOT candidate.id IN $excludedUserIds
+            AND NOT candidate.id IN $optedOutUserIds
             AND NOT (me)-[:FOLLOWS]->(candidate)
         WITH candidate,
-            COUNT { (me)-[:FOLLOWS]->(:User)-[:FOLLOWS]->(candidate) } AS sharedFollowCount,
-            COUNT { (me)-[:FOLLOWS]->(:User) } AS followedCount,
+            COUNT {
+                MATCH (me)-[:FOLLOWS]->(followed:User)-[:FOLLOWS]->(candidate)
+                WHERE NOT followed.id IN $optedOutUserIds
+            } AS sharedFollowCount,
+            COUNT {
+                MATCH (me)-[:FOLLOWS]->(followed:User)
+                WHERE NOT followed.id IN $optedOutUserIds
+            } AS followedCount,
             COLLECT {
                 MATCH (me)-[:MEMBER_OF]->(club:Club)<-[:MEMBER_OF]-(candidate)
                 RETURN club.id
@@ -49,6 +59,7 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
     private const string TourTransitionsQuery = """
         MATCH (from:Tour)<-[completion:COMPLETED]-(user:User)
         WHERE from.id IN $fromTourIds
+            AND NOT user.id IN $optedOutUserIds
         CALL (user, completion) {
             MATCH (user)-[later:COMPLETED]->(next:Tour)
             WHERE later.completedAt > completion.completedAt
@@ -64,6 +75,7 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
     private const string PopularToursQuery = """
         MATCH (tour:Tour)<-[:BOUGHT]-(buyer:User)
         WHERE NOT tour.id IN $excludedTourIds
+            AND NOT buyer.id IN $optedOutUserIds
             AND NOT EXISTS { (:User {id: $userId})-[:BOUGHT|COMPLETED]->(tour) }
         RETURN tour.id AS tourId, count(buyer) AS buyerCount
         ORDER BY buyerCount DESC, tourId
@@ -120,27 +132,41 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
     public bool IsConfigured => _driver is not null;
 
     public Task<List<LinkedUser>?> FindLinkedUsersAsync(
-        Guid userId, IReadOnlyList<Guid> excludedUserIds, int limit)
+        Guid userId, IReadOnlyList<Guid> excludedUserIds, IReadOnlyList<Guid> optedOutUserIds, int limit)
     {
         return ReadAsync(
             LinkedUsersQuery,
-            new { userId = userId.ToString(), excludedUserIds = ToStrings(excludedUserIds), limit },
+            new
+            {
+                userId = userId.ToString(),
+                excludedUserIds = ToStrings(excludedUserIds),
+                optedOutUserIds = ToStrings(optedOutUserIds),
+                limit
+            },
             ToLinkedUser);
     }
 
-    public Task<List<TourTransition>?> FindTourTransitionsAsync(IReadOnlyList<Guid> fromTourIds, int limit)
+    public Task<List<TourTransition>?> FindTourTransitionsAsync(
+        IReadOnlyList<Guid> fromTourIds, IReadOnlyList<Guid> optedOutUserIds, int limit)
     {
         return ReadAsync(
             TourTransitionsQuery,
-            new { fromTourIds = ToStrings(fromTourIds), limit },
+            new { fromTourIds = ToStrings(fromTourIds), optedOutUserIds = ToStrings(optedOutUserIds), limit },
             ToTourTransition);
     }
 
-    public Task<List<Guid>?> FindPopularTourIdsAsync(Guid userId, IReadOnlyList<Guid> excludedTourIds, int limit)
+    public Task<List<Guid>?> FindPopularTourIdsAsync(
+        Guid userId, IReadOnlyList<Guid> excludedTourIds, IReadOnlyList<Guid> optedOutUserIds, int limit)
     {
         return ReadAsync(
             PopularToursQuery,
-            new { userId = userId.ToString(), excludedTourIds = ToStrings(excludedTourIds), limit },
+            new
+            {
+                userId = userId.ToString(),
+                excludedTourIds = ToStrings(excludedTourIds),
+                optedOutUserIds = ToStrings(optedOutUserIds),
+                limit
+            },
             record => Guid.Parse(record["tourId"].As<string>()));
     }
 

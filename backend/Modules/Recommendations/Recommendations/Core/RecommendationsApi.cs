@@ -31,8 +31,10 @@ public sealed class RecommendationsApi : IRecommendationsApi
     {
         var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
             ?? new RecommendationPreferences(userId);
+        var optedOutUserIds = await _preferencesRepository.GetOptedOutUserIdsAsync();
 
-        var linkedUsers = await _userGraph.FindLinkedUsersAsync(userId, preferences.DismissedUserIds, MaxCandidates);
+        var linkedUsers = await _userGraph.FindLinkedUsersAsync(
+            userId, preferences.DismissedUserIds, optedOutUserIds, MaxCandidates);
         if (linkedUsers is null)
         {
             return UserCandidateLookup.Unavailable();
@@ -59,13 +61,15 @@ public sealed class RecommendationsApi : IRecommendationsApi
     {
         var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
             ?? new RecommendationPreferences(userId);
+        var optedOutUserIds = await _preferencesRepository.GetOptedOutUserIdsAsync();
 
-        var transitions = await FindFrequentTransitionsAsync([completedTourId]);
+        var transitions = await FindFrequentTransitionsAsync([completedTourId], optedOutUserIds);
         if (transitions is null)
         {
             return TourCandidateLookup.Unavailable();
         }
-        var popularTourIds = await _userGraph.FindPopularTourIdsAsync(userId, preferences.DismissedTourIds, MaxCandidates);
+        var popularTourIds = await _userGraph.FindPopularTourIdsAsync(
+            userId, preferences.DismissedTourIds, optedOutUserIds, MaxCandidates);
         if (popularTourIds is null)
         {
             return TourCandidateLookup.Unavailable();
@@ -79,12 +83,15 @@ public sealed class RecommendationsApi : IRecommendationsApi
 
     public async Task<TourPathLookup> GetTourPathsAsync(Guid tourId)
     {
-        var firstSteps = await FindFrequentTransitionsAsync([tourId]);
+        var optedOutUserIds = await _preferencesRepository.GetOptedOutUserIdsAsync();
+
+        var firstSteps = await FindFrequentTransitionsAsync([tourId], optedOutUserIds);
         if (firstSteps is null)
         {
             return TourPathLookup.Unavailable();
         }
-        var secondSteps = await FindFrequentTransitionsAsync(firstSteps.Select(step => step.ToTourId).ToList());
+        var secondSteps = await FindFrequentTransitionsAsync(
+            firstSteps.Select(step => step.ToTourId).ToList(), optedOutUserIds);
         if (secondSteps is null)
         {
             return TourPathLookup.Unavailable();
@@ -108,6 +115,35 @@ public sealed class RecommendationsApi : IRecommendationsApi
         await _unitOfWork.SaveChangesAsync();
     }
 
+    public async Task<UserRecommendationSettings> GetSettingsAsync(Guid userId)
+    {
+        var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
+            ?? new RecommendationPreferences(userId);
+
+        return new UserRecommendationSettings(preferences.HasOptedOut);
+    }
+
+    public async Task OptOutAsync(Guid userId)
+    {
+        var preferences = await GetOrAddPreferencesAsync(userId);
+
+        preferences.OptOut();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task OptInAsync(Guid userId)
+    {
+        var preferences = await _preferencesRepository.GetByUserIdAsync(userId);
+        if (preferences is null)
+        {
+            // A user without a record has not opted out, so there is nothing to save.
+            return;
+        }
+
+        preferences.OptIn();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     public void RequestRefresh()
     {
         _refreshSignal.Request();
@@ -126,9 +162,10 @@ public sealed class RecommendationsApi : IRecommendationsApi
 
     // The graph returns the most frequent transitions first, so the limit never drops a frequent one in
     // favour of one that is not.
-    private async Task<List<TourTransition>?> FindFrequentTransitionsAsync(List<Guid> fromTourIds)
+    private async Task<List<TourTransition>?> FindFrequentTransitionsAsync(
+        List<Guid> fromTourIds, List<Guid> optedOutUserIds)
     {
-        var transitions = await _userGraph.FindTourTransitionsAsync(fromTourIds, MaxCandidates);
+        var transitions = await _userGraph.FindTourTransitionsAsync(fromTourIds, optedOutUserIds, MaxCandidates);
         return transitions?.Where(transition => transition.IsFrequent).ToList();
     }
 }

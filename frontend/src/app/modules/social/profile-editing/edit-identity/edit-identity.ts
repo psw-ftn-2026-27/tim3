@@ -4,15 +4,21 @@ import { FormField, form, maxLength } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { ImagePicker } from '../../../../shared/images/image-picker/image-picker';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
+import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { MyIdentityDto, ProfileVisibility } from '../../api/social-api-types';
+import {
+  MyIdentityDto,
+  ProfileVisibility,
+  RecommendationSettingsDto,
+} from '../../api/social-api-types';
 import { ProfileEditing } from '../profile-editing';
+import { RecommendationSettings } from '../recommendation-settings/recommendation-settings';
 
 const MAX_BIO_LENGTH = 280;
 const MAX_STATUS_LENGTH = 80;
 
 @Component({
-  imports: [FormField, ImagePicker, RouterLink],
+  imports: [FormField, ImagePicker, RecommendationSettings, RouterLink],
   selector: 'app-edit-identity',
   styleUrl: './edit-identity.scss',
   templateUrl: './edit-identity.html',
@@ -55,6 +61,19 @@ export class EditIdentity {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  // The recommendation settings are saved on their own, so they have their own state.
+  protected readonly settings = httpResource<RecommendationSettingsDto>(
+    () => '/api/social/recommendation-settings',
+  );
+
+  protected readonly settingsErrorStatus = computed(() => {
+    const failure = this.settings.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
+
+  protected readonly settingsPending = signal(false);
+  protected readonly settingsError = signal<string | null>(null);
 
   private prefilled = false;
 
@@ -124,6 +143,35 @@ export class EditIdentity {
       this.error.set(serverMessage(failure, 'Could not save your profile.'));
     } finally {
       this.pending.set(false);
+    }
+  }
+
+  protected async optOut(): Promise<void> {
+    await this.saveSettings(() => this.profileEditing.optOutOfRecommendations());
+  }
+
+  protected async optIn(): Promise<void> {
+    await this.saveSettings(() => this.profileEditing.optInToRecommendations());
+  }
+
+  // Reloads only the settings, never the identity, so unsaved changes in the form stay.
+  private async saveSettings(command: () => Promise<void>): Promise<void> {
+    this.settingsError.set(null);
+    this.settingsPending.set(true);
+    try {
+      await command();
+      this.settings.reload();
+    } catch (failure) {
+      this.settingsError.set(
+        serverMessage(failure, 'Could not save your recommendation settings.'),
+      );
+    } finally {
+      this.settingsPending.set(false);
+      // The browser drops the focus from a disabled button. It is given back, unless the user
+      // has moved on to the form in the meantime.
+      if (document.activeElement === document.body) {
+        focusElement('recommendations-button');
+      }
     }
   }
 }
