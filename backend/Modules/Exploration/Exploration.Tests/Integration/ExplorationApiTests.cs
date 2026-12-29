@@ -270,6 +270,19 @@ public class ExplorationApiTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Another_module_learns_when_each_user_first_completed_each_tour()
+    {
+        Factory.Reseed<ExplorationDbContext>([.. TourSeed.All, .. TourRunSeed.All]);
+        var completed = TourRunSeed.CompletedVineyards;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var completions = await explorationApi.GetAllTourCompletionsAsync();
+
+        completions.Should().Equal(new TourCompletion(completed.TouristId, completed.TourId, TourRunSeed.CompletedRunEndedAt));
+    }
+
+    [Fact]
     public async Task Another_module_gets_no_times_for_a_tour_never_started_and_no_runs_it_did_not_ask_for()
     {
         Factory.Reseed<ExplorationDbContext>([.. TourSeed.All, .. TourRunSeed.All]);

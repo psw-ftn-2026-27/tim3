@@ -413,7 +413,7 @@
           @if (suggestions.isLoading() && !suggestions.hasValue()) {
             <p class="loading">Loading suggestions...</p>
           } @else if (suggestions.error() || suggestions.value()?.isAvailable) {
-            <section class="stack" aria-labelledby="suggestions-title">
+            <section class="stack suggestions" aria-labelledby="suggestions-title">
               <h3 id="suggestions-title">People you may know</h3>
 
               @if (followedMessage()) {
@@ -435,36 +435,46 @@
                   <a routerLink="/social/clubs">join a club</a>.
                 </p>
               } @else if (suggestions.value(); as result) {
-                <ul class="people">
+                <ul class="grid">
                   @for (person of result.suggestions; track person.userId) {
-                    <li class="person">
-                      <span class="avatar" aria-hidden="true">{{
-                        person.displayName.charAt(0)
-                      }}</span>
-                      <span class="person-name">
+                    <li class="suggestion">
+                      @if (person.avatarUrl; as avatarUrl) {
+                        <img
+                          class="avatar"
+                          [src]="avatarUrl"
+                          [alt]="person.displayName + ' profile picture'"
+                        />
+                      } @else {
+                        <span class="avatar" aria-hidden="true">{{
+                          person.displayName.charAt(0)
+                        }}</span>
+                      }
+                      <div class="person-name">
                         <a [routerLink]="['/social/users', person.userId]">{{
                           person.displayName
                         }}</a>
                         @for (reason of reasons(person); track reason) {
                           <span class="meta">{{ reason }}</span>
                         }
-                      </span>
-                      <button
-                        class="button button--primary"
-                        type="button"
-                        [disabled]="pending() || suggestions.isLoading()"
-                        (click)="followSuggestion(person)"
-                      >
-                        Follow
-                      </button>
-                      <button
-                        class="button"
-                        type="button"
-                        [disabled]="pending() || suggestions.isLoading()"
-                        (click)="dismissSuggestion(person)"
-                      >
-                        Dismiss
-                      </button>
+                      </div>
+                      <div class="suggestion-actions">
+                        <button
+                          class="button button--primary"
+                          type="button"
+                          [disabled]="pending() || suggestions.isLoading()"
+                          (click)="followSuggestion(person)"
+                        >
+                          Follow
+                        </button>
+                        <button
+                          class="button"
+                          type="button"
+                          [disabled]="pending() || suggestions.isLoading()"
+                          (click)="dismissSuggestion(person)"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
                     </li>
                   }
                 </ul>

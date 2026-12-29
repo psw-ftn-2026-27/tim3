@@ -17,10 +17,14 @@ internal static class RecommendationPreferencesConfiguration
         // One record per user.
         builder.HasIndex(preferences => preferences.UserId).IsUnique();
 
-        // The aggregate exposes only a read-only view, so EF reads and writes the private list.
+        // The aggregate exposes only a read-only view, so EF reads and writes the private lists.
         builder.Ignore(preferences => preferences.DismissedUserIds);
         builder.PrimitiveCollection<List<Guid>>("_dismissedUserIds")
             .HasColumnName("DismissedUserIds")
+            .HasDefaultValueSql("'{}'::uuid[]");
+        builder.Ignore(preferences => preferences.DismissedTourIds);
+        builder.PrimitiveCollection<List<Guid>>("_dismissedTourIds")
+            .HasColumnName("DismissedTourIds")
             .HasDefaultValueSql("'{}'::uuid[]");
     }
 }

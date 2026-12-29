@@ -40,8 +40,12 @@ internal static class TourPurchaseTokenSeed
         TourExecutionSeed.TouristOnTheMonasteriesId, TourSeed.PublishedMonasteries.Id,
         new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
 
+    public static readonly TourPurchaseToken PublishedGalleriesForTheTouristWhoBoughtTheGalleries = new(
+        TourExecutionSeed.TouristWhoBoughtTheGalleriesId, TourSeed.PublishedPaidFortressGalleries.Id,
+        new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
+
     public static TourPurchaseToken[] All =>
         [ArchivedFreeTourForSecondExplorer, PublishedOldTownForThirdExplorer, PublishedOldTownForEighthExplorer, PublishedVineyardsForFifthExplorer, PublishedLimanForThirdExplorer, MissingTourForSecondExplorer,
             PublishedLimanBoughtDuringTheTrial, PublishedStrandForTheTouristOnTheStrand,
-            PublishedMonasteriesForTheTouristOnTheMonasteries];
+            PublishedMonasteriesForTheTouristOnTheMonasteries, PublishedGalleriesForTheTouristWhoBoughtTheGalleries];
 }

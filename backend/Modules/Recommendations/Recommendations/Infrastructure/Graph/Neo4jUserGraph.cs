@@ -1,6 +1,8 @@
+using Exploration.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Neo4j.Driver;
+using Payment.Contracts;
 using Recommendations.Core.UserGraph;
 using Social.Contracts;
 
@@ -43,6 +45,31 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
         LIMIT $limit
         """;
 
+    // A user has one COMPLETED link per tour, so they count once and a tour never follows itself.
+    private const string TourTransitionsQuery = """
+        MATCH (from:Tour)<-[completion:COMPLETED]-(user:User)
+        WHERE from.id IN $fromTourIds
+        CALL (user, completion) {
+            MATCH (user)-[later:COMPLETED]->(next:Tour)
+            WHERE later.completedAt > completion.completedAt
+            RETURN next
+            ORDER BY later.completedAt
+            LIMIT 1
+        }
+        RETURN from.id AS fromTourId, next.id AS toTourId, count(user) AS userCount
+        ORDER BY userCount DESC, fromTourId, toTourId
+        LIMIT $limit
+        """;
+
+    private const string PopularToursQuery = """
+        MATCH (tour:Tour)<-[:BOUGHT]-(buyer:User)
+        WHERE NOT tour.id IN $excludedTourIds
+            AND NOT EXISTS { (:User {id: $userId})-[:BOUGHT|COMPLETED]->(tour) }
+        RETURN tour.id AS tourId, count(buyer) AS buyerCount
+        ORDER BY buyerCount DESC, tourId
+        LIMIT $limit
+        """;
+
     private const string AddFollowsQuery = """
         UNWIND $rows AS row
         MERGE (follower:User {id: row.followerId})
@@ -55,6 +82,21 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
         MERGE (user:User {id: row.userId})
         MERGE (club:Club {id: row.clubId})
         MERGE (user)-[:MEMBER_OF]->(club)
+        """;
+
+    private const string AddCompletionsQuery = """
+        UNWIND $rows AS row
+        MERGE (user:User {id: row.userId})
+        MERGE (tour:Tour {id: row.tourId})
+        MERGE (user)-[completion:COMPLETED]->(tour)
+        SET completion.completedAt = row.completedAt
+        """;
+
+    private const string AddPurchasesQuery = """
+        UNWIND $rows AS row
+        MERGE (user:User {id: row.userId})
+        MERGE (tour:Tour {id: row.tourId})
+        MERGE (user)-[:BOUGHT]->(tour)
         """;
 
     private readonly IDriver? _driver;
@@ -77,40 +119,36 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
 
     public bool IsConfigured => _driver is not null;
 
-    public async Task<List<LinkedUser>?> FindLinkedUsersAsync(
+    public Task<List<LinkedUser>?> FindLinkedUsersAsync(
         Guid userId, IReadOnlyList<Guid> excludedUserIds, int limit)
     {
-        if (_driver is null)
-        {
-            return null;
-        }
-
-        var parameters = new
-        {
-            userId = userId.ToString(),
-            excludedUserIds = excludedUserIds.Select(id => id.ToString()).ToList(),
-            limit
-        };
-        try
-        {
-            await using var session = OpenSession(_driver);
-            var records = await session.ExecuteReadAsync(
-                async transaction =>
-                {
-                    var cursor = await transaction.RunAsync(LinkedUsersQuery, parameters);
-                    return await cursor.ToListAsync();
-                },
-                config => config.WithTimeout(QueryTimeout));
-            return records.Select(ToLinkedUser).ToList();
-        }
-        catch (Neo4jException exception)
-        {
-            _logger.LogWarning("The recommendation graph is not available: {Reason}", exception.Message);
-            return null;
-        }
+        return ReadAsync(
+            LinkedUsersQuery,
+            new { userId = userId.ToString(), excludedUserIds = ToStrings(excludedUserIds), limit },
+            ToLinkedUser);
     }
 
-    public async Task ReplaceAsync(List<UserFollow> follows, List<UserClubMembership> memberships)
+    public Task<List<TourTransition>?> FindTourTransitionsAsync(IReadOnlyList<Guid> fromTourIds, int limit)
+    {
+        return ReadAsync(
+            TourTransitionsQuery,
+            new { fromTourIds = ToStrings(fromTourIds), limit },
+            ToTourTransition);
+    }
+
+    public Task<List<Guid>?> FindPopularTourIdsAsync(Guid userId, IReadOnlyList<Guid> excludedTourIds, int limit)
+    {
+        return ReadAsync(
+            PopularToursQuery,
+            new { userId = userId.ToString(), excludedTourIds = ToStrings(excludedTourIds), limit },
+            record => Guid.Parse(record["tourId"].As<string>()));
+    }
+
+    public async Task ReplaceAsync(
+        List<UserFollow> follows,
+        List<UserClubMembership> memberships,
+        List<TourCompletion> completions,
+        List<TourPurchase> purchases)
     {
         if (_driver is null)
         {
@@ -121,12 +159,21 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
             .Select(follow => new { followerId = follow.FollowerId.ToString(), followedId = follow.FollowedId.ToString() });
         var membershipRows = memberships
             .Select(membership => new { userId = membership.UserId.ToString(), clubId = membership.ClubId.ToString() });
+        var completionRows = completions
+            .Select(completion => new
+            {
+                userId = completion.UserId.ToString(),
+                tourId = completion.TourId.ToString(),
+                completedAt = completion.FirstCompletedAt
+            });
+        var purchaseRows = purchases
+            .Select(purchase => new { userId = purchase.BuyerId.ToString(), tourId = purchase.TourId.ToString() });
 
         await using var session = OpenSession(_driver);
         await EnsureConstraintsAsync(session);
         await session.ExecuteWriteAsync(async transaction =>
         {
-            await RunAsync(transaction, "MATCH (node:User|Club) DETACH DELETE node");
+            await RunAsync(transaction, "MATCH (node:User|Club|Tour) DETACH DELETE node");
             foreach (var rows in followRows.Chunk(BatchSize))
             {
                 await RunAsync(transaction, AddFollowsQuery, new { rows });
@@ -135,12 +182,47 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
             {
                 await RunAsync(transaction, AddMembershipsQuery, new { rows });
             }
+            foreach (var rows in completionRows.Chunk(BatchSize))
+            {
+                await RunAsync(transaction, AddCompletionsQuery, new { rows });
+            }
+            foreach (var rows in purchaseRows.Chunk(BatchSize))
+            {
+                await RunAsync(transaction, AddPurchasesQuery, new { rows });
+            }
         });
     }
 
     public void Dispose()
     {
         _driver?.Dispose();
+    }
+
+    // Null when the graph is not configured or does not answer.
+    private async Task<List<T>?> ReadAsync<T>(string query, object parameters, Func<IRecord, T> toResult)
+    {
+        if (_driver is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var session = OpenSession(_driver);
+            var records = await session.ExecuteReadAsync(
+                async transaction =>
+                {
+                    var cursor = await transaction.RunAsync(query, parameters);
+                    return await cursor.ToListAsync();
+                },
+                config => config.WithTimeout(QueryTimeout));
+            return records.Select(toResult).ToList();
+        }
+        catch (Neo4jException exception)
+        {
+            _logger.LogWarning("The recommendation graph is not available: {Reason}", exception.Message);
+            return null;
+        }
     }
 
     private static IAsyncSession OpenSession(IDriver driver)
@@ -156,12 +238,27 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
             "CREATE CONSTRAINT user_id IF NOT EXISTS FOR (user:User) REQUIRE user.id IS UNIQUE"));
         await session.ExecuteWriteAsync(transaction => RunAsync(transaction,
             "CREATE CONSTRAINT club_id IF NOT EXISTS FOR (club:Club) REQUIRE club.id IS UNIQUE"));
+        await session.ExecuteWriteAsync(transaction => RunAsync(transaction,
+            "CREATE CONSTRAINT tour_id IF NOT EXISTS FOR (tour:Tour) REQUIRE tour.id IS UNIQUE"));
     }
 
     private static async Task RunAsync(IAsyncQueryRunner transaction, string query, object? parameters = null)
     {
         var cursor = await transaction.RunAsync(query, parameters);
         await cursor.ConsumeAsync();
+    }
+
+    private static List<string> ToStrings(IReadOnlyList<Guid> ids)
+    {
+        return ids.Select(id => id.ToString()).ToList();
+    }
+
+    private static TourTransition ToTourTransition(IRecord record)
+    {
+        return new TourTransition(
+            Guid.Parse(record["fromTourId"].As<string>()),
+            Guid.Parse(record["toTourId"].As<string>()),
+            record["userCount"].As<int>());
     }
 
     private static LinkedUser ToLinkedUser(IRecord record)

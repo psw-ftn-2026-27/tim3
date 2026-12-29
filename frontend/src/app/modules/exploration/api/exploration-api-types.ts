@@ -166,6 +166,28 @@ export interface TourExecutionDto {
   reachedKeyPoints: ReachedKeyPointDto[];
 }
 
+export interface TourNameDto {
+  id: string;
+  name: string;
+}
+
+export type NextTourReason = 'CommonNext' | 'NewestBySameAuthor' | 'MostPopular';
+
+export interface TourSuggestionDto {
+  tourId: string;
+  name: string;
+  reason: NextTourReason;
+  userCount: number | null;
+  path: TourNameDto[];
+}
+
+export type NextTourStatus = 'Suggested' | 'NoSuggestion' | 'Unavailable';
+
+export interface NextTourDto {
+  status: NextTourStatus;
+  suggestion: TourSuggestionDto | null;
+}
+
 export interface RatingCountDto {
   rating: number;
   count: number;

@@ -15,3 +15,121 @@
 .reached-point p {
   margin-top: var(--space-1);
 }
+
+// Numbered stops joined by a dotted line, like a route: the reached key points and the tours
+// often explored in a row.
+.steps {
+  counter-reset: step;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.steps li {
+  counter-increment: step;
+  padding: var(--space-1) 0 var(--space-5) calc(2rem + var(--space-3));
+  position: relative;
+}
+
+.steps li:last-child {
+  padding-bottom: 0;
+}
+
+.steps li::before {
+  background: var(--color-exploration);
+  border-radius: 50%;
+  color: var(--color-exploration-ink);
+  content: counter(step);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  height: 2rem;
+  left: 0;
+  line-height: 2rem;
+  position: absolute;
+  text-align: center;
+  top: 0;
+  width: 2rem;
+}
+
+.steps li:not(:last-child)::after {
+  border-left: 2px dotted var(--color-exploration-ink);
+  bottom: var(--space-1);
+  content: '';
+  left: calc(1rem - 1px);
+  opacity: 0.5;
+  position: absolute;
+  top: calc(2rem + var(--space-1));
+}
+
+// The suggested tour in one row: a drawn route, the name with the reason, and Dismiss.
+.suggestion {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.suggestion-text {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.suggestion-text h3 {
+  font-size: var(--font-size-xl);
+  font-weight: 500;
+  margin: 0;
+}
+
+.suggestion-text p {
+  margin: var(--space-1) 0 0;
+}
+
+.cover {
+  background: var(--color-exploration);
+  border-radius: var(--radius);
+  color: var(--color-exploration-ink);
+  flex: none;
+  height: 6rem;
+  overflow: hidden;
+  width: 15rem;
+}
+
+.cover svg {
+  height: 100%;
+  width: 100%;
+}
+
+.cover path {
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.cover circle {
+  fill: currentColor;
+}
+
+.path {
+  border-top: 1px solid var(--color-hairline);
+  padding-top: var(--space-4);
+}
+
+.path h3 {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin: 0 0 var(--space-3);
+}
+
+// On a phone the drawn route, the name and Dismiss stand one below the other.
+@media (max-width: 40rem) {
+  .cover {
+    width: 100%;
+  }
+
+  .suggestion-text {
+    flex-basis: 100%;
+  }
+}

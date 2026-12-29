@@ -100,6 +100,14 @@ public sealed class ExplorationApi : IExplorationApi
         return tours.Select(tour => new CompletedTour(tour.Id, tour.Name, tour.Difficulty.ToString())).ToList();
     }
 
+    public async Task<List<TourCompletion>> GetAllTourCompletionsAsync()
+    {
+        var completions = await _tourExecutionReadRepository.GetAllCompletionsAsync();
+        return completions
+            .Select(completion => new TourCompletion(completion.TouristId, completion.TourId, completion.FirstCompletedAt))
+            .ToList();
+    }
+
     private static TourRunCounts ToRunCounts(TourNameAndStatusDto tour, TourRunCountsDto? counts)
     {
         return new TourRunCounts(

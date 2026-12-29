@@ -3,13 +3,16 @@ using Shared.Domain.Exceptions;
 
 namespace Recommendations.Core.Preferences;
 
-// What one user does not want recommended (P4). A user who dismissed nobody has no record.
+// What one user does not want recommended (P4). A user who dismissed nothing has no record.
 public sealed class RecommendationPreferences : AggregateRoot
 {
     public Guid UserId { get; private set; }
     // The list changes only through DismissUser, so outside code gets a read-only view.
     private readonly List<Guid> _dismissedUserIds = [];
     public IReadOnlyList<Guid> DismissedUserIds => _dismissedUserIds.AsReadOnly();
+    // The same holds for tours and DismissTour.
+    private readonly List<Guid> _dismissedTourIds = [];
+    public IReadOnlyList<Guid> DismissedTourIds => _dismissedTourIds.AsReadOnly();
 
     private RecommendationPreferences() { }
 
@@ -27,6 +30,14 @@ public sealed class RecommendationPreferences : AggregateRoot
         if (!_dismissedUserIds.Contains(dismissedUserId))
         {
             _dismissedUserIds.Add(dismissedUserId);
+        }
+    }
+
+    public void DismissTour(Guid tourId)
+    {
+        if (!_dismissedTourIds.Contains(tourId))
+        {
+            _dismissedTourIds.Add(tourId);
         }
     }
 }

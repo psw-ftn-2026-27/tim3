@@ -12,17 +12,20 @@ public sealed class FollowSuggestingQueries
 
     private readonly IRecommendationsApi _recommendationsApi;
     private readonly IProfileRepository _profileRepository;
+    private readonly IProfileReadRepository _profileReadRepository;
     private readonly IClubReadRepository _clubReadRepository;
     private readonly IIdentityApi _identityApi;
 
     public FollowSuggestingQueries(
         IRecommendationsApi recommendationsApi,
         IProfileRepository profileRepository,
+        IProfileReadRepository profileReadRepository,
         IClubReadRepository clubReadRepository,
         IIdentityApi identityApi)
     {
         _recommendationsApi = recommendationsApi;
         _profileRepository = profileRepository;
+        _profileReadRepository = profileReadRepository;
         _clubReadRepository = clubReadRepository;
         _identityApi = identityApi;
     }
@@ -40,6 +43,7 @@ public sealed class FollowSuggestingQueries
         var allowedIds = await GetAllowedIdsAsync(userId, lookup.Candidates.Select(candidate => candidate.UserId).ToList());
         var names = (await _identityApi.GetDisplayNamesAsync(allowedIds))
             .ToDictionary(name => name.UserId, name => name.DisplayName);
+        var avatars = await _profileReadRepository.GetAvatarUrlsAsync(allowedIds);
         var clubs = await _clubReadRepository.GetClubsOfMemberAsync(userId);
 
         var suggestions = lookup.Candidates
@@ -47,6 +51,7 @@ public sealed class FollowSuggestingQueries
             .Select(candidate => new FollowSuggestionDto(
                 candidate.UserId,
                 names[candidate.UserId],
+                avatars.GetValueOrDefault(candidate.UserId),
                 candidate.HasSharedFollows,
                 candidate.SharedFollowCount,
                 GetSharedClubNames(candidate, clubs)))

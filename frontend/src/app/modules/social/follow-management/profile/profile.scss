@@ -88,3 +88,34 @@ img.avatar {
   flex: 1;
   min-width: 0;
 }
+
+// The suggestions are apart from the search above them.
+.suggestions {
+  border-top: 1px solid var(--color-hairline);
+  padding-top: var(--space-5);
+}
+
+.suggestions .grid {
+  gap: var(--space-3);
+  list-style: none;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+// A suggested person: the initial or the picture, the name with the reasons beside it, and the
+// actions at the bottom, so they line up across a row.
+.suggestion {
+  align-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.suggestion-actions {
+  display: flex;
+  flex-basis: 100%;
+  gap: var(--space-2);
+}

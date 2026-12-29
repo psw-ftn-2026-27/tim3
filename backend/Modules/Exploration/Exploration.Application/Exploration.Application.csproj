@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\Maps\Maps.Contracts\Maps.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\Identity.Contracts\Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Notifications\Notifications.Contracts\Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\Recommendations\Recommendations.Contracts\Recommendations.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

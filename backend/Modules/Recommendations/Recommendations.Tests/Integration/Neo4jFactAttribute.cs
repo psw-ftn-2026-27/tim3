@@ -3,8 +3,8 @@ using Xunit;
 namespace Recommendations.Tests.Integration;
 
 // A test that needs a real Neo4j. It is skipped only where no password is set; once one is set, the
-// test runs and fails if Neo4j is down. It deletes the users and clubs in that graph, which the
-// application rebuilds at its next start.
+// test runs and fails if Neo4j is down. It deletes the users, clubs and tours in that graph, which
+// the application rebuilds at its next start.
 public sealed class Neo4jFactAttribute : FactAttribute
 {
     public Neo4jFactAttribute()
