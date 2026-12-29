@@ -138,12 +138,15 @@ public class ModuleIsolationTests : BaseArchitectureTests
         }
     }
 
-    // Recommendations reads Social, so it is the one platform module that could reach into it.
-    [Fact]
-    public void Recommendations_reaches_social_only_through_its_contracts()
+    // Recommendations reads these modules to build its graph, so it could reach into them.
+    [Theory]
+    [InlineData("Social")]
+    [InlineData("Exploration")]
+    [InlineData("Payment")]
+    public void Recommendations_reaches_the_modules_it_reads_only_through_their_contracts(string module)
     {
         AssertNoDependency("Recommendations",
-            "Social.Domain", "Social.Application", "Social.Infrastructure", "Social.Api");
+            $"{module}.Domain", $"{module}.Application", $"{module}.Infrastructure", $"{module}.Api");
     }
 
     [Fact]

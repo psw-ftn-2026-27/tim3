@@ -38,4 +38,8 @@ public interface IExplorationApi
 
     // The tours the user has completed, each once and whatever their status now, ordered by name.
     Task<List<CompletedTour>> GetCompletedToursAsync(Guid userId);
+
+    // Every tour completed by every user, each pair once with the time of the first completed run,
+    // whatever the tour's status now. For the module that builds recommendations from it.
+    Task<List<TourCompletion>> GetAllTourCompletionsAsync();
 }

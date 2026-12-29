@@ -23,6 +23,14 @@ public sealed class FakeRecommendationsApi : IRecommendationsApi
         return Task.CompletedTask;
     }
 
+    // Social asks nothing about tours.
+    public Task<TourCandidateLookup> GetTourCandidatesAsync(Guid userId, Guid completedTourId) =>
+        throw new NotSupportedException();
+
+    public Task<TourPathLookup> GetTourPathsAsync(Guid tourId) => throw new NotSupportedException();
+
+    public Task DismissTourAsync(Guid userId, Guid tourId) => throw new NotSupportedException();
+
     public void RequestRefresh()
     {
         RefreshRequestCount++;

@@ -50,6 +50,34 @@ public class RecommendationsApiTests : BaseIntegrationTest
         lookup.Candidates.Select(candidate => candidate.UserId).Should().Equal(WellKnownUsers.FifthExplorer);
     }
 
+    [Neo4jFact]
+    public async Task Only_the_first_tour_a_user_completed_after_a_tour_counts_as_the_next_one()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var lookup = await recommendationsApi.GetTourCandidatesAsync(WellKnownUsers.Explorer, TourLinkStubSeed.FortressId);
+
+        lookup.CommonNextTours.Should().Equal(new CommonNextTour(TourLinkStubSeed.VineyardsId, 3));
+    }
+
+    [Neo4jFact]
+    public async Task Dismissed_tour_stays_dismissed_after_the_links_are_rebuilt()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        var graphBuildingService = scope.ServiceProvider.GetRequiredService<GraphBuildingService>();
+        await graphBuildingService.RebuildAsync();
+        await recommendationsApi.DismissTourAsync(WellKnownUsers.Explorer, TourLinkStubSeed.MonasteriesId);
+        await graphBuildingService.RebuildAsync();
+
+        var lookup = await recommendationsApi.GetTourCandidatesAsync(WellKnownUsers.Explorer, TourLinkStubSeed.FortressId);
+
+        lookup.DismissedTourIds.Should().Equal(TourLinkStubSeed.MonasteriesId);
+        lookup.PopularTourIds.Should().Equal(TourLinkStubSeed.LakesId);
+    }
+
     [Fact]
     public async Task Candidates_are_unavailable_when_the_graph_cannot_be_reached()
     {

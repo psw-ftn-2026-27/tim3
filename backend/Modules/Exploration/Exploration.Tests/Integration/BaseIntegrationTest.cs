@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Recommendations.Contracts;
 using Shared.Tests;
 using Xunit;
 using PaymentUnitOfWork = Payment.Application.IUnitOfWork;
@@ -15,12 +17,18 @@ namespace Exploration.Tests.Integration;
 
 public sealed class ExplorationApiFactory : ExplorerApiFactory
 {
+    public FakeRecommendationsApi Recommendations { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        // Reuse the Payment context for seeds and assertions without exposing its concrete type.
-        builder.ConfigureTestServices(services => services.AddScoped<DbContext>(provider =>
-            (DbContext)provider.GetRequiredService<PaymentUnitOfWork>()));
+        builder.ConfigureTestServices(services =>
+        {
+            // Reuse the Payment context for seeds and assertions without exposing its concrete type.
+            services.AddScoped<DbContext>(provider => (DbContext)provider.GetRequiredService<PaymentUnitOfWork>());
+            services.RemoveAll<IRecommendationsApi>();
+            services.AddSingleton<IRecommendationsApi>(Recommendations);
+        });
     }
 }
 

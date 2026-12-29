@@ -52,4 +52,6 @@ public sealed class FakeExplorationApi : IExplorationApi
     {
         return Task.FromResult(new List<CompletedTour>());
     }
+
+    public Task<List<TourCompletion>> GetAllTourCompletionsAsync() => throw new NotSupportedException();
 }

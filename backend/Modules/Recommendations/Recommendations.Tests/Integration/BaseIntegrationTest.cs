@@ -1,7 +1,9 @@
+using Exploration.Contracts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Payment.Contracts;
 using Recommendations.Infrastructure.Graph;
 using Recommendations.Infrastructure.Persistence;
 using Recommendations.Tests.Integration.Seeds;
@@ -22,6 +24,10 @@ public sealed class RecommendationsApiFactory : ExplorerApiFactory
         {
             services.RemoveAll<ISocialApi>();
             services.AddSingleton<ISocialApi, FakeSocialApi>();
+            services.RemoveAll<IExplorationApi>();
+            services.AddSingleton<IExplorationApi, FakeExplorationApi>();
+            services.RemoveAll<IPaymentApi>();
+            services.AddSingleton<IPaymentApi, FakePaymentApi>();
             // The tests rebuild the graph themselves; the job would do it at the same time.
             services.Remove(services.Single(service => service.ImplementationType == typeof(GraphRefreshJob)));
         });

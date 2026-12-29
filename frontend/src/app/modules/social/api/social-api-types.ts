@@ -129,6 +129,7 @@ export interface SendFollowRequestDto {
 export interface FollowSuggestionDto {
   userId: string;
   displayName: string;
+  avatarUrl: string | null;
   hasSharedFollows: boolean;
   sharedFollowCount: number | null;
   sharedClubNames: string[];

@@ -164,4 +164,26 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
             .Select(tour => new CompletedTourDto(tour.Id, tour.Name, tour.Difficulty))
             .ToListAsync();
     }
+
+    public Task<List<TourCompletionDto>> GetAllCompletionsAsync()
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => execution.Status == TourExecutionStatus.Completed)
+            .GroupBy(execution => new { execution.TouristId, execution.TourId })
+            .Select(runs => new TourCompletionDto(
+                runs.Key.TouristId,
+                runs.Key.TourId,
+                runs.Min(run => run.EndedAt!.Value)))
+            .ToListAsync();
+    }
+
+    public Task<Guid?> GetCompletedTourIdAsync(Guid touristId, Guid executionId)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => execution.Id == executionId
+                && execution.TouristId == touristId
+                && execution.Status == TourExecutionStatus.Completed)
+            .Select(execution => (Guid?)execution.TourId)
+            .SingleOrDefaultAsync();
+    }
 }

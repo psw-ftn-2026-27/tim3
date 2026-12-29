@@ -1,5 +1,6 @@
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
+using Exploration.Application.TourSuggesting;
 using Shared.Domain;
 
 namespace Exploration.Application.Tours;
@@ -19,4 +20,10 @@ public interface ITourReadRepository
     Task<List<TourStartLocationDto>> GetPublicStartLocationsAsync(List<Guid> tourIds);
     Task<TourKeyPointsDto?> GetKeyPointsAsync(Guid tourId, Guid authorId);
     Task<TourPreviewDto?> GetPreviewAsync(Guid tourId, Guid userId);
+
+    // Published tours by the author of the given tour, newest first. The given tour may be among them.
+    Task<List<Guid>> GetNewestPublishedIdsBySameAuthorAsync(Guid tourId);
+
+    // Those of the given tours that are published. The others are omitted.
+    Task<List<PublishedCandidateDto>> GetPublishedCandidatesAsync(List<Guid> tourIds);
 }
