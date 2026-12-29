@@ -67,8 +67,8 @@ Kada su `Uri` ili `Password` prazni, graf nije podešen: aplikacija radi normaln
 
 Kao i Weather, modul ima jedan projekat umesto pet, poseban projekat za kontrakt i nema direktorijum `Api`, jer ga pozivaju samo drugi moduli.
 
-- `Core` sadrži agregat `RecommendationPreferences` (jedan po korisniku), vrednosni objekat `SharedFollows` sa pravilom o skrivanju broja, vrednosni objekat `TourTransition` sa pravilom o najmanje 3 korisnika, port `IUserGraph`, grupu `GraphBuilding` i klasu `RecommendationsApi`, koja implementira kontrakt.
-- `Infrastructure/Graph` sadrži adapter `Neo4jUserGraph` i posao `GraphRefreshJob`, a `Infrastructure/Persistence` `RecommendationsDbContext`, repozitorijum i migracije.
+- `Core` sadrži agregat `RecommendationPreferences` (jedan po korisniku), vrednosni objekat `SharedFollows` sa pravilom o skrivanju broja, vrednosni objekat `TourTransition` sa pravilom o najmanje 3 korisnika, port `IUserGraph` za čitanje grafa i port `IUserGraphWriter` za njegovu izgradnju, grupu `GraphBuilding` i klasu `RecommendationsApi`, koja implementira kontrakt.
+- `Infrastructure/Graph` sadrži adaptere `Neo4jUserGraph` i `Neo4jUserGraphWriter`, njihovu zajedničku vezu `Neo4jConnection` i posao `GraphRefreshJob`, a `Infrastructure/Persistence` `RecommendationsDbContext`, repozitorijum i migracije.
 
 Migracije se dodaju komandom `dotnet ef migrations add <Ime> --project Modules/Recommendations/Recommendations --startup-project Host.Api --context RecommendationsDbContext --output-dir Infrastructure/Persistence/Migrations`.
 

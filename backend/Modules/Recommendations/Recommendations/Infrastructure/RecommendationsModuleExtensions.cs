@@ -25,7 +25,9 @@ public static class RecommendationsModuleExtensions
         services.AddScoped<GraphBuildingService>();
 
         services.Configure<Neo4jOptions>(configuration.GetSection("Neo4j"));
+        services.AddSingleton<Neo4jConnection>();
         services.AddSingleton<IUserGraph, Neo4jUserGraph>();
+        services.AddSingleton<IUserGraphWriter, Neo4jUserGraphWriter>();
         services.AddSingleton<GraphRefreshSignal>();
         services.AddOptions<GraphRefreshOptions>()
             .Bind(configuration.GetSection("Recommendations:GraphRefresh"))

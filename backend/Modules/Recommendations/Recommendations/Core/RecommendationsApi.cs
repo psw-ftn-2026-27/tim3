@@ -29,8 +29,7 @@ public sealed class RecommendationsApi : IRecommendationsApi
 
     public async Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId)
     {
-        var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
-            ?? new RecommendationPreferences(userId);
+        var preferences = await GetPreferencesAsync(userId);
         var optedOutUserIds = await _preferencesRepository.GetOptedOutUserIdsAsync();
 
         var linkedUsers = await _userGraph.FindLinkedUsersAsync(
@@ -40,13 +39,7 @@ public sealed class RecommendationsApi : IRecommendationsApi
             return UserCandidateLookup.Unavailable();
         }
 
-        return UserCandidateLookup.Available(linkedUsers
-            .Select(linked => new UserCandidate(
-                linked.UserId,
-                linked.SharedFollows.Count > 0,
-                linked.SharedFollows.VisibleCount,
-                linked.SharedClubIds))
-            .ToList());
+        return UserCandidateLookup.Available(linkedUsers.Select(ToCandidate).ToList());
     }
 
     public async Task DismissUserAsync(Guid userId, Guid dismissedUserId)
@@ -59,8 +52,7 @@ public sealed class RecommendationsApi : IRecommendationsApi
 
     public async Task<TourCandidateLookup> GetTourCandidatesAsync(Guid userId, Guid completedTourId)
     {
-        var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
-            ?? new RecommendationPreferences(userId);
+        var preferences = await GetPreferencesAsync(userId);
         var optedOutUserIds = await _preferencesRepository.GetOptedOutUserIdsAsync();
 
         var transitions = await FindFrequentTransitionsAsync([completedTourId], optedOutUserIds);
@@ -97,14 +89,7 @@ public sealed class RecommendationsApi : IRecommendationsApi
             return TourPathLookup.Unavailable();
         }
 
-        // A path is as frequent as its less frequent step.
-        return TourPathLookup.Available(firstSteps
-            .Join(secondSteps, first => first.ToTourId, second => second.FromTourId, (first, second) => (first, second))
-            .Where(path => path.second.ToTourId != tourId)
-            .OrderByDescending(path => Math.Min(path.first.UserCount, path.second.UserCount))
-            .Take(MaxCandidates)
-            .Select(path => new TourPath(path.first.ToTourId, path.second.ToTourId))
-            .ToList());
+        return TourPathLookup.Available(GetMostFrequentPaths(tourId, firstSteps, secondSteps));
     }
 
     public async Task DismissTourAsync(Guid userId, Guid tourId)
@@ -117,8 +102,7 @@ public sealed class RecommendationsApi : IRecommendationsApi
 
     public async Task<UserRecommendationSettings> GetSettingsAsync(Guid userId)
     {
-        var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
-            ?? new RecommendationPreferences(userId);
+        var preferences = await GetPreferencesAsync(userId);
 
         return new UserRecommendationSettings(preferences.HasOptedOut);
     }
@@ -149,6 +133,12 @@ public sealed class RecommendationsApi : IRecommendationsApi
         _refreshSignal.Request();
     }
 
+    // For reading only: a user without a record gets an empty one that is not saved.
+    private async Task<RecommendationPreferences> GetPreferencesAsync(Guid userId)
+    {
+        return await _preferencesRepository.GetByUserIdAsync(userId) ?? new RecommendationPreferences(userId);
+    }
+
     private async Task<RecommendationPreferences> GetOrAddPreferencesAsync(Guid userId)
     {
         var preferences = await _preferencesRepository.GetByUserIdAsync(userId);
@@ -167,5 +157,27 @@ public sealed class RecommendationsApi : IRecommendationsApi
     {
         var transitions = await _userGraph.FindTourTransitionsAsync(fromTourIds, optedOutUserIds, MaxCandidates);
         return transitions?.Where(transition => transition.IsFrequent).ToList();
+    }
+
+    // A path is as frequent as its less frequent step.
+    private static List<TourPath> GetMostFrequentPaths(
+        Guid tourId, List<TourTransition> firstSteps, List<TourTransition> secondSteps)
+    {
+        return firstSteps
+            .Join(secondSteps, first => first.ToTourId, second => second.FromTourId, (first, second) => (first, second))
+            .Where(path => path.second.ToTourId != tourId)
+            .OrderByDescending(path => Math.Min(path.first.UserCount, path.second.UserCount))
+            .Take(MaxCandidates)
+            .Select(path => new TourPath(path.first.ToTourId, path.second.ToTourId))
+            .ToList();
+    }
+
+    private static UserCandidate ToCandidate(LinkedUser linked)
+    {
+        return new UserCandidate(
+            linked.UserId,
+            linked.SharedFollows.Count > 0,
+            linked.SharedFollows.VisibleCount,
+            linked.SharedClubIds);
     }
 }
