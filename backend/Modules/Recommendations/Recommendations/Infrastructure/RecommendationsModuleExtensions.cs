@@ -22,6 +22,9 @@ public static class RecommendationsModuleExtensions
         services.AddScoped<IRecommendationPreferencesRepository, RecommendationPreferencesRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<RecommendationsDbContext>());
         services.AddScoped<IRecommendationsApi, RecommendationsApi>();
+        services.AddScoped<UserCandidateQueries>();
+        services.AddScoped<TourCandidateQueries>();
+        services.AddScoped<PreferencesService>();
         services.AddScoped<GraphBuildingService>();
 
         services.Configure<Neo4jOptions>(configuration.GetSection("Neo4j"));
