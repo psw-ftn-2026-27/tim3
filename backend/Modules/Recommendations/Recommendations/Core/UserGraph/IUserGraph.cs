@@ -4,13 +4,18 @@ namespace Recommendations.Core.UserGraph;
 // deleted and rebuilt at any time, never a source of truth.
 public interface IUserGraph
 {
-    // In all three queries the opted-out users are neither offered nor counted, so the answer is the same
+    // In all queries the opted-out users are neither offered nor counted, so the answer is the same
     // as if others had no links to them. The asking user's own links are used even when they opted out.
 
     // Most links first, without people the user already follows: they are often the most linked and
     // would fill the limit. Null when the graph is not configured or does not answer.
     Task<List<LinkedUser>?> FindLinkedUsersAsync(
         Guid userId, IReadOnlyList<Guid> excludedUserIds, IReadOnlyList<Guid> optedOutUserIds, int limit);
+
+    // The shortest way over follows from the user to the other person through 1 to 3 people. A direct
+    // follow is ignored. Null when the graph is not configured or does not answer.
+    Task<UserConnection?> FindConnectionAsync(
+        Guid userId, Guid otherUserId, IReadOnlyList<Guid> optedOutUserIds);
 
     // From each given tour to the tour its users completed first after it, most users first. Null when
     // the graph is not configured or does not answer.

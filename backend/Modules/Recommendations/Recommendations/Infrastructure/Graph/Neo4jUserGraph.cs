@@ -44,6 +44,26 @@ internal sealed class Neo4jUserGraph : IUserGraph
         LIMIT $limit
         """;
 
+    // Neither end may also be on the way: a direct follow, which is ignored, would otherwise come back as
+    // a longer way around. For the same reason the other person is not in followedCount.
+    private const string ConnectionQuery = """
+        MATCH (me:User {id: $userId}), (other:User {id: $otherUserId})
+        WHERE other <> me AND NOT other.id IN $optedOutUserIds
+        MATCH SHORTEST 1 (me)
+            (()-[:FOLLOWS]->(between:User
+                WHERE between <> me AND between <> other AND NOT between.id IN $optedOutUserIds)){1,3}
+            ()-[:FOLLOWS]->(other)
+        RETURN
+            COUNT {
+                MATCH (me)-[:FOLLOWS]->(followed:User)-[:FOLLOWS]->(other)
+                WHERE NOT followed.id IN $optedOutUserIds
+            } AS sharedFollowCount,
+            COUNT {
+                MATCH (me)-[:FOLLOWS]->(followed:User)
+                WHERE followed <> other AND NOT followed.id IN $optedOutUserIds
+            } AS followedCount
+        """;
+
     // A user has one COMPLETED link per tour, so they count once and a tour never follows itself.
     private const string TourTransitionsQuery = """
         MATCH (from:Tour)<-[completion:COMPLETED]-(user:User)
@@ -93,6 +113,21 @@ internal sealed class Neo4jUserGraph : IUserGraph
                 limit
             },
             ToLinkedUser);
+    }
+
+    public async Task<UserConnection?> FindConnectionAsync(
+        Guid userId, Guid otherUserId, IReadOnlyList<Guid> optedOutUserIds)
+    {
+        var connections = await ReadAsync(
+            ConnectionQuery,
+            new
+            {
+                userId = userId.ToString(),
+                otherUserId = otherUserId.ToString(),
+                optedOutUserIds = ToStrings(optedOutUserIds)
+            },
+            record => new UserConnection(true, ToSharedFollows(record)));
+        return connections?.FirstOrDefault(UserConnection.None);
     }
 
     public Task<List<TourTransition>?> FindTourTransitionsAsync(
@@ -159,11 +194,16 @@ internal sealed class Neo4jUserGraph : IUserGraph
             record["userCount"].As<int>());
     }
 
+    private static SharedFollows ToSharedFollows(IRecord record)
+    {
+        return new SharedFollows(record["sharedFollowCount"].As<int>(), record["followedCount"].As<int>());
+    }
+
     private static LinkedUser ToLinkedUser(IRecord record)
     {
         return new LinkedUser(
             Guid.Parse(record["userId"].As<string>()),
-            new SharedFollows(record["sharedFollowCount"].As<int>(), record["followedCount"].As<int>()),
+            ToSharedFollows(record),
             record["sharedClubIds"].As<List<string>>().Select(Guid.Parse).ToList());
     }
 }
