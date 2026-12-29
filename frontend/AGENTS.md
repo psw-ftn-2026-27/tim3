@@ -279,8 +279,9 @@ assigned to the platform team, and misalignment is an accepted learning experien
   the development build (`npm start`). Code imports only `environment`. Today it holds
   `analyticsMeasurementId`, the Google Analytics 4 measurement ID (an empty string means
   analytics is off), and `googleClientId`, the client ID of "Sign in with Google" (an empty
-  string means the button is not shown and its script is not loaded). A developer may put a
-  test ID in the development file locally, but never commits it. Adding a setting is a
-  platform decision.
+  string means the button is not shown and its script is not loaded). The development file
+  holds the team's shared `googleClientId`, the same as `GoogleSignIn:ClientId` in the server's
+  `appsettings.Development.json`. A developer may put a test analytics ID in the development
+  file locally, but never commits it. Adding a setting is a platform decision.
 - Do not produce Vitest tests unless specifically instructed. Frontend testing is not
   taught; it is a platform-team assignment.
