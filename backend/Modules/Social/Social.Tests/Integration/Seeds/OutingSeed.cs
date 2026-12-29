@@ -9,7 +9,8 @@ namespace Social.Tests.Integration.Seeds;
 // ago by Explorer, the owner, departing today. Walkers also has three past outings: one that departed a
 // week ago, scheduled by SecondExplorer, the moderator, and awaiting its wrap-up; one that departed two
 // weeks ago, scheduled by Explorer and already recorded in the chronicle; and one that would have departed
-// a month ago, scheduled by Explorer and cancelled. No other club has an outing.
+// a month ago, scheduled by Explorer and cancelled. Rowers has an outing scheduled by FifthExplorer, the
+// owner, departing three days from today. No other club has an outing.
 internal static class OutingSeed
 {
     public static readonly Outing WalkersOutingInThreeDays;
@@ -17,6 +18,7 @@ internal static class OutingSeed
     public static readonly Outing WalkersOutingLastWeekAwaitingWrapUp;
     public static readonly Outing WalkersOutingTwoWeeksAgoInTheChronicle;
     public static readonly Outing WalkersOutingLastMonthCancelled;
+    public static readonly Outing RowersOutingInThreeDays;
 
     static OutingSeed()
     {
@@ -67,6 +69,15 @@ internal static class OutingSeed
             ],
             today.AddDays(-33));
         WalkersOutingLastMonthCancelled.Cancel(today.AddDays(-32));
+
+        RowersOutingInThreeDays = new(ClubSeed.RowersWithAMember.Id, WellKnownUsers.FifthExplorer,
+            new OutingDetails("Tajno veslanje", today.AddDays(3), "Kod Štranda", new TimeOnly(8, 30), "Prsluk i vodu", "Ribarac"),
+            [
+                new OutingParcel(today, new Puzzle(PuzzleKind.Question, "Koja reka teče kroz Novi Sad?", ["Dunav"])),
+                new OutingParcel(today.AddDays(1), new Puzzle(PuzzleKind.ScrambledLetters, "SOLVE", ["veslo"])),
+                new OutingParcel(today.AddDays(2), new Puzzle(PuzzleKind.Riddle, "Pluta, a nije riba.", ["čamac"]))
+            ],
+            today);
     }
 
     public static Outing[] All =>
@@ -75,6 +86,7 @@ internal static class OutingSeed
         CyclistsOutingDepartingToday,
         WalkersOutingLastWeekAwaitingWrapUp,
         WalkersOutingTwoWeeksAgoInTheChronicle,
-        WalkersOutingLastMonthCancelled
+        WalkersOutingLastMonthCancelled,
+        RowersOutingInThreeDays
     ];
 }

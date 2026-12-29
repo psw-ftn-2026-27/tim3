@@ -35,7 +35,8 @@ public sealed class OutingCalendarService
         var outing = await GetOutingAsync(clubId, outingId);
         var participation = await _participationRepository.GetAsync(outingId, userId);
 
-        var changed = ParcelSolving.OpenParcel(club, outing, participation, userId, day, ChronicleEntryDetails.TodayInSerbia());
+        var changed = ParcelSolving.OpenParcel(new ParcelSolver(club, outing, participation, userId), day,
+            ChronicleEntryDetails.TodayInSerbia());
         await SaveAsync(participation, changed);
     }
 
@@ -45,7 +46,8 @@ public sealed class OutingCalendarService
         var outing = await GetOutingAsync(clubId, outingId);
         var participation = await _participationRepository.GetAsync(outingId, userId);
 
-        var changed = ParcelSolving.SubmitAnswer(club, outing, participation, userId, day, dto.Answer, ChronicleEntryDetails.TodayInSerbia());
+        var changed = ParcelSolving.SubmitAnswer(new ParcelSolver(club, outing, participation, userId), day, dto.Answer,
+            ChronicleEntryDetails.TodayInSerbia());
         await SaveAsync(participation, changed);
 
         // A solved puzzle is not answered again, so after this answer it is solved only if the answer was correct.
@@ -59,7 +61,8 @@ public sealed class OutingCalendarService
         var outing = await GetOutingAsync(clubId, outingId);
         var participation = await _participationRepository.GetAsync(outingId, userId);
 
-        var changed = ParcelSolving.DismissInvitation(club, outing, participation, userId, ChronicleEntryDetails.TodayInSerbia());
+        var changed = ParcelSolving.DismissInvitation(new ParcelSolver(club, outing, participation, userId),
+            ChronicleEntryDetails.TodayInSerbia());
         await SaveAsync(participation, changed);
     }
 

@@ -145,4 +145,15 @@ public class OutingTests
 
         acceptsAnswers.Should().BeFalse();
     }
+
+    [Fact]
+    public void Cancelled_outing_does_not_reveal_its_destination_even_on_the_departure_day()
+    {
+        var outing = CreateOutingInThreeDays();
+        outing.Cancel(Today);
+
+        var isRevealed = outing.IsDestinationRevealedOn(Today.AddDays(3));
+
+        isRevealed.Should().BeFalse();
+    }
 }

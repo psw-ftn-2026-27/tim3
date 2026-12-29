@@ -9,12 +9,14 @@ namespace Social.Tests.Integration.Seeds;
 // In the Walkers outing of last week, organized by SecondExplorer, ThirdExplorer solved the first puzzle
 // after a wrong answer, solved the second and answered the third wrongly; Explorer, the owner, only opened
 // the first gift; FourthExplorer, who has since left the club, solved every puzzle.
+// In the Rowers outing, SeventhExplorer solved today's puzzle.
 internal static class OutingParticipationSeed
 {
     public static readonly OutingParticipation SecondExplorerInWalkersOutingWithADismissedInvitationAndAWrongAnswer;
     public static readonly OutingParticipation ThirdExplorerInLastWeeksWalkersOutingWithTwoSolvedAndTwoWrongAnswers;
     public static readonly OutingParticipation ExplorerInLastWeeksWalkersOutingWhoOnlyOpenedAGift;
     public static readonly OutingParticipation FormerMemberInLastWeeksWalkersOutingWhoSolvedEverything;
+    public static readonly OutingParticipation SeventhExplorerInRowersOutingWhoSolvedTodaysPuzzle;
 
     static OutingParticipationSeed()
     {
@@ -39,6 +41,9 @@ internal static class OutingParticipationSeed
         FormerMemberInLastWeeksWalkersOutingWhoSolvedEverything.RecordAnswer(today.AddDays(-10), true);
         FormerMemberInLastWeeksWalkersOutingWhoSolvedEverything.RecordAnswer(today.AddDays(-9), true);
         FormerMemberInLastWeeksWalkersOutingWhoSolvedEverything.RecordAnswer(today.AddDays(-8), true);
+
+        SeventhExplorerInRowersOutingWhoSolvedTodaysPuzzle = new(OutingSeed.RowersOutingInThreeDays.Id, WellKnownUsers.SeventhExplorer);
+        SeventhExplorerInRowersOutingWhoSolvedTodaysPuzzle.RecordAnswer(today, true);
     }
 
     public static OutingParticipation[] All =>
@@ -46,6 +51,7 @@ internal static class OutingParticipationSeed
         SecondExplorerInWalkersOutingWithADismissedInvitationAndAWrongAnswer,
         ThirdExplorerInLastWeeksWalkersOutingWithTwoSolvedAndTwoWrongAnswers,
         ExplorerInLastWeeksWalkersOutingWhoOnlyOpenedAGift,
-        FormerMemberInLastWeeksWalkersOutingWhoSolvedEverything
+        FormerMemberInLastWeeksWalkersOutingWhoSolvedEverything,
+        SeventhExplorerInRowersOutingWhoSolvedTodaysPuzzle
     ];
 }
