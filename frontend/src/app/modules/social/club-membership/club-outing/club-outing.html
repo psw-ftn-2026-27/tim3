@@ -105,8 +105,15 @@
         </div>
       </dl>
 
-      <!-- The server says whether the user may cancel; on the departure day nobody may. -->
-      @if (announcement.canCancel && !confirmingCancel()) {
+      <!-- The server says whether the user may cancel; on the departure day nobody may, and the
+           owner and the moderators wrap the outing up in its place. -->
+      @if (announcement.canWrapUp) {
+        <a
+          class="button button--primary"
+          [routerLink]="['/social/clubs', clubId(), 'outing', announcement.id, 'wrap-up']"
+          >Wrap up the outing</a
+        >
+      } @else if (announcement.canCancel && !confirmingCancel()) {
         <button class="button quiet" type="button" [disabled]="pending()" (click)="askToCancel()">
           Cancel outing
         </button>

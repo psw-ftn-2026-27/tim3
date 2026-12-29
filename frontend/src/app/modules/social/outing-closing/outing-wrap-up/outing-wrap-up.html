@@ -1,0 +1,175 @@
+<div class="stack">
+  <div>
+    <a class="button" [routerLink]="['/social/clubs', id()]"
+      ><span aria-hidden="true">← </span>Back to the club</a
+    >
+  </div>
+
+  <!-- A reload after a failed save keeps the page, so the form keeps what was typed. -->
+  @if (wrapUp.isLoading() && !wrapUp.hasValue()) {
+    <p class="loading">Loading the outing...</p>
+  } @else if (wrapUp.error()) {
+    @switch (wrapUpErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to wrap up the outing</h2>
+          <p>
+            Outings are wrapped up by the club's owner and moderators, and your session may have
+            expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (400) {
+        <!-- The server says why: the outing was cancelled, or its departure day has not come. -->
+        <div class="empty-state" role="alert">
+          <h2>{{ refusal() }}</h2>
+          <p>An outing is wrapped up from its departure day, unless it was cancelled.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" [routerLink]="['/social/clubs', id()]"
+              >Back to the club</a
+            >
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This outing does not exist</h2>
+          <p>It may belong to another club, or only the owner and the moderators can wrap it up.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" [routerLink]="['/social/clubs', id()]"
+              >Back to the club</a
+            >
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the outing</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="wrapUp.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (wrapUp.value(); as wrap) {
+    <!-- The head and the tiles continue the advent calendar card of the club page. -->
+    <section class="card stack story" aria-labelledby="wrap-up-title">
+      <div>
+        <p class="story-label">
+          <svg class="label-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" />
+          </svg>
+          Advent calendar · {{ departure(wrap.departureDate) }}
+        </p>
+        <h1 id="wrap-up-title" class="story-title">{{ wrap.title }}</h1>
+        <p class="story-destination">We went to {{ wrap.destination }}</p>
+      </div>
+
+      <dl class="tiles">
+        <div class="tile">
+          <dt>Played along</dt>
+          <dd>{{ wrap.statistics.participantCount }}</dd>
+        </div>
+        <div class="tile">
+          <dt>of the club joined in</dt>
+          <dd>
+            {{ percent(wrap.statistics.participationShare) }}%
+            <span class="bar" aria-hidden="true">
+              <span
+                class="bar-fill"
+                [style.width.%]="percent(wrap.statistics.participationShare)"
+              ></span>
+            </span>
+          </dd>
+        </div>
+        <div class="tile">
+          <dt>Solved every gift</dt>
+          <dd>{{ wrap.statistics.solvedAllCount }}</dd>
+        </div>
+        <div class="tile">
+          <dt>Gifts solved on average</dt>
+          <dd>{{ oneDecimal(wrap.statistics.averageSolved) }} of {{ wrap.giftCount }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (wrap.statistics.hardestPuzzle; as hardest) {
+      <div class="highlights">
+        <section class="card stack hardest" aria-labelledby="hardest-title">
+          <div>
+            <h2 id="hardest-title">Hardest puzzle</h2>
+            <p class="meta">The gift of {{ day(hardest.day) }}</p>
+          </div>
+          <blockquote class="puzzle-text">{{ hardest.text }}</blockquote>
+          <p class="meta">
+            Solved by {{ percent(hardest.solvedShare) }}% of those who tried ·
+            {{ wrongTries(hardest.wrongAttemptsPerAttempter) }}
+          </p>
+        </section>
+
+        <section class="card stack" aria-labelledby="podium-title">
+          <h2 id="podium-title">Top solvers</h2>
+          <!-- In the list the first place comes first; the podium only shows it in the middle. -->
+          <ol class="podium">
+            @for (solver of wrap.statistics.topSolvers; track solver.userId) {
+              <li
+                class="step"
+                [class.step--gold]="$index === 0"
+                [class.step--silver]="$index === 1"
+                [class.step--bronze]="$index === 2"
+              >
+                <span class="avatar" aria-hidden="true">{{ solver.displayName.charAt(0) }}</span>
+                <span class="solver-name">{{ solver.displayName }}</span>
+                <span class="meta">{{ solver.solved }} solved</span>
+                <span class="pedestal">
+                  <span aria-hidden="true">{{ $index + 1 }}</span>
+                  <span class="visually-hidden">Place {{ $index + 1 }}</span>
+                </span>
+              </li>
+            } @empty {
+              <li class="empty">Nobody solved a puzzle this time.</li>
+            }
+          </ol>
+        </section>
+      </div>
+    } @else {
+      <div class="card">
+        <p class="empty">Nobody opened a puzzle this time.</p>
+      </div>
+    }
+
+    @if (wrap.isRecorded) {
+      <section class="card stack" aria-labelledby="recorded-title">
+        <h2 id="recorded-title">This outing is in the chronicle</h2>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        <p>Its attendance is saved. Change the entry in the club's chronicle.</p>
+        <div>
+          <a class="button button--primary" [routerLink]="['/social/clubs', id(), 'chronicle']"
+            >Open the chronicle</a
+          >
+        </div>
+      </section>
+    } @else {
+      <section class="card stack" aria-labelledby="attendance-title">
+        <div>
+          <h2 id="attendance-title">Who was there?</h2>
+          <p class="meta">
+            Mark who came and write a few words. We will turn it into a story for the club.
+          </p>
+        </div>
+        <app-attendance-form
+          [members]="wrap.members"
+          [pending]="pending()"
+          [error]="error()"
+          (save)="record($event)"
+        />
+      </section>
+    }
+  }
+</div>

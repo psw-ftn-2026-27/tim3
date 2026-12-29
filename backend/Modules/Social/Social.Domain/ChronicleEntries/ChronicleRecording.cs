@@ -9,7 +9,8 @@ public static class ChronicleRecording
 {
     // P1: only the owner or a moderator records an outing.
     // P5: every participant is a member of the club when they are added.
-    public static ChronicleEntry Record(Club club, Guid authorId, ChronicleEntryDetails details)
+    // The outing is given when the entry is recorded from an outing's wrap-up, and null otherwise.
+    public static ChronicleEntry Record(Club club, Guid authorId, Guid? outingId, ChronicleEntryDetails details)
     {
         if (!club.IsOwnerOrModerator(authorId))
         {
@@ -17,7 +18,7 @@ public static class ChronicleRecording
         }
         EnsureMembers(club, details.ParticipantIds);
 
-        return new ChronicleEntry(club.Id, authorId, details);
+        return new ChronicleEntry(club.Id, authorId, outingId, details);
     }
 
     // P7: only the author edits the entry, and only while they are the owner or a moderator.

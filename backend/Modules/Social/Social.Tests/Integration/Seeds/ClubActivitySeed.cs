@@ -17,7 +17,7 @@ internal static class ClubActivitySeed
 
     public static ChronicleEntry[] All => [WalkersOnTuesday, WalkersOnThursday, HikersLaterThatMonth];
 
-    private static ChronicleEntry Outing(Guid clubId, DateOnly date) => new(clubId, WellKnownUsers.Explorer,
+    private static ChronicleEntry Outing(Guid clubId, DateOnly date) => new(clubId, WellKnownUsers.Explorer, null,
         new ChronicleEntryDetails("Klupski izlazak", date, "Fruška gora", "Redovan izlazak kluba.", [], [WellKnownUsers.Explorer],
             new EntryKindAndPlacement(EntryKind.Outing, null)));
 }

@@ -14,6 +14,7 @@ import { EditClub } from './club-management/edit-club/edit-club';
 import { ClubDetail } from './club-membership/club-detail/club-detail';
 import { ClubMembers } from './club-membership/club-members/club-members';
 import { Profile } from './follow-management/profile/profile';
+import { OutingWrapUp } from './outing-closing/outing-wrap-up/outing-wrap-up';
 import { PlanOuting } from './outing-planning/plan-outing/plan-outing';
 import { EditIdentity } from './profile-editing/edit-identity/edit-identity';
 import { ViewedProfile } from './profile-viewing/viewed-profile/viewed-profile';
@@ -33,6 +34,7 @@ export const socialRoutes: Routes = [
   { path: 'clubs/:id/chronicle/:entryId/edit', component: EditEntry },
   { path: 'clubs/:id/members', component: ClubMembers },
   { path: 'clubs/:id/outing/new', component: PlanOuting },
+  { path: 'clubs/:id/outing/:outingId/wrap-up', component: OutingWrapUp },
   { path: 'clubs/:id/edit', component: EditClub },
   { path: 'clubs/:id', component: ClubDetail },
   // People are searched on the profile; the search keeps its own path, because others link to it.

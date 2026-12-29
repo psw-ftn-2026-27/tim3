@@ -15,6 +15,7 @@ using Social.Application.ClubMembership;
 using Social.Application.ClubRoles;
 using Social.Application.ClubRoster;
 using Social.Application.OutingCalendar;
+using Social.Application.OutingClosing;
 using Social.Application.OutingParticipations;
 using Social.Application.OutingPlanning;
 using Social.Application.Outings;
@@ -78,6 +79,8 @@ public static class SocialModuleExtensions
         services.AddScoped<OutingPlanningQueries>();
         services.AddScoped<OutingCalendarService>();
         services.AddScoped<OutingCalendarQueries>();
+        services.AddScoped<OutingClosingService>();
+        services.AddScoped<OutingClosingQueries>();
         services.AddScoped<FollowRequestingService>();
         services.AddScoped<FollowRequestingQueries>();
         services.AddScoped<FollowManagementService>();

@@ -25,6 +25,14 @@ internal sealed class OutingRepository : IOutingRepository
             .ToListAsync();
     }
 
+    public Task<List<Outing>> GetOfClubDepartedBeforeWithoutEntryAsync(Guid clubId, DateOnly before)
+    {
+        return _dbContext.Outings
+            .Where(outing => outing.ClubId == clubId && outing.Details.DepartureDate < before)
+            .Where(outing => !_dbContext.ChronicleEntries.Any(entry => entry.OutingId == outing.Id))
+            .ToListAsync();
+    }
+
     public void Add(Outing outing)
     {
         _dbContext.Outings.Add(outing);

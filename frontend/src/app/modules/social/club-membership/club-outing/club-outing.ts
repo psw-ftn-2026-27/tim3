@@ -10,9 +10,10 @@ const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 // The advent calendar card of the club page: the scheduled outing with a countdown, its gifts
 // (ParcelCalendar) and the puzzle of the opened one (ParcelPuzzle) in the middle, its details at
-// the bottom, and on the departure day the destination. Without an outing the organizers see the
-// way in to planning one. The club page loads the announcement and the calendar, owns the answer
-// form and sends the commands; this card only passes the inputs and outputs of the gifts on.
+// the bottom, and on the departure day the destination and, for the organizers, the way in to its
+// wrap-up. Without an outing the organizers see the way in to planning one. The club page loads
+// the announcement and the calendar, owns the answer form and sends the commands; this card only
+// passes the inputs and outputs of the gifts on.
 @Component({
   selector: 'app-club-outing',
   imports: [ParcelCalendar, ParcelPuzzle, RouterLink],

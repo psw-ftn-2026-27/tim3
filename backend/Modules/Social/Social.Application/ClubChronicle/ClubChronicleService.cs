@@ -29,7 +29,7 @@ public sealed class ClubChronicleService
 
         var details = new ChronicleEntryDetails(dto.Title, dto.OutingDate, dto.Place, dto.Description,
             dto.Images, dto.ParticipantIds, new EntryKindAndPlacement(dto.Kind, dto.Placement));
-        var entry = ChronicleRecording.Record(club, userId, details);
+        var entry = ChronicleRecording.Record(club, userId, null, details);
         _chronicleEntryRepository.Add(entry);
         await _unitOfWork.SaveChangesAsync();
 
