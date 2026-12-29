@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text.Json;
 using FluentAssertions;
 using Identity.Core.DTOs;
 using Identity.Core.Sessions;
@@ -42,6 +43,39 @@ public sealed class SessionManagementCommandTests : BaseIntegrationTest
         SessionSeed.All.Should().NotContain(seeded => seeded.Id == session.Id);
         session.UserId.Should().Be(WellKnownUsers.Explorer);
         session.EndReason.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Banned_user_with_the_right_password_learns_the_reason_and_the_end_of_the_ban_but_gets_no_session()
+    {
+        using var client = Factory.CreateClient();
+        var ban = BanHistorySeed.UnconfirmedExplorerBannedAgainAfterLift.ActiveBanAt(DateTime.UtcNow)!;
+        var request = new LoginDto(UserSeed.UnconfirmedExplorer.Email!, UserSeed.Password);
+
+        var response = await client.PostAsJsonAsync("/api/identity/login", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("reason").GetString().Should().Be("Banned");
+        problem.GetProperty("banReason").GetString().Should().Be(ban.Reason);
+        problem.GetProperty("bannedUntil").GetDateTime().Should().BeCloseTo(ban.BannedUntil!.Value, TimeSpan.FromSeconds(1));
+        response.Headers.Contains(HeaderNames.SetCookie).Should().BeFalse();
+        using var context = Factory.CreateContext<IdentityModuleDbContext>();
+        (await context.Sessions.AnyAsync(session => session.UserId == UserSeed.UnconfirmedExplorer.Id)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Banned_user_with_a_wrong_password_does_not_learn_about_the_ban()
+    {
+        using var client = Factory.CreateClient();
+        var request = new LoginDto(UserSeed.UnconfirmedExplorer.Email!, "WrongPassword1!");
+
+        var response = await client.PostAsJsonAsync("/api/identity/login", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem!.Title.Should().Be("Invalid email or password.");
+        problem.Extensions.Should().NotContainKeys("reason", "banReason", "bannedUntil");
     }
 
     [Fact]
@@ -91,6 +125,18 @@ public sealed class SessionManagementCommandTests : BaseIntegrationTest
         (await ReasonAsync(response)).Should().Be(reason);
         response.Headers.Contains(HeaderNames.SetCookie).Should().BeFalse();
         (await CountTokensAsync()).Should().Be(tokensBefore);
+    }
+
+    [Fact]
+    public async Task Banned_user_cannot_refresh_a_session_that_the_ban_did_not_end()
+    {
+        using var client = ClientWithToken(SessionSeed.StartedDuringBanToken);
+
+        var response = await client.PostAsync(RefreshUrl, null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ReasonAsync(response)).Should().Be("Banned");
+        (await EndReasonAsync(SessionSeed.ThirdExplorerStartedDuringBan)).Should().Be(SessionEndReason.Banned);
     }
 
     [Fact]

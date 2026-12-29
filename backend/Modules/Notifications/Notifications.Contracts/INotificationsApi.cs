@@ -6,4 +6,8 @@ namespace Notifications.Contracts;
 public interface INotificationsApi
 {
     Task SendAsync(Guid recipientId, string typeKey, string title, string text, string? link = null);
+
+    // Closes every open connection of the user and tells their pages not to reconnect. It does not
+    // forbid a new connection; a user without an open connection is left as they are.
+    void CloseConnections(Guid userId);
 }

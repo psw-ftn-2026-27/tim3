@@ -88,6 +88,66 @@ namespace Identity.Infrastructure.Migrations
                     b.ToTable("AspNetUsers", "identity");
                 });
 
+            modelBuilder.Entity("Identity.Core.BanHistories.Ban", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BanHistoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("BannedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("BannedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("BannedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Duration")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("LiftedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LiftedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BanHistoryId");
+
+                    b.ToTable("Bans", "identity");
+                });
+
+            modelBuilder.Entity("Identity.Core.BanHistories.BanHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("BanHistories", "identity");
+                });
+
             modelBuilder.Entity("Identity.Core.Sessions.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -269,6 +329,15 @@ namespace Identity.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", "identity");
                 });
 
+            modelBuilder.Entity("Identity.Core.BanHistories.Ban", b =>
+                {
+                    b.HasOne("Identity.Core.BanHistories.BanHistory", null)
+                        .WithMany("Bans")
+                        .HasForeignKey("BanHistoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Identity.Core.Sessions.RefreshToken", b =>
                 {
                     b.HasOne("Identity.Core.Sessions.Session", null)
@@ -327,6 +396,11 @@ namespace Identity.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Identity.Core.BanHistories.BanHistory", b =>
+                {
+                    b.Navigation("Bans");
                 });
 
             modelBuilder.Entity("Identity.Core.Sessions.Session", b =>

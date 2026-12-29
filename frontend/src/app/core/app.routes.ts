@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { Home } from './home/home';
+import { AccountDetail } from './account-banning/account-detail/account-detail';
+import { AccountList } from './account-banning/account-list/account-list';
 import { ChangePassword } from './auth/change-password/change-password';
 import { ConfirmEmail } from './auth/confirm-email/confirm-email';
 import { ForgotPassword } from './auth/forgot-password/forgot-password';
@@ -30,6 +32,8 @@ export const routes: Routes = [
   { path: 'admin/caches', component: Caches },
   { path: 'admin/analytics', component: AnalyticsDashboard },
   { path: 'admin/map', component: Neighbourhoods },
+  { path: 'admin/users', component: AccountList },
+  { path: 'admin/users/:id', component: AccountDetail },
   { path: 'chat/tours/:tourId', component: Chat },
   { path: 'chat/challenges/:challengeId', component: Chat },
   { path: 'chat/users/:firstUserId/:secondUserId', component: Chat },

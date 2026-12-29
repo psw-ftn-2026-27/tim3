@@ -1,3 +1,4 @@
+using Identity.Core.BanHistories;
 using Identity.Core.Sessions;
 using Microsoft.AspNetCore.Identity;
 
@@ -6,28 +7,39 @@ namespace Identity.Core.SessionManagement;
 public sealed class SessionManagementService
 {
     private readonly ISessionRepository _sessionRepository;
+    private readonly IBanHistoryRepository _banHistoryRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly JwtTokenFactory _tokenFactory;
 
-    public SessionManagementService(ISessionRepository sessionRepository, IUnitOfWork unitOfWork,
-        UserManager<ApplicationUser> userManager, JwtTokenFactory tokenFactory)
+    public SessionManagementService(ISessionRepository sessionRepository, IBanHistoryRepository banHistoryRepository,
+        IUnitOfWork unitOfWork, UserManager<ApplicationUser> userManager, JwtTokenFactory tokenFactory)
     {
         _sessionRepository = sessionRepository;
+        _banHistoryRepository = banHistoryRepository;
         _unitOfWork = unitOfWork;
         _userManager = userManager;
         _tokenFactory = tokenFactory;
     }
 
-    public async Task<SessionTokens> StartAsync(ApplicationUser user)
+    // Called only after the user has proved who they are, so a ban may be explained to them.
+    public async Task<SessionStartResult> StartAsync(ApplicationUser user)
     {
+        var now = DateTime.UtcNow;
+        var history = await _banHistoryRepository.GetByUserAsync(user.Id);
+        var ban = history?.ActiveBanAt(now);
+        if (ban is not null)
+        {
+            return new SessionStartResult(null, new ActiveBan(ban.Reason, ban.BannedUntil));
+        }
+
         var refreshToken = RefreshTokenSecret.Generate();
-        var session = new Session(user.Id, RefreshTokenSecret.Hash(refreshToken), DateTime.UtcNow);
+        var session = new Session(user.Id, RefreshTokenSecret.Hash(refreshToken), now);
 
         _sessionRepository.Add(session);
         await _unitOfWork.SaveChangesAsync();
 
-        return await CreateTokensAsync(user, session, refreshToken);
+        return new SessionStartResult(await CreateTokensAsync(user, session, refreshToken), null);
     }
 
     public async Task<SessionRefreshResult> RefreshAsync(string refreshToken)
@@ -39,9 +51,17 @@ public sealed class SessionManagementService
             return new SessionRefreshResult(RefreshOutcome.SessionNotFound, null);
         }
 
+        var now = DateTime.UtcNow;
+        var history = await _banHistoryRepository.GetByUserAsync(session.UserId);
+        if (history?.ActiveBanAt(now) is not null)
+        {
+            // A session started at the same moment as the ban was not there for the ban to end.
+            session.End(SessionEndReason.Banned, now);
+        }
+
         var newRefreshToken = RefreshTokenSecret.Generate();
-        var outcome = session.Refresh(tokenHash, RefreshTokenSecret.Hash(newRefreshToken), DateTime.UtcNow);
-        // Saved for a rejection too: a reused token may have just ended the session.
+        var outcome = session.Refresh(tokenHash, RefreshTokenSecret.Hash(newRefreshToken), now);
+        // Saved for a rejection too: a ban or a reused token may have just ended the session.
         await _unitOfWork.SaveChangesAsync();
         if (outcome != RefreshOutcome.Renewed)
         {

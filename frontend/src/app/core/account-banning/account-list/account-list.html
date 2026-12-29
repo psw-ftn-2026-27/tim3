@@ -1,0 +1,98 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Users</h1>
+  </div>
+
+  @if (accountsErrorStatus() === 401) {
+    <div class="empty-state" role="alert">
+      <h2>Log in to see the users</h2>
+      <p>The accounts are shown to logged-in administrators, and your session may have expired.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/login">Log in</a>
+      </div>
+    </div>
+  } @else if (accountsErrorStatus() === 403) {
+    <div class="empty-state" role="alert">
+      <h2>Only administrators can see the users</h2>
+      <p>The accounts are for administrators. You can go back to the home page.</p>
+      <div class="empty-state-actions">
+        <a class="button button--primary" routerLink="/">Home</a>
+      </div>
+    </div>
+  } @else {
+    <form class="search" (submit)="search($event)">
+      <div class="field">
+        <label for="account-text">Search by display name</label>
+        <input id="account-text" type="search" [formField]="form.text" />
+      </div>
+      <button class="button button--primary" type="submit">Search</button>
+    </form>
+
+    @if (accounts.isLoading()) {
+      <p class="loading">Loading users...</p>
+    } @else if (accounts.error()) {
+      <div class="empty-state" role="alert">
+        <h2>Could not load the users</h2>
+        <p>Something went wrong on our side. Try again in a moment.</p>
+        <div class="empty-state-actions">
+          <button class="button" type="button" (click)="accounts.reload()">Try again</button>
+        </div>
+      </div>
+    } @else if ((accounts.value()?.items ?? []).length === 0) {
+      <div class="empty-state">
+        <h2>No users match your search</h2>
+        <p>Try a different display name or clear the search.</p>
+        <div class="empty-state-actions">
+          <button class="button" type="button" (click)="clearSearch()">Clear search</button>
+        </div>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Status</th>
+              <th scope="col">Banned until</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (account of accounts.value()?.items ?? []; track account.userId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/admin/users', account.userId]">{{ account.displayName }}</a>
+                </td>
+                <td>
+                  <span class="badge">{{ account.isBanned ? 'Banned' : 'Not banned' }}</span>
+                </td>
+                <td>{{ banEnd(account) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (lastPage() > 1) {
+        <nav class="paging" aria-label="User list pages">
+          <button
+            class="button"
+            type="button"
+            [disabled]="page() === 1"
+            (click)="page.set(page() - 1)"
+          >
+            Previous
+          </button>
+          <p class="meta" role="status">Page {{ page() }} of {{ lastPage() }}</p>
+          <button
+            class="button"
+            type="button"
+            [disabled]="page() >= lastPage()"
+            (click)="page.set(page() + 1)"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    }
+  }
+</div>

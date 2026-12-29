@@ -17,7 +17,7 @@ export interface User {
 }
 
 // Why the user has to log in again; the login page shows a message for each.
-export type SessionEnd = 'expired' | 'security' | 'ended' | 'password-changed';
+export type SessionEnd = 'expired' | 'security' | 'ended' | 'password-changed' | 'banned';
 
 interface TokenResponse {
   accessToken: string;
@@ -45,6 +45,8 @@ function toSessionEnd(rejection: HttpErrorResponse): SessionEnd {
       return 'expired';
     case 'TokenReused':
       return 'security';
+    case 'Banned':
+      return 'banned';
     default:
       return 'ended';
   }

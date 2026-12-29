@@ -1,0 +1,15 @@
+.search,
+.paging {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.search .field {
+  flex: 1;
+}
+
+.paging {
+  align-items: center;
+}

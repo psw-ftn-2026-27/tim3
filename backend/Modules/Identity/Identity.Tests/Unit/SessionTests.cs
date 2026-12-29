@@ -67,6 +67,7 @@ public sealed class SessionTests
     [InlineData(SessionEndReason.LoggedOut, RefreshOutcome.LoggedOut)]
     [InlineData(SessionEndReason.PasswordChanged, RefreshOutcome.PasswordChanged)]
     [InlineData(SessionEndReason.TokenReused, RefreshOutcome.TokenReused)]
+    [InlineData(SessionEndReason.Banned, RefreshOutcome.Banned)]
     public void Ended_session_is_not_refreshed(SessionEndReason reason, RefreshOutcome expected)
     {
         var session = StartedSession();

@@ -2,3 +2,9 @@
   margin-inline: auto;
   max-width: 24rem;
 }
+
+// The reason of a ban stands as the administrator wrote it, with its line breaks.
+.error {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
