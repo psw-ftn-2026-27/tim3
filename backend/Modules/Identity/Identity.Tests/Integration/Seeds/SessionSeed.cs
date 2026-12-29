@@ -1,0 +1,41 @@
+using Identity.Core.Sessions;
+using Shared.Tests;
+
+namespace Identity.Tests.Integration.Seeds;
+
+internal static class SessionSeed
+{
+    public const string LaptopUsedToken = "explorer-laptop-used-token";
+    public const string LaptopToken = "explorer-laptop-token";
+    public const string PhoneToken = "explorer-phone-token";
+    public const string SecondExplorerToken = "second-explorer-token";
+    public const string ExpiredToken = "expired-token";
+    public const string PasswordChangedToken = "password-changed-token";
+
+    public static readonly Session ExplorerOnLaptopRefreshedAnHourAgo;
+    public static readonly Session ExplorerOnPhone;
+    public static readonly Session SecondExplorerActive;
+    public static readonly Session ThirdExplorerExpired;
+    public static readonly Session FourthExplorerEndedByNewPassword;
+
+    public static readonly Session[] All;
+
+    static SessionSeed()
+    {
+        ExplorerOnLaptopRefreshedAnHourAgo = new Session(
+            WellKnownUsers.Explorer, RefreshTokenSecret.Hash(LaptopUsedToken), DateTime.UtcNow.AddDays(-1));
+        ExplorerOnLaptopRefreshedAnHourAgo.Refresh(RefreshTokenSecret.Hash(LaptopUsedToken),
+            RefreshTokenSecret.Hash(LaptopToken), DateTime.UtcNow.AddHours(-1));
+        ExplorerOnPhone = new Session(
+            WellKnownUsers.Explorer, RefreshTokenSecret.Hash(PhoneToken), DateTime.UtcNow.AddDays(-1));
+        SecondExplorerActive = new Session(
+            WellKnownUsers.SecondExplorer, RefreshTokenSecret.Hash(SecondExplorerToken), DateTime.UtcNow.AddDays(-1));
+        ThirdExplorerExpired = new Session(
+            WellKnownUsers.ThirdExplorer, RefreshTokenSecret.Hash(ExpiredToken), DateTime.UtcNow.AddDays(-8));
+        FourthExplorerEndedByNewPassword = new Session(
+            WellKnownUsers.FourthExplorer, RefreshTokenSecret.Hash(PasswordChangedToken), DateTime.UtcNow.AddDays(-1));
+        FourthExplorerEndedByNewPassword.End(SessionEndReason.PasswordChanged, DateTime.UtcNow.AddHours(-1));
+
+        All = [ExplorerOnLaptopRefreshedAnHourAgo, ExplorerOnPhone, SecondExplorerActive, ThirdExplorerExpired, FourthExplorerEndedByNewPassword];
+    }
+}

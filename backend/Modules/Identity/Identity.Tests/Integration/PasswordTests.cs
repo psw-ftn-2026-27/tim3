@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Identity.Core;
 using Identity.Core.DTOs;
+using Identity.Core.Sessions;
 using Identity.Infrastructure;
+using Identity.Tests.Integration.Seeds;
 using Shared.Tests.Seeds;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -150,6 +152,54 @@ public sealed class PasswordTests : BaseIntegrationTest
         var response = await client.PostAsJsonAsync(ChangeUrl, new ChangePasswordDto(UserSeed.Password, NewPassword));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Password_change_ends_all_sessions_of_the_user()
+    {
+        var user = UserSeed.Explorer;
+        using var client = Factory.CreateClientFor(user.Id, "explorer");
+
+        var response = await client.PostAsJsonAsync(ChangeUrl, new ChangePasswordDto(UserSeed.Password, NewPassword));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await OnlySessionsOfExplorerShouldHaveEndedAsync();
+    }
+
+    [Fact]
+    public async Task Password_reset_ends_all_sessions_of_the_user()
+    {
+        var user = UserSeed.Explorer;
+        using var client = Factory.CreateClient();
+        var token = AccountLinkTokens.ForPasswordReset(Factory, user, TimeSpan.Zero);
+
+        var response = await client.PostAsJsonAsync(ResetUrl, new ResetPasswordDto(user.Id, token, NewPassword));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await OnlySessionsOfExplorerShouldHaveEndedAsync();
+    }
+
+    [Fact]
+    public async Task Rejected_password_change_leaves_the_sessions_active()
+    {
+        var user = UserSeed.Explorer;
+        using var client = Factory.CreateClientFor(user.Id, "explorer");
+
+        var response = await client.PostAsJsonAsync(ChangeUrl, new ChangePasswordDto("WrongPassword1!", NewPassword));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var context = Factory.CreateContext<IdentityModuleDbContext>();
+        (await context.Sessions.Where(session => session.UserId == user.Id).ToListAsync())
+            .Should().NotBeEmpty().And.OnlyContain(session => session.EndReason == null);
+    }
+
+    private async Task OnlySessionsOfExplorerShouldHaveEndedAsync()
+    {
+        using var context = Factory.CreateContext<IdentityModuleDbContext>();
+        (await context.Sessions.Where(session => session.UserId == UserSeed.Explorer.Id).ToListAsync())
+            .Should().NotBeEmpty().And.OnlyContain(session => session.EndReason == SessionEndReason.PasswordChanged);
+        (await context.Sessions.SingleAsync(session => session.Id == SessionSeed.SecondExplorerActive.Id))
+            .EndReason.Should().BeNull();
     }
 
     private async Task<bool> PasswordIsAsync(Guid userId, string password)

@@ -187,7 +187,6 @@ export class Header {
     if (this.router.url !== '/' && (await this.router.navigate(['/'])) === false) {
       return;
     }
-    this.auth.logout();
-    this.unreadNotifications.clear();
+    await this.auth.logout();
   }
 }

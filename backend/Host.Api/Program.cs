@@ -57,7 +57,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             ValidIssuer = jwt["Issuer"],
             ValidAudience = jwt["Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!)),
+            // The default accepts a token for 5 more minutes; this server both issues and checks it.
+            ClockSkew = TimeSpan.Zero
         };
         // A WebSocket carries no Authorization header, so the SignalR client sends the token
         // as access_token in the address. It is read only for the hub, never for the API.

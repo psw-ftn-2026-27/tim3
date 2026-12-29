@@ -27,6 +27,8 @@ public sealed class IdentityEndpointTests : BaseIntegrationTest
         var body = await response.Content.ReadFromJsonAsync<AccessTokenDto>();
         var token = new JwtSecurityTokenHandler().ReadJwtToken(body!.AccessToken);
         token.Claims.Should().Contain(claim => claim.Type == ClaimTypes.Role && claim.Value == "explorer");
+        using var context = Factory.CreateContext<IdentityModuleDbContext>();
+        (await context.Sessions.CountAsync(session => session.UserId == Guid.Parse(token.Subject))).Should().Be(1);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Identity.Infrastructure;
+using Identity.Tests.Integration.Seeds;
 using Shared.Tests.Seeds;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -36,7 +37,7 @@ public abstract class BaseIntegrationTest
     protected BaseIntegrationTest(IdentityApiFactory factory)
     {
         Factory = factory;
-        Factory.Reseed<IdentityModuleDbContext>(IdentitySeed.All);
+        Factory.Reseed<IdentityModuleDbContext>([.. IdentitySeed.All, .. SessionSeed.All]);
         Factory.Emails.Clear();
     }
 }

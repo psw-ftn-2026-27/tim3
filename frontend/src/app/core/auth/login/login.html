@@ -1,6 +1,24 @@
 <div class="card stack">
   <h1>Log in</h1>
 
+  @switch (reason()) {
+    @case ('expired') {
+      <p role="status">Your session has expired. Please log in again.</p>
+    }
+    @case ('security') {
+      <p role="status">
+        We ended your session to keep your account safe. Log in again and consider changing your
+        password.
+      </p>
+    }
+    @case ('ended') {
+      <p role="status">Your session has ended. Please log in again.</p>
+    }
+    @case ('password-changed') {
+      <p class="success" role="status">Your password is changed. Log in with the new one.</p>
+    }
+  }
+
   <form class="stack" (submit)="submit($event)">
     <div class="field">
       <label for="email">Email</label>

@@ -1,5 +1,6 @@
 using Identity.Core;
 using Identity.Core.DTOs;
+using Identity.Core.SessionManagement;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,14 +12,14 @@ namespace Identity.Api;
 public sealed class IdentityController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly JwtTokenFactory _tokenFactory;
+    private readonly SessionManagementService _sessionManagement;
     private readonly AccountEmails _accountEmails;
 
-    public IdentityController(UserManager<ApplicationUser> userManager, JwtTokenFactory tokenFactory,
-        AccountEmails accountEmails)
+    public IdentityController(UserManager<ApplicationUser> userManager,
+        SessionManagementService sessionManagement, AccountEmails accountEmails)
     {
         _userManager = userManager;
-        _tokenFactory = tokenFactory;
+        _sessionManagement = sessionManagement;
         _accountEmails = accountEmails;
     }
 
@@ -42,7 +43,7 @@ public sealed class IdentityController : ControllerBase
 
         await _accountEmails.SendConfirmationAsync(user);
 
-        return new AccessTokenDto(_tokenFactory.CreateToken(user, await _userManager.GetRolesAsync(user)));
+        return await StartSessionAsync(user);
     }
 
     [HttpPost("login")]
@@ -54,6 +55,13 @@ public sealed class IdentityController : ControllerBase
             return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid email or password.");
         }
 
-        return new AccessTokenDto(_tokenFactory.CreateToken(user, await _userManager.GetRolesAsync(user)));
+        return await StartSessionAsync(user);
+    }
+
+    private async Task<AccessTokenDto> StartSessionAsync(ApplicationUser user)
+    {
+        var tokens = await _sessionManagement.StartAsync(user);
+        RefreshTokenCookie.Write(Response, tokens);
+        return new AccessTokenDto(tokens.AccessToken);
     }
 }

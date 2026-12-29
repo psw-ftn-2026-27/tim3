@@ -1,5 +1,6 @@
 using Identity.Core;
 using Identity.Core.DTOs;
+using Identity.Core.SessionManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -17,11 +18,16 @@ public sealed class AccountController : ControllerBase
 
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AccountEmails _accountEmails;
+    private readonly SessionManagementService _sessionManagement;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public AccountController(UserManager<ApplicationUser> userManager, AccountEmails accountEmails)
+    public AccountController(UserManager<ApplicationUser> userManager, AccountEmails accountEmails,
+        SessionManagementService sessionManagement, IUnitOfWork unitOfWork)
     {
         _userManager = userManager;
         _accountEmails = accountEmails;
+        _sessionManagement = sessionManagement;
+        _unitOfWork = unitOfWork;
     }
 
     [HttpGet("account")]
@@ -89,7 +95,8 @@ public sealed class AccountController : ControllerBase
         }
 
         // A new password also gives the account a new security stamp, so the link works once.
-        return AnswerToLink(await _userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword));
+        return AnswerToLink(await SetPasswordAsync(user,
+            () => _userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword)));
     }
 
     [HttpPost("change-password")]
@@ -99,7 +106,22 @@ public sealed class AccountController : ControllerBase
         var user = await _userManager.FindByIdAsync(User.GetUserId().ToString());
         return user is null
             ? NotFound()
-            : Answer(await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword));
+            : Answer(await SetPasswordAsync(user,
+                () => _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword)));
+    }
+
+    // UserManager saves the password itself, so a transaction keeps the new password and the end of
+    // all sessions together. A rejected password leaves the transaction uncommitted.
+    private async Task<IdentityResult> SetPasswordAsync(ApplicationUser user, Func<Task<IdentityResult>> setPassword)
+    {
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+        var result = await setPassword();
+        if (result.Succeeded)
+        {
+            await _sessionManagement.EndAllAsync(user.Id);
+            await transaction.CommitAsync();
+        }
+        return result;
     }
 
     private ActionResult AnswerToLink(IdentityResult result)

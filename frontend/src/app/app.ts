@@ -5,7 +5,6 @@ import { ConfirmEmailBar } from './core/auth/confirm-email-bar/confirm-email-bar
 import { Consent } from './core/consent/consent';
 import { ExplorerStatus } from './core/header/explorer-status';
 import { Header } from './core/header/header';
-import { UnreadNotifications } from './core/notifications/unread-notifications';
 import { Analytics } from './shared/analytics/analytics';
 
 // Elements that light up under the pointer, and the cards among them that also tilt.
@@ -28,7 +27,6 @@ export class App {
   protected readonly consent = inject(Consent);
   private readonly status = inject(ExplorerStatus);
   protected readonly account = inject(Account);
-  private readonly unreadNotifications = inject(UnreadNotifications);
   // Injected only to start page-view tracking for the whole visit.
   private readonly analytics = inject(Analytics);
 
@@ -36,13 +34,6 @@ export class App {
   private lit: HTMLElement | null = null;
   private pressed = false;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // A user who is still logged in from an earlier visit sees their unread count on the bell,
-  // and new notifications reach it while the app is open.
-  constructor() {
-    void this.unreadNotifications.reload();
-    void this.unreadNotifications.connect();
-  }
 
   protected refresh() {
     this.status.reload();

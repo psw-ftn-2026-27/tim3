@@ -117,8 +117,8 @@ in passing.
 
 Identity is a deliberate exception to the module structure: one platform-owned project
 that students use but never modify or reference. It holds ASP.NET Core Identity on the
-`identity` schema, register/login endpoints issuing JWTs, and role seeding at startup
-(`administrator`, `explorer`); the details live in the project itself.
+`identity` schema, register/login endpoints issuing JWTs, login sessions, and role seeding at
+startup (`administrator`, `explorer`); the details live in the project itself.
 
 Its only surface toward other modules is `Identity.Contracts`: `IIdentityApi` searches
 explorers by display name, returns display names by ID, and tells whether a user exists,
@@ -130,6 +130,20 @@ never leave Identity.
 An account that has not confirmed its address may browse, but not buy: Payment asks
 `IsEmailConfirmedAsync` at checkout and when a gift card is bought. The answer is never
 cached and is not in the JWT, because a token would keep the old answer.
+
+**Login cookie.** A JWT lasts 15 minutes (`Jwt:ExpirationMinutes`), with no clock skew
+allowed when `Host.Api` checks it, and is returned in the body.
+The refresh token that renews it lasts 7 days and travels only in a cookie, which is the one
+cookie in the project; another one is a platform decision.
+- It is `HttpOnly`, `SameSite=Strict`, limited to `/api/identity`, expires with the token, and is
+  `Secure` when the request is HTTPS. `RefreshTokenCookie` is the only class that touches it.
+- The refresh token is never in a body, a DTO, the JWT, or a log. The database keeps only its hash.
+- `refresh` and `logout` have no `[Authorize]`: the cookie authenticates them, because the JWT may
+  already have expired. A rejected refresh is a 401 whose ProblemDetails carries a stable `reason`.
+- The `Session` aggregate holds the rules. Its `Refresh` returns an outcome instead of throwing,
+  because a reused token ends the session, and that must be saved although the request is rejected.
+- `UserManager` saves on its own, so a new password and the end of all sessions share an explicit
+  transaction (`IUnitOfWork.BeginTransactionAsync`). Everywhere else one `SaveChangesAsync` is enough.
 
 What matters outside it: token validation is configured in `Host.Api`; role checks are
 `[Authorize(Roles = ...)]` attributes on controllers or actions. Controllers read the
