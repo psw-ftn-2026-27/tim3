@@ -74,4 +74,38 @@ public class OutingClosingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Story_recorded_from_the_attendance_notifies_the_members_marked_as_present()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var outing = OutingSeed.WalkersOutingLastWeekAwaitingWrapUp;
+        var secondBefore = await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer);
+        var thirdBefore = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+        var authorBefore = await CountUnreadNotificationsAsync(WellKnownUsers.Explorer);
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{outing.ClubId}/outings/{outing.Id}/attendance", CreateAttendanceRequest());
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer)).Should().Be(secondBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(thirdBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.Explorer)).Should().Be(authorBefore);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.ThirdExplorer);
+        newest.Title.Should().Be("New club story");
+        newest.Link.Should().Be($"/social/clubs/{outing.ClubId}/chronicle/{createdId}");
+    }
+
+    [Fact]
+    public async Task Rejected_attendance_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var outing = OutingSeed.WalkersOutingTwoWeeksAgoInTheChronicle;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{outing.ClubId}/outings/{outing.Id}/attendance", CreateAttendanceRequest());
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(before);
+    }
 }

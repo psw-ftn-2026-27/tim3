@@ -11,7 +11,12 @@ public static class NotificationTypeRegistry
         new("chats.moderation", "Chat moderation", "Chats"),
         new("social.follow-request", "Follow requests", "Social"),
         new("social.follow-request-accepted", "Accepted follow requests", "Social"),
-        new("social.blog-comment", "Blog comments", "Social")
+        new("social.blog-comment", "Blog comments", "Social"),
+        new("social.club-join-request", "Club join requests", "Social"),
+        new("social.club-invitation", "Club invitations", "Social"),
+        new("social.club-membership", "Club membership changes", "Social"),
+        new("social.club-outing", "Club outings", "Social"),
+        new("social.club-story", "Club stories", "Social")
     ];
 
     // Every registered type, for the user's notification settings (P1).

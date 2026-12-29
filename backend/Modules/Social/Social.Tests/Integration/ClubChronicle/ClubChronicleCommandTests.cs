@@ -314,4 +314,39 @@ public class ClubChronicleCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task New_story_notifies_its_participants_but_not_its_author()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
+        var participantBefore = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+        var authorBefore = await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer);
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{club.Id}/chronicle",
+            CreateRecordRequest([WellKnownUsers.ThirdExplorer, WellKnownUsers.SecondExplorer]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(participantBefore + 1);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer)).Should().Be(authorBefore);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.ThirdExplorer);
+        newest.Title.Should().Be("New club story");
+        newest.Text.Should().Contain(club.Name);
+        newest.Link.Should().Be($"/social/clubs/{club.Id}/chronicle/{createdId}");
+    }
+
+    [Fact]
+    public async Task Rejected_story_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var club = ClubSeed.WalkersWithAModeratorAMemberAndAFormerMember;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsJsonAsync($"/api/social/clubs/{club.Id}/chronicle",
+            CreateRecordRequest([WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.ThirdExplorer)).Should().Be(before);
+    }
 }

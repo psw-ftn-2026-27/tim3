@@ -262,4 +262,63 @@ public class ClubRosterCommandTests : BaseIntegrationTest
     {
         return context.Clubs.AsEnumerable().Sum(club => club.Invitations.Count);
     }
+
+    [Fact]
+    public async Task Invitation_notifies_the_invited_explorer()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer);
+
+        var response = await client.PostAsync(
+            $"/api/social/clubs/{ClubSeed.Hikers.Id}/invitations/{WellKnownUsers.SecondExplorer}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.SecondExplorer)).Should().Be(before + 1);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.SecondExplorer);
+        newest.Title.Should().Be("Club invitation");
+        newest.Text.Should().Contain(ClubSeed.Hikers.Name);
+        newest.Link.Should().Be($"/social/clubs/{ClubSeed.Hikers.Id}");
+    }
+
+    [Fact]
+    public async Task Invitation_to_a_member_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.PostAsync($"/api/social/clubs/{clubId}/invitations/{WellKnownUsers.FourthExplorer}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task Removed_member_is_notified()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{clubId}/members/{WellKnownUsers.FourthExplorer}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(before + 1);
+        var newest = await GetLatestNotificationAsync(WellKnownUsers.FourthExplorer);
+        newest.Title.Should().Be("Removed from a club");
+        newest.Link.Should().Be($"/social/clubs/{clubId}");
+    }
+
+    [Fact]
+    public async Task Removing_a_member_in_another_users_club_notifies_no_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var clubId = ClubSeed.CyclistsWithAMemberAndAPendingRequest.Id;
+        var before = await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer);
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{clubId}/members/{WellKnownUsers.FourthExplorer}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await CountUnreadNotificationsAsync(WellKnownUsers.FourthExplorer)).Should().Be(before);
+    }
 }

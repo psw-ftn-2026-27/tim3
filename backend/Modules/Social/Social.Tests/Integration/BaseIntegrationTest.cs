@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Exploration.Contracts;
@@ -54,4 +55,24 @@ public abstract class BaseIntegrationTest
         Factory.Reseed<SocialDbContext>(SocialSeed.All);
         Factory.Reseed<IdentityModuleDbContext>(IdentitySeed.All);
     }
+
+    // Notifications live in another module, so a test reads them as their recipient does, through its
+    // endpoints. Notifications are not reseeded, so a test compares counts with a count read in Arrange.
+    protected async Task<int> CountUnreadNotificationsAsync(Guid userId)
+    {
+        var client = Factory.CreateClientFor(userId, "explorer");
+        var body = await client.GetFromJsonAsync<UnreadNotificationCount>("/api/notifications/unread-count", JsonOptions);
+        return body!.Count;
+    }
+
+    protected async Task<ReceivedNotification> GetLatestNotificationAsync(Guid userId)
+    {
+        var client = Factory.CreateClientFor(userId, "explorer");
+        var page = await client.GetFromJsonAsync<ReceivedNotifications>("/api/notifications?page=1&pageSize=1", JsonOptions);
+        return page!.Items[0];
+    }
+
+    protected sealed record ReceivedNotification(string Title, string Text, string? Link);
+    private sealed record UnreadNotificationCount(int Count);
+    private sealed record ReceivedNotifications(List<ReceivedNotification> Items);
 }
