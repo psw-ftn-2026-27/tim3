@@ -11,7 +11,7 @@ public class ChronicleEntryTests
     private static readonly DateOnly LastWeek = ChronicleEntryDetails.TodayInSerbia().AddDays(-7);
 
     private static ChronicleEntry CreateEntry(List<Guid> participantIds) =>
-        new(Guid.NewGuid(), WellKnownUsers.Explorer,
+        new(Guid.NewGuid(), WellKnownUsers.Explorer, null,
             new ChronicleEntryDetails("Prolećna šetnja", LastWeek, "Stražilovo", "Šetnja do Stražilova.",
                 ["/api/media/images/strazilovo-1.jpg"], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null)));
 
@@ -54,7 +54,7 @@ public class ChronicleEntryTests
     [Fact]
     public void Participant_who_removes_themselves_from_a_competition_leaves_its_kind_and_placement_unchanged()
     {
-        var entry = new ChronicleEntry(Guid.NewGuid(), WellKnownUsers.Explorer,
+        var entry = new ChronicleEntry(Guid.NewGuid(), WellKnownUsers.Explorer, null,
             new ChronicleEntryDetails("Orijentiring", LastWeek, "Iriški venac", "Trka orijentiringa.",
                 [], [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer], new EntryKindAndPlacement(EntryKind.Competition, Placement.ThirdPlace)));
 

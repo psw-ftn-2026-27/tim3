@@ -1,4 +1,5 @@
 using Shared.Domain.Exceptions;
+using Social.Application.ChronicleEntries;
 using Social.Application.Clubs;
 using Social.Application.Outings;
 using Social.Domain.ChronicleEntries;
@@ -10,19 +11,23 @@ public sealed class OutingPlanningQueries
     private readonly IClubRepository _clubRepository;
     private readonly IOutingRepository _outingRepository;
     private readonly IOutingReadRepository _outingReadRepository;
+    private readonly IChronicleEntryRepository _chronicleEntryRepository;
 
     public OutingPlanningQueries(
         IClubRepository clubRepository,
         IOutingRepository outingRepository,
-        IOutingReadRepository outingReadRepository)
+        IOutingReadRepository outingReadRepository,
+        IChronicleEntryRepository chronicleEntryRepository)
     {
         _clubRepository = clubRepository;
         _outingRepository = outingRepository;
         _outingReadRepository = outingReadRepository;
+        _chronicleEntryRepository = chronicleEntryRepository;
     }
 
     // Which outing is scheduled and whether the user may cancel it are answered by the outing and the
-    // club, so the rules are not repeated in SQL; only the fields of the announcement are projected.
+    // club, so the rules are not repeated in SQL; only the fields of the announcement are projected. Whether
+    // the user may wrap the outing up is answered by OutingWrapUp, so the client never compares dates.
     public async Task<ScheduledOutingDto> GetScheduledOutingAsync(Guid userId, Guid clubId)
     {
         // An empty announcement would hide that the club does not exist.
@@ -49,8 +54,10 @@ public sealed class OutingPlanningQueries
         {
             return new ScheduledOutingDto(null);
         }
+        var existingEntry = await _chronicleEntryRepository.GetOfOutingAsync(outing.Id);
         var canCancel = club.IsOwnerOrModerator(userId) && outing.CanBeCancelledOn(today);
+        var canWrapUp = club.IsOwnerOrModerator(userId) && OutingWrapUp.AwaitsWrapUp(outing, existingEntry, today);
         return new ScheduledOutingDto(new OutingAnnouncementDto(row.Id, row.Title, row.DepartureDate, row.MeetingPlace,
-            row.GatheringTime, row.WhatToBring, canCancel));
+            row.GatheringTime, row.WhatToBring, canCancel, canWrapUp));
     }
 }

@@ -73,4 +73,26 @@ public class OutingPlanningQueryTests : BaseIntegrationTest
 
         scheduled!.Announcement!.CanCancel.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task Owner_may_wrap_up_the_outing_on_its_departure_day()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var outing = OutingSeed.CyclistsOutingDepartingToday;
+
+        var scheduled = await client.GetFromJsonAsync<ScheduledOutingDto>($"/api/social/clubs/{outing.ClubId}/outings/scheduled", JsonOptions);
+
+        scheduled!.Announcement!.CanWrapUp.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Regular_member_may_not_wrap_up_the_outing_on_its_departure_day()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var outing = OutingSeed.CyclistsOutingDepartingToday;
+
+        var scheduled = await client.GetFromJsonAsync<ScheduledOutingDto>($"/api/social/clubs/{outing.ClubId}/outings/scheduled", JsonOptions);
+
+        scheduled!.Announcement!.CanWrapUp.Should().BeFalse();
+    }
 }

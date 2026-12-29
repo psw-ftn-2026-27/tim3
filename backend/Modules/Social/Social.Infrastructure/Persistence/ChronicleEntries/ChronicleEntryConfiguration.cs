@@ -13,6 +13,10 @@ internal static class ChronicleEntryConfiguration
 
     private static void ConfigureChronicleEntry(EntityTypeBuilder<ChronicleEntry> builder)
     {
+        // P10 of the outing wrap-up: at most one entry is recorded from an outing, even when two moderators
+        // save at the same time. Entries recorded by hand have no outing, and PostgreSQL lets many rows be null.
+        builder.HasIndex(entry => entry.OutingId).IsUnique();
+
         // The details keep the columns they had before they were grouped into a value object.
         builder.OwnsOne(entry => entry.Details, details =>
         {

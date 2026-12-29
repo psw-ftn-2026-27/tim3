@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Shared.Tests;
@@ -86,5 +87,26 @@ public class OutingCalendarQueryTests : BaseIntegrationTest
         var calendar = await client.GetFromJsonAsync<ClubCalendarDto>($"/api/social/clubs/{club.Id}/outings/calendar", JsonOptions);
 
         calendar!.Calendar.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Calendar_of_a_club_that_does_not_exist_is_not_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/social/clubs/{Guid.NewGuid()}/outings/calendar");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Gift_of_a_past_day_that_was_never_opened_is_shown_as_past()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var outing = OutingSeed.CyclistsOutingDepartingToday;
+
+        var calendar = await client.GetFromJsonAsync<ClubCalendarDto>($"/api/social/clubs/{outing.ClubId}/outings/calendar", JsonOptions);
+
+        calendar!.Calendar!.Parcels.Should().OnlyContain(parcel => parcel.State == ParcelState.Past && !parcel.IsOpened);
     }
 }

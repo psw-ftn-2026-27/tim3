@@ -1,0 +1,88 @@
+<form class="stack" (submit)="submitForm($event)">
+  <fieldset class="members stack">
+    <!-- The page's heading asks "Who was there?"; the legend names the group for screen readers. -->
+    <legend class="visually-hidden">Members who came</legend>
+
+    <div class="members-head">
+      <p class="meta">
+        <svg class="gift" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" />
+        </svg>
+        played along in the advent calendar
+      </p>
+      @if (form.members().value().length > 0) {
+        <button class="button" type="button" [disabled]="pending()" (click)="selectAll()">
+          Select all
+        </button>
+      }
+    </div>
+
+    <ul class="member-grid">
+      @for (member of form.members; track $index) {
+        <li>
+          <!-- The checkbox covers its card invisibly, so a click anywhere on the card marks the
+               member and the keyboard and screen readers use a real checkbox. -->
+          <label class="member-card">
+            <input type="checkbox" [formField]="member.selected" />
+            <span class="avatar" aria-hidden="true">{{
+              member.displayName().value().charAt(0)
+            }}</span>
+            <span class="member-name">{{ member.displayName().value() }}</span>
+            @if (member.hasParticipated().value()) {
+              <svg class="gift" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" />
+              </svg>
+              <span class="visually-hidden">, played along in the advent calendar</span>
+            }
+            <span class="check" aria-hidden="true"></span>
+          </label>
+        </li>
+      } @empty {
+        <li class="empty">The club has no members yet. Accept join requests on the club page.</li>
+      }
+    </ul>
+
+    <p class="meta marked-count" aria-live="polite">{{ selectedCount() }} marked as present</p>
+  </fieldset>
+
+  <div class="field">
+    <label for="description">How was it?</label>
+    <textarea
+      id="description"
+      rows="4"
+      placeholder="We left early in the morning, and the city was still asleep..."
+      [formField]="form.description"
+    ></textarea>
+    @if (form.description().touched()) {
+      @for (message of form.description().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <!-- The button stands out as the main one only once it can be pressed; until then the lines
+       below it say what is missing. -->
+  <div class="publish">
+    <button
+      class="button"
+      type="submit"
+      [class.button--primary]="canPublish()"
+      [disabled]="!canPublish() || pending()"
+      aria-describedby="publish-missing"
+    >
+      Publish the story
+    </button>
+    <div id="publish-missing">
+      @if (selectedCount() === 0) {
+        <p class="meta">Mark at least one member</p>
+      }
+      @if (!form().valid()) {
+        <p class="meta">Write a few words</p>
+      }
+    </div>
+  </div>
+</form>

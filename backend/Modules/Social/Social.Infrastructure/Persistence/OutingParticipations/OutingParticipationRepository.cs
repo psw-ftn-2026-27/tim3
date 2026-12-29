@@ -19,6 +19,13 @@ internal sealed class OutingParticipationRepository : IOutingParticipationReposi
             .FirstOrDefaultAsync(participation => participation.OutingId == outingId && participation.MemberId == memberId);
     }
 
+    public Task<List<OutingParticipation>> GetAllOfOutingAsync(Guid outingId)
+    {
+        return _dbContext.OutingParticipations
+            .Where(participation => participation.OutingId == outingId)
+            .ToListAsync();
+    }
+
     public void Add(OutingParticipation participation)
     {
         _dbContext.OutingParticipations.Add(participation);

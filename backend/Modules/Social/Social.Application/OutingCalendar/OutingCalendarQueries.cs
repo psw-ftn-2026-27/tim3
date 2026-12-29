@@ -4,6 +4,7 @@ using Social.Application.OutingParticipations;
 using Social.Application.Outings;
 using Social.Domain.ChronicleEntries;
 using Social.Domain.OutingParticipations;
+using Social.Domain.Outings;
 
 namespace Social.Application.OutingCalendar;
 
@@ -59,7 +60,20 @@ public sealed class OutingCalendarQueries
             ? await _outingReadRepository.GetDestinationAsync(outing.Id)
             : null;
 
-        var parcels = outing.Parcels
+        var solver = new ParcelSolver(club, outing, participation, userId);
+        return new ClubCalendarDto(new OutingCalendarDto(
+            outing.Id,
+            ParcelSolving.ShouldInvite(solver, today),
+            ParcelSolving.CanSolve(solver, today),
+            destination,
+            ToParcels(outing, participation, contents, today)));
+    }
+
+    // One parcel for each day of the outing, with the user's progress and, for an unlocked day, its puzzle.
+    private static List<CalendarParcelDto> ToParcels(Outing outing, OutingParticipation? participation,
+        List<PuzzleContentRowDto> contents, DateOnly today)
+    {
+        return outing.Parcels
             .Select(parcel =>
             {
                 var content = contents.FirstOrDefault(row => row.Day == parcel.Day);
@@ -68,12 +82,6 @@ public sealed class OutingCalendarQueries
                     progress?.IsOpened ?? false, progress?.IsSolved ?? false, content?.Kind, content?.Text);
             })
             .ToList();
-        return new ClubCalendarDto(new OutingCalendarDto(
-            outing.Id,
-            ParcelSolving.ShouldInvite(club, outing, participation, userId, today),
-            ParcelSolving.CanSolve(club, outing, userId, today),
-            destination,
-            parcels));
     }
 
     private static ParcelState StateOf(bool isUnlocked, DateOnly day, DateOnly today)

@@ -25,7 +25,7 @@ public class ClubActivityAnalysisTests
     }
 
     private static ChronicleEntry EntryOn(Club club, DateOnly outingDate, List<Guid> participantIds) =>
-        new(club.Id, club.OwnerId,
+        new(club.Id, club.OwnerId, null,
             new ChronicleEntryDetails("Šetnja", outingDate, "Stražilovo", "Šetnja do Stražilova.", [], participantIds, new EntryKindAndPlacement(EntryKind.Outing, null)));
 
     [Fact]
@@ -154,7 +154,7 @@ public class ClubActivityAnalysisTests
         List<ChronicleEntry> entries =
         [
             EntryOn(club, Today, [WellKnownUsers.Explorer]),
-            new(club.Id, club.OwnerId,
+            new(club.Id, club.OwnerId, null,
                 new ChronicleEntryDetails("Orijentiring", Today, "Iriški venac", "Trka orijentiringa.", [], [WellKnownUsers.Explorer],
                     new EntryKindAndPlacement(EntryKind.Competition, Placement.FirstPlace)))
         ];

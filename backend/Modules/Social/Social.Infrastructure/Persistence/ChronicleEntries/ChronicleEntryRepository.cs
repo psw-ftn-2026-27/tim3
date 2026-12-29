@@ -23,6 +23,11 @@ internal sealed class ChronicleEntryRepository : IChronicleEntryRepository
         return _dbContext.ChronicleEntries.Where(entry => entry.ClubId == clubId).ToListAsync();
     }
 
+    public Task<ChronicleEntry?> GetOfOutingAsync(Guid outingId)
+    {
+        return _dbContext.ChronicleEntries.FirstOrDefaultAsync(entry => entry.OutingId == outingId);
+    }
+
     public void Add(ChronicleEntry entry)
     {
         _dbContext.ChronicleEntries.Add(entry);

@@ -38,6 +38,7 @@ public class ClubChronicleQueryTests : BaseIntegrationTest
             .Where(entry => entry.ClubId == club.Id)
             .OrderByDescending(entry => entry.Details.OutingDate)
             .Skip(2)
+            .Take(2)
             .Select(entry => entry.Id);
 
         var chronicle = await client.GetFromJsonAsync<PageResult<ChronicleEntryDto>>($"/api/social/clubs/{club.Id}/chronicle?page=2&pageSize=2", JsonOptions);

@@ -83,6 +83,13 @@ public sealed class Outing : AggregateRoot
         return !IsCancelled && today >= Details.DepartureDate;
     }
 
+    // P2 of the outing wrap-up: the statistics and the attendance are available from the departure day,
+    // and never for a cancelled outing.
+    public bool CanBeWrappedUpOn(DateOnly today)
+    {
+        return !IsCancelled && today >= Details.DepartureDate;
+    }
+
     // P3: the departure date is from three to seven days after today.
     private static void EnsureDepartureDate(DateOnly departureDate, DateOnly today)
     {
