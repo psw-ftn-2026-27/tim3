@@ -1,6 +1,7 @@
 using Games.Application;
 using Games.Domain.Competitions;
 using Games.Domain.ExplorerExperiences;
+using Games.Domain.Lobbies;
 using Games.Domain.LocationChallenges;
 using Games.Domain.PersonalGoals;
 using Games.Domain.QuizParticipations;
@@ -11,6 +12,7 @@ using Games.Domain.ThematicChallengeParticipations;
 using Games.Domain.ThematicChallenges;
 using Games.Infrastructure.Persistence.Competitions;
 using Games.Infrastructure.Persistence.ExplorerExperiences;
+using Games.Infrastructure.Persistence.Lobbies;
 using Games.Infrastructure.Persistence.LocationChallengeParticipations;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.PersonalGoals;
@@ -39,6 +41,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<PersonalGoal> PersonalGoals => Set<PersonalGoal>();
     public DbSet<ThematicChallengeParticipation> ThematicChallengeParticipations => Set<ThematicChallengeParticipation>();
     public DbSet<Competition> Competitions => Set<Competition>();
+    public DbSet<Lobby> Lobbies => Set<Lobby>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -54,5 +57,6 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigurePersonalGoals();
         builder.ConfigureThematicChallengeParticipations();
         builder.ConfigureCompetitions();
+        builder.ConfigureLobbies();
     }
 }

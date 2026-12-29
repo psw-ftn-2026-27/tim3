@@ -2,6 +2,7 @@ using System.Net;
 using FluentAssertions;
 using Games.Domain.Chains;
 using Games.Domain.Competitions;
+using Games.Domain.Lobbies;
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallenges;
 using Games.Infrastructure.Persistence;
@@ -114,6 +115,22 @@ public class CompetitionLifecycleCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         assertContext.Competitions.Single(competition => competition.Id == competitionId)
             .Status.Should().Be(CompetitionStatus.Retired);
+    }
+
+    [Fact]
+    public async Task Retired_competition_is_stored_together_with_its_closed_lobby()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var competitionId = CompetitionSeed.ActiveTeamRaceWithLobby.Id;
+
+        var response = await client.PostAsync($"/api/games/competitions/{competitionId}/retire", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.Competitions.Single(competition => competition.Id == competitionId)
+            .Status.Should().Be(CompetitionStatus.Retired);
+        assertContext.Lobbies.Single(lobby => lobby.Id == LobbySeed.WaitingTeamLobbyOpenedByExplorer.Id)
+            .StateAt(DateTime.UtcNow).Should().Be(LobbyState.Closed);
     }
 
     [Fact]

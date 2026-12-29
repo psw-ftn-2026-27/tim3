@@ -1,8 +1,10 @@
 using Games.Application.Competitions;
+using Games.Application.Lobbies;
 using Games.Application.LocationChallenges;
 using Games.Application.Quizzes;
 using Games.Application.SocialChallenges;
 using Games.Domain.Competitions;
+using Games.Domain.Lobbies;
 using Shared.Domain.Exceptions;
 
 namespace Games.Application.CompetitionLifecycle;
@@ -13,7 +15,9 @@ public sealed class CompetitionLifecycleService
     private readonly IQuizRepository _quizRepository;
     private readonly ISocialChallengeRepository _socialChallengeRepository;
     private readonly ILocationChallengeRepository _locationChallengeRepository;
+    private readonly ILobbyRepository _lobbyRepository;
     private readonly CompetitionPublishing _competitionPublishing;
+    private readonly CompetitionGathering _competitionGathering;
     private readonly IUnitOfWork _unitOfWork;
 
     public CompetitionLifecycleService(
@@ -21,14 +25,18 @@ public sealed class CompetitionLifecycleService
         IQuizRepository quizRepository,
         ISocialChallengeRepository socialChallengeRepository,
         ILocationChallengeRepository locationChallengeRepository,
+        ILobbyRepository lobbyRepository,
         CompetitionPublishing competitionPublishing,
+        CompetitionGathering competitionGathering,
         IUnitOfWork unitOfWork)
     {
         _competitionRepository = competitionRepository;
         _quizRepository = quizRepository;
         _socialChallengeRepository = socialChallengeRepository;
         _locationChallengeRepository = locationChallengeRepository;
+        _lobbyRepository = lobbyRepository;
         _competitionPublishing = competitionPublishing;
+        _competitionGathering = competitionGathering;
         _unitOfWork = unitOfWork;
     }
 
@@ -45,12 +53,13 @@ public sealed class CompetitionLifecycleService
     }
 
     // Retiring, reactivating and archiving leave the chain as it is, because the status of the competition alone
-    // decides whether it is on offer.
+    // decides whether it is on offer. Retiring also closes a lobby whose game has not begun.
     public async Task RetireAsync(Guid competitionId)
     {
         var competition = await GetCompetitionAsync(competitionId);
+        var latestLobby = await _lobbyRepository.GetLatestOfCompetitionAsync(competitionId);
 
-        competition.Retire();
+        _competitionGathering.Retire(competition, latestLobby, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

@@ -1,0 +1,72 @@
+<article class="card stack">
+  @if (renaming()) {
+    <app-team-name-form
+      submitLabel="Save"
+      [fieldId]="'team-name-' + team().id"
+      [initialName]="team().name"
+      [pending]="pending()"
+      [error]="error()"
+      (save)="rename.emit($event)"
+      (cancelled)="renameCancelled.emit()"
+    />
+  } @else {
+    <div class="head">
+      <h3>{{ team().name }}</h3>
+      @if (isMyTeam()) {
+        <span class="badge">Your team</span>
+      }
+    </div>
+  }
+
+  <p class="meta">{{ members().length }} / {{ maxSize() }} members</p>
+
+  <ul class="members">
+    @for (member of shownMembers(); track member.explorerId) {
+      <li>{{ member.displayName }}</li>
+    }
+  </ul>
+
+  @if (error() && !renaming()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="actions">
+    @if (hasMore()) {
+      <button
+        class="button"
+        type="button"
+        [attr.aria-expanded]="expanded()"
+        (click)="expanded.set(!expanded())"
+      >
+        {{ expanded() ? 'Show less' : 'View all' }}
+      </button>
+    }
+    @if (canChooseTeam()) {
+      @if (isMyTeam()) {
+        <button class="button" type="button" [disabled]="pending()" (click)="leave.emit()">
+          Leave team
+        </button>
+      } @else {
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="join.emit()"
+        >
+          Join team
+        </button>
+      }
+    }
+    @if (isMadeByMe() && !renaming()) {
+      <button
+        class="button"
+        type="button"
+        [id]="'rename-' + team().id"
+        [disabled]="pending()"
+        (click)="renameRequested.emit()"
+      >
+        Rename
+      </button>
+    }
+  </div>
+</article>

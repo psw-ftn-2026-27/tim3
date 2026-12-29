@@ -370,6 +370,48 @@ export interface EditCompetitionDto {
   maxDurationInMinutes: number;
 }
 
+export type LobbyState = 'Waiting' | 'Countdown' | 'Playing' | 'Closed';
+
+export interface ActiveCompetitionDto {
+  id: string;
+  name: string;
+  description: string;
+  type: CompetitionType;
+  experienceGained: number;
+  gatheringLatitude: number;
+  gatheringLongitude: number;
+  lobbyId: string | null;
+  lobbyState: LobbyState | null;
+}
+
+export interface LobbyPlayerDto {
+  explorerId: string;
+  displayName: string;
+  teamId: string | null;
+}
+
+export interface LobbyTeamDto {
+  id: string;
+  name: string;
+  createdBy: string;
+}
+
+export interface LobbyDto {
+  id: string;
+  state: LobbyState;
+  secondsLeft: number | null;
+  openedBy: string;
+  hostId: string;
+  hostName: string;
+  players: LobbyPlayerDto[];
+  teams: LobbyTeamDto[];
+  competition: CompetitionDto;
+}
+
+export interface TeamNameDto {
+  name: string;
+}
+
 export interface TotalExperienceDto {
   totalExperience: number;
   currentTitle: string;

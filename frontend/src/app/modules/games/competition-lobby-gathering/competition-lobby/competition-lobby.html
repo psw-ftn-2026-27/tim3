@@ -1,0 +1,254 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/games"><span aria-hidden="true">← </span>Back to Games</a>
+  </div>
+
+  @if (lobby.isLoading() && lastLobby() === null) {
+    <p class="loading">Loading the lobby...</p>
+  } @else if (loadFailed()) {
+    @switch (lobbyErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see the lobby</h2>
+          <p>Lobbies are for logged-in explorers, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only explorers can gather in a lobby</h2>
+          <p>Explorers gather on location to compete live.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This lobby does not exist</h2>
+          <p>Find the open lobbies on the Competitions tab of the Games page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the lobby</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="lobby.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (lastLobby(); as value) {
+    <h1>{{ value.competition.name }}</h1>
+
+    @if (connectionLost()) {
+      <p class="error" role="alert">
+        The connection was lost, so the lobby may have changed. Trying again every 5 seconds.
+      </p>
+    }
+
+    <section class="card stack">
+      <!-- Only a change of the state is read out; the time below changes every second. -->
+      <div role="status">
+        @switch (value.state) {
+          @case ('Waiting') {
+            <h2>Waiting for players</h2>
+          }
+          @case ('Countdown') {
+            <h2>The game is about to start</h2>
+          }
+          @case ('Playing') {
+            <h2>The game has started</h2>
+          }
+          @case ('Closed') {
+            <h2>This lobby is closed</h2>
+          }
+        }
+      </div>
+
+      @if (value.state === 'Closed') {
+        <p>You can gather for a competition again from its card on the Competitions tab.</p>
+        <div>
+          <a class="button button--primary" routerLink="/games">Back to Games</a>
+        </div>
+      } @else {
+        @if (timeLeft(); as time) {
+          <p>
+            {{ value.state === 'Countdown' ? 'Starts in' : 'Time left to start' }}
+            <strong class="time">{{ time }}</strong>
+          </p>
+        }
+        <p class="meta">Hosted by {{ value.hostName }}</p>
+
+        <div class="actions">
+          @if (canJoin()) {
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="pending()"
+              (click)="join()"
+            >
+              Join
+            </button>
+          }
+          @if (canStart()) {
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="pending()"
+              (click)="start()"
+            >
+              Start
+            </button>
+          }
+          @if (canLeave()) {
+            <button class="button" type="button" [disabled]="pending()" (click)="leave()">
+              Leave
+            </button>
+          }
+          @if (canClose()) {
+            <button class="button" type="button" [disabled]="pending()" (click)="close()">
+              Close
+            </button>
+          }
+        </div>
+
+        @if (lobbyError()) {
+          <p class="error" role="alert">{{ lobbyError() }}</p>
+        }
+      }
+    </section>
+
+    @if (value.state !== 'Closed') {
+      <p class="meta map-hint">
+        @if (canJoin()) {
+          Click the map to set your position. You can join within 50 metres of the gathering
+          location.
+        } @else {
+          The map shows the gathering location.
+        }
+      </p>
+      <app-location-map
+        [locations]="gatheringLocations()"
+        [positionSettable]="canJoin()"
+        [settingPosition]="true"
+        [position]="position()"
+        [positionMissing]="positionMissing()"
+        (positionSet)="setPosition($event)"
+      />
+      @if (positionError()) {
+        <p class="error" role="alert">{{ positionError() }}</p>
+      }
+
+      @if (value.competition.type === 'Team') {
+        <section class="stack">
+          <div class="page-head">
+            <h2>Teams ({{ teams().length }} / {{ value.competition.maxParticipants }})</h2>
+            @if (canLeave() && !creatingTeam()) {
+              <button
+                id="create-team"
+                class="button"
+                type="button"
+                [disabled]="pending()"
+                (click)="openCreateForm()"
+              >
+                Create team
+              </button>
+            }
+          </div>
+
+          @if (canLeave() && creatingTeam()) {
+            <div class="card">
+              <app-team-name-form
+                fieldId="team-name-new"
+                submitLabel="Create team"
+                [pending]="pending()"
+                [error]="createError()"
+                (save)="createTeam($event)"
+                (cancelled)="closeCreateForm()"
+              />
+            </div>
+          }
+
+          @if (teams().length === 0) {
+            <p class="empty">
+              No teams yet.
+              {{ canJoin() ? 'Join the lobby to create the first one.' : 'Create the first one.' }}
+            </p>
+          } @else {
+            <div class="grid">
+              @for (item of teams(); track item.team.id) {
+                <app-lobby-team-card
+                  [team]="item.team"
+                  [members]="item.members"
+                  [maxSize]="value.competition.maxTeamSize"
+                  [explorerId]="explorerId()"
+                  [canChooseTeam]="canLeave()"
+                  [renaming]="renamingId() === item.team.id"
+                  [pending]="pending()"
+                  [error]="teamError()?.teamId === item.team.id ? teamError()!.message : null"
+                  (join)="joinTeam(item.team.id)"
+                  (leave)="leaveTeam(item.team.id)"
+                  (renameRequested)="openRenameForm(item.team.id)"
+                  (rename)="renameTeam(item.team.id, $event)"
+                  (renameCancelled)="closeRenameForm(item.team.id)"
+                />
+              }
+            </div>
+          }
+
+          @if (playersWithoutTeam().length > 0) {
+            <div class="card stack">
+              <h2>Without a team ({{ playersWithoutTeam().length }})</h2>
+              <ul class="list">
+                @for (player of playersWithoutTeam(); track player.explorerId) {
+                  <li>{{ player.displayName }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </section>
+      } @else {
+        <section class="card stack">
+          <h2>Players ({{ value.players.length }} / {{ value.competition.maxParticipants }})</h2>
+          <ul class="list">
+            @for (player of value.players; track player.explorerId) {
+              <li>{{ player.displayName }}</li>
+            } @empty {
+              <li class="empty">Nobody has joined yet. Be the first at the gathering location.</li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="card stack">
+        <h2>Challenges</h2>
+        <p>{{ value.competition.description }}</p>
+        <p class="meta">
+          {{ value.competition.experienceGained }} XP for the first place · at most
+          {{ value.competition.maxDurationInMinutes }} minutes
+        </p>
+        <ul class="list">
+          @for (challenge of value.competition.chain; track challenge.id) {
+            <li>
+              {{ challenge.name }}
+              <p class="meta">
+                {{ typeLabel(challenge) }}
+                @if (challenge.latitude !== null && challenge.longitude !== null) {
+                  · starts at {{ challenge.latitude.toFixed(5) }},
+                  {{ challenge.longitude.toFixed(5) }}
+                }
+              </p>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

@@ -1,5 +1,5 @@
 using Games.Application.Chains;
-using Games.Application.CompetitionAuthoring;
+using Games.Application.Competitions;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;
 using Games.Application.Quizzes;

@@ -8,11 +8,13 @@ import { LocationMap, MapLocation } from '../../../shared/map/location-map/locat
 import { focusElement } from '../../../shared/util/focus-element';
 import { TabTransition } from '../../../shared/util/tab-transition';
 import {
+  ActiveCompetitionDto,
   CurrentThematicChallengesToSolveDto,
   LocationChallengeToSolveDto,
   PublishedQuizDto,
   PublishedSocialChallengeDto,
 } from '../api/games-api-types';
+import { CompetitionLobbyGathering } from '../competition-lobby-gathering/competition-lobby-gathering';
 import { LocationChallengeSolving } from '../location-challenge-solving/location-challenge-solving';
 import { commandFailure, QuizPlaying } from '../quiz-playing/quiz-playing';
 import { SocialChallengePlaying } from '../social-challenge-playing/social-challenge-playing';
@@ -20,7 +22,7 @@ import { CurrentThematicChallengeToSolveCard } from '../thematic-challenge-solvi
 
 const PAGE_SIZE = 20;
 
-type GamesTab = 'quizzes' | 'social' | 'location';
+type GamesTab = 'quizzes' | 'social' | 'location' | 'competitions';
 
 @Component({
   imports: [CurrentThematicChallengeToSolveCard, LocationMap, RouterLink],
@@ -33,6 +35,7 @@ export class GamesHome {
   private readonly quizPlaying = inject(QuizPlaying);
   private readonly socialChallengePlaying = inject(SocialChallengePlaying);
   private readonly locationChallengeSolving = inject(LocationChallengeSolving);
+  private readonly competitionLobbyGathering = inject(CompetitionLobbyGathering);
   private readonly router = inject(Router);
   private readonly tabTransition = inject(TabTransition);
 
@@ -137,6 +140,34 @@ export class GamesHome {
     })),
   );
 
+  // Only explorers gather in lobbies, so the active competitions are read only for them.
+  protected readonly competitionPage = signal(1);
+  protected readonly competitions = httpResource<PageResult<ActiveCompetitionDto>>(() =>
+    this.isExplorer()
+      ? `/api/games/competitions/active?page=${this.competitionPage()}&pageSize=${PAGE_SIZE}`
+      : undefined,
+  );
+
+  protected readonly competitionsErrorStatus = computed(() => {
+    const failure = this.competitions.error();
+    return failure instanceof HttpErrorResponse ? failure.status : null;
+  });
+
+  protected readonly competitionList = computed(() =>
+    this.competitions.hasValue() ? this.competitions.value().items : [],
+  );
+
+  protected readonly competitionPageCount = computed(() =>
+    this.competitions.hasValue() ? Math.ceil(this.competitions.value().totalCount / PAGE_SIZE) : 0,
+  );
+
+  protected readonly gatheringLocations = computed<MapLocation[]>(() =>
+    this.competitionList().map((competition) => ({
+      latitude: competition.gatheringLatitude,
+      longitude: competition.gatheringLongitude,
+    })),
+  );
+
   // The one map of the page shows what the open tab lists.
   protected readonly mapLocations = computed<MapLocation[]>(() => {
     switch (this.tab()) {
@@ -146,6 +177,8 @@ export class GamesHome {
         return this.socialChallengeLocations();
       case 'location':
         return this.startLocations();
+      case 'competitions':
+        return this.gatheringLocations();
     }
   });
 
@@ -181,6 +214,9 @@ export class GamesHome {
 
   // The failed activation, shown on the card of the location challenge.
   protected readonly locationError = signal<{ challengeId: string; message: string } | null>(null);
+
+  // The failed opening of a lobby, shown on the card of the competition.
+  protected readonly lobbyError = signal<{ competitionId: string; message: string } | null>(null);
 
   constructor() {
     // Administrators do not play, so Games opens on the quizzes they manage.
@@ -259,6 +295,22 @@ export class GamesHome {
       await this.router.navigate(['/games/location-challenges', challengeId, 'play']);
     } catch (error) {
       this.locationError.set({ challengeId, message: commandFailure(error) });
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // A lobby is opened from anywhere, so the position is not sent. The usual reason for a refusal is
+  // that somebody else has just opened one, so the list is read again to show it.
+  protected async openLobby(competitionId: string): Promise<void> {
+    this.pending.set(true);
+    this.lobbyError.set(null);
+    try {
+      const lobbyId = await this.competitionLobbyGathering.open(competitionId);
+      await this.router.navigate(['/games/lobbies', lobbyId]);
+    } catch (error) {
+      this.lobbyError.set({ competitionId, message: commandFailure(error) });
+      this.competitions.reload();
     } finally {
       this.pending.set(false);
     }
