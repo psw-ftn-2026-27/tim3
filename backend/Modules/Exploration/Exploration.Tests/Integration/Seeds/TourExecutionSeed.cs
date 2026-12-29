@@ -32,6 +32,13 @@ internal static class TourExecutionSeed
     public static readonly Guid TouristWhoBoughtTheGalleriesId = Guid.Parse("30000000-0000-0000-0000-000000000004");
     public static readonly TourExecution TouristWhoBoughtTheGalleriesCompletedTheOldTown;
 
+    // Used only for suggestions: one has no tour left to be offered, the other gets a tour whose paths
+    // are not available.
+    public static readonly Guid TouristWithoutAnyTourLeftId = Guid.Parse("30000000-0000-0000-0000-000000000005");
+    public static readonly Guid TouristWithoutAvailablePathsId = Guid.Parse("30000000-0000-0000-0000-000000000006");
+    public static readonly TourExecution TouristWithoutAnyTourLeftCompletedTheStrand;
+    public static readonly TourExecution TouristWithoutAvailablePathsCompletedTheStrand;
+
     static TourExecutionSeed()
     {
         var oldTown = TourSeed.PublishedOldTownWithHiddenMiddleKeyPoint;
@@ -78,6 +85,13 @@ internal static class TourExecutionSeed
         TouristCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[0].Id, false);
         TouristCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[1].Id, true);
 
+        TouristWithoutAnyTourLeftCompletedTheStrand = new(TouristWithoutAnyTourLeftId, strand.Id, new GeoLocation(45.2420, 19.8570));
+        TouristWithoutAnyTourLeftCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[0].Id, false);
+        TouristWithoutAnyTourLeftCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[1].Id, true);
+        TouristWithoutAvailablePathsCompletedTheStrand = new(TouristWithoutAvailablePathsId, strand.Id, new GeoLocation(45.2420, 19.8570));
+        TouristWithoutAvailablePathsCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[0].Id, false);
+        TouristWithoutAvailablePathsCompletedTheStrand.ReachKeyPoint(strand.KeyPoints[1].Id, true);
+
         var monasteries = TourSeed.PublishedMonasteries;
         TouristActiveOnTheMonasteriesPastKrusedol = new(TouristOnTheMonasteriesId, monasteries.Id, new GeoLocation(45.1190, 19.9420));
         TouristActiveOnTheMonasteriesPastKrusedol.ReachKeyPoint(monasteries.KeyPoints[0].Id, false);
@@ -91,6 +105,7 @@ internal static class TourExecutionSeed
         LimanPastTheFreeKeyPointsBoughtDuringTheTrial, ThirdExplorerAbandonedLimanPastTheLimanPark,
         SecondExplorerAbandonedTheHomesteadsPastTheFirstHomestead, TouristActiveOnTheStrandPastTheBridge,
         TouristActiveOnTheMonasteriesPastKrusedol, TouristCompletedTheStrand,
-        TouristWhoBoughtTheGalleriesCompletedTheOldTown
+        TouristWhoBoughtTheGalleriesCompletedTheOldTown, TouristWithoutAnyTourLeftCompletedTheStrand,
+        TouristWithoutAvailablePathsCompletedTheStrand
     ];
 }

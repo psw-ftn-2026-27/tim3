@@ -1,9 +1,11 @@
+using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourSuggesting;
 using Exploration.Application.Tours;
 using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Shared.Tests;
 using Xunit;
 
 namespace Exploration.Tests.Integration.TourSuggesting;
@@ -60,5 +62,50 @@ public class TourSuggestingQueryTests : BaseIntegrationTest
         var nextTour = await client.GetFromJsonAsync<NextTourDto>($"{NextTourUrl}/{execution.Id}", JsonOptions);
 
         nextTour.Should().Be(NextTourDto.Unavailable());
+    }
+
+    [Fact]
+    public async Task Tourist_still_gets_the_suggestion_when_only_the_paths_are_unavailable()
+    {
+        var execution = TourExecutionSeed.TouristWithoutAvailablePathsCompletedTheStrand;
+        var client = Factory.CreateClientFor(execution.TouristId, "explorer");
+
+        var nextTour = await client.GetFromJsonAsync<NextTourDto>($"{NextTourUrl}/{execution.Id}", JsonOptions);
+
+        nextTour!.Status.Should().Be(NextTourStatus.Suggested);
+        nextTour.Suggestion!.TourId.Should().Be(TourSeed.PublishedPaidFortressGalleries.Id);
+        nextTour.Suggestion.Path.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Tourist_without_any_tour_left_is_told_there_is_no_suggestion()
+    {
+        var execution = TourExecutionSeed.TouristWithoutAnyTourLeftCompletedTheStrand;
+        var client = Factory.CreateClientFor(execution.TouristId, "explorer");
+
+        var nextTour = await client.GetFromJsonAsync<NextTourDto>($"{NextTourUrl}/{execution.Id}", JsonOptions);
+
+        nextTour.Should().Be(NextTourDto.NoSuggestion());
+    }
+
+    [Fact]
+    public async Task Tourist_gets_no_suggestion_for_a_tour_someone_else_completed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SeventhExplorer, "explorer");
+
+        var response = await client.GetAsync($"{NextTourUrl}/{TourExecutionSeed.SixthExplorerCompletedTheOldTown.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Tourist_gets_no_suggestion_for_a_tour_they_have_not_completed()
+    {
+        var execution = TourExecutionSeed.ThirdExplorerActiveOnTheOldTown;
+        var client = Factory.CreateClientFor(execution.TouristId, "explorer");
+
+        var response = await client.GetAsync($"{NextTourUrl}/{execution.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

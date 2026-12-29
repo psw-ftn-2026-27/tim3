@@ -63,6 +63,20 @@ public class RecommendationsApiTests : BaseIntegrationTest
     }
 
     [Neo4jFact]
+    public async Task Path_with_the_more_frequent_weaker_step_comes_first_and_no_path_returns_to_its_start()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var lookup = await recommendationsApi.GetTourPathsAsync(TourLinkStubSeed.ParkId);
+
+        lookup.Paths.Should().Equal(
+            new TourPath(TourLinkStubSeed.BridgeId, TourLinkStubSeed.TowerId),
+            new TourPath(TourLinkStubSeed.MillId, TourLinkStubSeed.TowerId));
+    }
+
+    [Neo4jFact]
     public async Task Dismissed_tour_stays_dismissed_after_the_links_are_rebuilt()
     {
         using var scope = Factory.Services.CreateScope();

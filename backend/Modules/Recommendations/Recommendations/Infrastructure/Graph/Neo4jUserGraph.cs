@@ -155,41 +155,15 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
             return;
         }
 
-        var followRows = follows
-            .Select(follow => new { followerId = follow.FollowerId.ToString(), followedId = follow.FollowedId.ToString() });
-        var membershipRows = memberships
-            .Select(membership => new { userId = membership.UserId.ToString(), clubId = membership.ClubId.ToString() });
-        var completionRows = completions
-            .Select(completion => new
-            {
-                userId = completion.UserId.ToString(),
-                tourId = completion.TourId.ToString(),
-                completedAt = completion.FirstCompletedAt
-            });
-        var purchaseRows = purchases
-            .Select(purchase => new { userId = purchase.BuyerId.ToString(), tourId = purchase.TourId.ToString() });
-
         await using var session = OpenSession(_driver);
         await EnsureConstraintsAsync(session);
         await session.ExecuteWriteAsync(async transaction =>
         {
             await RunAsync(transaction, "MATCH (node:User|Club|Tour) DETACH DELETE node");
-            foreach (var rows in followRows.Chunk(BatchSize))
-            {
-                await RunAsync(transaction, AddFollowsQuery, new { rows });
-            }
-            foreach (var rows in membershipRows.Chunk(BatchSize))
-            {
-                await RunAsync(transaction, AddMembershipsQuery, new { rows });
-            }
-            foreach (var rows in completionRows.Chunk(BatchSize))
-            {
-                await RunAsync(transaction, AddCompletionsQuery, new { rows });
-            }
-            foreach (var rows in purchaseRows.Chunk(BatchSize))
-            {
-                await RunAsync(transaction, AddPurchasesQuery, new { rows });
-            }
+            await AddLinksAsync(transaction, AddFollowsQuery, follows.Select(ToRow));
+            await AddLinksAsync(transaction, AddMembershipsQuery, memberships.Select(ToRow));
+            await AddLinksAsync(transaction, AddCompletionsQuery, completions.Select(ToRow));
+            await AddLinksAsync(transaction, AddPurchasesQuery, purchases.Select(ToRow));
         });
     }
 
@@ -242,10 +216,43 @@ internal sealed class Neo4jUserGraph : IUserGraph, IDisposable
             "CREATE CONSTRAINT tour_id IF NOT EXISTS FOR (tour:Tour) REQUIRE tour.id IS UNIQUE"));
     }
 
+    private static async Task AddLinksAsync(IAsyncQueryRunner transaction, string query, IEnumerable<object> links)
+    {
+        foreach (var rows in links.Chunk(BatchSize))
+        {
+            await RunAsync(transaction, query, new { rows });
+        }
+    }
+
     private static async Task RunAsync(IAsyncQueryRunner transaction, string query, object? parameters = null)
     {
         var cursor = await transaction.RunAsync(query, parameters);
         await cursor.ConsumeAsync();
+    }
+
+    private static object ToRow(UserFollow follow)
+    {
+        return new { followerId = follow.FollowerId.ToString(), followedId = follow.FollowedId.ToString() };
+    }
+
+    private static object ToRow(UserClubMembership membership)
+    {
+        return new { userId = membership.UserId.ToString(), clubId = membership.ClubId.ToString() };
+    }
+
+    private static object ToRow(TourCompletion completion)
+    {
+        return new
+        {
+            userId = completion.UserId.ToString(),
+            tourId = completion.TourId.ToString(),
+            completedAt = completion.FirstCompletedAt
+        };
+    }
+
+    private static object ToRow(TourPurchase purchase)
+    {
+        return new { userId = purchase.BuyerId.ToString(), tourId = purchase.TourId.ToString() };
     }
 
     private static List<string> ToStrings(IReadOnlyList<Guid> ids)
