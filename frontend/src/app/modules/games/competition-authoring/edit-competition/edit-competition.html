@@ -5,7 +5,12 @@
     >
   </div>
 
-  <h1>Edit competition{{ competition.hasValue() ? ': ' + competition.value().name : '' }}</h1>
+  <!-- Only a draft can be edited, so the title of any other competition does not promise it. -->
+  @if (competition.hasValue() && competition.value().status !== 'Draft') {
+    <h1>Competition: {{ competition.value().name }}</h1>
+  } @else {
+    <h1>Edit competition{{ competition.hasValue() ? ': ' + competition.value().name : '' }}</h1>
+  }
 
   <!-- While the competition reloads after a command, the form stays with what was typed in it. -->
   @if (competition.isLoading() && !competition.hasValue()) {
@@ -50,11 +55,129 @@
       }
     }
   } @else if (competition.value(); as value) {
-    <div class="card stack">
-      <h2>Details</h2>
+    <section class="card stack">
+      <h2>Status</h2>
       <p class="meta status">
         <span class="badge">{{ value.status }}</span>
       </p>
+
+      @if (confirmingAction(); as action) {
+        <div class="confirm">
+          @switch (action) {
+            @case ('publish') {
+              <p>
+                Publish this competition and every challenge in its chain? The last saved details
+                are published, and they cannot be changed afterwards.
+              </p>
+            }
+            @case ('archive') {
+              <p>Archive this competition? An archived competition can never be offered again.</p>
+            }
+            @case ('delete') {
+              <p>
+                Delete this competition and every challenge in its chain permanently? This cannot be
+                undone.
+              </p>
+            }
+          }
+          <div class="add-links">
+            <button
+              id="confirm-action"
+              class="button button--primary"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="confirmAction(action)"
+            >
+              @switch (action) {
+                @case ('publish') {
+                  Publish competition
+                }
+                @case ('archive') {
+                  Archive competition
+                }
+                @case ('delete') {
+                  Delete permanently
+                }
+              }
+            </button>
+            <button
+              class="button"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="cancelAction(action)"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      } @else if (value.status !== 'Archived') {
+        <div class="add-links">
+          @if (value.status === 'Draft') {
+            <button
+              id="ask-publish"
+              class="button button--primary"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="askToConfirm('publish')"
+            >
+              Publish
+            </button>
+          }
+          @if (value.status === 'Active') {
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="retire()"
+            >
+              Retire
+            </button>
+          }
+          @if (value.status === 'Retired') {
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="reactivate()"
+            >
+              Reactivate
+            </button>
+          }
+          @if (value.status === 'Draft' || value.status === 'Retired') {
+            <button
+              id="ask-archive"
+              class="button"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="askToConfirm('archive')"
+            >
+              Archive
+            </button>
+          }
+          @if (value.status === 'Draft') {
+            <button
+              id="ask-delete"
+              class="button"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="askToConfirm('delete')"
+            >
+              Delete
+            </button>
+          }
+        </div>
+      }
+
+      @if (statusError()) {
+        <p id="status-error" class="error" role="alert" tabindex="-1">{{ statusError() }}</p>
+      }
+      @if (statusSuccess()) {
+        <p id="status-success" class="success" role="status" tabindex="-1">{{ statusSuccess() }}</p>
+      }
+    </section>
+
+    <div class="card stack">
+      <h2>Details</h2>
 
       @if (value.status === 'Draft') {
         <app-competition-form
@@ -68,27 +191,45 @@
           <p class="success" role="status">{{ success() }}</p>
         }
       } @else {
-        <p>{{ value.name }}</p>
+        <p>{{ value.description }}</p>
+        <dl class="facts">
+          <div>
+            <dt class="meta">Type</dt>
+            <dd>{{ value.type }}</dd>
+          </div>
+          <div>
+            <dt class="meta">XP for the first place</dt>
+            <dd>{{ value.experienceGained }}</dd>
+          </div>
+          <div>
+            <dt class="meta">
+              {{ value.type === 'Team' ? 'Maximum number of teams' : 'Maximum number of players' }}
+            </dt>
+            <dd>{{ value.maxParticipants }}</dd>
+          </div>
+          @if (value.maxTeamSize !== null) {
+            <div>
+              <dt class="meta">Maximum number of team members</dt>
+              <dd>{{ value.maxTeamSize }}</dd>
+            </div>
+          }
+          <div>
+            <dt class="meta">Maximum duration (min)</dt>
+            <dd>{{ value.maxDurationInMinutes }}</dd>
+          </div>
+          <div>
+            <dt class="meta">Gathering location</dt>
+            <dd>
+              {{ value.gatheringLatitude.toFixed(5) }}, {{ value.gatheringLongitude.toFixed(5) }}
+            </dd>
+          </div>
+        </dl>
         <p class="meta">A competition can be changed only while it is a draft.</p>
       }
     </div>
 
     <section class="card stack">
       <h2>Chain</h2>
-
-      <app-location-map
-        [locations]="placeLocations()"
-        [pickingPin]="true"
-        (pinPicked)="pickPlace($event)"
-      />
-      <p class="meta picked-pin" role="status">
-        @if (pickedPlace(); as name) {
-          Selected pin: {{ name }}
-        } @else {
-          The map shows the saved gathering location and the challenges. Click a pin to see which
-          one it is.
-        }
-      </p>
 
       @if (chainError()) {
         <p id="chain-error" class="error" role="alert" tabindex="-1">{{ chainError() }}</p>
@@ -181,6 +322,20 @@
           }
         </div>
       }
+
+      <app-location-map
+        [locations]="placeLocations()"
+        [pickingPin]="true"
+        (pinPicked)="pickPlace($event)"
+      />
+      <p class="meta picked-pin" role="status">
+        @if (pickedPlace(); as name) {
+          Selected pin: {{ name }}
+        } @else {
+          The map shows the saved gathering location and the challenges. Click a pin to see which
+          one it is.
+        }
+      </p>
     </section>
   }
 </div>

@@ -70,9 +70,10 @@ public sealed class Quiz : AggregateRoot
             QuizStatus.Draft, QuizStatus.Retired);
     }
 
-    // P4 of thematic challenge publication: a quiz in the chain is published with its thematic challenge,
-    // under the same conditions as Publish. Only ThematicChallengePublishing calls it, so the messages name the quiz.
-    public void PublishWithThematicChallenge()
+    // P4 of thematic challenge publication and of the competition lifecycle: a quiz in a chain is published with its
+    // thematic challenge or competition, under the same conditions as Publish. Only ThematicChallengePublishing and
+    // CompetitionPublishing call it, so the messages name the quiz.
+    public void PublishWithChain()
     {
         var subject = $"The quiz \"{Details.Title}\" in the chain";
         EnsurePublishable(subject);

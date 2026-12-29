@@ -1,6 +1,7 @@
 using Games.Application;
 using Games.Application.Chains;
 using Games.Application.CompetitionAuthoring;
+using Games.Application.CompetitionLifecycle;
 using Games.Application.Competitions;
 using Games.Application.ExperienceCount;
 using Games.Application.ExperienceProgress;
@@ -26,6 +27,7 @@ using Games.Application.ThematicChallengeParticipations;
 using Games.Application.ThematicChallenges;
 using Games.Application.ThematicChallengeSolving;
 using Games.Contracts;
+using Games.Domain.Competitions;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.LocationChallenges;
 using Games.Domain.PersonalGoals;
@@ -122,6 +124,8 @@ public static class GamesModuleExtensions
         services.AddScoped<PersonalGoalsQueries>();
         services.AddScoped<CompetitionAuthoringService>();
         services.AddScoped<CompetitionAuthoringQueries>();
+        services.AddScoped<CompetitionPublishing>();
+        services.AddScoped<CompetitionLifecycleService>();
         services.AddScoped<IGamesApi, GamesApi>();
 
         return services;

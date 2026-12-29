@@ -87,6 +87,23 @@ public class QuizPlayTests
     }
 
     [Fact]
+    public void Published_quiz_from_a_competition_cannot_be_started()
+    {
+        var quiz = new Quiz(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 0), new ChainMembership(ChainKind.Competition, Guid.NewGuid()));
+        quiz.AddQuestion("Koliko je stara Sahat kula?", [new Answer("Oko 300 godina", true), new Answer("Oko 50 godina", false)]);
+        quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
+        quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
+        quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 0), QuizLocation);
+        quiz.PublishWithChain();
+        var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
+
+        var activation = () => _quizPlay.Activate(quiz, participation, null, new Position(QuizLocation, Now), Now);
+
+        activation.Should().Throw<DomainException>();
+        participation.CurrentPass.Should().Be(0);
+    }
+
+    [Fact]
     public void End_of_the_first_pass_solves_the_quiz_with_the_correct_share_of_experience_rounded_down()
     {
         var quiz = CreatePublishedQuiz();
@@ -157,7 +174,7 @@ public class QuizPlayTests
         quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
         quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
         quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), QuizLocation);
-        quiz.PublishWithThematicChallenge();
+        quiz.PublishWithChain();
         var thematicParticipation = new ThematicChallengeParticipation(WellKnownUsers.Explorer, thematicChallenge.Id);
         thematicParticipation.Activate(Guid.NewGuid());
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);
@@ -179,7 +196,7 @@ public class QuizPlayTests
         quiz.AddQuestion("Na kojoj reci je tvrđava?", [new Answer("Dunav", true), new Answer("Sava", false)]);
         quiz.AddQuestion("Kako se zove tvrđavski festival?", [new Answer("Exit", true), new Answer("Zmajevi", false)]);
         quiz.UpdateDetails(new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50), QuizLocation);
-        quiz.PublishWithThematicChallenge();
+        quiz.PublishWithChain();
         var thematicParticipation = new ThematicChallengeParticipation(WellKnownUsers.Explorer, thematicChallenge.Id);
         thematicParticipation.Activate(quiz.Id);
         var participation = new QuizParticipation(quiz.Id, WellKnownUsers.Explorer);

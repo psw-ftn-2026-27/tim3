@@ -34,11 +34,11 @@ public sealed class ThematicChallengePublishing
 
         foreach (var quiz in quizzes)
         {
-            quiz.PublishWithThematicChallenge();
+            quiz.PublishWithChain();
         }
         foreach (var socialChallenge in socialChallenges)
         {
-            socialChallenge.PublishWithThematicChallenge();
+            socialChallenge.PublishWithChain();
         }
     }
 }

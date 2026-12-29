@@ -89,6 +89,39 @@ public sealed class Competition : AggregateRoot
         EnsureDraft("The chain of a competition can be changed only while it is a draft.");
     }
 
+    // P1 of the lifecycle: only a draft is published. The rules about the chain live in CompetitionPublishing,
+    // which is the only caller.
+    public void Publish() => TransitionTo(CompetitionStatus.Active,
+        "Only a draft competition can be published.",
+        CompetitionStatus.Draft);
+
+    public void Retire() => TransitionTo(CompetitionStatus.Retired,
+        "Only an active competition can be retired.",
+        CompetitionStatus.Active);
+
+    public void Reactivate() => TransitionTo(CompetitionStatus.Active,
+        "Only a retired competition can be reactivated.",
+        CompetitionStatus.Retired);
+
+    public void Archive() => TransitionTo(CompetitionStatus.Archived,
+        "Only a draft or retired competition can be archived.",
+        CompetitionStatus.Draft, CompetitionStatus.Retired);
+
+    public void EnsureDeletable()
+    {
+        EnsureDraft("Only a draft competition can be deleted.");
+    }
+
+    private void TransitionTo(CompetitionStatus target, string errorMessage, params CompetitionStatus[] allowedFrom)
+    {
+        if (!allowedFrom.Contains(Status))
+        {
+            throw new DomainException(errorMessage);
+        }
+
+        Status = target;
+    }
+
     private void EnsureDraft(string errorMessage)
     {
         if (Status != CompetitionStatus.Draft)
