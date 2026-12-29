@@ -45,6 +45,12 @@ public sealed record Boundary
             || middlesOfParts.All(other.HasOnBorder);
     }
 
+    // The border belongs to the boundary, so a point on it is contained too.
+    public bool Contains(Coordinates point)
+    {
+        return HasOnBorder(point) || HasInside(point);
+    }
+
     // A record compares a list by reference. Two boundaries are equal when they have the same
     // points in the same order.
     public bool Equals(Boundary? other)

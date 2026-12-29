@@ -180,6 +180,46 @@ public class MapsApiTests : BaseIntegrationTest
         await finding.Should().ThrowAsync<DomainException>();
     }
 
+    [Fact]
+    public async Task Another_module_gets_all_neighbourhoods_with_the_points_of_their_boundaries_in_order()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var mapsApi = scope.ServiceProvider.GetRequiredService<IMapsApi>();
+        var expected = NeighbourhoodSeed.All.Select(neighbourhood => new NeighbourhoodArea(
+            neighbourhood.Id,
+            neighbourhood.Name,
+            neighbourhood.Boundary.Points.Select(point => new MapLocation(point.Latitude, point.Longitude)).ToList()));
+
+        var neighbourhoods = await mapsApi.GetNeighbourhoodsAsync();
+
+        neighbourhoods.Should().BeEquivalentTo(expected,
+            options => options.WithStrictOrderingFor(neighbourhood => neighbourhood.Boundary));
+    }
+
+    [Fact]
+    public async Task Another_module_gets_the_neighbourhood_of_each_location_in_the_order_asked_and_none_outside_all()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var mapsApi = scope.ServiceProvider.GetRequiredService<IMapsApi>();
+        List<MapLocation> locations = [new(45.26, 19.86), new(45.40, 19.84), new(45.26, 19.84), new(45.26, 19.86)];
+
+        var ids = await mapsApi.FindNeighbourhoodIdsAsync(locations);
+
+        var riverside = NeighbourhoodSeed.RiversideSharingASideWithOldTown.Id;
+        ids.Should().Equal(riverside, null, NeighbourhoodSeed.OldTown.Id, riverside);
+    }
+
+    [Fact]
+    public async Task Neighbourhoods_are_not_looked_up_when_one_of_the_locations_is_outside_the_allowed_range()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var mapsApi = scope.ServiceProvider.GetRequiredService<IMapsApi>();
+
+        var finding = () => mapsApi.FindNeighbourhoodIdsAsync([new(45.26, 19.84), new(90.1, 19.84)]);
+
+        await finding.Should().ThrowAsync<DomainException>();
+    }
+
     private FakeReverseGeocodingService Geocoding() =>
         (FakeReverseGeocodingService)Factory.Services.GetRequiredService<IReverseGeocodingService>();
 
