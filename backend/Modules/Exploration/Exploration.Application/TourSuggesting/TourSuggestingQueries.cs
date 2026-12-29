@@ -41,10 +41,7 @@ public sealed class TourSuggestingQueries
             return NextTourDto.Unavailable();
         }
 
-        var candidates = new NextTourCandidates(
-            lookup.CommonNextTours.Select(tour => tour.TourId).ToList(),
-            await _tourReadRepository.GetNewestPublishedIdsBySameAuthorAsync(completedTourId),
-            lookup.PopularTourIds);
+        var candidates = await GetCandidatesAsync(completedTourId, lookup);
         var published = await GetPublishedAsync(
             [.. candidates.CommonNext, .. candidates.NewestBySameAuthor, .. candidates.MostPopular]);
         var facts = await GetFactsAsync(touristId, lookup.DismissedTourIds, published);
@@ -54,18 +51,20 @@ public sealed class TourSuggestingQueries
             return NextTourDto.NoSuggestion();
         }
 
-        var pathLookup = await _recommendationsApi.GetTourPathsAsync(nextTour.TourId);
-        if (pathLookup.Status == TourLookupStatus.Unavailable)
-        {
-            return NextTourDto.Unavailable();
-        }
-
         return NextTourDto.Suggested(new TourSuggestionDto(
             nextTour.TourId,
             published[nextTour.TourId].Name,
             nextTour.Reason,
             GetUserCount(nextTour, lookup),
-            await GetPathAsync(nextTour.TourId, pathLookup.Paths, facts)));
+            await GetPathAsync(nextTour.TourId, facts)));
+    }
+
+    private async Task<NextTourCandidates> GetCandidatesAsync(Guid completedTourId, TourCandidateLookup lookup)
+    {
+        return new NextTourCandidates(
+            lookup.CommonNextTours.Select(tour => tour.TourId).ToList(),
+            await _tourReadRepository.GetNewestPublishedIdsBySameAuthorAsync(completedTourId),
+            lookup.PopularTourIds);
     }
 
     private async Task<NextTourFacts> GetFactsAsync(
@@ -81,10 +80,12 @@ public sealed class TourSuggestingQueries
             dismissedTourIds);
     }
 
-    // The most frequent path the tourist may see, or an empty one.
-    private async Task<List<TourNameDto>> GetPathAsync(Guid nextTourId, List<TourPath> paths, NextTourFacts facts)
+    // The most frequent path the tourist may see, or an empty one. The path only adds to the suggestion,
+    // so when the paths are unavailable the lookup is empty and the suggestion is still shown.
+    private async Task<List<TourNameDto>> GetPathAsync(Guid nextTourId, NextTourFacts facts)
     {
-        var tourIdsByPath = paths
+        var lookup = await _recommendationsApi.GetTourPathsAsync(nextTourId);
+        var tourIdsByPath = lookup.Paths
             .Select(path => new List<Guid> { nextTourId, path.SecondTourId, path.ThirdTourId })
             .ToList();
         var published = await GetPublishedAsync(tourIdsByPath.SelectMany(tourIds => tourIds).Distinct().ToList());

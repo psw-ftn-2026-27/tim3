@@ -17,6 +17,14 @@ internal sealed class RecommendationPreferencesRepository : IRecommendationPrefe
         return _dbContext.RecommendationPreferences.SingleOrDefaultAsync(preferences => preferences.UserId == userId);
     }
 
+    public Task<List<Guid>> GetOptedOutUserIdsAsync()
+    {
+        return _dbContext.RecommendationPreferences
+            .Where(preferences => preferences.HasOptedOut)
+            .Select(preferences => preferences.UserId)
+            .ToListAsync();
+    }
+
     public void Add(RecommendationPreferences preferences)
     {
         _dbContext.RecommendationPreferences.Add(preferences);

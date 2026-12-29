@@ -25,6 +25,18 @@ public class TourSuggestingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tour_that_does_not_exist_cannot_be_dismissed()
+    {
+        var missingTourId = Guid.NewGuid();
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.PostAsync($"/api/exploration/tour-suggestions/{missingTourId}/dismiss", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Factory.Recommendations.Dismissals.Should().NotContain((WellKnownUsers.Explorer, missingTourId));
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_dismiss_a_suggested_tour()
     {
         var client = Factory.CreateClient();

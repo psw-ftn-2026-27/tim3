@@ -141,6 +141,10 @@ export interface FollowSuggestionsDto {
   suggestions: FollowSuggestionDto[];
 }
 
+export interface RecommendationSettingsDto {
+  hasOptedOut: boolean;
+}
+
 export interface ProfileSummaryDto {
   followerCount: number;
   followingCount: number;

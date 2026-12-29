@@ -3,7 +3,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Recommendations.Core.GraphBuilding;
-using Recommendations.Core.UserGraph;
 
 namespace Recommendations.Infrastructure.Graph;
 
@@ -12,20 +11,20 @@ namespace Recommendations.Infrastructure.Graph;
 internal sealed class GraphRefreshJob : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IUserGraph _userGraph;
+    private readonly Neo4jConnection _connection;
     private readonly GraphRefreshSignal _refreshSignal;
     private readonly GraphRefreshOptions _options;
     private readonly ILogger<GraphRefreshJob> _logger;
 
     public GraphRefreshJob(
         IServiceScopeFactory scopeFactory,
-        IUserGraph userGraph,
+        Neo4jConnection connection,
         GraphRefreshSignal refreshSignal,
         IOptions<GraphRefreshOptions> options,
         ILogger<GraphRefreshJob> logger)
     {
         _scopeFactory = scopeFactory;
-        _userGraph = userGraph;
+        _connection = connection;
         _refreshSignal = refreshSignal;
         _options = options.Value;
         _logger = logger;
@@ -33,7 +32,7 @@ internal sealed class GraphRefreshJob : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!_userGraph.IsConfigured)
+        if (!_connection.IsConfigured)
         {
             _logger.LogInformation("Neo4j is not configured, so there are no recommendations.");
             return;

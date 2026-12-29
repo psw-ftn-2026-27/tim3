@@ -5,130 +5,68 @@ using Recommendations.Core.UserGraph;
 
 namespace Recommendations.Core;
 
+// The contract as other modules see it. Each question goes to the class that answers it.
 public sealed class RecommendationsApi : IRecommendationsApi
 {
-    // More than is shown, because the asking module drops some of them by its own rules.
-    private const int MaxCandidates = 50;
-
-    private readonly IRecommendationPreferencesRepository _preferencesRepository;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IUserGraph _userGraph;
+    private readonly UserCandidateQueries _userCandidateQueries;
+    private readonly TourCandidateQueries _tourCandidateQueries;
+    private readonly PreferencesService _preferencesService;
     private readonly GraphRefreshSignal _refreshSignal;
 
     public RecommendationsApi(
-        IRecommendationPreferencesRepository preferencesRepository,
-        IUnitOfWork unitOfWork,
-        IUserGraph userGraph,
+        UserCandidateQueries userCandidateQueries,
+        TourCandidateQueries tourCandidateQueries,
+        PreferencesService preferencesService,
         GraphRefreshSignal refreshSignal)
     {
-        _preferencesRepository = preferencesRepository;
-        _unitOfWork = unitOfWork;
-        _userGraph = userGraph;
+        _userCandidateQueries = userCandidateQueries;
+        _tourCandidateQueries = tourCandidateQueries;
+        _preferencesService = preferencesService;
         _refreshSignal = refreshSignal;
     }
 
-    public async Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId)
+    public Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId)
     {
-        var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
-            ?? new RecommendationPreferences(userId);
-
-        var linkedUsers = await _userGraph.FindLinkedUsersAsync(userId, preferences.DismissedUserIds, MaxCandidates);
-        if (linkedUsers is null)
-        {
-            return UserCandidateLookup.Unavailable();
-        }
-
-        return UserCandidateLookup.Available(linkedUsers
-            .Select(linked => new UserCandidate(
-                linked.UserId,
-                linked.SharedFollows.Count > 0,
-                linked.SharedFollows.VisibleCount,
-                linked.SharedClubIds))
-            .ToList());
+        return _userCandidateQueries.GetUserCandidatesAsync(userId);
     }
 
-    public async Task DismissUserAsync(Guid userId, Guid dismissedUserId)
+    public Task DismissUserAsync(Guid userId, Guid dismissedUserId)
     {
-        var preferences = await GetOrAddPreferencesAsync(userId);
-
-        preferences.DismissUser(dismissedUserId);
-        await _unitOfWork.SaveChangesAsync();
+        return _preferencesService.DismissUserAsync(userId, dismissedUserId);
     }
 
-    public async Task<TourCandidateLookup> GetTourCandidatesAsync(Guid userId, Guid completedTourId)
+    public Task<TourCandidateLookup> GetTourCandidatesAsync(Guid userId, Guid completedTourId)
     {
-        var preferences = await _preferencesRepository.GetByUserIdAsync(userId)
-            ?? new RecommendationPreferences(userId);
-
-        var transitions = await FindFrequentTransitionsAsync([completedTourId]);
-        if (transitions is null)
-        {
-            return TourCandidateLookup.Unavailable();
-        }
-        var popularTourIds = await _userGraph.FindPopularTourIdsAsync(userId, preferences.DismissedTourIds, MaxCandidates);
-        if (popularTourIds is null)
-        {
-            return TourCandidateLookup.Unavailable();
-        }
-
-        return TourCandidateLookup.Available(
-            transitions.Select(transition => new CommonNextTour(transition.ToTourId, transition.UserCount)).ToList(),
-            popularTourIds,
-            preferences.DismissedTourIds.ToList());
+        return _tourCandidateQueries.GetTourCandidatesAsync(userId, completedTourId);
     }
 
-    public async Task<TourPathLookup> GetTourPathsAsync(Guid tourId)
+    public Task<TourPathLookup> GetTourPathsAsync(Guid tourId)
     {
-        var firstSteps = await FindFrequentTransitionsAsync([tourId]);
-        if (firstSteps is null)
-        {
-            return TourPathLookup.Unavailable();
-        }
-        var secondSteps = await FindFrequentTransitionsAsync(firstSteps.Select(step => step.ToTourId).ToList());
-        if (secondSteps is null)
-        {
-            return TourPathLookup.Unavailable();
-        }
-
-        // A path is as frequent as its less frequent step.
-        return TourPathLookup.Available(firstSteps
-            .Join(secondSteps, first => first.ToTourId, second => second.FromTourId, (first, second) => (first, second))
-            .Where(path => path.second.ToTourId != tourId)
-            .OrderByDescending(path => Math.Min(path.first.UserCount, path.second.UserCount))
-            .Take(MaxCandidates)
-            .Select(path => new TourPath(path.first.ToTourId, path.second.ToTourId))
-            .ToList());
+        return _tourCandidateQueries.GetTourPathsAsync(tourId);
     }
 
-    public async Task DismissTourAsync(Guid userId, Guid tourId)
+    public Task DismissTourAsync(Guid userId, Guid tourId)
     {
-        var preferences = await GetOrAddPreferencesAsync(userId);
+        return _preferencesService.DismissTourAsync(userId, tourId);
+    }
 
-        preferences.DismissTour(tourId);
-        await _unitOfWork.SaveChangesAsync();
+    public Task<UserRecommendationSettings> GetSettingsAsync(Guid userId)
+    {
+        return _preferencesService.GetSettingsAsync(userId);
+    }
+
+    public Task OptOutAsync(Guid userId)
+    {
+        return _preferencesService.OptOutAsync(userId);
+    }
+
+    public Task OptInAsync(Guid userId)
+    {
+        return _preferencesService.OptInAsync(userId);
     }
 
     public void RequestRefresh()
     {
         _refreshSignal.Request();
-    }
-
-    private async Task<RecommendationPreferences> GetOrAddPreferencesAsync(Guid userId)
-    {
-        var preferences = await _preferencesRepository.GetByUserIdAsync(userId);
-        if (preferences is null)
-        {
-            preferences = new RecommendationPreferences(userId);
-            _preferencesRepository.Add(preferences);
-        }
-        return preferences;
-    }
-
-    // The graph returns the most frequent transitions first, so the limit never drops a frequent one in
-    // favour of one that is not.
-    private async Task<List<TourTransition>?> FindFrequentTransitionsAsync(List<Guid> fromTourIds)
-    {
-        var transitions = await _userGraph.FindTourTransitionsAsync(fromTourIds, MaxCandidates);
-        return transitions?.Where(transition => transition.IsFrequent).ToList();
     }
 }

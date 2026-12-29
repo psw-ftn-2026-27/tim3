@@ -1,0 +1,44 @@
+<section class="card stack" aria-labelledby="recommendations-title">
+  <div class="title">
+    <h2 id="recommendations-title">Recommendations</h2>
+    @if (hasOptedOut() !== null) {
+      <span class="badge">{{ hasOptedOut() ? 'Data not used' : 'Data in use' }}</span>
+    }
+  </div>
+
+  @if (loadFailed()) {
+    <app-profile-load-error
+      [status]="loadErrorStatus()"
+      what="recommendation settings"
+      (retry)="retry.emit()"
+    />
+  } @else if (hasOptedOut() === null) {
+    <p class="loading">Loading your recommendation settings...</p>
+  } @else {
+    <div class="choice">
+      <p role="status">
+        @if (hasOptedOut()) {
+          Your data is not used for recommendations. You still get your own suggestions.
+        } @else {
+          Your follows, clubs, purchases and completed tours help suggest people and tours to
+          others.
+        }
+      </p>
+
+      <!-- One button for both states, so it keeps the keyboard focus when its text changes. -->
+      <button
+        id="recommendations-button"
+        class="button"
+        type="button"
+        [disabled]="pending()"
+        (click)="hasOptedOut() ? optIn.emit() : optOut.emit()"
+      >
+        {{ hasOptedOut() ? 'Use my data again' : 'Stop using my data' }}
+      </button>
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  }
+</section>

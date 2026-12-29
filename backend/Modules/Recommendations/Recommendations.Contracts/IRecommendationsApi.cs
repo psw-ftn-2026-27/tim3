@@ -1,7 +1,8 @@
 namespace Recommendations.Contracts;
 
 // The only part of Recommendations other modules may see. Users and tours
-// appear here as IDs only.
+// appear here as IDs only. A user who opted out is never recommended to others and their links do not
+// count in what others get, from the moment they opt out. They still get their own recommendations.
 public interface IRecommendationsApi
 {
     // People linked to the user through someone they follow or through a club, most links first, at
@@ -26,6 +27,15 @@ public interface IRecommendationsApi
 
     // The dismissed tour stays among the user's dismissed tours. Dismissing twice changes nothing.
     Task DismissTourAsync(Guid userId, Guid tourId);
+
+    // Whether the user opted out of the use of their data for others. Nobody has at first.
+    Task<UserRecommendationSettings> GetSettingsAsync(Guid userId);
+
+    // Opting out twice changes nothing.
+    Task OptOutAsync(Guid userId);
+
+    // The user's data is used for others again. Opting in without having opted out changes nothing.
+    Task OptInAsync(Guid userId);
 
     // Tells that follows or club memberships changed and returns at once. It carries no data and may
     // be lost: the links are rebuilt from their owner a few seconds later, and every hour anyway.

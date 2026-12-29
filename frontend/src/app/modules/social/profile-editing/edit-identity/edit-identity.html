@@ -1,144 +1,167 @@
-<div class="card stack">
-  <div>
-    <a class="button" routerLink="/social/profile"
-      ><span aria-hidden="true">← </span>Back to My profile</a
-    >
+<div class="stack page">
+  <div class="card stack">
+    <div>
+      <a class="button" routerLink="/social/profile"
+        ><span aria-hidden="true">← </span>Back to My profile</a
+      >
+    </div>
+
+    <h1>Edit profile</h1>
+
+    @if (identity.isLoading() && !identity.hasValue()) {
+      <p class="loading">Loading your profile...</p>
+    } @else if (identity.error()) {
+      @switch (identityErrorStatus()) {
+        @case (401) {
+          <div class="empty-state" role="alert">
+            <h2>Log in to edit your profile</h2>
+            <p>Your profile is shown to logged-in explorers, and your session may have expired.</p>
+            <div class="empty-state-actions">
+              <a class="button button--primary" routerLink="/login">Log in</a>
+            </div>
+          </div>
+        }
+        @default {
+          <div class="empty-state" role="alert">
+            <h2>Could not load your profile</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="identity.reload()">Try again</button>
+            </div>
+          </div>
+        }
+      }
+    } @else {
+      <form class="stack" (submit)="submit($event)">
+        <div class="field">
+          <span class="field-label">Profile picture</span>
+          <p class="meta">Your profile picture is always public.</p>
+          @if (avatarUrl(); as avatar) {
+            <img class="avatar-preview" [src]="avatar" alt="Your profile picture" />
+            <div>
+              <button class="button" type="button" (click)="removeAvatar()">Remove picture</button>
+            </div>
+          }
+          <app-image-picker
+            [file]="selected()"
+            [pending]="uploading()"
+            [sendOnChoose]="true"
+            (fileChange)="pickAvatar($event)"
+            (send)="uploadAvatar()"
+          />
+        </div>
+
+        <div class="field">
+          <label for="bio">Bio</label>
+          <textarea id="bio" rows="4" [formField]="form.bio"></textarea>
+          @if (form.bio().touched()) {
+            @for (message of form.bio().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <fieldset class="choices">
+          <legend>Who can see your bio</legend>
+          <div class="choices-options">
+            <label>
+              <input type="radio" value="Everyone" [formField]="form.bioVisibility" />
+              Everyone
+            </label>
+            <label>
+              <input type="radio" value="FollowersOnly" [formField]="form.bioVisibility" />
+              Followers only
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="status">Readiness status</label>
+          <input id="status" type="text" [formField]="form.readinessStatus" />
+          @if (form.readinessStatus().touched()) {
+            @for (message of form.readinessStatus().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <fieldset class="choices">
+          <legend>Who can see your status</legend>
+          <div class="choices-options">
+            <label>
+              <input type="radio" value="Everyone" [formField]="form.readinessStatusVisibility" />
+              Everyone
+            </label>
+            <label>
+              <input
+                type="radio"
+                value="FollowersOnly"
+                [formField]="form.readinessStatusVisibility"
+              />
+              Followers only
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="choices">
+          <legend>Who can see your completed tours</legend>
+          <div class="choices-options">
+            <label>
+              <input type="radio" value="Everyone" [formField]="form.completedToursVisibility" />
+              Everyone
+            </label>
+            <label>
+              <input
+                type="radio"
+                value="FollowersOnly"
+                [formField]="form.completedToursVisibility"
+              />
+              Followers only
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="choices">
+          <legend>Who can see your achievements</legend>
+          <div class="choices-options">
+            <label>
+              <input type="radio" value="Everyone" [formField]="form.achievementsVisibility" />
+              Everyone
+            </label>
+            <label>
+              <input type="radio" value="FollowersOnly" [formField]="form.achievementsVisibility" />
+              Followers only
+            </label>
+          </div>
+        </fieldset>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        <div class="actions">
+          <button
+            class="button button--primary"
+            type="submit"
+            [disabled]="!form().valid() || pending() || uploading()"
+          >
+            Save
+          </button>
+        </div>
+      </form>
+    }
   </div>
 
-  <h1>Edit profile</h1>
-
-  @if (identity.isLoading() && !identity.hasValue()) {
-    <p class="loading">Loading your profile...</p>
-  } @else if (identity.error()) {
-    @switch (identityErrorStatus()) {
-      @case (401) {
-        <div class="empty-state" role="alert">
-          <h2>Log in to edit your profile</h2>
-          <p>Your profile is shown to logged-in explorers, and your session may have expired.</p>
-          <div class="empty-state-actions">
-            <a class="button button--primary" routerLink="/login">Log in</a>
-          </div>
-        </div>
-      }
-      @default {
-        <div class="empty-state" role="alert">
-          <h2>Could not load your profile</h2>
-          <p>Something went wrong on our side. Try again in a moment.</p>
-          <div class="empty-state-actions">
-            <button class="button" type="button" (click)="identity.reload()">Try again</button>
-          </div>
-        </div>
-      }
-    }
-  } @else {
-    <form class="stack" (submit)="submit($event)">
-      <div class="field">
-        <span class="field-label">Profile picture</span>
-        <p class="meta">Your profile picture is always public.</p>
-        @if (avatarUrl(); as avatar) {
-          <img class="avatar-preview" [src]="avatar" alt="Your profile picture" />
-          <div>
-            <button class="button" type="button" (click)="removeAvatar()">Remove picture</button>
-          </div>
-        }
-        <app-image-picker
-          [file]="selected()"
-          [pending]="uploading()"
-          [sendOnChoose]="true"
-          (fileChange)="pickAvatar($event)"
-          (send)="uploadAvatar()"
-        />
-      </div>
-
-      <div class="field">
-        <label for="bio">Bio</label>
-        <textarea id="bio" rows="4" [formField]="form.bio"></textarea>
-        @if (form.bio().touched()) {
-          @for (message of form.bio().errors(); track $index) {
-            <p class="error">{{ message.message }}</p>
-          }
-        }
-      </div>
-
-      <fieldset class="choices">
-        <legend>Who can see your bio</legend>
-        <div class="choices-options">
-          <label>
-            <input type="radio" value="Everyone" [formField]="form.bioVisibility" />
-            Everyone
-          </label>
-          <label>
-            <input type="radio" value="FollowersOnly" [formField]="form.bioVisibility" />
-            Followers only
-          </label>
-        </div>
-      </fieldset>
-
-      <div class="field">
-        <label for="status">Readiness status</label>
-        <input id="status" type="text" [formField]="form.readinessStatus" />
-        @if (form.readinessStatus().touched()) {
-          @for (message of form.readinessStatus().errors(); track $index) {
-            <p class="error">{{ message.message }}</p>
-          }
-        }
-      </div>
-
-      <fieldset class="choices">
-        <legend>Who can see your status</legend>
-        <div class="choices-options">
-          <label>
-            <input type="radio" value="Everyone" [formField]="form.readinessStatusVisibility" />
-            Everyone
-          </label>
-          <label>
-            <input type="radio" value="FollowersOnly" [formField]="form.readinessStatusVisibility" />
-            Followers only
-          </label>
-        </div>
-      </fieldset>
-
-      <fieldset class="choices">
-        <legend>Who can see your completed tours</legend>
-        <div class="choices-options">
-          <label>
-            <input type="radio" value="Everyone" [formField]="form.completedToursVisibility" />
-            Everyone
-          </label>
-          <label>
-            <input type="radio" value="FollowersOnly" [formField]="form.completedToursVisibility" />
-            Followers only
-          </label>
-        </div>
-      </fieldset>
-
-      <fieldset class="choices">
-        <legend>Who can see your achievements</legend>
-        <div class="choices-options">
-          <label>
-            <input type="radio" value="Everyone" [formField]="form.achievementsVisibility" />
-            Everyone
-          </label>
-          <label>
-            <input type="radio" value="FollowersOnly" [formField]="form.achievementsVisibility" />
-            Followers only
-          </label>
-        </div>
-      </fieldset>
-
-      @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-      }
-
-      <div class="actions">
-        <button
-          class="button button--primary"
-          type="submit"
-          [disabled]="!form().valid() || pending() || uploading()"
-        >
-          Save
-        </button>
-      </div>
-    </form>
+  @if (identity.hasValue()) {
+    <app-recommendation-settings
+      [hasOptedOut]="settings.hasValue() ? settings.value().hasOptedOut : null"
+      [loadFailed]="settings.error() !== undefined"
+      [loadErrorStatus]="settingsErrorStatus()"
+      [pending]="settingsPending()"
+      [error]="settingsError()"
+      (optOut)="optOut()"
+      (optIn)="optIn()"
+      (retry)="settings.reload()"
+    />
   }
 </div>

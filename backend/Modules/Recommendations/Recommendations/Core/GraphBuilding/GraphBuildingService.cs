@@ -10,15 +10,15 @@ public sealed class GraphBuildingService
     private readonly ISocialApi _socialApi;
     private readonly IExplorationApi _explorationApi;
     private readonly IPaymentApi _paymentApi;
-    private readonly IUserGraph _userGraph;
+    private readonly IUserGraphWriter _userGraphWriter;
 
     public GraphBuildingService(
-        ISocialApi socialApi, IExplorationApi explorationApi, IPaymentApi paymentApi, IUserGraph userGraph)
+        ISocialApi socialApi, IExplorationApi explorationApi, IPaymentApi paymentApi, IUserGraphWriter userGraphWriter)
     {
         _socialApi = socialApi;
         _explorationApi = explorationApi;
         _paymentApi = paymentApi;
-        _userGraph = userGraph;
+        _userGraphWriter = userGraphWriter;
     }
 
     public async Task RebuildAsync()
@@ -28,6 +28,6 @@ public sealed class GraphBuildingService
         var completions = await _explorationApi.GetAllTourCompletionsAsync();
         var purchases = await _paymentApi.GetTourPurchasesAsync(DateOnly.MinValue, DateOnly.MaxValue);
 
-        await _userGraph.ReplaceAsync(follows, memberships, completions, purchases);
+        await _userGraphWriter.ReplaceAsync(follows, memberships, completions, purchases);
     }
 }
