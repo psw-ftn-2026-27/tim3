@@ -56,6 +56,19 @@ public class NeighbourhoodPolicyTests
         check.Should().NotThrow();
     }
 
+    [Fact]
+    public void Place_on_a_common_border_belongs_to_the_same_neighbourhood_whatever_their_order()
+    {
+        var west = new Neighbourhood("Liman", TriangleFrom(19.80));
+        var east = new Neighbourhood("Grbavica", TriangleFrom(19.82));
+        var commonPoint = new Coordinates(45.23, 19.82);
+
+        var found = (NeighbourhoodPolicy.FindAt(commonPoint, [west, east]), NeighbourhoodPolicy.FindAt(commonPoint, [east, west]));
+
+        var expected = west.Id < east.Id ? west : east;
+        found.Should().Be((expected, expected));
+    }
+
     private static Boundary TriangleFrom(double longitude)
     {
         return new Boundary(
