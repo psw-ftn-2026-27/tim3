@@ -15,4 +15,5 @@ public sealed record ChronicleEntryRowDto(
     List<string> Images,
     List<Guid> ParticipantIds,
     EntryKind Kind,
-    Placement? Placement);
+    Placement? Placement,
+    bool IsFromAdventCalendar);

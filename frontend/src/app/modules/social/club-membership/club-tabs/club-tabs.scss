@@ -4,6 +4,19 @@
   display: block;
 }
 
+// The newspaper beside "Club news".
+svg {
+  fill: none;
+  height: 1rem;
+  margin-right: var(--space-1);
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vertical-align: -0.15em;
+  width: 1rem;
+}
+
 .count {
   background: var(--color-accent);
   border-radius: var(--radius-pill);

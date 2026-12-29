@@ -1,0 +1,165 @@
+<div class="stack">
+  <div>
+    <a class="button" [routerLink]="['/social/clubs', id(), 'chronicle']"
+      ><span aria-hidden="true">← </span>Back to Club news</a
+    >
+  </div>
+
+  @if (entry.isLoading()) {
+    <p class="loading">Loading story...</p>
+  } @else if (entry.error()) {
+    @switch (entryErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to read this story</h2>
+          <p>Club news is shown to logged-in users, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This story does not exist</h2>
+          <p>It may have been deleted. The club's other stories are in its news.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" [routerLink]="['/social/clubs', id(), 'chronicle']">
+              Club news
+            </a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the story</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="entry.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (entry.value(); as story) {
+    <!-- The card is a div around the article, because a card that is an article leans toward the pointer. -->
+    <div class="card">
+      <article class="story" aria-labelledby="story-title">
+        <div class="top">
+          <p class="kicker">{{ story.kind === 'Competition' ? 'Competition' : 'Club outing' }}</p>
+
+          @if (confirming() === 'delete') {
+            <div class="confirm" role="group" aria-label="Confirm the delete">
+              <p>Delete this story for good?</p>
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="pending()"
+                (click)="delete()"
+              >
+                Delete
+              </button>
+              <button class="button" type="button" (click)="confirming.set(null)">Cancel</button>
+            </div>
+          } @else if (confirming() === 'removeMe') {
+            <div class="confirm" role="group" aria-label="Confirm the removal">
+              <p>Remove yourself from this story?</p>
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="pending()"
+                (click)="removeMe()"
+              >
+                Remove me
+              </button>
+              <button class="button" type="button" (click)="confirming.set(null)">Cancel</button>
+            </div>
+          } @else if (canEdit() || canDelete() || isParticipant()) {
+            <div class="tools">
+              @if (canEdit()) {
+                <a
+                  class="tool"
+                  [routerLink]="['/social/clubs', id(), 'chronicle', story.id, 'edit']"
+                  >Edit</a
+                >
+              }
+              @if (canDelete()) {
+                <button
+                  class="tool"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="confirming.set('delete')"
+                >
+                  Delete
+                </button>
+              }
+              @if (isParticipant()) {
+                <button
+                  class="tool"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="confirming.set('removeMe')"
+                >
+                  Remove me
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (commandError()) {
+          <p class="error" role="alert">{{ commandError() }}</p>
+        }
+
+        <h1 id="story-title" class="title">{{ story.title }}</h1>
+        <p class="meta">{{ date() }} · {{ story.place }} · {{ people() }}</p>
+        @if (story.isFromAdventCalendar || story.kind === 'Competition') {
+          <p class="marks">
+            @if (story.kind === 'Competition') {
+              <app-placement-medal [placement]="story.placement" />
+            }
+            @if (story.isFromAdventCalendar) {
+              <app-advent-mark />
+            }
+          </p>
+        }
+
+        @if (story.images.length > 0) {
+          <app-photo-gallery [images]="story.images" [title]="story.title" />
+        } @else if (canEdit()) {
+          <p class="empty">
+            This story has no photos yet.
+            <a [routerLink]="['/social/clubs', id(), 'chronicle', story.id, 'edit']">Add photos</a>
+          </p>
+        }
+
+        <p class="text">{{ story.description }}</p>
+
+        <section class="people" aria-labelledby="people-title">
+          <h2 id="people-title">Who was there</h2>
+          @if (story.participants.length > 0) {
+            <ul class="faces">
+              @for (person of shownPeople(); track person.userId) {
+                <li class="face">
+                  <app-member-avatar
+                    size="large"
+                    [name]="person.displayName"
+                    [avatarUrl]="person.avatarUrl"
+                  />
+                  <span class="name">{{ person.displayName }}</span>
+                </li>
+              }
+              @if (hiddenPeople() > 0) {
+                <li class="face">
+                  <button class="more" type="button" (click)="showAllPeople.set(true)">
+                    +{{ hiddenPeople() }} more
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">No participants listed.</p>
+          }
+        </section>
+      </article>
+    </div>
+  }
+</div>

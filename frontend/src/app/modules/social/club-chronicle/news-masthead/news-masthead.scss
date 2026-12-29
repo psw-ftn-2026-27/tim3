@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+
+.masthead {
+  align-items: baseline;
+  border-bottom: 1px solid var(--line-strong);
+  border-top: 1px solid var(--line-strong);
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--font-family-heading);
+  gap: var(--space-3);
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+.name {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.word {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xl);
+  font-style: italic;
+}
+
+@media (max-width: 48rem) {
+  .name {
+    font-size: var(--font-size-xl);
+  }
+
+  .word {
+    font-size: var(--font-size-lg);
+  }
+}

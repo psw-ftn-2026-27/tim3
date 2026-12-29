@@ -1,0 +1,16 @@
+<section class="sports" aria-labelledby="sports-title">
+  <h3 id="sports-title" class="heading">Sports</h3>
+  <ul class="list">
+    @for (entry of entries(); track entry.id) {
+      <li class="item">
+        <a class="title" [routerLink]="['/social/clubs', entry.clubId, 'chronicle', entry.id]">{{
+          entry.title
+        }}</a>
+        <app-placement-medal [placement]="entry.placement" />
+        <span class="meta">{{ date(entry.outingDate) }} · {{ entry.place }}</span>
+      </li>
+    } @empty {
+      <li class="empty">No competitions this month.</li>
+    }
+  </ul>
+</section>

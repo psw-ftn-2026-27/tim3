@@ -7,6 +7,7 @@ import { BlogList } from './blog-reading/blog-list/blog-list';
 import { TourBlogs } from './blog-reading/tour-blogs/tour-blogs';
 import { ChronicleTimeline } from './club-chronicle/chronicle-timeline/chronicle-timeline';
 import { EditEntry } from './club-chronicle/edit-entry/edit-entry';
+import { EntryDetail } from './club-chronicle/entry-detail/entry-detail';
 import { RecordEntry } from './club-chronicle/record-entry/record-entry';
 import { ClubList } from './club-management/club-list/club-list';
 import { CreateClub } from './club-management/create-club/create-club';
@@ -31,6 +32,7 @@ export const socialRoutes: Routes = [
   // Before 'clubs/:id', next to the other club paths; 'new' before ':entryId'.
   { path: 'clubs/:id/chronicle', component: ChronicleTimeline },
   { path: 'clubs/:id/chronicle/new', component: RecordEntry },
+  { path: 'clubs/:id/chronicle/:entryId', component: EntryDetail },
   { path: 'clubs/:id/chronicle/:entryId/edit', component: EditEntry },
   { path: 'clubs/:id/members', component: ClubMembers },
   { path: 'clubs/:id/outing/new', component: PlanOuting },

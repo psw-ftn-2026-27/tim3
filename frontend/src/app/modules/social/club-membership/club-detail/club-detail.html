@@ -122,7 +122,7 @@
       <!-- The question and the errors of the buttons above stand right under them. -->
       @if (confirmingDelete()) {
         <div class="card stack" id="delete-club" tabindex="-1">
-          <p>Delete {{ details.name }}? The club and its chronicle disappear for good.</p>
+          <p>Delete {{ details.name }}? The club and its news disappear for good.</p>
           <div class="actions">
             <button
               class="button button--primary"
@@ -243,8 +243,33 @@
         />
       }
 
+      @if (latestStories.value()?.items; as stories) {
+        @if (stories.length > 0) {
+          <section class="stack" aria-labelledby="latest-title">
+            <div class="latest-head">
+              <h2 id="latest-title">Latest from the club</h2>
+              <a class="button" [routerLink]="['/social/clubs', details.id, 'chronicle']"
+                >All stories</a
+              >
+            </div>
+            <div class="latest">
+              @for (story of stories; track story.id) {
+                <app-story-teaser [entry]="story" [card]="true" />
+              }
+            </div>
+          </section>
+        }
+      }
+
       <section class="stack" aria-labelledby="activity-title">
-        <h2 id="activity-title">Activity</h2>
+        <div class="activity-head">
+          <h2 id="activity-title">Activity</h2>
+          @if (activity.value(); as stats) {
+            <span class="badge"
+              ><span class="visually-hidden">Rating: </span>{{ ratingLabel(stats.rating) }}</span
+            >
+          }
+        </div>
 
         @if (activity.isLoading()) {
           <p class="loading">Loading activity...</p>
@@ -275,18 +300,12 @@
                 <dt>Busiest month</dt>
                 <dd>{{ stats.busiestMonth ? month(stats.busiestMonth) : 'None yet' }}</dd>
               </div>
-              <div class="card tile">
-                <dt>Rating</dt>
-                <dd>
-                  <span class="badge">{{ ratingLabel(stats.rating) }}</span>
-                </dd>
-              </div>
             </dl>
 
             @if (stats.totalOutings === 0) {
               <p class="empty">
                 No outings recorded yet.
-                <a [routerLink]="['/social/clubs', details.id, 'chronicle']">Open the chronicle</a>
+                <a [routerLink]="['/social/clubs', details.id, 'chronicle']">Open Club news</a>
               </p>
             } @else {
               <h3>Most active members</h3>

@@ -15,11 +15,16 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
         _dbContext = dbContext;
     }
 
-    public async Task<PageResult<ChronicleEntryRowDto>> GetPageOfClubAsync(Guid clubId, EntryKind? kind, int page, int pageSize)
+    public async Task<PageResult<ChronicleEntryRowDto>> GetPageOfClubAsync(Guid clubId, ChronicleFilterDto filter, int page, int pageSize)
     {
+        var text = filter.Text?.ToLower();
         var entries = _dbContext.ChronicleEntries
             .Where(entry => entry.ClubId == clubId)
-            .Where(entry => kind == null || entry.Details.KindAndPlacement.Kind == kind)
+            .Where(entry => filter.Kind == null || entry.Details.KindAndPlacement.Kind == filter.Kind)
+            .Where(entry => filter.Year == null || filter.Month == null
+                || (entry.Details.OutingDate.Year == filter.Year && entry.Details.OutingDate.Month == filter.Month))
+            .Where(entry => text == null
+                || entry.Details.Title.ToLower().Contains(text) || entry.Details.Place.ToLower().Contains(text))
             .OrderByDescending(entry => entry.Details.OutingDate)
             .ThenBy(entry => entry.Id);
 
@@ -30,6 +35,17 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
             .ToListAsync();
 
         return new PageResult<ChronicleEntryRowDto>(items, totalCount);
+    }
+
+    public Task<List<ChronicleMonthDto>> GetMonthsOfClubAsync(Guid clubId)
+    {
+        return _dbContext.ChronicleEntries
+            .Where(entry => entry.ClubId == clubId)
+            .GroupBy(entry => new { entry.Details.OutingDate.Year, entry.Details.OutingDate.Month })
+            .OrderByDescending(month => month.Key.Year)
+            .ThenByDescending(month => month.Key.Month)
+            .Select(month => new ChronicleMonthDto(month.Key.Year, month.Key.Month, month.Count()))
+            .ToListAsync();
     }
 
     public Task<ChronicleEntryRowDto?> GetInClubAsync(Guid clubId, Guid entryId)
@@ -61,6 +77,7 @@ internal sealed class ChronicleEntryReadRepository : IChronicleEntryReadReposito
                 entry.Details.Images,
                 entry.Details.ParticipantIds,
                 entry.Details.KindAndPlacement.Kind,
-                entry.Details.KindAndPlacement.Placement));
+                entry.Details.KindAndPlacement.Placement,
+                entry.OutingId != null));
     }
 }

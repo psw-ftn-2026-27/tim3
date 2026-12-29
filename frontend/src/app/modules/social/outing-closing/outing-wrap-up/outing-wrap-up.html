@@ -144,14 +144,14 @@
 
     @if (wrap.isRecorded) {
       <section class="card stack" aria-labelledby="recorded-title">
-        <h2 id="recorded-title">This outing is in the chronicle</h2>
+        <h2 id="recorded-title">This outing is in the club news</h2>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <p>Its attendance is saved. Change the entry in the club's chronicle.</p>
+        <p>Its attendance is saved. Change its story in the club news.</p>
         <div>
           <a class="button button--primary" [routerLink]="['/social/clubs', id(), 'chronicle']"
-            >Open the chronicle</a
+            >Open Club news</a
           >
         </div>
       </section>

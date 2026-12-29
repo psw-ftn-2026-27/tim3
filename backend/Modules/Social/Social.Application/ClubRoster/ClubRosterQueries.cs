@@ -2,17 +2,21 @@ using Identity.Contracts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 using Social.Application.Clubs;
+using Social.Application.Profiles;
 
 namespace Social.Application.ClubRoster;
 
 public sealed class ClubRosterQueries
 {
     private readonly IClubReadRepository _clubReadRepository;
+    private readonly IProfileReadRepository _profileReadRepository;
     private readonly IIdentityApi _identityApi;
 
-    public ClubRosterQueries(IClubReadRepository clubReadRepository, IIdentityApi identityApi)
+    public ClubRosterQueries(IClubReadRepository clubReadRepository, IProfileReadRepository profileReadRepository,
+        IIdentityApi identityApi)
     {
         _clubReadRepository = clubReadRepository;
+        _profileReadRepository = profileReadRepository;
         _identityApi = identityApi;
     }
 
@@ -23,8 +27,9 @@ public sealed class ClubRosterQueries
 
         var users = await _identityApi.SearchUsersAsync(text, userId, page, pageSize);
 
+        var avatars = await _profileReadRepository.GetAvatarUrlsAsync(users.Items.Select(user => user.UserId).ToList());
         var items = users.Items
-            .Select(user => new ClubUserDto(user.UserId, user.DisplayName))
+            .Select(user => new ClubUserDto(user.UserId, user.DisplayName, avatars.GetValueOrDefault(user.UserId)))
             .ToList();
         return new PageResult<ClubUserDto>(items, users.TotalCount);
     }
@@ -44,8 +49,10 @@ public sealed class ClubRosterQueries
 
         var names = await _identityApi.GetDisplayNamesAsync(club.InviteeIds);
         var namesById = names.ToDictionary(name => name.UserId, name => name.DisplayName);
+        var avatars = await _profileReadRepository.GetAvatarUrlsAsync(club.InviteeIds);
         return club.InviteeIds
-            .Select(inviteeId => new ClubUserDto(inviteeId, namesById.GetValueOrDefault(inviteeId, "")))
+            .Select(inviteeId => new ClubUserDto(inviteeId, namesById.GetValueOrDefault(inviteeId, ""),
+                avatars.GetValueOrDefault(inviteeId)))
             .ToList();
     }
 

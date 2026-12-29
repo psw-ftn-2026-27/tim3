@@ -1,0 +1,45 @@
+<section
+  class="gallery"
+  tabindex="0"
+  aria-roledescription="gallery"
+  [attr.aria-label]="'Photos of ' + title()"
+  (keydown.arrowleft)="previous()"
+  (keydown.arrowright)="next()"
+>
+  <div class="stage">
+    <img class="backdrop" [src]="current()" alt="" />
+    <img class="photo" [src]="current()" alt="Photo {{ index() + 1 }} of {{ title() }}" />
+
+    @if (images().length > 1) {
+      <button
+        class="arrow arrow--previous"
+        type="button"
+        aria-label="Previous photo"
+        (click)="previous()"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button class="arrow arrow--next" type="button" aria-label="Next photo" (click)="next()">
+        <span aria-hidden="true">›</span>
+      </button>
+      <p class="counter" aria-live="polite">{{ index() + 1 }} / {{ images().length }}</p>
+    }
+  </div>
+
+  @if (images().length > 1) {
+    <div class="thumbnails">
+      @for (image of images(); track $index) {
+        <button
+          class="thumbnail"
+          type="button"
+          [class.thumbnail--selected]="$index === index()"
+          [attr.aria-pressed]="$index === index()"
+          [attr.aria-label]="'Show photo ' + ($index + 1)"
+          (click)="show($index)"
+        >
+          <img [src]="image" alt="" />
+        </button>
+      }
+    </div>
+  }
+</section>

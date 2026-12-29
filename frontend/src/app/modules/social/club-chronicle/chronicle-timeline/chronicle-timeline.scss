@@ -1,21 +1,112 @@
-.images,
-.paging,
-.actions,
-.filters {
+// The edition line on the left, the search and "Write a story" on the right; on a phone they stack.
+.toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.tools,
+.search,
+.results-head,
+.paging {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.thumbnail {
-  border-radius: var(--radius);
-  height: 6rem;
-  object-fit: cover;
-  width: 6rem;
+.tools {
+  margin-left: auto;
 }
 
-.placement {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
+.results-head {
+  justify-content: space-between;
+}
+
+.results-head h3 {
   margin: 0;
+}
+
+// The lead story takes two thirds of the width; Sports stands beside it, behind a thin line.
+.front {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 2fr 1fr;
+}
+
+.sports {
+  border-left: 1px solid var(--line);
+  padding-left: var(--space-5);
+}
+
+// The other stories of the month, in three columns under a thin line.
+.more {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(3, 1fr);
+  padding-top: var(--space-5);
+}
+
+// One story fills the row, two share it.
+.more--one {
+  grid-template-columns: 1fr;
+}
+
+.more--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.results li + li {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
+
+@media (max-width: 48rem) {
+  .tools {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .search {
+    flex: 1;
+  }
+
+  .search .field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .front,
+  .more {
+    grid-template-columns: 1fr;
+  }
+
+  .sports {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+    padding-top: var(--space-5);
+  }
+}
+
+// Read by screen readers, not shown: the label of the search field.
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

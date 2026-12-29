@@ -1,0 +1,31 @@
+:host {
+  align-items: center;
+  background: var(--color-social);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--color-text);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  height: 3rem;
+  justify-content: center;
+  overflow: hidden;
+  width: 3rem;
+}
+
+:host(.large) {
+  font-size: var(--font-size-xl);
+  height: 5.5rem;
+  width: 5.5rem;
+}
+
+:host(.owner) {
+  border: 3px solid var(--color-warning);
+}
+
+.picture {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}

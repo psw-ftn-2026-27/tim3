@@ -1,0 +1,123 @@
+:host {
+  display: block;
+}
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+// The large photo is never stretched past its own size: a smaller one stands in the middle, with the
+// same photo blurred behind it.
+.stage {
+  align-items: center;
+  border-radius: var(--radius);
+  display: flex;
+  height: 460px;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.backdrop {
+  filter: blur(24px) saturate(120%);
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  opacity: 0.7;
+  position: absolute;
+  transform: scale(1.15);
+  width: 100%;
+}
+
+.photo {
+  max-height: 100%;
+  max-width: 100%;
+  position: relative;
+}
+
+.arrow {
+  align-items: center;
+  background: var(--glass-button);
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  color: var(--color-text);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--font-size-xl);
+  height: 2.75rem;
+  justify-content: center;
+  line-height: 1;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.75rem;
+}
+
+.arrow--previous {
+  left: var(--space-3);
+}
+
+.arrow--next {
+  right: var(--space-3);
+}
+
+.gallery:focus-visible,
+.arrow:focus-visible,
+.thumbnail:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.counter {
+  background: var(--glass-button);
+  border-radius: var(--radius-pill);
+  bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  position: absolute;
+  right: var(--space-3);
+}
+
+.thumbnails {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: var(--space-1);
+}
+
+.thumbnail {
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.65;
+  padding: 0;
+}
+
+.thumbnail img {
+  border-radius: calc(var(--radius) - 2px);
+  display: block;
+  height: 4rem;
+  object-fit: cover;
+  width: 5.5rem;
+}
+
+.thumbnail:hover,
+.thumbnail--selected {
+  opacity: 1;
+}
+
+.thumbnail--selected {
+  border-color: var(--color-text);
+}
+
+@media (max-width: 48rem) {
+  .stage {
+    height: 260px;
+  }
+}
