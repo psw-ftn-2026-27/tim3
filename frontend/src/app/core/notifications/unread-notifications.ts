@@ -65,33 +65,59 @@ export class UnreadNotifications {
     if (!this.auth.isLoggedIn() || this.connection !== null) {
       return;
     }
-    this.connection = new HubConnectionBuilder()
+    const connection = new HubConnectionBuilder()
       // A WebSocket carries no Authorization header, so SignalR sends the token in the address.
       // It asks for the token again at every reconnect, when the old one may have expired.
       .withUrl('/hubs/notifications', { accessTokenFactory: () => this.auth.validAccessToken() })
       // After a dropped connection SignalR tries again on its own, a few times.
       .withAutomaticReconnect()
       .build();
+    this.connection = connection;
 
     // The server sends this event with the new notification; only its recipient receives it.
-    this.connection.on('notificationReceived', (notification: NotificationDto) => {
+    connection.on('notificationReceived', (notification: NotificationDto) => {
       this.unread.update((count) => count + 1);
       this.lastReceived.set(notification);
     });
     // Notifications sent while the connection was down were not delivered, so ask for the count.
-    this.connection.onreconnected(() => void this.reload());
+    connection.onreconnected(() => void this.reload());
+    // The connection is over for good: the server closed it, as it does after a ban, or SignalR
+    // gave up reconnecting. A connection that clear() stopped is no longer this.connection.
+    connection.onclose(() => {
+      if (this.connection === connection) {
+        void this.checkSession();
+      }
+    });
 
     try {
-      await this.connection.start();
+      await connection.start();
     } catch {
       // No connection means no live updates; the count still loads on the next visit or login.
     }
   }
 
-  // Closes the connection of the previous user and hides the count.
+  // Asks for a new JWT although the current one may still be valid, because only the server knows
+  // whether the session is over. If it is, Auth opens the login page in every tab. If not, the user
+  // stays logged in without live updates until the page is loaded again; reconnecting here could
+  // repeat without end.
+  private async checkSession(): Promise<void> {
+    const token = this.auth.accessToken();
+    if (token === null) {
+      return;
+    }
+    try {
+      await this.auth.refresh(token);
+    } catch {
+      // Auth has already ended a rejected session; without a connection the user stays logged in.
+    }
+  }
+
+  // Closes the connection of the previous user and hides the count. The connection is forgotten
+  // before it is stopped, because stop() may report the close at once.
   private clear(): void {
-    void this.connection?.stop();
+    const connection = this.connection;
     this.connection = null;
+    void connection?.stop();
     this.unread.set(0);
     this.lastReceived.set(null);
   }

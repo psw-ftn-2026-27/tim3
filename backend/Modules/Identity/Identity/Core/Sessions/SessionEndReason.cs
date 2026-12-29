@@ -4,5 +4,6 @@ public enum SessionEndReason
 {
     LoggedOut,
     PasswordChanged,
-    TokenReused
+    TokenReused,
+    Banned
 }

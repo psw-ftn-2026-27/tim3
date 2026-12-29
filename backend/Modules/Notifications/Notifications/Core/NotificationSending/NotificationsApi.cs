@@ -15,17 +15,20 @@ internal sealed class NotificationsApi : INotificationsApi
     private readonly INotificationPreferenceRepository _preferenceRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly INotificationDelivery _notificationDelivery;
+    private readonly IOpenConnections _openConnections;
 
     public NotificationsApi(
         INotificationRepository notificationRepository,
         INotificationPreferenceRepository preferenceRepository,
         IUnitOfWork unitOfWork,
-        INotificationDelivery notificationDelivery)
+        INotificationDelivery notificationDelivery,
+        IOpenConnections openConnections)
     {
         _notificationRepository = notificationRepository;
         _preferenceRepository = preferenceRepository;
         _unitOfWork = unitOfWork;
         _notificationDelivery = notificationDelivery;
+        _openConnections = openConnections;
     }
 
     public async Task SendAsync(Guid recipientId, string typeKey, string title, string text, string? link = null)
@@ -50,5 +53,10 @@ internal sealed class NotificationsApi : INotificationsApi
             notification.Link?.Value,
             notification.CreatedAt,
             notification.ReadAt != null));
+    }
+
+    public void CloseConnections(Guid userId)
+    {
+        _openConnections.CloseAll(userId);
     }
 }

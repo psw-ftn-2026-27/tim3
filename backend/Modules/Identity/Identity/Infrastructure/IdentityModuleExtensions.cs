@@ -1,7 +1,10 @@
 using Identity.Contracts;
 using Identity.Core;
+using Identity.Core.AccountBanning;
+using Identity.Core.BanHistories;
 using Identity.Core.SessionManagement;
 using Identity.Core.Sessions;
+using Identity.Infrastructure.BanHistories;
 using Identity.Infrastructure.Sessions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -19,8 +22,12 @@ public static class IdentityModuleExtensions
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
         services.AddScoped<JwtTokenFactory>();
         services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IBanHistoryRepository, BanHistoryRepository>();
+        services.AddScoped<IBanHistoryReadRepository, BanHistoryReadRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<IdentityModuleDbContext>());
         services.AddScoped<SessionManagementService>();
+        services.AddScoped<AccountBanningService>();
+        services.AddScoped<AccountBanningQueries>();
         services.AddScoped<AccountEmails>();
         services.AddOptions<AccountLinkSettings>()
             .Bind(configuration.GetSection("AccountLinks"))

@@ -1,6 +1,6 @@
 # Modul Identity
 
-Modul Identity je platformski modul zadužen za registraciju korisnika, prijavu, izdavanje JWT-a (JSON Web Token) i sesije prijavljenih korisnika. Sastoji se od tri projekta. Projekat `Identity` sadrži sam modul, projekat `Identity.Contracts` njegov kontrakt prema drugim modulima, a projekat `Identity.Tests` njegove testove. Studenti ovaj modul koriste kroz njegove krajnje tačke i kroz kontrakt, ali ga ne menjaju i iz svojih modula referenciraju samo projekat `Identity.Contracts`.
+Modul Identity je platformski modul zadužen za registraciju korisnika, prijavu, izdavanje JWT-a (JSON Web Token), sesije prijavljenih korisnika i zabranu naloga. Sastoji se od tri projekta. Projekat `Identity` sadrži sam modul, projekat `Identity.Contracts` njegov kontrakt prema drugim modulima, a projekat `Identity.Tests` njegove testove. Studenti ovaj modul koriste kroz njegove krajnje tačke i kroz kontrakt, ali ga ne menjaju i iz svojih modula referenciraju samo projekat `Identity.Contracts`.
 
 ## Problem koji rešava
 
@@ -14,7 +14,7 @@ Posao oko tokena podeljen je na dva mesta. Modul Identity izdaje token, a projek
 
 Funkcionalni moduli imaju pet projekata, po jedan za svaki sloj. Modul Identity ima jedan projekat.
 
-Podela na pet projekata postoji da bi štitila domenska pravila i granice između timova. Logiku naloga, lozinki i uloga preuzima gotova biblioteka ASP.NET Core Identity, pa su jedina domenska pravila modula pravila sesije, a njih štiti jedan agregat, `Session`. Nema ni granice između timova, jer modul u celosti pripada platformskom timu i nijedan drugi modul ga ne referencira. Pet projekata bi u ovoj situaciji bila nepotrebna apstrakcija. Ovaj modul ujedno prikazuje snagu modular monolit arhitekture, koja dozvoljava da pratimo različite arhitekture na nivou pojedinačnih modula.
+Podela na pet projekata postoji da bi štitila domenska pravila i granice između timova. Logiku naloga, lozinki i uloga preuzima gotova biblioteka ASP.NET Core Identity, pa su jedina domenska pravila modula pravila sesije i zabrane naloga, a njih štite dva mala agregata, `Session` i `BanHistory`. Nema ni granice između timova, jer modul u celosti pripada platformskom timu i nijedan drugi modul ga ne referencira. Pet projekata bi u ovoj situaciji bila nepotrebna apstrakcija. Ovaj modul ujedno prikazuje snagu modular monolit arhitekture, koja dozvoljava da pratimo različite arhitekture na nivou pojedinačnih modula.
 
 ## Elementi projekta Identity
 
@@ -22,7 +22,7 @@ Projekat je podeljen na tri direktorijuma koji odgovaraju slojevima funkcionalno
 
 ### Api
 
-Sadrži klase `IdentityController`, `AccountController` i `SessionManagementController`. Klasa `IdentityController` ima dve krajnje tačke. Krajnja tačka `POST /api/identity/register` pravi novi nalog, dodeljuje mu ulogu `explorer`, šalje link za potvrdu adrese, počinje sesiju i vraća token. Krajnja tačka `POST /api/identity/login` proverava adresu elektronske pošte i lozinku, počinje sesiju i vraća token. Obe krajnje tačke su javne, jer im pristupaju korisnici koji još nemaju token. Kontroler direktno koristi klasu `UserManager` iz biblioteke ASP.NET Core Identity, koja vrši ulogu aplikacionog servisa.
+Sadrži klase `IdentityController`, `AccountController`, `SessionManagementController` i `AccountBanningController`. Klasa `IdentityController` ima dve krajnje tačke. Krajnja tačka `POST /api/identity/register` pravi novi nalog, dodeljuje mu ulogu `explorer`, šalje link za potvrdu adrese, počinje sesiju i vraća token. Krajnja tačka `POST /api/identity/login` proverava adresu elektronske pošte i lozinku, počinje sesiju i vraća token. Zabranjenom korisniku sa tačnom lozinkom vraća 403 i ne počinje sesiju. Odgovor je `ProblemDetails` sa poljima `reason` (uvek `Banned`), `banReason` (razlog koji je napisao administrator) i `bannedUntil` (rok, ili `null` kod trajne zabrane). Uz pogrešnu lozinku odgovor je isti kao za svaki drugi nalog, pa se zabrana ne otkriva. Obe krajnje tačke su javne, jer im pristupaju korisnici koji još nemaju token. Kontroler direktno koristi klasu `UserManager` iz biblioteke ASP.NET Core Identity, koja vrši ulogu aplikacionog servisa.
 
 Klasa `AccountController` vodi računa o potvrdi adrese i o lozinci, takođe pod `api/identity`:
 
@@ -50,9 +50,19 @@ Odbijeno obnavljanje vraća `ProblemDetails` sa poljem `reason`, po kome klijent
 | `TokenReused` | sesija je prekinuta jer se iskorišćen token ponovo pojavio |
 | `PasswordChanged` | sesija je prekinuta zbog nove lozinke |
 | `LoggedOut` | sesija je prekinuta odjavom |
+| `Banned` | sesija je prekinuta zabranom naloga; razlog i rok se ovde ne otkrivaju, već tek pri prijavi |
 | `SessionNotFound` | zahtev nema token ili takav token ne postoji |
 
 Kolačić ističe kad i token, pa pregledač posle 7 dana ne šalje ništa. Zato korisnik koji se vrati posle isteka po pravilu dobija razlog `SessionNotFound`, a ne `Expired`.
+
+Klasa `AccountBanningController` služi administratoru da vidi naloge i zabrani ih, pod `api/identity/accounts`. Sve krajnje tačke traže ulogu `administrator`:
+
+| Krajnja tačka | Šta radi |
+|---|---|
+| `GET ?text=&page=1&pageSize=20` | vraća stranu naloga čije ime za prikaz sadrži tekst, a uz svaki da li je zabranjen i do kada |
+| `GET {userId}` | vraća stanje naloga, da li je administrator i sve odluke, od najnovije |
+| `POST {userId}/ban` | zabranjuje nalog; prima `duration` (`SevenDays`, `ThirtyDays` ili `Permanent`) i `reason` |
+| `POST {userId}/lift-ban` | ukida važeću zabranu |
 
 Klasa `RefreshTokenCookie` je jedino mesto koje čita i piše kolačić `explorer.refresh`. Kolačić je `HttpOnly`, pa mu skripte na stranici ne mogu pristupiti, i `SameSite=Strict`, pa ga pregledač ne šalje uz zahteve sa drugih sajtova. Šalje se samo na putanju `/api/identity`, a preko HTTPS-a ima i oznaku `Secure`. Token za obnavljanje se nikada ne vraća u telu odgovora.
 
@@ -72,7 +82,15 @@ Direktorijum `Sessions` sadrži agregat `Session`, jednu prijavu u jednom pregle
 
 Metoda vraća ishod umesto da baci izuzetak, jer prekid sesije mora da se sačuva i kada je zahtev odbijen. U bazi je samo heš tokena, koji računa klasa `RefreshTokenSecret`, pa se iz baze token ne može saznati.
 
-Klasa `SessionManagementService` u direktorijumu `SessionManagement` koordinira četiri komande: početak sesije, obnavljanje, odjavu i prekid svih sesija korisnika. Pri svakom obnavljanju ponovo čita uloge, pa nov JWT nosi trenutne uloge.
+Klasa `SessionManagementService` u direktorijumu `SessionManagement` koordinira četiri komande: početak sesije, obnavljanje, odjavu i prekid svih sesija korisnika. Početak sesije se poziva tek pošto je korisnik dokazao ko je, pa je to mesto na kome se proverava zabrana: zabranjen korisnik umesto sesije dobija razlog i rok. Zabrana se proverava i pri obnavljanju, jer sesija započeta u istom trenutku kada i zabrana njoj može da promakne; takva sesija se tada prekida. Pri svakom obnavljanju ponovo čita uloge, pa nov JWT nosi trenutne uloge.
+
+Direktorijum `BanHistories` sadrži agregat `BanHistory`, sve zabrane jednog korisnika. Svaka zabrana (`Ban`) pamti ko ju je izrekao, kada, na koliko dugo i zašto, a kada se ukine, i ko ju je ukinuo i kada. Agregat čuva pravila:
+
+- Zabrana traje 7 dana, 30 dana ili trajno i mora imati razlog.
+- Administrator ne može biti zabranjen, a zabranjen nalog ne može ponovo da se zabrani.
+- Zabrana sa rokom prestaje sama. Zato se podatak da je nalog zabranjen nigde ne čuva, već ga metoda `ActiveBanAt` izvodi iz roka i ukidanja.
+
+Klasa `AccountBanningService` u direktorijumu `AccountBanning` zabranjuje nalog i ukida zabranu. Zabrana i prekid svih sesija korisnika čuvaju se zajedno, jednim čuvanjem. Tek posle toga servis od modula Notifications traži da zatvori veze korisnika, pa zabrana važi i ako zatvaranje ne uspe. Već izdat JWT važi do svog isteka, najviše 15 minuta. Zbog zatvaranja veza Identity referencira projekat `Notifications.Contracts`. Klasa `AccountBanningQueries` čita spisak naloga i pojedinačan nalog.
 
 Klasa `AccountEmails` piše poruke sa linkom i stavlja ih u zajednički red `EmailQueue`, iz koga se šalju u pozadini (vidi odeljak Email u `backend/AGENTS.md`). Link vodi na klijentsku aplikaciju, čija je adresa u podešavanju `AccountLinks:ClientUrl`, i nosi identifikator korisnika i token.
 
@@ -84,7 +102,7 @@ Ovde su i DTO klase koje krajnje tačke primaju i vraćaju. Klase `RegisterDto` 
 
 ### Infrastructure
 
-Sadrži pristup bazi i uključivanje modula u aplikaciju. Klasa `IdentityModuleDbContext` nasleđuje gotov kontekst biblioteke ASP.NET Core Identity i smešta njegove tabele u šemu `identity`, po pravilu da svaki modul ima svoju šemu. U istoj šemi su i tabele sesija, a njihovo mapiranje i repozitorijum su u direktorijumu `Sessions`. Direktorijum `Migrations` sadrži migracije te šeme. Migracija `ConfirmExistingAccounts` označava naloge nastale pre uvođenja potvrde kao potvrđene.
+Sadrži pristup bazi i uključivanje modula u aplikaciju. Klasa `IdentityModuleDbContext` nasleđuje gotov kontekst biblioteke ASP.NET Core Identity i smešta njegove tabele u šemu `identity`, po pravilu da svaki modul ima svoju šemu. U istoj šemi su i tabele sesija i zabrana, a njihovo mapiranje i repozitorijumi su u direktorijumima `Sessions` i `BanHistories`. Baza dozvoljava jedan `BanHistory` po korisniku, a kada dva administratora istovremeno odlučuju o istom nalogu, čuva se samo prva odluka, dok drugi administrator dobija 400. Direktorijum `Migrations` sadrži migracije te šeme. Migracija `ConfirmExistingAccounts` označava naloge nastale pre uvođenja potvrde kao potvrđene.
 
 Metoda `AddIdentityModule` registruje sve delove modula i jedino je mesto koje `Host.Api` poziva pored metode `AddIdentityControllers`. Klasa `IdentityModuleInitializer` se izvršava pri pokretanju aplikacije. Ona primenjuje migracije i upisuje uloge `administrator` i `explorer` ako već ne postoje, pa aplikacija posle pokretanja uvek ima spremnu šemu i uloge.
 
@@ -102,6 +120,6 @@ Izmena imena danas ne postoji, jer je ime za prikaz deo adrese pre znaka `@`. Fu
 
 ## Projekat Identity.Tests
 
-Projekat sadrži integracione testove koji šalju prave HTTP zahteve krajnjim tačkama registracije i prijave i proveravaju odgovore, uključujući sadržaj vraćenog tokena, kao i krajnjim tačkama za potvrdu adrese, lozinku i sesije. Direktorijum `Unit` sadrži testove pravila sesije i testove ponavljanja slanja poruka. Ovo je jedini projekat koji te krajnje tačke testira, jer su jedino ovde one predmet testa. Testovi ostalih modula prijavljenog korisnika dobijaju direktno od test infrastrukture, bez prolaska kroz modul Identity.
+Projekat sadrži integracione testove koji šalju prave HTTP zahteve krajnjim tačkama registracije i prijave i proveravaju odgovore, uključujući sadržaj vraćenog tokena, kao i krajnjim tačkama za potvrdu adrese, lozinku, sesije i zabranu naloga. Direktorijum `Unit` sadrži testove pravila sesije i zabrane i testove ponavljanja slanja poruka. Ovo je jedini projekat koji te krajnje tačke testira, jer su jedino ovde one predmet testa. Testovi ostalih modula prijavljenog korisnika dobijaju direktno od test infrastrukture, bez prolaska kroz modul Identity.
 
-Početni podaci o korisnicima nalaze se u projektu `Shared.Tests`, u folderu `Seeds`, jer ih koriste i testovi drugih modula. Imaju jednu posebnost. U funkcionalnim modulima početni podaci nastaju pozivom domenskih konstruktora. Korisnički nalog se u pravom radu pravi kroz klasu `UserManager`, koja usput računa heš lozinke i normalizovane kolone. Mehanizam za vraćanje baze na početno stanje upisuje redove direktno u bazu i taj korak zaobilazi, pa klasa `UserSeed` te vrednosti popunjava sama. Identifikator korisnika dolazi iz klase `WellKnownUsers`, tako da testovi svih modula govore o istim korisnicima. Početne sesije koristi samo ovaj projekat, pa su u njegovom direktorijumu `Integration/Seeds` i nastaju pozivom konstruktora i domenskih metoda, kao u funkcionalnim modulima.
+Početni podaci o korisnicima nalaze se u projektu `Shared.Tests`, u folderu `Seeds`, jer ih koriste i testovi drugih modula. Imaju jednu posebnost. U funkcionalnim modulima početni podaci nastaju pozivom domenskih konstruktora. Korisnički nalog se u pravom radu pravi kroz klasu `UserManager`, koja usput računa heš lozinke i normalizovane kolone. Mehanizam za vraćanje baze na početno stanje upisuje redove direktno u bazu i taj korak zaobilazi, pa klasa `UserSeed` te vrednosti popunjava sama. Identifikator korisnika dolazi iz klase `WellKnownUsers`, tako da testovi svih modula govore o istim korisnicima. Početne sesije, zabrane i nalog administratora koristi samo ovaj projekat, pa su u njegovom direktorijumu `Integration/Seeds`. Sesije i zabrane nastaju pozivom konstruktora i domenskih metoda, kao u funkcionalnim modulima.
