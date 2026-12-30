@@ -40,6 +40,11 @@ aside p {
   margin-bottom: 0;
 }
 
+// The global .meta has no margin, so the note under Start tour gets its own space.
+aside .button + .meta {
+  margin-top: var(--space-3);
+}
+
 // On a narrow screen the price comes first and the story follows it.
 @media (max-width: 60rem) {
   .layout {
