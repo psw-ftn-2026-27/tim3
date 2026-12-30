@@ -23,14 +23,14 @@ public class LobbyTests
 
     private static Lobby CreateIndividualLobby(Guid openedBy, params Guid[] players)
     {
-        var lobby = new Lobby(Guid.NewGuid(), openedBy, new ParticipantLimits(MaxPlayers, null), null, MaxDuration, OpenedAt);
+        var lobby = new Lobby(Guid.NewGuid(), 1, openedBy, new ParticipantLimits(MaxPlayers, null), null, MaxDuration, OpenedAt);
         JoinInOrder(lobby, players);
         return lobby;
     }
 
     private static Lobby CreateTeamLobby(Guid openedBy, params Guid[] players)
     {
-        var lobby = new Lobby(Guid.NewGuid(), openedBy, new ParticipantLimits(MaxTeams, MaxTeamSize), MinTeamSize, MaxDuration, OpenedAt);
+        var lobby = new Lobby(Guid.NewGuid(), 1, openedBy, new ParticipantLimits(MaxTeams, MaxTeamSize), MinTeamSize, MaxDuration, OpenedAt);
         JoinInOrder(lobby, players);
         return lobby;
     }
@@ -39,7 +39,7 @@ public class LobbyTests
     {
         for (var i = 0; i < players.Length; i++)
         {
-            lobby.Join(players[i], OpenedAt.AddSeconds(i + 1));
+            lobby.Join(players[i], 1, OpenedAt.AddSeconds(i + 1));
         }
     }
 
@@ -66,7 +66,7 @@ public class LobbyTests
     {
         var lobby = CreateIndividualLobby(Ana, Ana, Boris, Ceca);
 
-        var joining = () => lobby.Join(Dejan, Now);
+        var joining = () => lobby.Join(Dejan, 1, Now);
 
         joining.Should().Throw<DomainException>();
         lobby.Members.Should().HaveCount(MaxPlayers);
@@ -78,7 +78,7 @@ public class LobbyTests
         var players = Enumerable.Range(0, MaxTeams * MaxTeamSize).Select(_ => Guid.NewGuid()).ToArray();
         var lobby = CreateTeamLobby(Ana, players);
 
-        var joining = () => lobby.Join(Ana, Now);
+        var joining = () => lobby.Join(Ana, 1, Now);
 
         joining.Should().Throw<DomainException>();
         lobby.Members.Should().HaveCount(MaxTeams * MaxTeamSize);
@@ -92,7 +92,7 @@ public class LobbyTests
         lobby.CreateTeam(Boris, "Orlovi", Now);
         lobby.CreateTeam(Ceca, "Risovi", Now);
 
-        lobby.Join(Dejan, Now);
+        lobby.Join(Dejan, 1, Now);
 
         lobby.Members.Should().ContainSingle(member => member.ExplorerId == Dejan);
     }
@@ -129,7 +129,7 @@ public class LobbyTests
     {
         var lobby = CreateLobbyInPlay();
 
-        var joining = () => lobby.Join(Ceca, Now);
+        var joining = () => lobby.Join(Ceca, 1, Now);
 
         joining.Should().Throw<DomainException>();
     }
@@ -306,7 +306,7 @@ public class LobbyTests
     {
         var lobby = CreateIndividualLobby(Ana);
 
-        lobby.Join(Boris, Now);
+        lobby.Join(Boris, 1, Now);
 
         lobby.HostId.Should().Be(Ana);
     }
@@ -316,7 +316,7 @@ public class LobbyTests
     {
         var lobby = CreateIndividualLobby(Ana, Boris);
 
-        lobby.Join(Ceca, Now);
+        lobby.Join(Ceca, 1, Now);
 
         lobby.HostId.Should().Be(Boris);
     }
@@ -467,7 +467,7 @@ public class LobbyTests
         var lobby = CreateTeamLobby(Ana, Ana);
         var team = lobby.CreateTeam(Ana, "Vukovi", Now);
 
-        lobby.RenameTeam(Ana, team.Id, "Risovi");
+        lobby.RenameTeam(Ana, team.Id, "Risovi", Now);
 
         team.Name.Should().Be("Risovi");
     }
@@ -479,7 +479,7 @@ public class LobbyTests
         var team = lobby.CreateTeam(Ana, "Vukovi", Now);
         lobby.JoinTeam(Boris, team.Id, Now);
 
-        var renaming = () => lobby.RenameTeam(Boris, team.Id, "Risovi");
+        var renaming = () => lobby.RenameTeam(Boris, team.Id, "Risovi", Now);
 
         renaming.Should().Throw<DomainException>();
         team.Name.Should().Be("Vukovi");
@@ -494,5 +494,154 @@ public class LobbyTests
 
         making.Should().Throw<DomainException>();
         lobby.Teams.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Team_name_longer_than_the_limit_is_rejected()
+    {
+        var lobby = CreateTeamLobby(Ana, Ana);
+
+        var making = () => lobby.CreateTeam(Ana, new string('V', LobbyTeam.MaxNameLength + 1), Now);
+
+        making.Should().Throw<DomainException>();
+        lobby.Teams.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Vukovi")]
+    [InlineData(" vukovi ")]
+    public void Second_team_with_the_same_name_cannot_be_made_in_a_lobby(string name)
+    {
+        var lobby = CreateTeamLobby(Ana, Ana, Boris);
+        lobby.CreateTeam(Ana, "Vukovi", Now);
+
+        var making = () => lobby.CreateTeam(Boris, name, Now);
+
+        making.Should().Throw<DomainException>();
+        lobby.Teams.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Team_cannot_take_the_name_of_another_team_in_the_lobby()
+    {
+        var lobby = CreateLobbyWithTwoCompleteTeams();
+        var eagles = lobby.Teams.Single(team => team.Name == "Orlovi");
+
+        var renaming = () => lobby.RenameTeam(Ceca, eagles.Id, "Vukovi", Now);
+
+        renaming.Should().Throw<DomainException>();
+        eagles.Name.Should().Be("Orlovi");
+    }
+
+    [Fact]
+    public void Team_changes_only_the_case_of_its_own_name()
+    {
+        var lobby = CreateLobbyWithTwoCompleteTeams();
+        var wolves = lobby.Teams.Single(team => team.Name == "Vukovi");
+
+        lobby.RenameTeam(Ana, wolves.Id, "VUKOVI", Now);
+
+        wolves.Name.Should().Be("VUKOVI");
+    }
+
+    [Fact]
+    public void Team_cannot_be_renamed_once_the_game_has_begun()
+    {
+        var lobby = CreateLobbyWithTwoCompleteTeams();
+        var wolves = lobby.Teams.Single(team => team.Name == "Vukovi");
+        lobby.Start(Ana, Now);
+
+        var renaming = () => lobby.RenameTeam(Ana, wolves.Id, "Risovi", Now + Lobby.CountdownDuration);
+
+        renaming.Should().Throw<DomainException>();
+        wolves.Name.Should().Be("Vukovi");
+    }
+
+    [Fact]
+    public void Explorer_who_made_the_team_and_left_it_cannot_rename_it()
+    {
+        var lobby = CreateLobbyWithTwoCompleteTeams();
+        var wolves = lobby.Teams.Single(team => team.Name == "Vukovi");
+        lobby.LeaveTeam(Ana, Now);
+
+        var renaming = () => lobby.RenameTeam(Ana, wolves.Id, "Risovi", Now);
+
+        renaming.Should().Throw<DomainException>();
+        wolves.Name.Should().Be("Vukovi");
+    }
+
+    [Fact]
+    public void Players_without_a_team_are_spread_over_the_smallest_teams_when_the_countdown_starts()
+    {
+        var filip = Guid.NewGuid();
+        var lobby = CreateLobbyWithTwoCompleteTeams(Ema, filip);
+
+        lobby.Start(Ana, Now);
+
+        lobby.Members.Should().OnlyContain(member => member.TeamId != null);
+        lobby.Members.GroupBy(member => member.TeamId).Should().OnlyContain(team => team.Count() == MaxTeamSize);
+    }
+
+    [Fact]
+    public void Player_without_a_team_completes_a_team_so_the_countdown_starts()
+    {
+        var lobby = CreateTeamLobby(Ana, Ana, Boris, Ceca, Dejan);
+        var wolves = lobby.CreateTeam(Ana, "Vukovi", Now);
+        lobby.JoinTeam(Boris, wolves.Id, Now);
+        var eagles = lobby.CreateTeam(Ceca, "Orlovi", Now);
+
+        lobby.Start(Ana, Now);
+
+        lobby.StateAt(Now).Should().Be(LobbyState.Countdown);
+        lobby.Members.Single(member => member.ExplorerId == Dejan).TeamId.Should().Be(eagles.Id);
+    }
+
+    [Fact]
+    public void Player_who_joins_during_the_countdown_is_placed_in_a_team()
+    {
+        var lobby = CreateLobbyWithTwoCompleteTeams();
+        lobby.Start(Ana, Now);
+
+        lobby.Join(Ema, 1, Now.AddSeconds(5));
+
+        lobby.Members.Single(member => member.ExplorerId == Ema).TeamId.Should().NotBeNull();
+        lobby.StateAt(Now.AddSeconds(5)).Should().Be(LobbyState.Countdown);
+    }
+
+    [Fact]
+    public void Player_who_joins_a_waiting_lobby_chooses_the_team_alone()
+    {
+        var lobby = CreateLobbyWithTwoCompleteTeams();
+
+        lobby.Join(Ema, 1, Now);
+
+        lobby.Members.Single(member => member.ExplorerId == Ema).TeamId.Should().BeNull();
+    }
+
+    [Fact]
+    public void Player_left_without_a_place_in_the_teams_does_not_stop_the_game_and_takes_no_part_in_it()
+    {
+        var filip = Guid.NewGuid();
+        var goran = Guid.NewGuid();
+        var lobby = CreateLobbyWithTwoCompleteTeams(Ema, filip, goran);
+        lobby.Start(Ana, Now);
+
+        var gameBegins = Now + Lobby.CountdownDuration;
+
+        lobby.StateAt(gameBegins).Should().Be(LobbyState.Playing);
+        lobby.Members.Single(member => member.ExplorerId == goran).TeamId.Should().BeNull();
+        lobby.Occupies(goran, gameBegins).Should().BeFalse();
+        lobby.Occupies(Ema, gameBegins).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Player_of_an_individual_game_is_occupied_until_it_is_over()
+    {
+        var lobby = CreateIndividualLobby(Ana, Ana, Boris);
+        lobby.Start(Ana, Now);
+        var gameBegins = Now + Lobby.CountdownDuration;
+
+        lobby.Occupies(Ana, gameBegins).Should().BeTrue();
+        lobby.Occupies(Ana, gameBegins + MaxDuration).Should().BeFalse();
     }
 }

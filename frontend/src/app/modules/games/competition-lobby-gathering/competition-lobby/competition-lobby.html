@@ -85,6 +85,12 @@
           </p>
         }
         <p class="meta">Hosted by {{ value.hostName }}</p>
+        @if (leftOut()) {
+          <p>
+            The game started without you, because you were not in a team. You can join another
+            lobby.
+          </p>
+        }
 
         <div class="actions">
           @if (canJoin()) {
@@ -190,7 +196,7 @@
                   [maxSize]="value.competition.maxTeamSize"
                   [explorerId]="explorerId()"
                   [canChooseTeam]="canLeave()"
-                  [renaming]="renamingId() === item.team.id"
+                  [renaming]="canLeave() && renamingId() === item.team.id"
                   [pending]="pending()"
                   [error]="teamError()?.teamId === item.team.id ? teamError()!.message : null"
                   (join)="joinTeam(item.team.id)"
@@ -206,6 +212,16 @@
           @if (playersWithoutTeam().length > 0) {
             <div class="card stack">
               <h2>Without a team ({{ playersWithoutTeam().length }})</h2>
+              <p class="meta">
+                @if (value.state === 'Waiting') {
+                  When the countdown starts, they are placed in the teams that have room. Whoever is
+                  left without a team does not play.
+                } @else if (value.state === 'Countdown') {
+                  They do not play unless they enter a team before the game starts.
+                } @else {
+                  They do not take part in this game.
+                }
+              </p>
               <ul class="list">
                 @for (player of playersWithoutTeam(); track player.explorerId) {
                   <li>{{ player.displayName }}</li>

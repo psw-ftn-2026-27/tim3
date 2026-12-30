@@ -14,8 +14,14 @@ public sealed class Lobby : AggregateRoot
 
     private readonly List<LobbyMember> _members = [];
     private readonly List<LobbyTeam> _teams = [];
+    // Grows with every change of the lobby, its members or its teams, so of two changes made
+    // at the same time the later one is refused.
+    private long _revision;
 
     public Guid CompetitionId { get; private set; }
+    // P2: the ordinal of the lobby within its competition. Two lobbies opened at the same time get
+    // the same one, and the database keeps only the first.
+    public int Number { get; private set; }
     public Guid OpenedBy { get; private set; }
     public DateTime OpenedAt { get; private set; }
     public Guid HostId { get; private set; }
@@ -37,10 +43,11 @@ public sealed class Lobby : AggregateRoot
 
     // P9: the lobby starts empty, hosted by the explorer who opened it.
     // The smallest team size is null for an individual competition.
-    public Lobby(Guid competitionId, Guid openedBy, ParticipantLimits limits, int? minTeamSize, TimeSpan maxDuration,
+    public Lobby(Guid competitionId, int number, Guid openedBy, ParticipantLimits limits, int? minTeamSize, TimeSpan maxDuration,
         DateTime openedAt) : base(Guid.NewGuid())
     {
         CompetitionId = competitionId;
+        Number = number;
         OpenedBy = openedBy;
         OpenedAt = openedAt;
         HostId = openedBy;
@@ -82,8 +89,25 @@ public sealed class Lobby : AggregateRoot
         };
     }
 
-    // An explorer already in the lobby is not added again.
-    public void Join(Guid explorerId, DateTime now)
+    // P14: whether the explorer has to stay with this lobby. One left without a team when the game
+    // begins does not take part, so they are free to join another lobby.
+    public bool Occupies(Guid explorerId, DateTime now)
+    {
+        return StateAt(now) switch
+        {
+            LobbyState.Closed => false,
+            LobbyState.Playing => _members.Any(member => member.ExplorerId == explorerId && (!IsForTeams || member.TeamId is not null)),
+            _ => IsMember(explorerId)
+        };
+    }
+
+    // The number the explorer joined this lobby with, 0 when they are not in it.
+    public int JoinNumberOf(Guid explorerId) =>
+        _members.FirstOrDefault(member => member.ExplorerId == explorerId)?.JoinNumber ?? 0;
+
+    // An explorer already in the lobby is not added again. One who joins during the countdown
+    // is placed in a team at once, like those who were without one when it started.
+    public void Join(Guid explorerId, int joinNumber, DateTime now)
     {
         EnsureGameNotStarted(now);
         if (IsMember(explorerId))
@@ -92,8 +116,13 @@ public sealed class Lobby : AggregateRoot
         }
         EnsureHasRoom();
 
-        _members.Add(new LobbyMember(explorerId, now));
+        _members.Add(new LobbyMember(explorerId, joinNumber, now));
+        if (CountdownStartedAt is not null)
+        {
+            PlaceInTeams();
+        }
         ApplyStartConditions();
+        _revision++;
     }
 
     public void Leave(Guid explorerId, DateTime now)
@@ -102,6 +131,7 @@ public sealed class Lobby : AggregateRoot
         var member = GetMember(explorerId);
 
         _members.Remove(member);
+        _revision++;
         RemoveTeamIfEmpty(member.TeamId);
         if (_members.Count == 0)
         {
@@ -124,8 +154,10 @@ public sealed class Lobby : AggregateRoot
         EnsureHasRoomForTeamOf(member);
 
         var team = new LobbyTeam(name, explorerId);
+        EnsureNameIsFree(name, team.Id);
         _teams.Add(team);
         MoveToTeam(member, team);
+        _revision++;
         return team;
     }
 
@@ -146,6 +178,7 @@ public sealed class Lobby : AggregateRoot
         }
 
         MoveToTeam(member, team);
+        _revision++;
     }
 
     public void LeaveTeam(Guid explorerId, DateTime now)
@@ -162,14 +195,26 @@ public sealed class Lobby : AggregateRoot
         member.LeaveTeam();
         RemoveTeamIfEmpty(previousTeamId);
         ApplyStartConditions();
+        _revision++;
     }
 
-    public void RenameTeam(Guid explorerId, Guid teamId, string name)
+    // P12: the maker renames the team only while in it and before the game begins.
+    public void RenameTeam(Guid explorerId, Guid teamId, string name, DateTime now)
     {
-        GetTeam(teamId).Rename(name, explorerId);
+        EnsureGameNotStarted(now);
+        var team = GetTeam(teamId);
+        if (GetMember(explorerId).TeamId != teamId)
+        {
+            throw new DomainException("You are not in this team.");
+        }
+
+        EnsureNameIsFree(name, teamId);
+        team.Rename(name, explorerId);
+        _revision++;
     }
 
     // P7, P8, P11: starting only begins the countdown; the game begins when it runs out.
+    // P14: players without a team are placed first, because they can complete a team.
     public void Start(Guid explorerId, DateTime now)
     {
         EnsureGameNotStarted(now);
@@ -186,12 +231,14 @@ public sealed class Lobby : AggregateRoot
         {
             throw new DomainException($"At least {MinParticipantsToStart} {(IsForTeams ? "teams" : "players")} are required to start.");
         }
+        PlaceInTeams();
         if (!AreTeamsComplete())
         {
             throw new DomainException($"Every team needs at least {MinTeamSize} members to start.");
         }
 
         CountdownStartedAt = now;
+        _revision++;
     }
 
     // P10: only the explorer who opened the lobby closes it, and only while nobody is in it.
@@ -208,6 +255,7 @@ public sealed class Lobby : AggregateRoot
         }
 
         ClosedAt = now;
+        _revision++;
     }
 
     // P13: a game that has begun is played to its end, and a closed lobby stays as it is.
@@ -216,6 +264,7 @@ public sealed class Lobby : AggregateRoot
         if (StateAt(now) is LobbyState.Waiting or LobbyState.Countdown)
         {
             ClosedAt = now;
+            _revision++;
         }
     }
 
@@ -252,6 +301,21 @@ public sealed class Lobby : AggregateRoot
         ApplyStartConditions();
     }
 
+    // P14: whoever has no team enters the smallest one, in the order of joining the lobby.
+    // Those left when every team is full stay without one.
+    private void PlaceInTeams()
+    {
+        foreach (var member in _members.Where(member => member.TeamId is null).OrderBy(member => member.JoinedAt))
+        {
+            var smallestTeam = _teams.MinBy(CountMembersOf);
+            if (smallestTeam is null || CountMembersOf(smallestTeam) >= Limits.MaxTeamSize)
+            {
+                return;
+            }
+            member.EnterTeam(smallestTeam.Id);
+        }
+    }
+
     private void RemoveTeamIfEmpty(Guid? teamId)
     {
         _teams.RemoveAll(team => team.Id == teamId && CountMembersOf(team) == 0);
@@ -275,6 +339,16 @@ public sealed class Lobby : AggregateRoot
         if (remainingTeams >= Limits.MaxParticipants)
         {
             throw new DomainException("This lobby already has the largest number of teams.");
+        }
+    }
+
+    // P12: names that differ only in case or in the spaces around them look the same to the players.
+    private void EnsureNameIsFree(string name, Guid teamId)
+    {
+        if (_teams.Any(team => team.Id != teamId
+            && string.Equals(team.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DomainException($"A team named {name.Trim()} already exists in this lobby.");
         }
     }
 

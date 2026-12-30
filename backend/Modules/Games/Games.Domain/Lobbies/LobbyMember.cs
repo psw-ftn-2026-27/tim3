@@ -7,13 +7,17 @@ public sealed class LobbyMember : Entity
 {
     public Guid ExplorerId { get; private set; }
     public DateTime JoinedAt { get; private set; }
+    // P3: the ordinal of this joining among all the lobbies of the explorer. Two lobbies joined at the
+    // same time get the same one, and the database keeps only the first.
+    public int JoinNumber { get; private set; }
     public Guid? TeamId { get; private set; }
 
     private LobbyMember() { }
 
-    internal LobbyMember(Guid explorerId, DateTime joinedAt) : base(Guid.NewGuid())
+    internal LobbyMember(Guid explorerId, int joinNumber, DateTime joinedAt) : base(Guid.NewGuid())
     {
         ExplorerId = explorerId;
+        JoinNumber = joinNumber;
         JoinedAt = joinedAt;
     }
 

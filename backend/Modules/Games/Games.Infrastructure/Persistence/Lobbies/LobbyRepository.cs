@@ -23,7 +23,7 @@ internal sealed class LobbyRepository : ILobbyRepository
     {
         return _dbContext.Lobbies
             .Where(lobby => lobby.CompetitionId == competitionId)
-            .OrderByDescending(lobby => lobby.OpenedAt)
+            .OrderByDescending(lobby => lobby.Number)
             .FirstOrDefaultAsync();
     }
 
@@ -42,7 +42,7 @@ internal sealed class LobbyRepository : ILobbyRepository
             .Where(lobby => lobby.Members.Any(member => member.ExplorerId == explorerId))
             .OrderByDescending(lobby => lobby.Members
                 .Where(member => member.ExplorerId == explorerId)
-                .Max(member => member.JoinedAt))
+                .Max(member => member.JoinNumber))
             .FirstOrDefaultAsync();
     }
 
@@ -52,7 +52,7 @@ internal sealed class LobbyRepository : ILobbyRepository
             .Where(competition => competition.Status == CompetitionStatus.Active)
             .SelectMany(competition => _dbContext.Lobbies
                 .Where(lobby => lobby.CompetitionId == competition.Id)
-                .OrderByDescending(lobby => lobby.OpenedAt)
+                .OrderByDescending(lobby => lobby.Number)
                 .Take(1))
             .ToListAsync();
     }

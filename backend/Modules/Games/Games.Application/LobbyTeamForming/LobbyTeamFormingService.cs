@@ -45,7 +45,7 @@ public sealed class LobbyTeamFormingService
     {
         var lobby = await GetLobbyAsync(lobbyId);
 
-        lobby.RenameTeam(explorerId, teamId, dto.Name);
+        lobby.RenameTeam(explorerId, teamId, dto.Name, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

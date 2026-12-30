@@ -42,8 +42,8 @@ public class CompetitionGatheringTests
 
     private static void StartGame(Lobby lobby, DateTime gameStartsAt)
     {
-        lobby.Join(WellKnownUsers.Explorer, gameStartsAt.AddMinutes(-2));
-        lobby.Join(WellKnownUsers.SecondExplorer, gameStartsAt.AddMinutes(-1));
+        lobby.Join(WellKnownUsers.Explorer, 1, gameStartsAt.AddMinutes(-2));
+        lobby.Join(WellKnownUsers.SecondExplorer, 1, gameStartsAt.AddMinutes(-1));
         lobby.Start(lobby.HostId, gameStartsAt - Lobby.CountdownDuration);
     }
 
@@ -115,6 +115,7 @@ public class CompetitionGatheringTests
         var lobby = _gathering.Open(competition, [], expired, expired, WellKnownUsers.Explorer, Now + Lobby.StartDeadline);
 
         lobby.Should().NotBe(expired);
+        lobby.Number.Should().Be(expired.Number + 1);
     }
 
     [Fact]
@@ -166,7 +167,7 @@ public class CompetitionGatheringTests
     public void Explorer_in_one_lobby_cannot_join_another()
     {
         var current = OpenLobby(CreateActiveCompetition(), WellKnownUsers.Explorer);
-        current.Join(WellKnownUsers.SecondExplorer, Now);
+        current.Join(WellKnownUsers.SecondExplorer, 1, Now);
         var competition = CreateActiveCompetition();
         var lobby = OpenLobby(competition, WellKnownUsers.ThirdExplorer);
 
@@ -174,6 +175,20 @@ public class CompetitionGatheringTests
 
         joining.Should().Throw<DomainException>();
         lobby.Members.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Explorer_joins_a_new_lobby_after_the_previous_one_missed_its_deadline()
+    {
+        var expired = OpenLobby(CreateActiveCompetition(), WellKnownUsers.Explorer);
+        expired.Join(WellKnownUsers.SecondExplorer, 1, Now);
+        var later = Now + Lobby.StartDeadline;
+        var competition = CreateActiveCompetition();
+        var lobby = _gathering.Open(competition, [], null, null, WellKnownUsers.ThirdExplorer, later);
+
+        _gathering.Join(competition, lobby, expired, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(0, later), later);
+
+        lobby.JoinNumberOf(WellKnownUsers.SecondExplorer).Should().Be(2);
     }
 
     [Fact]

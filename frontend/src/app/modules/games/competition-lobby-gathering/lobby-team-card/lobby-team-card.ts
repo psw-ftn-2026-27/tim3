@@ -34,7 +34,10 @@ export class LobbyTeamCard {
   protected readonly isMyTeam = computed(() =>
     this.members().some((member) => member.explorerId === this.explorerId()),
   );
-  protected readonly isMadeByMe = computed(() => this.team().createdBy === this.explorerId());
+  // Only the maker renames the team, while in it and before the game begins.
+  protected readonly canRename = computed(
+    () => this.canChooseTeam() && this.isMyTeam() && this.team().createdBy === this.explorerId(),
+  );
 
   protected readonly expanded = signal(false);
   protected readonly hasMore = computed(() => this.members().length > SHOWN_MEMBERS);

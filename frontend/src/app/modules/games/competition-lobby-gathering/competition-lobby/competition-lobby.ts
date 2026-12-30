@@ -107,6 +107,14 @@ export class CompetitionLobby {
     (this.lastLobby()?.players ?? []).filter((player) => player.teamId === null),
   );
 
+  // In a game of teams, whoever has no team when it begins does not take part.
+  protected readonly leftOut = computed(
+    () =>
+      this.lastLobby()?.state === 'Playing' &&
+      this.lastLobby()?.competition.type === 'Team' &&
+      this.me()?.teamId === null,
+  );
+
   // The map frames its pins again for every new array. The coordinates are read as plain numbers,
   // so an array is made only when they change and not on every refresh of the lobby.
   private readonly gatheringLatitude = computed(

@@ -90,15 +90,24 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<int?>("MinTeamSize")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("OpenedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("CompetitionId", "OpenedAt");
+                    b.HasIndex("CompetitionId", "Number")
+                        .IsUnique();
 
                     b.HasIndex("OpenedBy", "OpenedAt");
 
@@ -113,6 +122,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ExplorerId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("JoinNumber")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("JoinedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -124,9 +136,10 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExplorerId");
-
                     b.HasIndex("LobbyId");
+
+                    b.HasIndex("ExplorerId", "JoinNumber")
+                        .IsUnique();
 
                     b.ToTable("LobbyMembers", "games");
                 });
@@ -144,7 +157,8 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 

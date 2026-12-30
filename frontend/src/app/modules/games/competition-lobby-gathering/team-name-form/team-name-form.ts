@@ -1,5 +1,5 @@
 import { Component, effect, input, output, signal } from '@angular/core';
-import { FormField, form, required } from '@angular/forms/signals';
+import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { TeamNameDto } from '../../api/games-api-types';
 
 // The name of a team, both for making a new one and for renaming.
@@ -22,6 +22,7 @@ export class TeamNameForm {
 
   protected readonly form = form(signal({ name: '' }), (path) => {
     required(path.name, { message: 'Name is required.' });
+    maxLength(path.name, 200, { message: 'Name can have at most 200 characters.' });
   });
 
   private prefilled = false;

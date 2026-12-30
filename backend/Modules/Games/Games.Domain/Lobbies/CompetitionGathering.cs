@@ -29,8 +29,9 @@ public sealed class CompetitionGathering
             throw new DomainException("You already have an open lobby.");
         }
 
-        return new Lobby(competition.Id, explorerId, competition.Limits, MinTeamSizeOf(competition, socialChallenges),
-            competition.MaxDuration, now);
+        var number = (latestOfCompetition?.Number ?? 0) + 1;
+        return new Lobby(competition.Id, number, explorerId, competition.Limits,
+            MinTeamSizeOf(competition, socialChallenges), competition.MaxDuration, now);
     }
 
     // P3: the explorer joins only from the gathering location, with a fresh position, and is in one lobby at a time.
@@ -48,12 +49,13 @@ public sealed class CompetitionGathering
             throw new DomainException("You are too far from the gathering location.");
         }
         if (latestJoinedByExplorer is not null && latestJoinedByExplorer.Id != lobby.Id
-            && latestJoinedByExplorer.StateAt(now) != LobbyState.Closed)
+            && latestJoinedByExplorer.Occupies(explorerId, now))
         {
             throw new DomainException("You are already in another lobby.");
         }
 
-        lobby.Join(explorerId, now);
+        var joinNumber = (latestJoinedByExplorer?.JoinNumberOf(explorerId) ?? 0) + 1;
+        lobby.Join(explorerId, joinNumber, now);
     }
 
     // P13: retiring the competition closes its lobby, unless the game has begun.

@@ -16,7 +16,8 @@ internal static class LobbyConfiguration
     private static void ConfigureLobby(EntityTypeBuilder<Lobby> builder)
     {
         builder.Property(lobby => lobby.Id).ValueGeneratedNever();
-        builder.HasIndex(lobby => new { lobby.CompetitionId, lobby.OpenedAt });
+        builder.Property<long>("_revision").HasColumnName("Revision").IsConcurrencyToken();
+        builder.HasIndex(lobby => new { lobby.CompetitionId, lobby.Number }).IsUnique();
         builder.HasIndex(lobby => new { lobby.OpenedBy, lobby.OpenedAt });
 
         builder.OwnsOne(lobby => lobby.Limits, limits =>
@@ -42,12 +43,13 @@ internal static class LobbyConfiguration
     {
         builder.ToTable("LobbyMembers");
         builder.Property(member => member.Id).ValueGeneratedNever();
-        builder.HasIndex(member => member.ExplorerId);
+        builder.HasIndex(member => new { member.ExplorerId, member.JoinNumber }).IsUnique();
     }
 
     private static void ConfigureLobbyTeam(EntityTypeBuilder<LobbyTeam> builder)
     {
         builder.ToTable("LobbyTeams");
         builder.Property(team => team.Id).ValueGeneratedNever();
+        builder.Property(team => team.Name).HasMaxLength(LobbyTeam.MaxNameLength);
     }
 }

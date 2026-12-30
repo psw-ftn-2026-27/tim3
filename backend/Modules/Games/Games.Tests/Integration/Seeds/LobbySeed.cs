@@ -20,25 +20,25 @@ internal static class LobbySeed
     static LobbySeed()
     {
         var teamRace = CompetitionSeed.ActiveTeamRaceWithLobby;
-        WaitingTeamLobbyOpenedByExplorer = new(teamRace.Id, WellKnownUsers.Explorer, teamRace.Limits, 2, teamRace.MaxDuration, OpenedAt);
-        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.Explorer, OpenedAt.AddMinutes(1));
-        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.SecondExplorer, OpenedAt.AddMinutes(2));
-        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.ThirdExplorer, OpenedAt.AddMinutes(3));
-        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.FifthExplorer, OpenedAt.AddMinutes(4));
+        WaitingTeamLobbyOpenedByExplorer = new(teamRace.Id, 1, WellKnownUsers.Explorer, teamRace.Limits, 2, teamRace.MaxDuration, OpenedAt);
+        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.Explorer, 1, OpenedAt.AddMinutes(1));
+        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.SecondExplorer, 1, OpenedAt.AddMinutes(2));
+        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.ThirdExplorer, 1, OpenedAt.AddMinutes(3));
+        WaitingTeamLobbyOpenedByExplorer.Join(WellKnownUsers.FifthExplorer, 1, OpenedAt.AddMinutes(4));
         WolvesMadeByExplorer = WaitingTeamLobbyOpenedByExplorer.CreateTeam(WellKnownUsers.Explorer, "Vukovi", OpenedAt.AddMinutes(5));
         WaitingTeamLobbyOpenedByExplorer.JoinTeam(WellKnownUsers.SecondExplorer, WolvesMadeByExplorer.Id, OpenedAt.AddMinutes(5));
         EaglesMadeByFifthExplorer = WaitingTeamLobbyOpenedByExplorer.CreateTeam(WellKnownUsers.FifthExplorer, "Orlovi", OpenedAt.AddMinutes(5));
 
         var startableRace = CompetitionSeed.ActiveIndividualRaceWithStartableLobby;
-        StartableLobbyOpenedBySixthExplorer = new(startableRace.Id, WellKnownUsers.SixthExplorer, startableRace.Limits, null, startableRace.MaxDuration, OpenedAt);
-        StartableLobbyOpenedBySixthExplorer.Join(WellKnownUsers.SixthExplorer, OpenedAt.AddMinutes(1));
-        StartableLobbyOpenedBySixthExplorer.Join(WellKnownUsers.SeventhExplorer, OpenedAt.AddMinutes(2));
+        StartableLobbyOpenedBySixthExplorer = new(startableRace.Id, 1, WellKnownUsers.SixthExplorer, startableRace.Limits, null, startableRace.MaxDuration, OpenedAt);
+        StartableLobbyOpenedBySixthExplorer.Join(WellKnownUsers.SixthExplorer, 1, OpenedAt.AddMinutes(1));
+        StartableLobbyOpenedBySixthExplorer.Join(WellKnownUsers.SeventhExplorer, 1, OpenedAt.AddMinutes(2));
 
         var budapestRace = CompetitionSeed.ActiveIndividualRaceWithEmptyLobby;
-        EmptyLobbyOpenedByEighthExplorer = new(budapestRace.Id, WellKnownUsers.EighthExplorer, budapestRace.Limits, null, budapestRace.MaxDuration, OpenedAt);
+        EmptyLobbyOpenedByEighthExplorer = new(budapestRace.Id, 1, WellKnownUsers.EighthExplorer, budapestRace.Limits, null, budapestRace.MaxDuration, OpenedAt);
 
         var raceWithoutLobby = CompetitionSeed.ActiveTeamRace;
-        ExpiredLobbyOpenedByEighthExplorer = new(raceWithoutLobby.Id, WellKnownUsers.EighthExplorer, raceWithoutLobby.Limits, 3, raceWithoutLobby.MaxDuration, OpenedAt.AddDays(-1));
+        ExpiredLobbyOpenedByEighthExplorer = new(raceWithoutLobby.Id, 1, WellKnownUsers.EighthExplorer, raceWithoutLobby.Limits, 3, raceWithoutLobby.MaxDuration, OpenedAt.AddDays(-1));
     }
 
     public static Lobby[] All => [WaitingTeamLobbyOpenedByExplorer, StartableLobbyOpenedBySixthExplorer, EmptyLobbyOpenedByEighthExplorer, ExpiredLobbyOpenedByEighthExplorer];

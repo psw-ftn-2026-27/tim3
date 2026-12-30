@@ -6,6 +6,8 @@ namespace Games.Domain.Lobbies;
 // One team in one lobby. Created and changed only through its lobby, whose members say which team they are in.
 public sealed class LobbyTeam : Entity
 {
+    public const int MaxNameLength = 200;
+
     public string Name { get; private set; }
     public Guid CreatedBy { get; private set; }
 
@@ -39,6 +41,10 @@ public sealed class LobbyTeam : Entity
         if (string.IsNullOrWhiteSpace(name))
         {
             throw new DomainException("A team requires a name.");
+        }
+        if (name.Length > MaxNameLength)
+        {
+            throw new DomainException($"The name of a team can have at most {MaxNameLength} characters.");
         }
     }
 }
