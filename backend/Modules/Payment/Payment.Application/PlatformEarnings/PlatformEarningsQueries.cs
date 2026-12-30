@@ -37,7 +37,6 @@ public sealed class PlatformEarningsQueries
             earnings.TotalInEc,
             earnings.PurchaseCommissionInEc,
             earnings.RareSubscriptionsInEc,
-            earnings.EpicCommissionInEc,
-            earnings.EpicWithoutPayoutInEc);
+            earnings.EpicCommissionInEc);
     }
 }

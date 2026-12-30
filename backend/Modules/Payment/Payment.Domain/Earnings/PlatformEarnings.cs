@@ -4,8 +4,7 @@ namespace Payment.Domain.Earnings;
 public sealed record PlatformEarnings(
     long PurchaseCommissionInEc,
     long RareSubscriptionsInEc,
-    long EpicCommissionInEc,
-    long EpicWithoutPayoutInEc)
+    long EpicCommissionInEc)
 {
-    public long TotalInEc => PurchaseCommissionInEc + RareSubscriptionsInEc + EpicCommissionInEc + EpicWithoutPayoutInEc;
+    public long TotalInEc => PurchaseCommissionInEc + RareSubscriptionsInEc + EpicCommissionInEc;
 }

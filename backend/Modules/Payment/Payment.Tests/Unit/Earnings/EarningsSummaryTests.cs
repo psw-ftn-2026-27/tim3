@@ -57,7 +57,7 @@ public sealed class EarningsSummaryTests
     }
 
     [Fact]
-    public void The_platform_earns_the_commission_of_sales_rare_payments_the_commission_of_epic_and_epic_without_a_payout()
+    public void The_platform_earns_the_commission_of_sales_rare_payments_and_the_commission_of_epic_with_or_without_a_payout()
     {
         var sales = Bought(CityWalk);
         var rare = SubscribedTo(SubscriptionTier.Rare, 50).Periods;
@@ -65,8 +65,8 @@ public sealed class EarningsSummaryTests
 
         var earnings = new EarningsSummary().ForPlatform(sales, rare, payouts);
 
-        (earnings.PurchaseCommissionInEc, earnings.RareSubscriptionsInEc, earnings.EpicCommissionInEc, earnings.EpicWithoutPayoutInEc)
-            .Should().Be((15, 50, 50, 100));
+        (earnings.PurchaseCommissionInEc, earnings.RareSubscriptionsInEc, earnings.EpicCommissionInEc)
+            .Should().Be((15, 50, 50 + 100));
         earnings.TotalInEc.Should().Be(15 + 50 + 50 + 100);
     }
 

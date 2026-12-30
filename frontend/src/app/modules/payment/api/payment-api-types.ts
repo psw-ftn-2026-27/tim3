@@ -346,7 +346,6 @@ export interface PlatformEarningsDto {
   purchaseCommissionInEc: number;
   rareSubscriptionsInEc: number;
   epicCommissionInEc: number;
-  epicWithoutPayoutInEc: number;
 }
 
 export type PartnerCampaignStatus = 'Scheduled' | 'Active' | 'Ended';

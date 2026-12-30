@@ -51,6 +51,7 @@ public sealed class EarningsSummary
 
     // Platform P2, P5: a Rare payment counts once it is paid, an Epic one only once it is paid out.
     // The remainders of rounding stay in the platform's share of each record, so in their source.
+    // A payout without shares leaves the whole Epic month in the platform's share.
     public PlatformEarnings ForPlatform(
         IReadOnlyCollection<Sale> sales,
         IReadOnlyCollection<SubscriptionPeriod> periods,
@@ -59,7 +60,6 @@ public sealed class EarningsSummary
         return new PlatformEarnings(
             sales.Sum(sale => (long)sale.Split.PlatformShareInEc),
             periods.Where(period => period.Tier == SubscriptionTier.Rare).Sum(period => (long)period.PaidInEc),
-            payouts.Where(payout => payout.Shares.Count > 0).Sum(payout => (long)payout.PlatformShareInEc),
-            payouts.Where(payout => payout.Shares.Count == 0).Sum(payout => (long)payout.PaidInEc));
+            payouts.Sum(payout => (long)payout.PlatformShareInEc));
     }
 }

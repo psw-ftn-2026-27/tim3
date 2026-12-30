@@ -32,7 +32,6 @@ public sealed class PlatformEarningsQueryTests : BaseIntegrationTest
         earnings!.PurchaseCommissionInEc.Should().Be(sales.Sum(sale => sale.Split.PlatformShareInEc));
         earnings.RareSubscriptionsInEc.Should().Be(rare.Sum(period => period.PaidInEc));
         earnings.EpicCommissionInEc.Should().Be(EpicEarningsSeed.Payout.PlatformShareInEc);
-        earnings.EpicWithoutPayoutInEc.Should().Be(0);
     }
 
     [Theory]
