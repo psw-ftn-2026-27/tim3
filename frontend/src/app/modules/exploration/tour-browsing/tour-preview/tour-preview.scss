@@ -119,3 +119,8 @@ aside .chat {
   object-fit: cover;
   width: 8rem;
 }
+
+// Epic opens the tour, so its start takes the violet of the Epic badge.
+.epic {
+  --color-accent: var(--color-violet);
+}

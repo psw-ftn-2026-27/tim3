@@ -123,6 +123,24 @@ public class TourExecutingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Epic_subscriber_starts_a_paid_tour_they_did_not_buy()
+    {
+        var client = Factory.CreateClientFor(SubscriptionSeed.EpicSubscriberId, "explorer");
+        using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
+        var executionCountBefore = arrangeContext.TourExecutions.Count();
+
+        var response = await client.PostAsJsonAsync(StartUrl, new StartTourDto(TourSeed.PublishedPaidLiman.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var executionId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.TourExecutions.Count().Should().Be(executionCountBefore + 1);
+        var stored = assertContext.TourExecutions.Single(row => row.Id == executionId);
+        stored.TouristId.Should().Be(SubscriptionSeed.EpicSubscriberId);
+        stored.TourId.Should().Be(TourSeed.PublishedPaidLiman.Id);
+    }
+
+    [Fact]
     public async Task Tourist_whose_trial_expired_cannot_start_the_tour()
     {
         var trial = TrialSeed.FifthExplorerExpiredTrialOfLiman;

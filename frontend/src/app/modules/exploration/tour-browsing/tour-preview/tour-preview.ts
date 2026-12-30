@@ -81,9 +81,10 @@ export class TourPreview {
       this.purchased.value().items.some((purchased) => purchased.id === this.id()),
   );
 
-  // During a trial the tour may already be running; then the page offers to continue it.
+  // During a trial or with Epic the tour may already be running; then the page offers to continue it.
   protected readonly activeTour = httpResource<ActiveTourDto>(() =>
-    this.tour.hasValue() && this.tour.value().trial?.state === 'Active'
+    this.tour.hasValue() &&
+    (this.tour.value().trial?.state === 'Active' || this.tour.value().opensWithSubscription)
       ? '/api/exploration/tour-executions/active'
       : undefined,
   );
@@ -153,7 +154,7 @@ export class TourPreview {
     );
   });
 
-  // An explorer on a trial starts the tour here, because the purchased tour details would show
+  // An explorer on a trial or with Epic starts the tour here, because the purchased tour details would show
   // the locked key points too. The server refuses anyone without access, so its message is shown.
   protected async startTour(): Promise<void> {
     this.startPending.set(true);

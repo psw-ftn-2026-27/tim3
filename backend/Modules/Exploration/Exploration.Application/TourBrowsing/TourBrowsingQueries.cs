@@ -41,10 +41,15 @@ public sealed class TourBrowsingQueries
 
         var prices = await _paymentApi.GetPricesByTourIdsAsync([tourId]);
         var trial = await _paymentApi.GetTrialStatusAsync(userId, tourId);
+        // Full access to a tour the user does not own comes from an Epic subscription.
+        var access = await _paymentApi.GetTourAccessAsync(userId, tourId);
+        var owns = await _paymentApi.OwnsTourAsync(userId, tourId);
         return preview with
         {
             PriceInEc = prices.TryGetValue(tourId, out var price) ? price : null,
-            Trial = ToTrialDto(trial, preview.Status)
+            Trial = ToTrialDto(trial, preview.Status),
+            OpensWithSubscription = access.Level == TourAccessLevel.Full && !owns
+                && !preview.IsOwnTour && preview.Status == TourStatus.Published
         };
     }
 

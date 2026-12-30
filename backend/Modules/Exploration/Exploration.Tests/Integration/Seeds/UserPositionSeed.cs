@@ -23,7 +23,10 @@ internal static class UserPositionSeed
     public static readonly UserPosition TouristWhoBoughtLimanDuringTheTrialAtTheStoneBridge = new(TrialSeed.TouristWhoBoughtLimanDuringTheTrialId,
         new Coordinates(45.2351, 19.8421), new DateTime(2026, 11, 15, 12, 30, 0, DateTimeKind.Utc));
 
+    public static readonly UserPosition EpicSubscriberInTheDanubePark = new(SubscriptionSeed.EpicSubscriberId,
+        new Coordinates(45.2546, 19.8529), new DateTime(2026, 11, 15, 13, 0, 0, DateTimeKind.Utc));
+
     public static UserPosition[] All =>
         [ThirdExplorerOnTheMainSquare, FifthExplorerAtTheFamilyCellar, EighthExplorerAtTheFortress, SixthExplorerInTheDanubePark, NinthExplorerAtTheStoneBridge,
-            TouristWhoBoughtLimanDuringTheTrialAtTheStoneBridge];
+            TouristWhoBoughtLimanDuringTheTrialAtTheStoneBridge, EpicSubscriberInTheDanubePark];
 }
