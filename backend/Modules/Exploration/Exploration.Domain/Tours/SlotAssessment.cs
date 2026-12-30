@@ -50,28 +50,27 @@ public sealed record SlotAssessment
             .ToList();
     }
 
-    // Consecutive hours that meet the condition make one period. A period ends when the first hour
-    // that does not meet it starts, or when the slot ends.
+    // Consecutive hours that meet the condition make one period. The hour right after them does not meet
+    // it, so the search for the next period goes on behind it.
     public List<WeatherPeriod> PeriodsWhere(Func<HourWeather, bool> condition)
     {
         var periods = new List<WeatherPeriod>();
-        DateTimeOffset? from = null;
-        foreach (var hour in Hours)
+        var index = 0;
+        while (index < Hours.Count)
         {
-            if (condition(hour))
+            var length = Hours.Skip(index).TakeWhile(condition).Count();
+            if (length > 0)
             {
-                from ??= hour.Time;
+                periods.Add(new WeatherPeriod(Hours[index].Time, EndOfHour(index + length - 1)));
             }
-            else if (from is not null)
-            {
-                periods.Add(new WeatherPeriod(from.Value, hour.Time));
-                from = null;
-            }
-        }
-        if (from is not null)
-        {
-            periods.Add(new WeatherPeriod(from.Value, Hours[^1].Time.AddHours(1)));
+            index += length + 1;
         }
         return periods;
+    }
+
+    // The start of the next hour, with the offset that holds then; the last hour has no next one.
+    private DateTimeOffset EndOfHour(int index)
+    {
+        return index + 1 < Hours.Count ? Hours[index + 1].Time : Hours[index].Time.AddHours(1);
     }
 }
