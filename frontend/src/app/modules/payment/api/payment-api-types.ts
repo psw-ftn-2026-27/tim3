@@ -312,3 +312,61 @@ export interface PartnerCampaignProductDto {
   name: string;
   priceInEc: number;
 }
+
+export type PartnerCollectionStatus = 'Draft' | 'Published' | 'Withdrawn';
+
+export interface SavePartnerCollectionDto {
+  name: string;
+  description: string;
+}
+
+export interface AddPartnerRecommendationDto {
+  productId: string;
+  campaignId: string;
+}
+
+export interface MovePartnerRecommendationDto {
+  direction: 'Up' | 'Down';
+}
+
+export interface PartnerCollectionSummaryDto {
+  id: string;
+  name: string;
+  description: string;
+  status: PartnerCollectionStatus;
+  publicCode: string | null;
+  recommendationCount: number;
+}
+
+export interface PartnerCollectionDto {
+  id: string;
+  name: string;
+  description: string;
+  status: PartnerCollectionStatus;
+  publicCode: string | null;
+  recommendations: PartnerCollectionRecommendationDto[];
+}
+
+export interface PublishedPartnerCollectionDto {
+  name: string;
+  description: string;
+  recommendations: PartnerCollectionRecommendationDto[];
+}
+
+export interface PartnerCollectionRecommendationDto {
+  productId: string;
+  tourId: string;
+  name: string;
+  priceInEc: number;
+}
+
+export interface PartnerOfferDto {
+  productId: string;
+  tourId: string;
+  campaignId: string;
+  name: string;
+  authorName: string;
+  priceInEc: number;
+  commissionPercent: number;
+  estimatedCommissionInEc: number;
+}

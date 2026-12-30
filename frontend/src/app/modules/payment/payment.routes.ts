@@ -11,6 +11,9 @@ import { GiftCards } from './gift-card-purchasing/gift-cards/gift-cards';
 import { PaymentHome } from './own-wallet/payment-home/payment-home';
 import { CreatePartnerCampaign } from './partner-campaign-authoring/create-partner-campaign/create-partner-campaign';
 import { PartnerCampaigns } from './partner-campaign-authoring/partner-campaigns/partner-campaigns';
+import { EditPartnerCollection } from './partner-collection-authoring/edit-partner-collection/edit-partner-collection';
+import { MyPartnerCollections } from './partner-collection-authoring/my-partner-collections/my-partner-collections';
+import { PublishedPartnerCollection } from './partner-collection-browsing/published-partner-collection/published-partner-collection';
 import { CartPage } from './shopping-cart/cart-page/cart-page';
 import { TrialPage } from './tour-trial/trial-page/trial-page';
 import { TrialAnalyticsPage } from './trial-analytics/trial-analytics-page/trial-analytics-page';
@@ -26,6 +29,9 @@ export const paymentRoutes: Routes = [
   { path: 'bundles', component: BundleList },
   { path: 'partner-campaigns/create', component: CreatePartnerCampaign },
   { path: 'partner-campaigns', component: PartnerCampaigns },
+  { path: 'partner-collections/:collectionId', component: EditPartnerCollection },
+  { path: 'partner-collections', component: MyPartnerCollections },
+  { path: 'collections/:code', component: PublishedPartnerCollection },
   { path: 'cart', component: CartPage },
   { path: '', component: PaymentHome },
   { path: 'gift-cards', component: GiftCards },

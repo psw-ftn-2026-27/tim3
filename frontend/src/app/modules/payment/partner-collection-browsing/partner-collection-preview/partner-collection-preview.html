@@ -1,0 +1,22 @@
+@let item = collection();
+<section class="card stack">
+  @if (embedded()) {
+    <h2>{{ item.name }}</h2>
+  } @else {
+    <h1>{{ item.name }}</h1>
+  }
+  <p class="collection-description">{{ item.description }}</p>
+  <p class="disclosure">The creator may earn a commission if you buy a recommended tour.</p>
+  <ol class="recommendations">
+    @for (tour of item.recommendations; track tour.productId) {
+      <li>
+        <div class="recommendation">
+          <strong>{{ tour.name }}</strong>
+          <span class="meta">{{ tour.priceInEc | number }} EC</span>
+        </div>
+      </li>
+    } @empty {
+      <li class="empty">There are no recommendations to show.</li>
+    }
+  </ol>
+</section>

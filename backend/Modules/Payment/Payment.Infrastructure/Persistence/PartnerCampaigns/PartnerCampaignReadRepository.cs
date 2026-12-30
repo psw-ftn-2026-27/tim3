@@ -40,4 +40,20 @@ internal sealed class PartnerCampaignReadRepository : IPartnerCampaignReadReposi
             .ToListAsync();
         return new PageResult<PartnerCampaignDto>(items, totalCount);
     }
+
+    public Task<List<PartnerOfferCandidateDto>> GetOfferCandidatesAsync(Guid partnerId, DateTime now)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var candidates =
+            from campaign in _dbContext.PartnerCampaigns
+            where campaign.AuthorId != partnerId && campaign.Period.EndsOn >= today
+            from product in _dbContext.Products
+            where product.AuthorId == campaign.AuthorId && product.BundleId == null && product.PriceInEc > 0
+                && EF.Property<List<Guid>>(campaign, "_productIds").Contains(product.Id)
+            select new PartnerOfferCandidateDto(product.Id, product.TourId, campaign.Id, product.AuthorId,
+                product.Name, product.PriceInEc, campaign.CommissionRate.Percent,
+                PartnerCampaign.StatusAt(campaign.Period.StartsOn, campaign.Period.EndsOn, campaign.EndedAt, now));
+
+        return candidates.ToListAsync();
+    }
 }
