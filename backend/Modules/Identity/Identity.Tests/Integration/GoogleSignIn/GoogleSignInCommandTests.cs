@@ -7,6 +7,7 @@ using Identity.Core.DTOs;
 using Identity.Core.GoogleSignIn;
 using Identity.Core.Sessions;
 using Identity.Infrastructure;
+using Identity.Tests.Integration.Seeds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Shared.Tests;
@@ -96,6 +97,42 @@ public sealed class GoogleSignInCommandTests : BaseIntegrationTest
         (await LinkedUserAsync(identity.GoogleId)).Should().BeNull();
     }
 
+    [Fact]
+    public async Task Banned_user_learns_the_reason_and_the_end_of_the_ban_but_gets_no_session()
+    {
+        using var client = Factory.CreateClient();
+        var ban = BanHistorySeed.ThirdExplorerBannedPermanently.ActiveBanAt(DateTime.UtcNow)!;
+        var sessionsBefore = await CountSessionsAsync();
+
+        var response = await client.PostAsJsonAsync(Url, new GoogleSignInDto(FakeGoogleCredentialVerifier.BannedUser));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("reason").GetString().Should().Be("Banned");
+        problem.GetProperty("banReason").GetString().Should().Be(ban.Reason);
+        problem.GetProperty("bannedUntil").ValueKind.Should().Be(JsonValueKind.Null);
+        response.Headers.Contains(HeaderNames.SetCookie).Should().BeFalse();
+        (await CountSessionsAsync()).Should().Be(sessionsBefore);
+    }
+
+    [Theory]
+    [InlineData("invalid-credential", HttpStatusCode.Unauthorized)]
+    [InlineData(FakeGoogleCredentialVerifier.WhileGoogleIsUnavailable, HttpStatusCode.ServiceUnavailable)]
+    public async Task Credential_that_is_invalid_or_cannot_be_checked_makes_no_account_and_no_session(
+        string credential, HttpStatusCode expected)
+    {
+        using var client = Factory.CreateClient();
+        var usersBefore = await CountUsersAsync();
+        var sessionsBefore = await CountSessionsAsync();
+
+        var response = await client.PostAsJsonAsync(Url, new GoogleSignInDto(credential));
+
+        response.StatusCode.Should().Be(expected);
+        response.Headers.Contains(HeaderNames.SetCookie).Should().BeFalse();
+        (await CountUsersAsync()).Should().Be(usersBefore);
+        (await CountSessionsAsync()).Should().Be(sessionsBefore);
+    }
+
     // The session is found by the token in the cookie, so it is the one this sign-in started.
     private async Task ShouldStartSessionAsync(HttpResponseMessage response, Guid userId)
     {
@@ -121,5 +158,11 @@ public sealed class GoogleSignInCommandTests : BaseIntegrationTest
     {
         using var context = Factory.CreateContext<IdentityModuleDbContext>();
         return await context.Users.CountAsync();
+    }
+
+    private async Task<int> CountSessionsAsync()
+    {
+        using var context = Factory.CreateContext<IdentityModuleDbContext>();
+        return await context.Sessions.CountAsync();
     }
 }

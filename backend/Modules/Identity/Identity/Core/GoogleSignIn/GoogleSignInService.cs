@@ -36,31 +36,35 @@ public sealed class GoogleSignInService
             return new GoogleSignInResult(GoogleSignInOutcome.InvalidCredential, null);
         }
 
-        var identity = verification.Value!;
-        // A linked account is found by the Google ID, because the address may have changed since.
-        var user = await _userManager.FindByLoginAsync(Provider, identity.GoogleId);
-        if (user is not null)
-        {
-            return await StartSessionAsync(user);
-        }
-
-        user = await _userManager.FindByEmailAsync(identity.Email);
-        if (user is null)
-        {
-            return await StartSessionAsync(await CreateAccountAsync(identity));
-        }
-        if (!user.CanBeLinkedToGoogle())
-        {
-            return new GoogleSignInResult(GoogleSignInOutcome.EmailNotConfirmed, null);
-        }
-
-        await LinkAsync(user, identity);
-        return await StartSessionAsync(user);
+        var user = await ResolveUserAsync(verification.Value!);
+        return user is null
+            ? new GoogleSignInResult(GoogleSignInOutcome.EmailNotConfirmed, null)
+            : new GoogleSignInResult(GoogleSignInOutcome.Accepted, await _sessionManagement.StartAsync(user));
     }
 
-    private async Task<GoogleSignInResult> StartSessionAsync(ApplicationUser user)
+    // The account this Google user enters: the linked one, an existing one that is linked now, or a new
+    // one. Null when an account with this address exists, but its address is not confirmed.
+    private async Task<ApplicationUser?> ResolveUserAsync(GoogleIdentity identity)
     {
-        return new GoogleSignInResult(GoogleSignInOutcome.Accepted, await _sessionManagement.StartAsync(user));
+        // A linked account is found by the Google ID, because the address may have changed since.
+        var linkedUser = await _userManager.FindByLoginAsync(Provider, identity.GoogleId);
+        if (linkedUser is not null)
+        {
+            return linkedUser;
+        }
+
+        var existingUser = await _userManager.FindByEmailAsync(identity.Email);
+        if (existingUser is null)
+        {
+            return await CreateAccountAsync(identity);
+        }
+        if (!existingUser.CanBeLinkedToGoogle())
+        {
+            return null;
+        }
+
+        await LinkAsync(existingUser, identity);
+        return existingUser;
     }
 
     // UserManager saves on its own, so a transaction keeps the account, its role and the link together.

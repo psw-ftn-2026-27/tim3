@@ -1,11 +1,9 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { serverMessage } from '../../../shared/util/server-message';
 import { Auth } from '../auth';
 import { GoogleButton } from '../google-button/google-button';
-import { returnAddress } from '../return-url';
-import { banMessage, needsNewPassword } from '../sign-in-failure';
+import { SignInAttempt } from '../sign-in-attempt';
 
 @Component({
   imports: [FormField, GoogleButton, RouterLink],
@@ -15,7 +13,6 @@ import { banMessage, needsNewPassword } from '../sign-in-failure';
 })
 export class Login {
   private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
 
   // Read from the address: the page to open afterwards.
   readonly returnUrl = input<string>();
@@ -30,40 +27,23 @@ export class Login {
     minLength(path.password, 6, { message: 'Password must be at least 6 characters.' });
   });
 
-  protected readonly pending = signal(false);
-  protected readonly error = signal<string | null>(null);
-  // Adds the link to a new password to the error.
-  protected readonly newPasswordNeeded = signal(false);
+  protected readonly attempt = new SignInAttempt(inject(Router));
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     const typed = this.form().value();
-    await this.enter(
+    await this.attempt.run(
       () => this.auth.login(typed.email, typed.password),
+      this.returnUrl(),
       'Login failed. Please try again.',
     );
   }
 
   protected async signInWithGoogle(credential: string): Promise<void> {
-    await this.enter(
+    await this.attempt.run(
       () => this.auth.signInWithGoogle(credential),
+      this.returnUrl(),
       'Google sign-in failed. Please try again.',
     );
-  }
-
-  // Runs the command, then opens the page the user came from or shows why the command failed.
-  private async enter(command: () => Promise<void>, fallback: string): Promise<void> {
-    this.pending.set(true);
-    this.error.set(null);
-    this.newPasswordNeeded.set(false);
-    try {
-      await command();
-      await this.router.navigateByUrl(returnAddress(this.returnUrl()));
-    } catch (failure) {
-      this.error.set(banMessage(failure) ?? serverMessage(failure, fallback));
-      this.newPasswordNeeded.set(needsNewPassword(failure));
-    } finally {
-      this.pending.set(false);
-    }
   }
 }

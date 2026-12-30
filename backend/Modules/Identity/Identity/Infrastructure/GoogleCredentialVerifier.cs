@@ -42,11 +42,13 @@ internal sealed class GoogleCredentialVerifier : IGoogleCredentialVerifier
         // Read as JSON first, so an answer that is not JSON ends as an unavailable service.
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var keys = new JsonWebKeySet(body.GetRawText()).GetSigningKeys();
-        if (keys.Count == 0)
-        {
-            return ExternalServiceResult<GoogleIdentity>.Unavailable(ExternalServiceUnavailableReason.Unavailable);
-        }
+        return keys.Count == 0
+            ? ExternalServiceResult<GoogleIdentity>.Unavailable(ExternalServiceUnavailableReason.Unavailable)
+            : await ValidateAsync(credential, keys);
+    }
 
+    private async Task<ExternalServiceResult<GoogleIdentity>> ValidateAsync(string credential, IList<SecurityKey> keys)
+    {
         // Lifetime and signature are checked by default. The default clock skew of 5 minutes stays,
         // because Google's clock and ours may differ.
         var validation = await new JsonWebTokenHandler().ValidateTokenAsync(credential, new TokenValidationParameters
