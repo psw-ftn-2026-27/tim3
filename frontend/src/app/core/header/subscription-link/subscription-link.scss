@@ -2,17 +2,12 @@
   display: inline-flex;
   // The glow behind "Go Pro" stays inside this element, below the pill and above the header.
   isolation: isolate;
-  transition: transform 300ms var(--ease-spring);
-}
-
-// The whole element grows, so the glow and the pill stay in their order while it does.
-:host:has(.go-pro:hover) {
-  transform: scale(1.06);
 }
 
 // "Go Pro" offers the subscriptions to an explorer on Free: a white pill, like the main buttons,
-// with a soft glow in the mint, apricot and lilac of the three modules behind it. The glow rises
-// and falls a little in slow waves while its colours drift, so it is noticed without a border.
+// with a soft glow in the mint, apricot and lilac of the three modules behind it. The glow slowly
+// blends from colour to colour and grows and fades, so it is noticed without a border.
+// On hover the pill itself fills with the three colours, which stream from left to right.
 // A subscriber sees their tier in its place.
 .go-pro,
 .tier-badge {
@@ -24,18 +19,91 @@
   white-space: nowrap;
 }
 
-// --color-text is white in the dark theme and ink in the light one, as the main buttons are.
+// The three colours of the pill's fill, declared as colours so the browser can blend them smoothly
+// from white to the colour on hover; a plain custom property would jump.
+@property --go-pro-first {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --go-pro-second {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --go-pro-third {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+// --color-text is white in the dark theme and ink in the light one, as the main buttons are. All
+// three colours start at it, so the pill looks plain while its fill already streams unseen.
 .go-pro {
-  background: var(--color-text);
+  --go-pro-first: var(--color-text);
+  --go-pro-second: var(--color-text);
+  --go-pro-third: var(--color-text);
+
+  // The gradient is twice as wide as the pill and ends in the colour it starts with, so moving it
+  // by its own width repeats it without a seam.
+  animation: go-pro-stream 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  background: linear-gradient(
+    90deg,
+    var(--go-pro-first),
+    var(--go-pro-second),
+    var(--go-pro-third),
+    var(--go-pro-first)
+  );
+  background-size: 200% 100%;
   color: var(--color-accent-text);
   position: relative;
+  transition:
+    --go-pro-first 300ms ease-out,
+    --go-pro-second 300ms ease-out,
+    --go-pro-third 300ms ease-out;
+}
+
+.go-pro:hover {
+  --go-pro-first: var(--color-exploration-ink);
+  --go-pro-second: var(--color-games-ink);
+  --go-pro-third: var(--color-violet);
+}
+
+// The two colours of the glow, declared as colours so the browser blends them smoothly; the glow
+// never moves, it only changes colour and strength, so nothing steps from pixel to pixel.
+@property --go-pro-glow-start {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --go-pro-glow-end {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
 }
 
 // The glow sits behind the pill and only its blurred edge shows around it.
 .go-pro::before {
   animation:
-    go-pro-wave 3s ease-in-out infinite alternate,
-    go-pro-drift 6s ease-in-out infinite alternate;
+    go-pro-glow-colours 9s linear infinite,
+    go-pro-breathe 4s ease-in-out infinite alternate;
+  background: linear-gradient(90deg, var(--go-pro-glow-start), var(--go-pro-glow-end));
+  border-radius: inherit;
+  content: '';
+  filter: blur(6px);
+  inset: -3px;
+  pointer-events: none;
+  position: absolute;
+  transition: filter 300ms ease-out;
+  z-index: -1;
+}
+
+// On hover the glow streams with the pill, at full strength.
+.go-pro:hover::before {
+  animation: go-pro-stream 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   background: linear-gradient(
     90deg,
     var(--color-exploration-ink),
@@ -44,31 +112,44 @@
     var(--color-exploration-ink)
   );
   background-size: 200% 100%;
-  border-radius: inherit;
-  content: '';
-  filter: blur(6px);
-  inset: -3px;
-  opacity: 0.8;
-  pointer-events: none;
-  position: absolute;
-  z-index: -1;
+  filter: blur(10px);
+  opacity: 1;
 }
 
-@keyframes go-pro-wave {
+// The colours pass from one to the next around the circle mint, apricot, lilac.
+@keyframes go-pro-glow-colours {
+  0%,
+  100% {
+    --go-pro-glow-start: var(--color-exploration-ink);
+    --go-pro-glow-end: var(--color-violet);
+  }
+  33% {
+    --go-pro-glow-start: var(--color-games-ink);
+    --go-pro-glow-end: var(--color-exploration-ink);
+  }
+  66% {
+    --go-pro-glow-start: var(--color-violet);
+    --go-pro-glow-end: var(--color-games-ink);
+  }
+}
+
+@keyframes go-pro-breathe {
   from {
-    transform: translateY(-2px);
+    opacity: 0.5;
   }
   to {
-    transform: translateY(2px);
+    opacity: 0.9;
   }
 }
 
-@keyframes go-pro-drift {
+// From 0% to -200% the gradient moves right by its own width. The easing speeds the stream up in
+// the middle of each round and slows it at the ends.
+@keyframes go-pro-stream {
   from {
     background-position: 0% 50%;
   }
   to {
-    background-position: 100% 50%;
+    background-position: -200% 50%;
   }
 }
 
@@ -84,11 +165,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .go-pro::before {
+  .go-pro,
+  .go-pro::before,
+  .go-pro:hover::before {
     animation: none;
   }
 
-  :host {
-    transition: none;
+  // Without the animation the glow keeps one calm pair of colours.
+  .go-pro::before {
+    --go-pro-glow-start: var(--color-exploration-ink);
+    --go-pro-glow-end: var(--color-violet);
+
+    opacity: 0.7;
   }
 }
