@@ -31,6 +31,13 @@ public class VisitSlotTests
             .Select(index => new HourWeather(ForecastStart.AddHours(index), 20, 0, 10, WeatherState.Clear))
             .ToList();
 
+    // Good hours from half a day before the offset changes to half a day after it.
+    private static List<HourWeather> CreateForecastAcrossOffsetChange(DateTimeOffset change, int offsetBefore, int offsetAfter) =>
+        Enumerable.Range(-12, 24)
+            .Select(index => change.AddHours(index).ToOffset(TimeSpan.FromHours(index < 0 ? offsetBefore : offsetAfter)))
+            .Select(time => new HourWeather(time, 20, 0, 10, WeatherState.Clear))
+            .ToList();
+
     [Theory]
     [InlineData("GGG", SlotRating.Favourable)]
     [InlineData("GDG", SlotRating.ConditionallyFavourable)]
@@ -104,6 +111,35 @@ public class VisitSlotTests
         var result = slot.Assess(CreateGoodForecast(24), Now);
 
         result.Status.Should().Be(expected);
+    }
+
+    // Summer time starts on 29 March at 1 in UTC. With the offset from before the change, the slot
+    // would take the hour that starts at 10.
+    [Fact]
+    public void Slot_after_the_start_of_summer_time_takes_its_hour_by_the_new_offset()
+    {
+        var slot = new VisitSlot(new DateTime(2026, 3, 29, 9, 0, 0), 60);
+        var forecast = CreateForecastAcrossOffsetChange(
+            new DateTimeOffset(2026, 3, 29, 1, 0, 0, TimeSpan.Zero), offsetBefore: 1, offsetAfter: 2);
+
+        var result = slot.Assess(forecast, forecast[0].Time);
+
+        result.Assessment!.Hours.Should().ContainSingle()
+            .Which.Time.Should().Be(new DateTimeOffset(2026, 3, 29, 9, 0, 0, TimeSpan.FromHours(2)));
+    }
+
+    // Summer time ends on 25 October at 1 in UTC, so the hour from 2 to 3 comes twice.
+    [Fact]
+    public void Slot_in_the_hour_that_repeats_when_summer_time_ends_takes_the_second_one()
+    {
+        var slot = new VisitSlot(new DateTime(2026, 10, 25, 2, 0, 0), 60);
+        var forecast = CreateForecastAcrossOffsetChange(
+            new DateTimeOffset(2026, 10, 25, 1, 0, 0, TimeSpan.Zero), offsetBefore: 2, offsetAfter: 1);
+
+        var result = slot.Assess(forecast, forecast[0].Time);
+
+        result.Assessment!.Hours.Should().ContainSingle()
+            .Which.Time.Should().Be(new DateTimeOffset(2026, 10, 25, 2, 0, 0, TimeSpan.FromHours(1)));
     }
 
     [Theory]

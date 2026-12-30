@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Exploration.Application.VisitPlanning;
 using Exploration.Domain.Tours;
+using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Shared.Tests;
@@ -100,6 +101,35 @@ public class VisitPlanningQueryTests : BaseIntegrationTest
             AssessmentUrl(TourSeed.PublishedLakesWithHiddenStart.Id, TransportMode.Walking, _hours[24]));
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_does_not_get_an_assessment()
+    {
+        using var client = Factory.CreateClient();
+
+        var response = await client.GetAsync(
+            AssessmentUrl(TourSeed.PublishedLakesWithHiddenStart.Id, TransportMode.Walking, _hours[24]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // Only a tour published before key points were required can be without them.
+    [Fact]
+    public async Task Tour_without_key_points_is_not_assessed_because_it_has_no_start()
+    {
+        var tour = TourSeed.PublishedLakesWithHiddenStart;
+        using (var arrangeContext = Factory.CreateContext<ExplorationDbContext>())
+        {
+            var stored = arrangeContext.Tours.Single(stored => stored.Id == tour.Id);
+            arrangeContext.RemoveRange(stored.KeyPoints);
+            await arrangeContext.SaveChangesAsync();
+        }
+        using var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var response = await client.GetAsync(AssessmentUrl(tour.Id, TransportMode.Walking, _hours[24]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     // The hour at index 24 is the current hour tomorrow, by the local time of the tour's place.
