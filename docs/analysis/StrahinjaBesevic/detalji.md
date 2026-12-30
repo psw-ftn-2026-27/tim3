@@ -200,6 +200,63 @@ dodavanjem argumenta `DateTime.UtcNow`.
 - Test `..._and_a_tour_walked_twice_counts_once` treba ili da stavi duplikat u listu proizvoda, ili da se
   preimenuje, jer ime ne odgovara proveri.
 
+## Potez 4: Pitanja studenta posle analize
+
+Posle prvog čuvanja student je tražio da mu se rezultati objasne jednostavnije i postavio niz pitanja. Ovde su
+ukratko pitanja i odgovori agenta.
+
+**„Šta smo mi zapravo zaključili?”**
+Testovi štite pravila računanja (procenti, zaokruživanje, koje ture učestvuju), ali ne i ceo put isplate kroz
+servis, bazu i Exploration modul. Visoka pokrivenost to ne otkriva.
+
+**„Zašto su testovi padali?”**
+Zato što smo kod kvarili namerno. Pravi kod prolazi sve testove. Pad testa posle namerne greške je željeni
+ishod, jer znači da je test primetio grešku. Loše je kad test prođe, jer bi takva greška otišla u produkciju.
+
+**„Kakvo vreme? O čemu pričaš?”**
+Agent je objasnio na primeru. Isplaćuje se samo Epic mesec koji se *završio*, i to samo ture na koje je korisnik
+išao *u tom mesecu*. Kad test napravi šetnju, kod joj upiše današnji datum, a isplata takođe gleda današnji
+datum. Test bi morao da ima šetnju u mesecu i mesec koji je već prošao, a to je nemoguće ako je šetnja danas.
+
+**„Znači treba da se pošalje mesec dana unapred kao parametar za testiranje?”**
+Da. Test prosleđuje datum posle kraja meseca (`month.Term.EndsAt.AddDays(1)`), a pravi dnevni posao stvarno
+vreme (`DateTime.UtcNow`). Logika isplate ostaje ista, a menja se samo ko joj kaže koji je dan. Poenta nije sam
+parametar, nego test u kome autor stvarno dobije novac. Parametar je samo ono što taj test omogućava.
+
+**„Objasni šta su ovi mutacioni testovi.”**
+Van baze znanja: mutaciono testiranje ne dodaje nove testove, nego proverava postojeće. U kod se ubaci mala
+namerna greška (mutant) i pokrenu se testovi. Ako padnu, mutant je *ubijen*, a ako prođu, *preživeo* je i
+tu je rupa. Ispravan naziv je „mutaciono testiranje”, a ne „mutacioni testovi”.
+
+**„Šta tačno znači zaključak da je fajl 100% pokriven, a greška prolazi?”**
+Jedini test isplate prolazi kroz red u `ReachedTours.cs` koji pita Exploration modul, ali u tom testu je tačan
+odgovor prazna lista (šetnja je posle meseca). Mutant koji uvek vraća praznu listu daje isti rezultat, pa test
+ne vidi razliku. Pokrivenost kaže da je test *prošao kroz* red, a ne da bi primetio da je red pogrešan.
+
+**„Kako je prošlo 9 od 14, šta su ostali testovi testirali?”**
+Tih 14 su greške, a ne testovi. Računanje su uhvatili jedinični testovi `EpicPayoutCalculationTests` i
+`EarningsSummaryTests`. Šetnju posle meseca i nesačuvanu isplatu uhvatio je integracioni test
+`SubscriptionSettlementTests`. Koji je test pao zaključeno je iz onoga što testovi proveravaju, jer skripta nije
+beležila imena palih testova.
+
+**„Ne kontam ovo za šetnje.”**
+Agent je objasnio domen od početka. Epic pretplata daje pristup plaćenim turama. „Šetnja” znači da je korisnik
+išao na turu i stigao do bar jedne ključne tačke, a to beleži Exploration. Na kraju meseca Payment pita
+Exploration na kojim je turama korisnik bio, polovinu uplate podeli autorima tih tura, a ostatak zadrži
+platforma. Primer: 100 EC i dve ture, pa svaki autor dobije 25 EC, a platforma 50 EC.
+
+**„Da li to u aplikaciji zapravo radi? Kako najbitnija stvar nije testirana?”**
+Radi. Novi test iz prototipa prošao je bez izmene logike isplate: autor je dobio tačan deo i novac mu je stigao u
+novčanik. Nije bilo testirano jer taj test nije mogao da se napiše dok kod sam čita datum, a testovi zarada su
+isplate dobijali iz početnih podataka napravljenih mimo servisa. Testovi ne služe da dokažu da kod radi danas,
+nego da uhvate kad ga neko pokvari sutra.
+
+**„Realno, o ovome se ne može pričati 3 minuta.”**
+Tri minuta su gornja granica. Za dodatni sadržaj agent je predložio tri stvari: da se pokaže jedan mutant uživo
+(pravi poziv `IExplorationApi` naspram `Task.FromResult(new List<Guid>())`), da se objasni zašto su odbačene
+druge opcije (izmena Exploration modula, lažni Exploration u testu) i da se kaže šta ostaje (scenario sa
+kupljenom turom za M10).
+
 ---
 
 ## Sažetak za odbranu (3 minuta)
