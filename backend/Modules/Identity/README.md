@@ -1,6 +1,6 @@
 # Modul Identity
 
-Modul Identity je platformski modul zadužen za registraciju korisnika, prijavu, izdavanje JWT-a (JSON Web Token), sesije prijavljenih korisnika i zabranu naloga. Sastoji se od tri projekta. Projekat `Identity` sadrži sam modul, projekat `Identity.Contracts` njegov kontrakt prema drugim modulima, a projekat `Identity.Tests` njegove testove. Studenti ovaj modul koriste kroz njegove krajnje tačke i kroz kontrakt, ali ga ne menjaju i iz svojih modula referenciraju samo projekat `Identity.Contracts`.
+Modul Identity je platformski modul zadužen za registraciju korisnika, prijavu lozinkom i Google nalogom, izdavanje JWT-a (JSON Web Token), sesije prijavljenih korisnika i zabranu naloga. Sastoji se od tri projekta. Projekat `Identity` sadrži sam modul, projekat `Identity.Contracts` njegov kontrakt prema drugim modulima, a projekat `Identity.Tests` njegove testove. Studenti ovaj modul koriste kroz njegove krajnje tačke i kroz kontrakt, ali ga ne menjaju i iz svojih modula referenciraju samo projekat `Identity.Contracts`.
 
 ## Problem koji rešava
 
@@ -14,7 +14,7 @@ Posao oko tokena podeljen je na dva mesta. Modul Identity izdaje token, a projek
 
 Funkcionalni moduli imaju pet projekata, po jedan za svaki sloj. Modul Identity ima jedan projekat.
 
-Podela na pet projekata postoji da bi štitila domenska pravila i granice između timova. Logiku naloga, lozinki i uloga preuzima gotova biblioteka ASP.NET Core Identity, pa su jedina domenska pravila modula pravila sesije i zabrane naloga, a njih štite dva mala agregata, `Session` i `BanHistory`. Nema ni granice između timova, jer modul u celosti pripada platformskom timu i nijedan drugi modul ga ne referencira. Pet projekata bi u ovoj situaciji bila nepotrebna apstrakcija. Ovaj modul ujedno prikazuje snagu modular monolit arhitekture, koja dozvoljava da pratimo različite arhitekture na nivou pojedinačnih modula.
+Podela na pet projekata postoji da bi štitila domenska pravila i granice između timova. Logiku naloga, lozinki i uloga preuzima gotova biblioteka ASP.NET Core Identity, pa modul ima malo svojih domenskih pravila. Pravila sesije i zabrane naloga štite dva mala agregata, `Session` i `BanHistory`, a pravila povezivanja sa Google nalogom klase `GoogleIdentity` i `ApplicationUser`. Nema ni granice između timova, jer modul u celosti pripada platformskom timu i nijedan drugi modul ga ne referencira. Pet projekata bi u ovoj situaciji bila nepotrebna apstrakcija. Ovaj modul ujedno prikazuje snagu modular monolit arhitekture, koja dozvoljava da pratimo različite arhitekture na nivou pojedinačnih modula.
 
 ## Elementi projekta Identity
 
@@ -22,7 +22,19 @@ Projekat je podeljen na tri direktorijuma koji odgovaraju slojevima funkcionalno
 
 ### Api
 
-Sadrži klase `IdentityController`, `AccountController`, `SessionManagementController` i `AccountBanningController`. Klasa `IdentityController` ima dve krajnje tačke. Krajnja tačka `POST /api/identity/register` pravi novi nalog, dodeljuje mu ulogu `explorer`, šalje link za potvrdu adrese, počinje sesiju i vraća token. Krajnja tačka `POST /api/identity/login` proverava adresu elektronske pošte i lozinku, počinje sesiju i vraća token. Zabranjenom korisniku sa tačnom lozinkom vraća 403 i ne počinje sesiju. Odgovor je `ProblemDetails` sa poljima `reason` (uvek `Banned`), `banReason` (razlog koji je napisao administrator) i `bannedUntil` (rok, ili `null` kod trajne zabrane). Uz pogrešnu lozinku odgovor je isti kao za svaki drugi nalog, pa se zabrana ne otkriva. Obe krajnje tačke su javne, jer im pristupaju korisnici koji još nemaju token. Kontroler direktno koristi klasu `UserManager` iz biblioteke ASP.NET Core Identity, koja vrši ulogu aplikacionog servisa.
+Sadrži klase `IdentityController`, `GoogleSignInController`, `AccountController`, `SessionManagementController` i `AccountBanningController`. Klasa `IdentityController` ima dve krajnje tačke. Krajnja tačka `POST /api/identity/register` pravi novi nalog, dodeljuje mu ulogu `explorer`, šalje link za potvrdu adrese, počinje sesiju i vraća token. Krajnja tačka `POST /api/identity/login` proverava adresu elektronske pošte i lozinku, počinje sesiju i vraća token. Zabranjenom korisniku sa tačnom lozinkom vraća 403 i ne počinje sesiju. Odgovor je `ProblemDetails` sa poljima `reason` (uvek `Banned`), `banReason` (razlog koji je napisao administrator) i `bannedUntil` (rok, ili `null` kod trajne zabrane). Uz pogrešnu lozinku odgovor je isti kao za svaki drugi nalog, pa se zabrana ne otkriva. Obe krajnje tačke su javne, jer im pristupaju korisnici koji još nemaju token. Kontroler direktno koristi klasu `UserManager` iz biblioteke ASP.NET Core Identity, koja vrši ulogu aplikacionog servisa.
+
+Klasa `GoogleSignInController` ima jednu krajnju tačku, `POST /api/identity/google-sign-in`, koja je takođe javna. Prima `credential`, potpisanu potvrdu koju Google daje klijentu, i pri uspehu odgovara isto kao prijava lozinkom. Potvrda se nikada ne loguje i ne vraća. Odbijanja su `ProblemDetails`:
+
+| Status | Kada |
+|---|---|
+| 400 uz `reason` `EmailNotConfirmed` | naš nalog sa tom adresom postoji, ali mu adresa nije potvrđena |
+| 400 bez polja `reason` | adresa nije potvrđena kod Google-a ili je ime za prikaz zauzeto |
+| 401 | potvrda je neispravna, istekla ili izdata drugoj aplikaciji |
+| 403 | nalog je zabranjen, isto kao pri prijavi lozinkom |
+| 503 | Google-ovi ključevi nisu dostupni ili podešavanje `GoogleSignIn:ClientId` nije uneto |
+
+Odgovor na početak sesije, sa kolačićem ili sa razlogom zabrane, pravi klasa `SessionStartAnswer`, koju koriste oba kontrolera.
 
 Klasa `AccountController` vodi računa o potvrdi adrese i o lozinci, takođe pod `api/identity`:
 
@@ -72,7 +84,7 @@ Sadrži i klasu koja definiše metodu `AddIdentityControllers` kojom `Host.Api` 
 
 ### Core
 
-Sadrži klase koje opisuju korisnika i token. Klasa `ApplicationUser` predstavlja korisnika i nasleđuje gotovu klasu `IdentityUser`, bez dodatnih polja. Klasa `JwtSettings` sadrži podešavanja tokena koja se čitaju iz konfiguracije, poput ključa za potpisivanje i roka važenja. JWT važi 15 minuta. Klasa `JwtTokenFactory` od korisnika i njegovih uloga pravi potpisan token. Token nosi identifikator korisnika u polju `sub`, adresu elektronske pošte u polju `email` i po jedno polje za svaku ulogu.
+Sadrži klase koje opisuju korisnika i token. Klasa `ApplicationUser` predstavlja korisnika i nasleđuje gotovu klasu `IdentityUser`, bez dodatnih polja. Ona pravi nalog od Google identiteta, sa već potvrđenom adresom, i odlučuje da li nalog sme da se poveže sa Google nalogom: sme samo ako mu je adresa potvrđena. Klasa `GoogleIdentity` je vrednosni objekat sa stalnim Google identifikatorom i adresom, i ne može da nastane ako adresa nije potvrđena kod Google-a. Klasa `JwtSettings` sadrži podešavanja tokena koja se čitaju iz konfiguracije, poput ključa za potpisivanje i roka važenja. JWT važi 15 minuta. Klasa `JwtTokenFactory` od korisnika i njegovih uloga pravi potpisan token. Token nosi identifikator korisnika u polju `sub`, adresu elektronske pošte u polju `email` i po jedno polje za svaku ulogu.
 
 Direktorijum `Sessions` sadrži agregat `Session`, jednu prijavu u jednom pregledaču. Sesija ima tokene za obnavljanje (`RefreshToken`), od kojih svaki važi 7 dana i pri korišćenju se zamenjuje novim. Metoda `Refresh` čuva pravila:
 
@@ -83,6 +95,16 @@ Direktorijum `Sessions` sadrži agregat `Session`, jednu prijavu u jednom pregle
 Metoda vraća ishod umesto da baci izuzetak, jer prekid sesije mora da se sačuva i kada je zahtev odbijen. U bazi je samo heš tokena, koji računa klasa `RefreshTokenSecret`, pa se iz baze token ne može saznati.
 
 Klasa `SessionManagementService` u direktorijumu `SessionManagement` koordinira četiri komande: početak sesije, obnavljanje, odjavu i prekid svih sesija korisnika. Početak sesije se poziva tek pošto je korisnik dokazao ko je, pa je to mesto na kome se proverava zabrana: zabranjen korisnik umesto sesije dobija razlog i rok. Zabrana se proverava i pri obnavljanju, jer sesija započeta u istom trenutku kada i zabrana njoj može da promakne; takva sesija se tada prekida. Pri svakom obnavljanju ponovo čita uloge, pa nov JWT nosi trenutne uloge.
+
+Klasa `GoogleSignInService` u direktorijumu `GoogleSignIn` prijavljuje korisnika Google nalogom:
+
+- Povezan nalog se pronalazi po Google identifikatoru, a ne po adresi, jer se adresa može promeniti.
+- Ako veze nema, a nalog sa istom adresom postoji i adresa mu je potvrđena, nalog se povezuje. Nalog sa nepotvrđenom adresom se odbija, jer ga je možda napravio neko ko nije vlasnik adrese.
+- Ako naloga nema, pravi se nov, sa ulogom `explorer`. Nalog, uloga i veza čuvaju se u jednoj transakciji, jer `UserManager` čuva sam.
+
+Na kraju se sesija započinje kao i pri prijavi lozinkom, pa važe ista pravila i ista provera zabrane. Veza se čuva u postojećoj tabeli `AspNetUserLogins`, čiji ključ dozvoljava da jedan Google nalog bude povezan sa najviše jednim našim.
+
+Potvrdu proverava port `IGoogleCredentialVerifier`: potpis, izdavača, rok i da li je izdata našoj aplikaciji. Implementacija `GoogleCredentialVerifier` u direktorijumu `Infrastructure` čita Google-ove javne ključeve kroz zajedničku podršku za spoljne servise, sa podešavanjima `ExternalServices:GoogleKeys`. Identifikator naše aplikacije kod Google-a je u podešavanju `GoogleSignIn:ClientId` i nije tajna. Za razvoj je u `appsettings.Development.json` zajednički identifikator celog tima, isti kao `googleClientId` na klijentu. Dok je prazan, aplikacija radi, a prijava Google nalogom odgovara sa 503. Krajnja tačka `/health` to ne prikazuje, jer servis koji ne traži ključ uvek smatra podešenim.
 
 Direktorijum `BanHistories` sadrži agregat `BanHistory`, sve zabrane jednog korisnika. Svaka zabrana (`Ban`) pamti ko ju je izrekao, kada, na koliko dugo i zašto, a kada se ukine, i ko ju je ukinuo i kada. Agregat čuva pravila:
 
@@ -120,6 +142,6 @@ Izmena imena danas ne postoji, jer je ime za prikaz deo adrese pre znaka `@`. Fu
 
 ## Projekat Identity.Tests
 
-Projekat sadrži integracione testove koji šalju prave HTTP zahteve krajnjim tačkama registracije i prijave i proveravaju odgovore, uključujući sadržaj vraćenog tokena, kao i krajnjim tačkama za potvrdu adrese, lozinku, sesije i zabranu naloga. Direktorijum `Unit` sadrži testove pravila sesije i zabrane i testove ponavljanja slanja poruka. Ovo je jedini projekat koji te krajnje tačke testira, jer su jedino ovde one predmet testa. Testovi ostalih modula prijavljenog korisnika dobijaju direktno od test infrastrukture, bez prolaska kroz modul Identity.
+Projekat sadrži integracione testove koji šalju prave HTTP zahteve krajnjim tačkama registracije i prijave i proveravaju odgovore, uključujući sadržaj vraćenog tokena, kao i krajnjim tačkama za prijavu Google nalogom, potvrdu adrese, lozinku, sesije i zabranu naloga. Proveru Google potvrde u integracionim testovima zamenjuje `FakeGoogleCredentialVerifier`, pa testovi nikada ne pozivaju Google. Direktorijum `Unit` sadrži testove pravila sesije, zabrane i Google identiteta, testove ponavljanja slanja poruka i testove provere Google potvrde, koji svoje potvrde potpisuju lokalno napravljenim ključem. Ovo je jedini projekat koji te krajnje tačke testira, jer su jedino ovde one predmet testa. Testovi ostalih modula prijavljenog korisnika dobijaju direktno od test infrastrukture, bez prolaska kroz modul Identity.
 
-Početni podaci o korisnicima nalaze se u projektu `Shared.Tests`, u folderu `Seeds`, jer ih koriste i testovi drugih modula. Imaju jednu posebnost. U funkcionalnim modulima početni podaci nastaju pozivom domenskih konstruktora. Korisnički nalog se u pravom radu pravi kroz klasu `UserManager`, koja usput računa heš lozinke i normalizovane kolone. Mehanizam za vraćanje baze na početno stanje upisuje redove direktno u bazu i taj korak zaobilazi, pa klasa `UserSeed` te vrednosti popunjava sama. Identifikator korisnika dolazi iz klase `WellKnownUsers`, tako da testovi svih modula govore o istim korisnicima. Početne sesije, zabrane i nalog administratora koristi samo ovaj projekat, pa su u njegovom direktorijumu `Integration/Seeds`. Sesije i zabrane nastaju pozivom konstruktora i domenskih metoda, kao u funkcionalnim modulima.
+Početni podaci o korisnicima nalaze se u projektu `Shared.Tests`, u folderu `Seeds`, jer ih koriste i testovi drugih modula. Imaju jednu posebnost. U funkcionalnim modulima početni podaci nastaju pozivom domenskih konstruktora. Korisnički nalog se u pravom radu pravi kroz klasu `UserManager`, koja usput računa heš lozinke i normalizovane kolone. Mehanizam za vraćanje baze na početno stanje upisuje redove direktno u bazu i taj korak zaobilazi, pa klasa `UserSeed` te vrednosti popunjava sama. Identifikator korisnika dolazi iz klase `WellKnownUsers`, tako da testovi svih modula govore o istim korisnicima. Početne sesije, zabrane, vezu sa Google nalogom i nalog administratora koristi samo ovaj projekat, pa su u njegovom direktorijumu `Integration/Seeds`. Sesije i zabrane nastaju pozivom konstruktora i domenskih metoda, kao u funkcionalnim modulima.

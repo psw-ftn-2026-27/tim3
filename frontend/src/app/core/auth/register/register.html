@@ -22,14 +22,25 @@
       }
     </div>
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
+    @if (attempt.error()) {
+      <p class="error" role="alert">
+        {{ attempt.error() }}
+        @if (attempt.newPasswordNeeded()) {
+          <a routerLink="/forgot-password" queryParamsHandling="preserve">Set a new password</a>
+        }
+      </p>
     }
 
-    <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+    <button
+      class="button button--primary"
+      type="submit"
+      [disabled]="!form().valid() || attempt.pending()"
+    >
       Register
     </button>
   </form>
+
+  <app-google-button [disabled]="attempt.pending()" (credential)="signInWithGoogle($event)" />
 
   <p>Already have an account? <a routerLink="/login" queryParamsHandling="preserve">Log in</a></p>
 </div>

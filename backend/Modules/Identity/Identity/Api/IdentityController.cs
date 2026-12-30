@@ -43,7 +43,7 @@ public sealed class IdentityController : ControllerBase
 
         await _accountEmails.SendConfirmationAsync(user);
 
-        return await StartSessionAsync(user);
+        return this.AnswerToSessionStart(await _sessionManagement.StartAsync(user));
     }
 
     [HttpPost("login")]
@@ -55,24 +55,6 @@ public sealed class IdentityController : ControllerBase
             return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid email or password.");
         }
 
-        return await StartSessionAsync(user);
-    }
-
-    private async Task<ActionResult<AccessTokenDto>> StartSessionAsync(ApplicationUser user)
-    {
-        var result = await _sessionManagement.StartAsync(user);
-        if (result.Tokens is null)
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "This account is banned.",
-                extensions: new Dictionary<string, object?>
-                {
-                    ["reason"] = "Banned",
-                    ["banReason"] = result.Ban!.Reason,
-                    ["bannedUntil"] = result.Ban.BannedUntil
-                });
-        }
-
-        RefreshTokenCookie.Write(Response, result.Tokens);
-        return new AccessTokenDto(result.Tokens.AccessToken);
+        return this.AnswerToSessionStart(await _sessionManagement.StartAsync(user));
     }
 }

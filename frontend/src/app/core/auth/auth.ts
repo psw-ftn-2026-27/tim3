@@ -98,11 +98,17 @@ export class Auth {
   }
 
   async login(email: string, password: string): Promise<void> {
-    await this.authenticate('/api/identity/login', email, password);
+    await this.authenticate('/api/identity/login', { email, password });
   }
 
   async register(email: string, password: string): Promise<void> {
-    await this.authenticate('/api/identity/register', email, password);
+    await this.authenticate('/api/identity/register', { email, password });
+  }
+
+  // Logs in with the credential that Google gave to the page. The server finds the account of
+  // that Google user, or makes a new one.
+  async signInWithGoogle(credential: string): Promise<void> {
+    await this.authenticate('/api/identity/google-sign-in', { credential });
   }
 
   // Ends the session on the server and logs the user out in every tab of this browser.
@@ -224,8 +230,8 @@ export class Auth {
     return url.queryParams['returnUrl'] ?? (onLoginPage ? null : url.toString());
   }
 
-  private async authenticate(url: string, email: string, password: string): Promise<void> {
-    const response = await firstValueFrom(this.http.post<TokenResponse>(url, { email, password }));
+  private async authenticate(url: string, proof: object): Promise<void> {
+    const response = await firstValueFrom(this.http.post<TokenResponse>(url, proof));
     this.remember(response.accessToken);
   }
 

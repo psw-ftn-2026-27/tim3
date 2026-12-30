@@ -2,6 +2,7 @@ using Identity.Contracts;
 using Identity.Core;
 using Identity.Core.AccountBanning;
 using Identity.Core.BanHistories;
+using Identity.Core.GoogleSignIn;
 using Identity.Core.SessionManagement;
 using Identity.Core.Sessions;
 using Identity.Infrastructure.BanHistories;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
 using Shared.Infrastructure.Caching;
+using Shared.Infrastructure.ExternalServices;
 
 namespace Identity.Infrastructure;
 
@@ -29,6 +31,10 @@ public static class IdentityModuleExtensions
         services.AddScoped<AccountBanningService>();
         services.AddScoped<AccountBanningQueries>();
         services.AddScoped<AccountEmails>();
+        services.Configure<GoogleSignInSettings>(configuration.GetSection("GoogleSignIn"));
+        services.AddExternalService<IGoogleCredentialVerifier, GoogleCredentialVerifier>(
+            configuration, GoogleCredentialVerifier.ServiceName);
+        services.AddScoped<GoogleSignInService>();
         services.AddOptions<AccountLinkSettings>()
             .Bind(configuration.GetSection("AccountLinks"))
             .Validate(settings => Uri.TryCreate(settings.ClientUrl, UriKind.Absolute, out _),

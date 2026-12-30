@@ -8,7 +8,7 @@ using Xunit;
 namespace Maps.Tests.Integration;
 
 // The health check belongs to the host and lists every registered external service, Weather's
-// OpenMeteo included. Maps registered the first ones, so the test lives with their fakes.
+// OpenMeteo and Identity's GoogleKeys included. Maps registered the first ones, so the test lives with their fakes.
 public class ExternalServiceHealthQueryTests : BaseIntegrationTest
 {
     public ExternalServiceHealthQueryTests(MapsApiFactory factory) : base(factory) { }
@@ -30,6 +30,7 @@ public class ExternalServiceHealthQueryTests : BaseIntegrationTest
             new ServiceBody("Osrm", true, false, false),
             new ServiceBody("Nominatim", true, false, false),
             new ServiceBody("OpenMeteo", true, false, false),
+            new ServiceBody("GoogleKeys", true, false, false),
         ]);
         Routing().Calls.Should().Be(routingCallsBefore);
         Geocoding().Calls.Should().Be(geocodingCallsBefore);

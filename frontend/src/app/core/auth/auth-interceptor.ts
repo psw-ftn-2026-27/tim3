@@ -7,6 +7,7 @@ import { Auth, hasExpired } from './auth';
 const SESSION_ADDRESSES = [
   '/api/identity/login',
   '/api/identity/register',
+  '/api/identity/google-sign-in',
   '/api/identity/refresh',
   '/api/identity/logout',
 ];

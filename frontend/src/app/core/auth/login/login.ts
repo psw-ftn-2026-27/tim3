@@ -1,35 +1,18 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { BannedProblemDetails } from '../../../shared/api/identity';
-import { serverMessage } from '../../../shared/util/server-message';
 import { Auth } from '../auth';
-import { returnAddress } from '../return-url';
-
-// The server tells the reason and the end of a ban only after the right password.
-function banMessage(failure: unknown): string | null {
-  if (!(failure instanceof HttpErrorResponse) || failure.error?.reason !== 'Banned') {
-    return null;
-  }
-  const ban = failure.error as BannedProblemDetails;
-  const end =
-    ban.bannedUntil === null
-      ? 'permanently'
-      : 'until ' +
-        new Date(ban.bannedUntil).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
-  return `This account is banned ${end}. Reason: ${ban.banReason}`;
-}
+import { GoogleButton } from '../google-button/google-button';
+import { SignInAttempt } from '../sign-in-attempt';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, GoogleButton, RouterLink],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',
 })
 export class Login {
   private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
 
   // Read from the address: the page to open afterwards.
   readonly returnUrl = input<string>();
@@ -44,22 +27,23 @@ export class Login {
     minLength(path.password, 6, { message: 'Password must be at least 6 characters.' });
   });
 
-  protected readonly pending = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly attempt = new SignInAttempt(inject(Router));
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
-    this.pending.set(true);
-    this.error.set(null);
-    try {
-      await this.auth.login(this.form.email().value(), this.form.password().value());
-      await this.router.navigateByUrl(returnAddress(this.returnUrl()));
-    } catch (failure) {
-      this.error.set(
-        banMessage(failure) ?? serverMessage(failure, 'Login failed. Please try again.'),
-      );
-    } finally {
-      this.pending.set(false);
-    }
+    const typed = this.form().value();
+    await this.attempt.run(
+      () => this.auth.login(typed.email, typed.password),
+      this.returnUrl(),
+      'Login failed. Please try again.',
+    );
+  }
+
+  protected async signInWithGoogle(credential: string): Promise<void> {
+    await this.attempt.run(
+      () => this.auth.signInWithGoogle(credential),
+      this.returnUrl(),
+      'Google sign-in failed. Please try again.',
+    );
   }
 }

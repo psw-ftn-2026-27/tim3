@@ -143,7 +143,8 @@ cookie in the project; another one is a platform decision.
 - The `Session` aggregate holds the rules. Its `Refresh` returns an outcome instead of throwing,
   because a reused token ends the session, and that must be saved although the request is rejected.
 - `UserManager` saves on its own, so a new password and the end of all sessions share an explicit
-  transaction (`IUnitOfWork.BeginTransactionAsync`). Everywhere else one `SaveChangesAsync` is enough.
+  transaction (`IUnitOfWork.BeginTransactionAsync`), and so do a new account made by Google sign-in,
+  its role and its Google link. Everywhere else one `SaveChangesAsync` is enough.
 
 What matters outside it: token validation is configured in `Host.Api`; role checks are
 `[Authorize(Roles = ...)]` attributes on controllers or actions. Controllers read the
