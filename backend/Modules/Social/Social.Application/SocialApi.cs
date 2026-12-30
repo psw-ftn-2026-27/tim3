@@ -43,6 +43,14 @@ public sealed class SocialApi : ISocialApi
             .ToList();
     }
 
+    public async Task<List<ClubName>> GetClubNamesAsync(List<Guid> clubIds)
+    {
+        var names = await _clubReadRepository.GetNamesAsync(clubIds);
+        return names
+            .Select(name => new ClubName(name.ClubId, name.Name))
+            .ToList();
+    }
+
     public async Task<List<UserFollow>> GetAllFollowsAsync()
     {
         var follows = await _profileReadRepository.GetAllFollowsAsync();

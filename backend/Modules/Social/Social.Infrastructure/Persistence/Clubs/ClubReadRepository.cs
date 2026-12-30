@@ -90,6 +90,14 @@ internal sealed class ClubReadRepository : IClubReadRepository
             .ToListAsync();
     }
 
+    public Task<List<ClubNameDto>> GetNamesAsync(List<Guid> clubIds)
+    {
+        return _dbContext.Clubs
+            .Where(club => clubIds.Contains(club.Id))
+            .Select(club => new ClubNameDto(club.Id, club.Name))
+            .ToListAsync();
+    }
+
     public Task<List<ClubMembershipDto>> GetAllMembershipsAsync()
     {
         return _dbContext.Clubs

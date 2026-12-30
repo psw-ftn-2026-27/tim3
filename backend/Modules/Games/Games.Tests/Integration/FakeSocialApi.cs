@@ -27,4 +27,10 @@ public sealed class FakeSocialApi : ISocialApi
     {
         return Task.FromResult(new List<UserClubMembership>());
     }
+
+    // Games does not read club names.
+    public Task<List<ClubName>> GetClubNamesAsync(List<Guid> clubIds)
+    {
+        return Task.FromResult(new List<ClubName>());
+    }
 }
