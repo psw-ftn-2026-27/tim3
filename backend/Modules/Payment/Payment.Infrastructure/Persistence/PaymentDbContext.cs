@@ -4,6 +4,9 @@ using Payment.Application;
 using Payment.Domain.BundlePurchases;
 using Payment.Domain.Bundles;
 using Payment.Domain.Coupons;
+using Payment.Domain.PartnerCampaigns;
+using Payment.Domain.PartnerCollections;
+using Payment.Domain.PartnerSales;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
@@ -11,6 +14,9 @@ using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence.BundlePurchases;
 using Payment.Infrastructure.Persistence.Bundles;
+using Payment.Infrastructure.Persistence.PartnerCampaigns;
+using Payment.Infrastructure.Persistence.PartnerCollections;
+using Payment.Infrastructure.Persistence.PartnerSales;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
@@ -31,6 +37,9 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
 
     public DbSet<Wallet> Wallets => Set<Wallet>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<PartnerCampaign> PartnerCampaigns => Set<PartnerCampaign>();
+    public DbSet<PartnerCollection> PartnerCollections => Set<PartnerCollection>();
+    public DbSet<PartnerSale> PartnerSales => Set<PartnerSale>();
     public DbSet<Bundle> Bundles => Set<Bundle>();
     public DbSet<BundlePurchase> BundlePurchases => Set<BundlePurchase>();
     public DbSet<ShoppingCart> ShoppingCarts => Set<ShoppingCart>();
@@ -47,9 +56,19 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         }
         catch (DbUpdateConcurrencyException exception)
         {
+            if (exception.Entries.Any(entry => entry.Entity is Product))
+            {
+                throw new DomainException("A campaign changed for a selected tour. Refresh and try again.");
+            }
+
             if (exception.Entries.Any(entry => entry.Entity is Bundle))
             {
                 throw new DomainException("The bundle changed. Refresh and try again.");
+            }
+
+            if (exception.Entries.Any(entry => entry.Entity is PartnerCollection))
+            {
+                throw new DomainException("The collection changed. Refresh and try again.");
             }
 
             throw new DomainException(exception.Entries.Any(entry => entry.Entity is ShoppingCart or OrderItem)
@@ -89,7 +108,9 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
             "PK_OrderItems" => "The product is already in the cart.",
             "IX_BundlePurchases_BuyerId_BundleId" => "You already own this bundle.",
             "IX_TourPurchaseTokens_BuyerId_TourId" => "You already own this tour.",
+            "IX_PartnerSales_PurchaseTokenId" or "IX_WalletTransactions_PartnerSaleId" => "You already own this tour.",
             "IX_Trials_BuyerId_TourId" => "You have already tried this tour.",
+            "IX_PartnerCollections_PublicCode" => "The collection link could not be created. Try again.",
             _ => null
         };
     }
@@ -119,6 +140,9 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.HasDefaultSchema("payment");
         builder.ConfigureWallets();
         builder.ConfigureProducts();
+        builder.ConfigurePartnerCampaigns();
+        builder.ConfigurePartnerCollections();
+        builder.ConfigurePartnerSales();
         builder.ConfigureBundles();
         builder.ConfigureBundlePurchases();
         builder.ConfigureShoppingCarts();

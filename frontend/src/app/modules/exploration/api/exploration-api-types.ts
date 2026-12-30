@@ -240,3 +240,101 @@ export interface RecordKeyPointDto {
   audioAddress: string;
   transcript: string;
 }
+
+export interface VisitSlotInputDto {
+  transport: TransportMode;
+  departure: string;
+}
+
+export type AssessmentStatus = 'DeparturePassed' | 'NotYetAvailable' | 'PartlyCovered' | 'Assessed';
+
+export type SlotRating = 'Favourable' | 'ConditionallyFavourable' | 'Unfavourable';
+
+export type AssessmentReasonKind =
+  | 'Thunderstorm'
+  | 'FreezingRain'
+  | 'HeavyPrecipitation'
+  | 'StrongWind'
+  | 'ExtremeHeat'
+  | 'ExtremeCold'
+  | 'Precipitation'
+  | 'Wind'
+  | 'Heat'
+  | 'Cold'
+  | 'Fog'
+  | 'Snow'
+  | 'UnknownWeather';
+
+export type WeatherState =
+  | 'Clear'
+  | 'PartlyCloudy'
+  | 'Overcast'
+  | 'Fog'
+  | 'Drizzle'
+  | 'Rain'
+  | 'FreezingRain'
+  | 'Snow'
+  | 'Thunderstorm'
+  | 'Unknown';
+
+export interface AssessmentReasonDto {
+  kind: AssessmentReasonKind;
+  from: string;
+  to: string;
+}
+
+export interface AssessmentSummaryDto {
+  lowestTemperatureCelsius: number;
+  highestTemperatureCelsius: number;
+  totalPrecipitationMillimetres: number;
+  strongestWindKilometresPerHour: number;
+}
+
+export type PackingItemKind =
+  'Raincoat' | 'Umbrella' | 'WaterproofShoes' | 'Water' | 'SunProtection' | 'WarmJacket' | 'Gloves';
+
+export type PackingReasonKind =
+  | 'Thunderstorm'
+  | 'Rain'
+  | 'Wind'
+  | 'Snow'
+  | 'Heat'
+  | 'Cold'
+  | 'LongTour'
+  | 'HardTour'
+  | 'WalkingTour'
+  | 'BicycleTour';
+
+export interface PackingReasonDto {
+  kind: PackingReasonKind;
+  from: string | null;
+  to: string | null;
+}
+
+export interface PackingItemDto {
+  kind: PackingItemKind;
+  reasons: PackingReasonDto[];
+}
+
+export interface HourWeatherDto {
+  time: string;
+  temperatureCelsius: number;
+  precipitationMillimetres: number;
+  windSpeedKilometresPerHour: number;
+  state: WeatherState;
+}
+
+export interface SlotAssessmentDto {
+  rating: SlotRating;
+  reasons: AssessmentReasonDto[];
+  summary: AssessmentSummaryDto;
+  packingItems: PackingItemDto[];
+  hours: HourWeatherDto[];
+  source: string;
+  retrievedAt: string;
+}
+
+export interface AssessmentResultDto {
+  status: AssessmentStatus;
+  assessment: SlotAssessmentDto | null;
+}

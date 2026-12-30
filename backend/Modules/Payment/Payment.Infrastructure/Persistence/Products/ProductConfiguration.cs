@@ -14,6 +14,7 @@ internal static class ProductConfiguration
     private static void ConfigureProduct(EntityTypeBuilder<Product> builder)
     {
         builder.Property(product => product.Id).ValueGeneratedNever();
+        builder.Property<long>("_partnerCampaignRevision").HasColumnName("PartnerCampaignRevision").IsConcurrencyToken();
         // A tour product has no BundleId, so null must compare equal for uniqueness.
         builder.HasIndex(product => new { product.TourId, product.BundleId })
             .IsUnique()

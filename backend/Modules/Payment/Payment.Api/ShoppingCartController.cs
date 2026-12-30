@@ -41,6 +41,13 @@ public sealed class ShoppingCartController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("items/recommended")]
+    public async Task<ActionResult<object>> AddRecommendedTour(AddRecommendedTourDto dto)
+    {
+        await _service.AddRecommendedTourAsync(User.GetUserId(), dto);
+        return NoContent();
+    }
+
     [HttpDelete("items/{tourId:guid}")]
     public async Task<ActionResult<object>> RemoveFromCart(Guid tourId)
     {

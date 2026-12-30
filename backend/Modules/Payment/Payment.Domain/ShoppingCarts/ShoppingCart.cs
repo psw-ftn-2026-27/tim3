@@ -29,7 +29,7 @@ public sealed class ShoppingCart : AggregateRoot
         UserId = userId;
     }
 
-    public void AddItem(Product product, CartContents? contents = null)
+    public void AddItem(Product product, CartContents? contents = null, PartnerReferral? partnerReferral = null)
     {
         if (_items.Any(item => item.ProductId == product.Id
             || (product.BundleId is null && item.TourId == product.TourId)))
@@ -39,7 +39,7 @@ public sealed class ShoppingCart : AggregateRoot
                 : "The bundle is already in the cart.");
         }
 
-        var item = new OrderItem(product, _revision + 1);
+        var item = new OrderItem(product, _revision + 1, partnerReferral);
         if (contents is not null)
         {
             EnsureNoOverlappingTours([.. _items, item], contents);

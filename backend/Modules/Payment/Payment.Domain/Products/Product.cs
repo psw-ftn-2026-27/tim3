@@ -5,6 +5,8 @@ namespace Payment.Domain.Products;
 
 public sealed class Product : AggregateRoot
 {
+    private long _partnerCampaignRevision;
+
     public Guid TourId { get; private set; }
     public Guid? BundleId { get; private set; }
     public bool IsWithdrawn { get; private set; }
@@ -81,6 +83,11 @@ public sealed class Product : AggregateRoot
         EnsureOwner(authorId);
 
         TrialOffer = null;
+    }
+
+    internal void AdvancePartnerCampaignRevision()
+    {
+        _partnerCampaignRevision++;
     }
 
     private void EnsureOwner(Guid authorId)

@@ -2,9 +2,13 @@ using Identity.Contracts;
 using Payment.Application.BundlePurchases;
 using Payment.Application.Coupons;
 using Payment.Application.GiftCards;
+using Payment.Application.PartnerCampaigns;
+using Payment.Application.PartnerCollections;
+using Payment.Application.PartnerSales;
 using Payment.Application.Products;
 using Payment.Application.Trials;
 using Payment.Application.Wallets;
+using Payment.Domain.PartnerSales;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
@@ -24,6 +28,10 @@ public sealed class ShoppingCartCheckoutService
     private readonly CartContentsReader _contents;
     private readonly CartPurchasing _purchasing;
     private readonly IIdentityApi _identityApi;
+    private readonly IPartnerCampaignRepository _campaigns;
+    private readonly IPartnerCollectionRepository _collections;
+    private readonly IPartnerSaleRepository _partnerSales;
+    private readonly PartnerSaleEligibility _partnerSaleEligibility;
     private readonly IUnitOfWork _unitOfWork;
 
     public ShoppingCartCheckoutService(
@@ -38,6 +46,10 @@ public sealed class ShoppingCartCheckoutService
         CartContentsReader contents,
         CartPurchasing purchasing,
         IIdentityApi identityApi,
+        IPartnerCampaignRepository campaigns,
+        IPartnerCollectionRepository collections,
+        IPartnerSaleRepository partnerSales,
+        PartnerSaleEligibility partnerSaleEligibility,
         IUnitOfWork unitOfWork)
     {
         _carts = carts;
@@ -51,6 +63,10 @@ public sealed class ShoppingCartCheckoutService
         _contents = contents;
         _purchasing = purchasing;
         _identityApi = identityApi;
+        _campaigns = campaigns;
+        _collections = collections;
+        _partnerSales = partnerSales;
+        _partnerSaleEligibility = partnerSaleEligibility;
         _unitOfWork = unitOfWork;
     }
 
@@ -91,7 +107,44 @@ public sealed class ShoppingCartCheckoutService
             _purchases.Add(bundle);
         }
 
+        await RecordPartnerSalesAsync(purchase.ReferredTours);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task RecordPartnerSalesAsync(IReadOnlyList<ReferredTourPurchase> purchases)
+    {
+        var partnerWallets = new Dictionary<Guid, Wallet>();
+        foreach (var purchase in purchases)
+        {
+            var referral = purchase.Referral;
+            var campaign = await _campaigns.GetByIdAsync(referral.CampaignId, purchase.AuthorId);
+            var collection = await _collections.GetByIdAsync(referral.CollectionId, referral.PartnerId);
+            var sale = _partnerSaleEligibility.Record(purchase, collection, campaign);
+            if (sale is null)
+            {
+                continue;
+            }
+
+            _partnerSales.Add(sale);
+            if (sale.CommissionInEc == 0)
+            {
+                continue;
+            }
+
+            if (!partnerWallets.TryGetValue(sale.PartnerId, out var wallet))
+            {
+                wallet = await _wallets.GetByUserIdAsync(sale.PartnerId);
+                if (wallet is null)
+                {
+                    wallet = new Wallet(sale.PartnerId);
+                    _wallets.Add(wallet);
+                }
+
+                partnerWallets.Add(sale.PartnerId, wallet);
+            }
+
+            wallet.CreditPartnerCommission(sale);
+        }
     }
 
     private static CartConfirmation? ToConfirmation(CartConfirmationDto? dto)

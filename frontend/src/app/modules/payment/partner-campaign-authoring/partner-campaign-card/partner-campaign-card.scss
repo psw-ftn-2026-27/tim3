@@ -1,0 +1,21 @@
+.campaign-heading,
+.campaign-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.campaign-heading {
+  justify-content: space-between;
+}
+
+.campaign-heading h2,
+li {
+  overflow-wrap: anywhere;
+}
+
+.campaign-heading h2,
+.campaign-facts dd {
+  margin: 0;
+}

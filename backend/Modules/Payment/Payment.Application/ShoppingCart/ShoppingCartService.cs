@@ -1,7 +1,10 @@
 using Payment.Application.BundlePurchases;
 using Payment.Application.Coupons;
+using Payment.Application.PartnerCampaigns;
+using Payment.Application.PartnerCollections;
 using Payment.Application.Products;
 using Payment.Domain.Coupons;
+using Payment.Domain.PartnerSales;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Shared.Domain.Exceptions;
@@ -18,6 +21,9 @@ public sealed class ShoppingCartService
     private readonly ITourAvailability _availability;
     private readonly CartContentsReader _contents;
     private readonly CartPurchasing _cartPurchasing;
+    private readonly IPartnerCollectionRepository _collections;
+    private readonly IPartnerCampaignRepository _campaigns;
+    private readonly PartnerSaleEligibility _partnerSaleEligibility;
     private readonly IUnitOfWork _unitOfWork;
 
     public ShoppingCartService(
@@ -28,6 +34,9 @@ public sealed class ShoppingCartService
         ITourAvailability availability,
         CartContentsReader contents,
         CartPurchasing cartPurchasing,
+        IPartnerCollectionRepository collections,
+        IPartnerCampaignRepository campaigns,
+        PartnerSaleEligibility partnerSaleEligibility,
         IUnitOfWork unitOfWork)
     {
         _carts = carts;
@@ -37,6 +46,9 @@ public sealed class ShoppingCartService
         _availability = availability;
         _contents = contents;
         _cartPurchasing = cartPurchasing;
+        _collections = collections;
+        _campaigns = campaigns;
+        _partnerSaleEligibility = partnerSaleEligibility;
         _unitOfWork = unitOfWork;
     }
 
@@ -54,7 +66,19 @@ public sealed class ShoppingCartService
         await AddProductAsync(userId, product);
     }
 
-    private async Task AddProductAsync(Guid userId, Product product)
+    public async Task AddRecommendedTourAsync(Guid userId, AddRecommendedTourDto dto)
+    {
+        var collection = await _collections.GetByPublicCodeAsync(dto.CollectionCode)
+            ?? throw new NotFoundException("The collection is no longer available.");
+        var product = (await _products.GetByIdsAsync([dto.ProductId])).SingleOrDefault()
+            ?? throw new NotFoundException("The tour is no longer recommended in this collection.");
+        var campaigns = await _campaigns.GetForProductsAsync([product.Id]);
+        var referral = _partnerSaleEligibility.GetReferral(collection, product, campaigns, DateTime.UtcNow);
+
+        await AddProductAsync(userId, product, referral);
+    }
+
+    private async Task AddProductAsync(Guid userId, Product product, PartnerReferral? referral = null)
     {
         var existingCart = await _carts.GetByUserIdAsync(userId);
         var cart = existingCart ?? new Cart(userId);
@@ -67,7 +91,7 @@ public sealed class ShoppingCartService
             ? (await _purchases.GetPurchasedBundleIdsAsync(userId)).ToHashSet()
             : [];
 
-        _cartPurchasing.AddToCart(cart, product, contents, available, purchasedBundles);
+        _cartPurchasing.AddToCart(cart, product, contents, available, purchasedBundles, referral);
         if (existingCart is null)
         {
             _carts.Add(cart);

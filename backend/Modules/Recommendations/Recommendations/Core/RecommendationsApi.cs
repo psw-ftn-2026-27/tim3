@@ -9,17 +9,20 @@ namespace Recommendations.Core;
 public sealed class RecommendationsApi : IRecommendationsApi
 {
     private readonly UserCandidateQueries _userCandidateQueries;
+    private readonly UserConnectionQueries _userConnectionQueries;
     private readonly TourCandidateQueries _tourCandidateQueries;
     private readonly PreferencesService _preferencesService;
     private readonly GraphRefreshSignal _refreshSignal;
 
     public RecommendationsApi(
         UserCandidateQueries userCandidateQueries,
+        UserConnectionQueries userConnectionQueries,
         TourCandidateQueries tourCandidateQueries,
         PreferencesService preferencesService,
         GraphRefreshSignal refreshSignal)
     {
         _userCandidateQueries = userCandidateQueries;
+        _userConnectionQueries = userConnectionQueries;
         _tourCandidateQueries = tourCandidateQueries;
         _preferencesService = preferencesService;
         _refreshSignal = refreshSignal;
@@ -28,6 +31,11 @@ public sealed class RecommendationsApi : IRecommendationsApi
     public Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId)
     {
         return _userCandidateQueries.GetUserCandidatesAsync(userId);
+    }
+
+    public Task<UserConnectionLookup> GetUserConnectionAsync(Guid userId, Guid otherUserId)
+    {
+        return _userConnectionQueries.GetUserConnectionAsync(userId, otherUserId);
     }
 
     public Task DismissUserAsync(Guid userId, Guid dismissedUserId)

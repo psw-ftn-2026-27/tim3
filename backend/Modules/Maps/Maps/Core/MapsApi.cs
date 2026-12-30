@@ -1,4 +1,5 @@
 using Maps.Contracts;
+using Maps.Core.Neighbourhoods;
 using Maps.Core.UserPositions;
 using Shared.Infrastructure.ExternalServices;
 
@@ -13,17 +14,23 @@ internal sealed class MapsApi : IMapsApi
     private readonly IReverseGeocodingService _reverseGeocoding;
     private readonly IPlaceCache _placeCache;
     private readonly SingleFlight<Coordinates, ExternalServiceResult<Place>> _calls;
+    private readonly INeighbourhoodReadRepository _neighbourhoodReadRepository;
+    private readonly INeighbourhoodRepository _neighbourhoodRepository;
 
     public MapsApi(
         IUserPositionReadRepository userPositionReadRepository,
         IReverseGeocodingService reverseGeocoding,
         IPlaceCache placeCache,
-        SingleFlight<Coordinates, ExternalServiceResult<Place>> calls)
+        SingleFlight<Coordinates, ExternalServiceResult<Place>> calls,
+        INeighbourhoodReadRepository neighbourhoodReadRepository,
+        INeighbourhoodRepository neighbourhoodRepository)
     {
         _userPositionReadRepository = userPositionReadRepository;
         _reverseGeocoding = reverseGeocoding;
         _placeCache = placeCache;
         _calls = calls;
+        _neighbourhoodReadRepository = neighbourhoodReadRepository;
+        _neighbourhoodRepository = neighbourhoodRepository;
     }
 
     public async Task<CurrentPosition?> GetCurrentPositionAsync(Guid userId)
@@ -66,6 +73,26 @@ internal sealed class MapsApi : IMapsApi
         }
 
         return PlaceLookup.Found(result.Value!);
+    }
+
+    public async Task<List<NeighbourhoodArea>> GetNeighbourhoodsAsync()
+    {
+        var neighbourhoods = await _neighbourhoodReadRepository.GetAllAsync();
+        return neighbourhoods
+            .Select(neighbourhood => new NeighbourhoodArea(
+                neighbourhood.Id,
+                neighbourhood.Name,
+                neighbourhood.Points.Select(point => new MapLocation(point.Latitude, point.Longitude)).ToList()))
+            .ToList();
+    }
+
+    public async Task<List<Guid?>> FindNeighbourhoodIdsAsync(List<MapLocation> locations)
+    {
+        var places = locations.Select(location => new Coordinates(location.Latitude, location.Longitude)).ToList();
+
+        // Kvartovi se čitaju jednom, bez obzira na broj lokacija.
+        var neighbourhoods = await _neighbourhoodRepository.GetAllAsync();
+        return places.Select(place => NeighbourhoodPolicy.FindAt(place, neighbourhoods)?.Id).ToList();
     }
 
     // Čuva se samo pronađeno mesto; posle odgovora „mesta nema“ ili nedostupnog servisa

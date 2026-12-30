@@ -5,5 +5,6 @@ public enum WalletTransactionKind
     Deposit,
     Reversal,
     Purchase,
-    GiftCardPurchase
+    GiftCardPurchase,
+    PartnerCommission
 }

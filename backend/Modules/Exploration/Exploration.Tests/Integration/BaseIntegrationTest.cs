@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Recommendations.Contracts;
 using Shared.Tests;
+using Weather.Contracts;
 using Xunit;
 using PaymentUnitOfWork = Payment.Application.IUnitOfWork;
 
@@ -18,6 +19,7 @@ namespace Exploration.Tests.Integration;
 public sealed class ExplorationApiFactory : ExplorerApiFactory
 {
     public FakeRecommendationsApi Recommendations { get; } = new();
+    public FakeWeatherApi Weather { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -28,6 +30,8 @@ public sealed class ExplorationApiFactory : ExplorerApiFactory
             services.AddScoped<DbContext>(provider => (DbContext)provider.GetRequiredService<PaymentUnitOfWork>());
             services.RemoveAll<IRecommendationsApi>();
             services.AddSingleton<IRecommendationsApi>(Recommendations);
+            services.RemoveAll<IWeatherApi>();
+            services.AddSingleton<IWeatherApi>(Weather);
         });
     }
 }

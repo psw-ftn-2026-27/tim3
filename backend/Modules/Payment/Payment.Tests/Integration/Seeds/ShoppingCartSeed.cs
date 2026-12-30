@@ -22,6 +22,10 @@ internal static class ShoppingCartSeed
     public static readonly Cart UnfundedCartWithGiftCard;
     public static readonly Cart CartWithTriedRiverWalk;
     public static readonly Cart UnconfirmedBuyerCart;
+    public static readonly Cart ReferredSummitCart;
+    public static readonly Cart SecondReferredSummitCart;
+    public static readonly Cart ExpiredSummitReferralCart;
+    public static readonly Cart UnconfirmedReferredSummitCart;
 
     static ShoppingCartSeed()
     {
@@ -82,6 +86,31 @@ internal static class ShoppingCartSeed
 
         UnconfirmedBuyerCart = new Cart(WellKnownUsers.UnconfirmedExplorer);
         UnconfirmedBuyerCart.AddItem(ProductSeed.CityWalk);
+
+        var collection = PartnerCollectionSeed.PublishedSummit;
+        var active = PartnerCampaignSeed.ActiveSummit;
+        var expired = PartnerCampaignSeed.ExpiredSummit;
+        var now = DateTime.UtcNow;
+
+        ReferredSummitCart = new Cart(WalletSeed.SummitBuyerWallet.UserId);
+        ReferredSummitCart.AddItem(ProductSeed.SummitWalk,
+            partnerReferral: new PartnerReferral(collection.PartnerId, collection.Id, active.Id));
+        purchasing.EnterCoupon(ReferredSummitCart, CouponSeed.SummitCoupon, new HashSet<Guid>(), DateOnly.FromDateTime(now));
+        purchasing.EnterGiftCard(ReferredSummitCart, GiftCardSeed.SummitBuyerCard, now);
+
+        SecondReferredSummitCart = new Cart(WalletSeed.SecondSummitBuyerWallet.UserId);
+        SecondReferredSummitCart.AddItem(ProductSeed.SummitWalk,
+            partnerReferral: new PartnerReferral(collection.PartnerId, collection.Id, active.Id));
+        purchasing.EnterCoupon(SecondReferredSummitCart, CouponSeed.SummitCoupon, new HashSet<Guid>(), DateOnly.FromDateTime(now));
+        purchasing.EnterGiftCard(SecondReferredSummitCart, GiftCardSeed.SecondSummitBuyerCard, now);
+
+        ExpiredSummitReferralCart = new Cart(WalletSeed.SummitBuyerWallet.UserId);
+        ExpiredSummitReferralCart.AddItem(ProductSeed.SummitWalk,
+            partnerReferral: new PartnerReferral(collection.PartnerId, collection.Id, expired.Id));
+
+        UnconfirmedReferredSummitCart = new Cart(WellKnownUsers.UnconfirmedExplorer);
+        UnconfirmedReferredSummitCart.AddItem(ProductSeed.SummitWalk,
+            partnerReferral: new PartnerReferral(collection.PartnerId, collection.Id, active.Id));
     }
 
     public static Cart[] All =>

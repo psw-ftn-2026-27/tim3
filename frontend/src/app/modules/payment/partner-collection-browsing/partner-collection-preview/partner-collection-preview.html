@@ -1,0 +1,38 @@
+@let item = collection();
+<section class="card stack">
+  @if (embedded()) {
+    <h2>{{ item.name }}</h2>
+  } @else {
+    <h1>{{ item.name }}</h1>
+  }
+  <p class="collection-description">{{ item.description }}</p>
+  <p class="disclosure">The creator may earn a commission if you buy a recommended tour.</p>
+  <ol class="recommendations">
+    @for (tour of item.recommendations; track tour.productId) {
+      <li>
+        <div class="recommendation">
+          <strong>{{ tour.name }}</strong>
+          <span class="meta">{{ tour.priceInEc | number }} EC</span>
+          @if (loginReturnUrl(); as returnUrl) {
+            <a
+              class="button"
+              routerLink="/login"
+              [queryParams]="{ returnUrl }"
+              [attr.aria-label]="'Add to cart: ' + tour.name"
+            >Add to cart</a>
+          } @else if (canAddToCart()) {
+            <button
+              class="button"
+              type="button"
+              [disabled]="pendingProductId() !== null"
+              [attr.aria-label]="'Add to cart: ' + tour.name"
+              (click)="addToCart.emit(tour)"
+            >{{ pendingProductId() === tour.productId ? 'Adding…' : 'Add to cart' }}</button>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="empty">There are no recommendations to show.</li>
+    }
+  </ol>
+</section>

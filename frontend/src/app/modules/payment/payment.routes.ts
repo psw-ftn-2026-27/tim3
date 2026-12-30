@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AuthorPartnerSalesAnalytics } from './author-partner-sales-analytics/author-partner-sales-analytics/author-partner-sales-analytics';
 import { BundleList } from './bundle-catalog/bundle-list/bundle-list';
 import { BundlePreview } from './bundle-catalog/bundle-preview/bundle-preview';
 import { BundleBuilder } from './bundle-authoring/bundle-builder/bundle-builder';
@@ -9,6 +10,12 @@ import { PurchasedBundles } from './bundle-purchasing/purchased-bundles/purchase
 import { MyCoupons } from './coupon-authoring/my-coupons/my-coupons';
 import { GiftCards } from './gift-card-purchasing/gift-cards/gift-cards';
 import { PaymentHome } from './own-wallet/payment-home/payment-home';
+import { CreatePartnerCampaign } from './partner-campaign-authoring/create-partner-campaign/create-partner-campaign';
+import { PartnerCampaigns } from './partner-campaign-authoring/partner-campaigns/partner-campaigns';
+import { EditPartnerCollection } from './partner-collection-authoring/edit-partner-collection/edit-partner-collection';
+import { MyPartnerCollections } from './partner-collection-authoring/my-partner-collections/my-partner-collections';
+import { PublishedPartnerCollection } from './partner-collection-browsing/published-partner-collection/published-partner-collection';
+import { PartnerPerformanceAnalytics } from './partner-performance-analytics/partner-performance-analytics/partner-performance-analytics';
 import { CartPage } from './shopping-cart/cart-page/cart-page';
 import { TrialPage } from './tour-trial/trial-page/trial-page';
 import { TrialAnalyticsPage } from './trial-analytics/trial-analytics-page/trial-analytics-page';
@@ -22,6 +29,13 @@ export const paymentRoutes: Routes = [
   { path: 'bundles/purchased', component: PurchasedBundles },
   { path: 'bundles/:bundleId', component: BundlePreview },
   { path: 'bundles', component: BundleList },
+  { path: 'partner-campaigns/create', component: CreatePartnerCampaign },
+  { path: 'partner-campaigns/analytics', component: AuthorPartnerSalesAnalytics },
+  { path: 'partner-campaigns', component: PartnerCampaigns },
+  { path: 'partner-collections/analytics', component: PartnerPerformanceAnalytics },
+  { path: 'partner-collections/:collectionId', component: EditPartnerCollection },
+  { path: 'partner-collections', component: MyPartnerCollections },
+  { path: 'collections/:code', component: PublishedPartnerCollection },
   { path: 'cart', component: CartPage },
   { path: '', component: PaymentHome },
   { path: 'gift-cards', component: GiftCards },

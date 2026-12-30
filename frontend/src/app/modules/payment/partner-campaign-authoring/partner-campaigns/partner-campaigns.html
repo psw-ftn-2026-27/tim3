@@ -1,0 +1,94 @@
+<div class="stack">
+  <header class="page-head">
+    <h1>Partner Campaigns</h1>
+    @if (campaigns.hasValue()) {
+      <div class="page-actions">
+        <a class="button" routerLink="/payment/partner-campaigns/analytics">Sales analytics</a>
+        @if (campaigns.value().totalCount > 0) {
+          <a class="button button--primary" routerLink="/payment/partner-campaigns/create">
+            Create Campaign
+          </a>
+        }
+      </div>
+    }
+  </header>
+
+  @if (campaigns.isLoading()) {
+    <p class="loading">Loading your campaigns...</p>
+  } @else if (campaigns.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to see your campaigns</h2>
+          <p>Sign in as an explorer to manage your partner campaigns.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/payment/partner-campaigns' }"
+            >
+              Log in
+            </a>
+          </div>
+        }
+        @case (403) {
+          <h2>Only explorers can manage partner campaigns</h2>
+          <div class="empty-state-actions">
+            <a class="button" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @default {
+          <h2>Could not load your campaigns</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="campaigns.reload()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (campaigns.value(); as result) {
+    @if (result.items.length === 0) {
+      <div class="empty-state">
+        @if (page() > 1) {
+          <h2>No campaigns on this page</h2>
+          <p>Go back to see your campaigns.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="changePage(page() - 1)">
+              Previous page
+            </button>
+          </div>
+        } @else {
+          <h2>No partner campaigns yet</h2>
+          <p>Create a campaign to offer a commission on your paid tours.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment/partner-campaigns/create">
+              Create Campaign
+            </a>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="grid">
+        @for (campaign of result.items; track campaign.id) {
+          <app-partner-campaign-card
+            [campaign]="campaign"
+            [confirming]="confirmationId() === campaign.id"
+            [disabled]="pending()"
+            [error]="endError()?.campaignId === campaign.id ? (endError()?.message ?? null) : null"
+            (askToEnd)="askToEnd(campaign.id)"
+            (cancelEnd)="cancelEnd(campaign.id)"
+            (confirmEnd)="end(campaign.id)"
+          />
+        }
+      </div>
+      <app-wallet-pagination
+        label="Partner campaign pages"
+        [page]="page()"
+        [pageSize]="pageSize"
+        [totalCount]="result.totalCount"
+        [disabled]="pending()"
+        (pageChange)="changePage($event)"
+      />
+    }
+  }
+</div>

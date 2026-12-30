@@ -158,6 +158,25 @@ public sealed class Tour : AggregateRoot
         }
     }
 
+    // The duration comes only from the time the author entered for the chosen transport.
+    public VisitSlot PlanVisit(TransportMode transport, DateTime departure)
+    {
+        return new VisitSlot(departure, FindTransportTime(transport).Minutes);
+    }
+
+    public PackingList PlanPacking(TransportMode transport, SlotAssessment assessment)
+    {
+        return new PackingList(Difficulty, FindTransportTime(transport), assessment);
+    }
+
+    // The forecast is taken for the first key point.
+    public GeoLocation StartLocation()
+    {
+        var first = _keyPoints.MinBy(keyPoint => keyPoint.Order)
+            ?? throw new DomainException("A tour without key points has no start.");
+        return first.Location;
+    }
+
     // Distance in metres from each key point to the next one; the last key point has none.
     public Dictionary<Guid, double?> DistancesToNextKeyPoint()
     {
@@ -170,5 +189,11 @@ public sealed class Tour : AggregateRoot
                 : null;
         }
         return distances;
+    }
+
+    private TransportTime FindTransportTime(TransportMode transport)
+    {
+        return _transportTimes.FirstOrDefault(time => time.Transport == transport)
+            ?? throw new DomainException($"The tour has no time for {transport}.");
     }
 }

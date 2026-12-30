@@ -123,6 +123,21 @@ public class BoundaryTests
         overlaps.Should().Be((false, false));
     }
 
+    [Theory]
+    [InlineData(45.26, 19.84, true)] // inside
+    [InlineData(45.26, 19.85, true)] // on a side
+    [InlineData(45.27, 19.85, true)] // at a corner
+    [InlineData(45.26, 19.86, false)] // beside it
+    [InlineData(45.27, 19.82, false)] // outside, level with a side
+    public void Boundary_contains_the_places_inside_and_on_its_border(double latitude, double longitude, bool expected)
+    {
+        var square = BoundaryOf(Square);
+
+        var contains = square.Contains(new Coordinates(latitude, longitude));
+
+        contains.Should().Be(expected);
+    }
+
     private static Boundary BoundaryOf(params double[] latitudesAndLongitudes)
     {
         return new Boundary(latitudesAndLongitudes.Chunk(2).Select(point => new Coordinates(point[0], point[1])));

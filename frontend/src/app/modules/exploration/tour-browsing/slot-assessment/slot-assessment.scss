@@ -1,0 +1,43 @@
+// The component's own element is inline by default; as a block with this column it keeps the
+// choices and the assessment apart.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+// The three choices stand in one row and wrap on a narrow screen.
+.slot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+h3,
+.reasons,
+.packing {
+  margin: 0;
+}
+
+.reasons,
+.packing {
+  padding-left: var(--space-5);
+}
+
+// One value of the summary per column: its name above, the value below.
+.summary {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary dd {
+  font-weight: 600;
+  margin: 0;
+}

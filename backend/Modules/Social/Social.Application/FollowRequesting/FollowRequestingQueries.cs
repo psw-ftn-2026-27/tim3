@@ -36,7 +36,7 @@ public sealed class FollowRequestingQueries
                 user.UserId,
                 user.DisplayName,
                 avatars.GetValueOrDefault(user.UserId),
-                ToDto(profile.RelationTo(user.UserId, now))))
+                RelationDto.From(profile.RelationTo(user.UserId, now))))
             .ToList();
         return new PageResult<FoundUserDto>(items, users.TotalCount);
     }
@@ -81,10 +81,5 @@ public sealed class FollowRequestingQueries
     {
         var names = await _identityApi.GetDisplayNamesAsync(userIds);
         return names.ToDictionary(name => name.UserId, name => name.DisplayName);
-    }
-
-    private static RelationDto ToDto(Relation relation)
-    {
-        return new RelationDto(relation.Kind, relation.RequestId, relation.AvailableFrom);
     }
 }
