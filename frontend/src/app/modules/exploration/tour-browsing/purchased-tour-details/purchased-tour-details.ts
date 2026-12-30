@@ -10,9 +10,12 @@ import { LocationMap, MapLocation } from '../../../../shared/map/location-map/lo
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ActiveTourDto,
+  AssessmentResultDto,
   PurchasedTourDetailsDto,
   TourReviewsDto,
+  VisitSlotInputDto,
 } from '../../api/exploration-api-types';
+import { SlotAssessment } from '../slot-assessment/slot-assessment';
 import { StartPosition } from '../start-position/start-position';
 import { TourBrowsing } from '../tour-browsing';
 import { TourFacts } from '../tour-facts/tour-facts';
@@ -20,7 +23,16 @@ import { TourReviews } from '../tour-reviews/tour-reviews';
 
 @Component({
   selector: 'app-purchased-tour-details',
-  imports: [RouterLink, StartPosition, TourFacts, LocationMap, TourReviews, FormField, ImagePicker],
+  imports: [
+    RouterLink,
+    StartPosition,
+    TourFacts,
+    LocationMap,
+    SlotAssessment,
+    TourReviews,
+    FormField,
+    ImagePicker,
+  ],
   templateUrl: './purchased-tour-details.html',
   styleUrl: './purchased-tour-details.scss',
 })
@@ -39,6 +51,20 @@ export class PurchasedTourDetails {
   protected readonly reviews = httpResource<TourReviewsDto>(
     () => '/api/exploration/tours/' + encodeURIComponent(this.id()) + '/reviews',
   );
+
+  // The chosen visit; null until the day, the departure and the transport mode are all chosen, so
+  // the forecast is not asked for before that. A failure shows only inside this section.
+  protected readonly slot = signal<VisitSlotInputDto | null>(null);
+  protected readonly assessment = httpResource<AssessmentResultDto>(() => {
+    const slot = this.slot();
+    return slot === null
+      ? undefined
+      : {
+          url: '/api/exploration/tours/' + encodeURIComponent(this.id()) + '/slot-assessment',
+          params: { transport: slot.transport, departure: slot.departure },
+        };
+  });
+
   protected readonly locations = computed(() =>
     (this.tour.value()?.keyPoints ?? []).map((point) => point.location),
   );

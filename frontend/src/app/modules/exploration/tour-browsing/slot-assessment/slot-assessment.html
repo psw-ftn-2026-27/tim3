@@ -1,0 +1,130 @@
+<!-- "input" comes from any of the fields below, after the form has taken the new value. -->
+<div class="slot" (input)="changeSlot()">
+  <div class="field">
+    <label for="visit-day">Day</label>
+    <input id="visit-day" type="date" [formField]="form.day" />
+  </div>
+
+  <div class="field">
+    <label for="visit-hour">Departure (local time of the tour)</label>
+    <select id="visit-hour" [formField]="form.hour">
+      <option value="">Choose a time</option>
+      @for (hour of hours; track hour) {
+        <option [value]="hour">{{ hour }}</option>
+      }
+    </select>
+  </div>
+
+  <fieldset class="choices">
+    <legend>Transport</legend>
+    <div class="choices-options">
+      @for (time of transportTimes(); track time.transport) {
+        <label>
+          <input type="radio" [value]="time.transport" [formField]="form.transport" />
+          {{ time.transport }} · {{ time.minutes }} min
+        </label>
+      }
+    </div>
+  </fieldset>
+</div>
+
+@if (loading()) {
+  <p class="loading">Loading the assessment...</p>
+} @else if (failed()) {
+  <div class="empty-state" role="alert">
+    <h2>Could not load the forecast</h2>
+    <p>Something went wrong on our side. Try again in a moment.</p>
+    <div class="empty-state-actions">
+      <button class="button" type="button" (click)="retry.emit()">Try again</button>
+    </div>
+  </div>
+} @else if (result(); as current) {
+  @switch (current.status) {
+    @case ('DeparturePassed') {
+      <p class="empty" role="status">
+        This departure has already passed at the place of the tour. Choose a later one.
+      </p>
+    }
+    @case ('NotYetAvailable') {
+      <p class="empty" role="status">
+        The forecast for this departure is not available yet. It covers only the next 7 days.
+      </p>
+    }
+    @case ('PartlyCovered') {
+      <p class="empty" role="status">
+        The forecast does not cover the whole tour yet. Choose an earlier departure or come back
+        later.
+      </p>
+    }
+    @case ('Assessed') {
+      @if (current.assessment; as assessment) {
+        <div>
+          <h3>{{ ratingLabels[assessment.rating] }}</h3>
+          @if (assessment.reasons.length > 0) {
+            <ul class="reasons">
+              @for (reason of assessment.reasons; track $index) {
+                <li>
+                  {{ reasonLabels[reason.kind] }} from {{ localHour(reason.from) }} to
+                  {{ localHour(reason.to) }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <dl class="summary">
+          <div>
+            <dt>Lowest temperature</dt>
+            <dd>{{ decimal(assessment.summary.lowestTemperatureCelsius) }} °C</dd>
+          </div>
+          <div>
+            <dt>Highest temperature</dt>
+            <dd>{{ decimal(assessment.summary.highestTemperatureCelsius) }} °C</dd>
+          </div>
+          <div>
+            <dt>Total precipitation</dt>
+            <dd>{{ decimal(assessment.summary.totalPrecipitationMillimetres) }} mm</dd>
+          </div>
+          <div>
+            <dt>Strongest wind</dt>
+            <dd>{{ decimal(assessment.summary.strongestWindKilometresPerHour) }} km/h</dd>
+          </div>
+        </dl>
+
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Hour</th>
+                <th scope="col">Temperature</th>
+                <th scope="col">Precipitation</th>
+                <th scope="col">Wind</th>
+                <th scope="col">Conditions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (hour of assessment.hours; track $index) {
+                <tr>
+                  <td>{{ localHour(hour.time) }}</td>
+                  <td>{{ decimal(hour.temperatureCelsius) }} °C</td>
+                  <td>{{ decimal(hour.precipitationMillimetres) }} mm</td>
+                  <td>{{ decimal(hour.windSpeedKilometresPerHour) }} km/h</td>
+                  <td>{{ stateLabels[hour.state] }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <p class="meta">
+          Forecast for the start of the tour · Source: {{ assessment.source }} · Refreshed
+          {{ when(assessment.retrievedAt) }}
+        </p>
+      }
+    }
+  }
+} @else {
+  <p class="empty">
+    Choose a day, a departure time and a transport mode to see how suitable the weather is.
+  </p>
+}

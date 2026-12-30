@@ -240,3 +240,74 @@ export interface RecordKeyPointDto {
   audioAddress: string;
   transcript: string;
 }
+
+export interface VisitSlotInputDto {
+  transport: TransportMode;
+  departure: string;
+}
+
+export type AssessmentStatus = 'DeparturePassed' | 'NotYetAvailable' | 'PartlyCovered' | 'Assessed';
+
+export type SlotRating = 'Favourable' | 'ConditionallyFavourable' | 'Unfavourable';
+
+export type AssessmentReasonKind =
+  | 'Thunderstorm'
+  | 'FreezingRain'
+  | 'HeavyPrecipitation'
+  | 'StrongWind'
+  | 'ExtremeHeat'
+  | 'ExtremeCold'
+  | 'Precipitation'
+  | 'Wind'
+  | 'Heat'
+  | 'Cold'
+  | 'Fog'
+  | 'Snow'
+  | 'UnknownWeather';
+
+export type WeatherState =
+  | 'Clear'
+  | 'PartlyCloudy'
+  | 'Overcast'
+  | 'Fog'
+  | 'Drizzle'
+  | 'Rain'
+  | 'FreezingRain'
+  | 'Snow'
+  | 'Thunderstorm'
+  | 'Unknown';
+
+export interface AssessmentReasonDto {
+  kind: AssessmentReasonKind;
+  from: string;
+  to: string;
+}
+
+export interface AssessmentSummaryDto {
+  lowestTemperatureCelsius: number;
+  highestTemperatureCelsius: number;
+  totalPrecipitationMillimetres: number;
+  strongestWindKilometresPerHour: number;
+}
+
+export interface HourWeatherDto {
+  time: string;
+  temperatureCelsius: number;
+  precipitationMillimetres: number;
+  windSpeedKilometresPerHour: number;
+  state: WeatherState;
+}
+
+export interface SlotAssessmentDto {
+  rating: SlotRating;
+  reasons: AssessmentReasonDto[];
+  summary: AssessmentSummaryDto;
+  hours: HourWeatherDto[];
+  source: string;
+  retrievedAt: string;
+}
+
+export interface AssessmentResultDto {
+  status: AssessmentStatus;
+  assessment: SlotAssessmentDto | null;
+}
