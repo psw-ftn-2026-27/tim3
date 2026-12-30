@@ -290,6 +290,32 @@ export interface AssessmentSummaryDto {
   strongestWindKilometresPerHour: number;
 }
 
+export type PackingItemKind =
+  'Raincoat' | 'Umbrella' | 'WaterproofShoes' | 'Water' | 'SunProtection' | 'WarmJacket' | 'Gloves';
+
+export type PackingReasonKind =
+  | 'Thunderstorm'
+  | 'Rain'
+  | 'Wind'
+  | 'Snow'
+  | 'Heat'
+  | 'Cold'
+  | 'LongTour'
+  | 'HardTour'
+  | 'WalkingTour'
+  | 'BicycleTour';
+
+export interface PackingReasonDto {
+  kind: PackingReasonKind;
+  from: string | null;
+  to: string | null;
+}
+
+export interface PackingItemDto {
+  kind: PackingItemKind;
+  reasons: PackingReasonDto[];
+}
+
 export interface HourWeatherDto {
   time: string;
   temperatureCelsius: number;
@@ -302,6 +328,7 @@ export interface SlotAssessmentDto {
   rating: SlotRating;
   reasons: AssessmentReasonDto[];
   summary: AssessmentSummaryDto;
+  packingItems: PackingItemDto[];
   hours: HourWeatherDto[];
   source: string;
   retrievedAt: string;

@@ -161,9 +161,12 @@ public sealed class Tour : AggregateRoot
     // The duration comes only from the time the author entered for the chosen transport.
     public VisitSlot PlanVisit(TransportMode transport, DateTime departure)
     {
-        var transportTime = _transportTimes.FirstOrDefault(time => time.Transport == transport)
-            ?? throw new DomainException($"The tour has no time for {transport}.");
-        return new VisitSlot(departure, transportTime.Minutes);
+        return new VisitSlot(departure, FindTransportTime(transport).Minutes);
+    }
+
+    public PackingList PlanPacking(TransportMode transport, SlotAssessment assessment)
+    {
+        return new PackingList(Difficulty, FindTransportTime(transport), assessment);
     }
 
     // The forecast is taken for the first key point.
@@ -186,5 +189,11 @@ public sealed class Tour : AggregateRoot
                 : null;
         }
         return distances;
+    }
+
+    private TransportTime FindTransportTime(TransportMode transport)
+    {
+        return _transportTimes.FirstOrDefault(time => time.Transport == transport)
+            ?? throw new DomainException($"The tour has no time for {transport}.");
     }
 }

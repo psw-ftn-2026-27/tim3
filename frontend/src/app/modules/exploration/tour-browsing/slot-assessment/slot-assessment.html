@@ -91,6 +91,19 @@
           </div>
         </dl>
 
+        <div>
+          <h3>What to bring</h3>
+          @if (assessment.packingItems.length > 0) {
+            <ul class="packing">
+              @for (item of assessment.packingItems; track item.kind) {
+                <li>{{ packingItemLabels[item.kind] }}: {{ packingReasons(item) }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">You do not need anything special for this departure.</p>
+          }
+        </div>
+
         <div class="table-wrapper">
           <table class="table">
             <thead>

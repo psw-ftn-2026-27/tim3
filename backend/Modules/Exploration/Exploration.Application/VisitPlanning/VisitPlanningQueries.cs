@@ -43,21 +43,28 @@ public sealed class VisitPlanningQueries
         var result = slot.Assess(ForecastTranslation.ToHourWeather(lookup.Forecast), DateTimeOffset.UtcNow);
         return new AssessmentResultDto(
             result.Status,
-            result.Assessment is null ? null : ToDto(result.Assessment, lookup.Forecast));
+            result.Assessment is null
+                ? null
+                : ToDto(result.Assessment, tour.PlanPacking(dto.Transport, result.Assessment), lookup.Forecast));
     }
 
-    private static SlotAssessmentDto ToDto(SlotAssessment assessment, Forecast forecast)
+    private static SlotAssessmentDto ToDto(SlotAssessment assessment, PackingList packingList, Forecast forecast)
     {
         return new SlotAssessmentDto(
             assessment.Rating,
             assessment.Reasons()
-                .Select(reason => new AssessmentReasonDto(reason.Kind, reason.From.DateTime, reason.To.DateTime))
+                .Select(reason => new AssessmentReasonDto(reason.Kind, reason.Period.From.DateTime, reason.Period.To.DateTime))
                 .ToList(),
             new AssessmentSummaryDto(
                 assessment.LowestTemperatureCelsius,
                 assessment.HighestTemperatureCelsius,
                 assessment.TotalPrecipitationMillimetres,
                 assessment.StrongestWindKilometresPerHour),
+            packingList.Items
+                .Select(item => new PackingItemDto(item.Kind, item.Reasons
+                    .Select(reason => new PackingReasonDto(reason.Kind, reason.Period?.From.DateTime, reason.Period?.To.DateTime))
+                    .ToList()))
+                .ToList(),
             assessment.Hours
                 .Select(hour => new HourWeatherDto(hour.Time.DateTime, hour.TemperatureCelsius,
                     hour.PrecipitationMillimetres, hour.WindSpeedKilometresPerHour, hour.State))

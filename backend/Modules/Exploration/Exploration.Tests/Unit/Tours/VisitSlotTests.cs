@@ -56,8 +56,8 @@ public class VisitSlotTests
 
         var nine = ForecastStart.AddHours(1);
         result.Assessment!.Reasons().Should().Equal(
-            new AssessmentReason(AssessmentReasonKind.HeavyPrecipitation, nine, nine.AddHours(2)),
-            new AssessmentReason(AssessmentReasonKind.HeavyPrecipitation, nine.AddHours(3), nine.AddHours(4)));
+            new AssessmentReason(AssessmentReasonKind.HeavyPrecipitation, new WeatherPeriod(nine, nine.AddHours(2))),
+            new AssessmentReason(AssessmentReasonKind.HeavyPrecipitation, new WeatherPeriod(nine.AddHours(3), nine.AddHours(4))));
     }
 
     [Fact]
