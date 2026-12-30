@@ -10,6 +10,7 @@ using Exploration.Application.TourReviewing;
 using Exploration.Application.Tours;
 using Exploration.Application.TourSuggesting;
 using Exploration.Application.TrialOffering;
+using Exploration.Application.VisitPlanning;
 using Exploration.Contracts;
 using Exploration.Domain.AudioGuides;
 using Exploration.Domain.Reviews;
@@ -61,6 +62,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<NextTourPolicy>();
         services.AddScoped<TourSuggestingService>();
         services.AddScoped<TourSuggestingQueries>();
+        services.AddScoped<VisitPlanningQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 

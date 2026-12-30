@@ -129,6 +129,18 @@
         </section>
 
         <section class="stack">
+          <h2>Plan your visit</h2>
+          <app-slot-assessment
+            [transportTimes]="details.tour.transportTimes"
+            [result]="assessment.hasValue() ? assessment.value() : null"
+            [loading]="assessment.isLoading()"
+            [failed]="assessment.error() !== undefined"
+            (slotChange)="slot.set($event)"
+            (retry)="assessment.reload()"
+          />
+        </section>
+
+        <section class="stack">
           <h2>Reviews</h2>
           @if (reviews.isLoading()) {
             <p class="loading">Loading reviews...</p>

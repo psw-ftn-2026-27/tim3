@@ -10,17 +10,28 @@ import { LocationMap, MapLocation } from '../../../../shared/map/location-map/lo
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ActiveTourDto,
+  AssessmentResultDto,
   TourDto,
   TourPreviewDto,
   TourReviewsDto,
+  VisitSlotInputDto,
 } from '../../api/exploration-api-types';
+import { SlotAssessment } from '../slot-assessment/slot-assessment';
 import { StartPosition } from '../start-position/start-position';
 import { TourBrowsing } from '../tour-browsing';
 import { TourFacts } from '../tour-facts/tour-facts';
 import { TourReviews } from '../tour-reviews/tour-reviews';
 
 @Component({
-  imports: [AddToCart, LocationMap, RouterLink, StartPosition, TourFacts, TourReviews],
+  imports: [
+    AddToCart,
+    LocationMap,
+    RouterLink,
+    SlotAssessment,
+    StartPosition,
+    TourFacts,
+    TourReviews,
+  ],
   selector: 'app-tour-preview',
   styleUrl: './tour-preview.scss',
   templateUrl: './tour-preview.html',
@@ -46,6 +57,19 @@ export class TourPreview {
   protected readonly reviews = httpResource<TourReviewsDto>(
     () => `/api/exploration/tours/${this.id()}/reviews`,
   );
+
+  // The chosen visit; null until the day, the departure and the transport mode are all chosen, so
+  // the forecast is not asked for before that. A failure shows only inside this section.
+  protected readonly slot = signal<VisitSlotInputDto | null>(null);
+  protected readonly assessment = httpResource<AssessmentResultDto>(() => {
+    const slot = this.slot();
+    return slot === null
+      ? undefined
+      : {
+          url: `/api/exploration/tours/${this.id()}/slot-assessment`,
+          params: { transport: slot.transport, departure: slot.departure },
+        };
+  });
 
   // A bought tour is opened instead of sold again. 100 is the largest page the server returns.
   protected readonly purchased = httpResource<PageResult<TourDto>>(() =>

@@ -365,4 +365,27 @@ public class TourTests
 
         check.Should().Throw<DomainException>();
     }
+
+    [Theory]
+    [InlineData(TransportMode.Walking, 120)]
+    [InlineData(TransportMode.Bicycle, 45)]
+    public void Visit_lasts_as_long_as_the_author_entered_for_the_chosen_transport(TransportMode transport, int minutes)
+    {
+        var tour = CreatePublishedTour();
+        tour.AddTransportTime(TransportMode.Bicycle, 45);
+
+        var slot = tour.PlanVisit(transport, new DateTime(2026, 7, 1, 9, 0, 0));
+
+        slot.DurationMinutes.Should().Be(minutes);
+    }
+
+    [Fact]
+    public void Visit_cannot_be_planned_for_a_transport_without_a_time()
+    {
+        var tour = CreatePublishedTour();
+
+        var planning = () => tour.PlanVisit(TransportMode.Car, new DateTime(2026, 7, 1, 9, 0, 0));
+
+        planning.Should().Throw<DomainException>();
+    }
 }
