@@ -177,6 +177,30 @@ public class RecommendationsApiTests : BaseIntegrationTest
     }
 
     [Neo4jFact]
+    public async Task Connection_through_two_of_three_followed_people_is_found_with_their_number()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.SixthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.SharedFollows(2));
+    }
+
+    [Neo4jFact]
+    public async Task Direct_follow_is_not_a_connection()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer);
+
+        connection.Should().Be(UserConnectionLookup.None());
+    }
+
+    [Neo4jFact]
     public async Task Connection_through_three_people_is_found()
     {
         using var scope = Factory.Services.CreateScope();
@@ -262,6 +286,21 @@ public class RecommendationsApiTests : BaseIntegrationTest
         var lookup = await recommendationsApi.GetUserCandidatesAsync(WellKnownUsers.Explorer);
 
         lookup.Status.Should().Be(UserCandidateLookupStatus.Unavailable);
+    }
+
+    [Fact]
+    public async Task Connection_is_unavailable_when_the_graph_cannot_be_reached()
+    {
+        // Nothing listens on port 1, so the connection is refused before any password is sent.
+        using var factory = Factory.WithWebHostBuilder(builder => builder
+            .UseSetting("Neo4j:Uri", "bolt://localhost:1")
+            .UseSetting("Neo4j:Password", "not-used"));
+        using var scope = factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.SixthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.Unavailable());
     }
 
     [Fact]

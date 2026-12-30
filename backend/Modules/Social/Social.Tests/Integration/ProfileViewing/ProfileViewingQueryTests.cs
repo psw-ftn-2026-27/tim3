@@ -119,6 +119,18 @@ public class ProfileViewingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_user_connected_through_more_people_is_shown_as_distant_without_a_number()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/social/profiles/{WellKnownUsers.ThirdExplorer}/connection");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var connection = await response.Content.ReadFromJsonAsync<ConnectionDto>(JsonOptions);
+        connection.Should().Be(new ConnectionDto(ConnectionKind.Distant, null));
+    }
+
+    [Fact]
     public async Task A_followed_user_has_no_connection_to_show_even_when_the_graph_offers_one()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
