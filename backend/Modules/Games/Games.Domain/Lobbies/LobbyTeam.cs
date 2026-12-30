@@ -6,7 +6,7 @@ namespace Games.Domain.Lobbies;
 // One team in one lobby. Created and changed only through its lobby, whose members say which team they are in.
 public sealed class LobbyTeam : Entity
 {
-    public const int MaxNameLength = 200;
+    public const int MaxNameLength = 20;
 
     public string Name { get; private set; }
     public Guid CreatedBy { get; private set; }

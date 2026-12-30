@@ -22,7 +22,7 @@ export class TeamNameForm {
 
   protected readonly form = form(signal({ name: '' }), (path) => {
     required(path.name, { message: 'Name is required.' });
-    maxLength(path.name, 200, { message: 'Name can have at most 200 characters.' });
+    maxLength(path.name, 20, { message: 'Name can have at most 20 characters.' });
   });
 
   private prefilled = false;
