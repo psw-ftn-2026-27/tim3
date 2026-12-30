@@ -40,6 +40,16 @@ internal sealed class ProductRepository : IProductRepository
         return _dbContext.Products.Where(product => productIds.Contains(product.Id)).ToListAsync();
     }
 
+    public Task<List<Product>> GetByTourIdsAsync(IReadOnlyCollection<Guid> tourIds)
+    {
+        return _dbContext.Products.Where(product => product.BundleId == null && tourIds.Contains(product.TourId)).ToListAsync();
+    }
+
+    public Task<List<Product>> GetByAuthorIdAsync(Guid authorId)
+    {
+        return _dbContext.Products.Where(product => product.AuthorId == authorId).ToListAsync();
+    }
+
     public void Add(Product product)
     {
         _dbContext.Products.Add(product);

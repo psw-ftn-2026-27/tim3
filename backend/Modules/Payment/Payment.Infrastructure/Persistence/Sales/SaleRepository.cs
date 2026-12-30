@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Payment.Application.Sales;
 using Payment.Domain.Sales;
 
@@ -10,6 +11,16 @@ internal sealed class SaleRepository : ISaleRepository
     public SaleRepository(PaymentDbContext dbContext)
     {
         _dbContext = dbContext;
+    }
+
+    public Task<List<Sale>> GetByAuthorIdAsync(Guid authorId)
+    {
+        return _dbContext.Sales.Where(sale => sale.AuthorId == authorId).ToListAsync();
+    }
+
+    public Task<List<Sale>> GetAllAsync()
+    {
+        return _dbContext.Sales.ToListAsync();
     }
 
     public void Add(Sale sale)

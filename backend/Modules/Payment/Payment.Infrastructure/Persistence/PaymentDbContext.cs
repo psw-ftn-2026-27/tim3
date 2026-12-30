@@ -9,6 +9,7 @@ using Payment.Domain.PartnerCollections;
 using Payment.Domain.PartnerSales;
 using Payment.Domain.Products;
 using Payment.Domain.Sales;
+using Payment.Domain.SubscriptionPayouts;
 using Payment.Domain.Subscriptions;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
@@ -21,6 +22,7 @@ using Payment.Infrastructure.Persistence.PartnerCollections;
 using Payment.Infrastructure.Persistence.PartnerSales;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.Sales;
+using Payment.Infrastructure.Persistence.SubscriptionPayouts;
 using Payment.Infrastructure.Persistence.Subscriptions;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
@@ -55,6 +57,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<SubscriptionPrices> SubscriptionPrices => Set<SubscriptionPrices>();
+    public DbSet<SubscriptionPayout> SubscriptionPayouts => Set<SubscriptionPayout>();
 
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -130,6 +133,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
             "IX_Trials_BuyerId_TourId" => "You have already tried this tour.",
             "IX_PartnerCollections_PublicCode" => "The collection link could not be created. Try again.",
             "IX_Subscriptions_BuyerId" => ConcurrentSubscriptionChangeMessage,
+            "IX_SubscriptionPayouts_SubscriptionId_PeriodStartsAt" => "This period was already paid out.",
             _ => null
         };
     }
@@ -172,5 +176,6 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureSales();
         builder.ConfigureSubscriptions();
         builder.ConfigureSubscriptionPrices();
+        builder.ConfigureSubscriptionPayouts();
     }
 }

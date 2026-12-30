@@ -108,6 +108,11 @@ public sealed class ExplorationApi : IExplorationApi
             .ToList();
     }
 
+    public Task<List<Guid>> GetToursWithReachedKeyPointsAsync(Guid userId, DateTime from, DateTime to)
+    {
+        return _tourExecutionReadRepository.GetToursWithReachedKeyPointsAsync(userId, from, to);
+    }
+
     private static TourRunCounts ToRunCounts(TourNameAndStatusDto tour, TourRunCountsDto? counts)
     {
         return new TourRunCounts(

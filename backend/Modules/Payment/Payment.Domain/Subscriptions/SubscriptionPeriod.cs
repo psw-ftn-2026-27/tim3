@@ -8,6 +8,8 @@ public sealed class SubscriptionPeriod : Entity
     public SubscriptionTier Tier { get; private set; }
     public SubscriptionTerm Term { get; private set; } = null!;
     public int PaidInEc { get; private set; }
+    // Only an Epic period is paid out, once, after it ends.
+    public DateTime? PaidOutAt { get; private set; }
 
     private SubscriptionPeriod() { }
 
@@ -16,5 +18,10 @@ public sealed class SubscriptionPeriod : Entity
         Tier = tier;
         Term = term;
         PaidInEc = paidInEc;
+    }
+
+    internal void MarkPaidOut(DateTime moment)
+    {
+        PaidOutAt = moment;
     }
 }

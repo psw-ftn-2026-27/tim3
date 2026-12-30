@@ -90,4 +90,7 @@ public sealed class FakeExplorationApi : IExplorationApi
     {
         return Task.FromResult(new List<TourCompletion>());
     }
+
+    public Task<List<Guid>> GetToursWithReachedKeyPointsAsync(Guid userId, DateTime from, DateTime to) =>
+        throw new NotSupportedException();
 }

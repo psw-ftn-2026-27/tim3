@@ -94,6 +94,23 @@ public class OwnWalletQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_sees_the_epic_earnings_with_the_name_of_the_tour_and_the_month()
+    {
+        Factory.Reseed<PaymentDbContext>([.. PaymentSeed.All, .. EpicEarningsSeed.All]);
+        var payout = EpicEarningsSeed.Payout;
+        var client = Factory.CreateClientFor(EpicEarningsSeed.AuthorWallet.UserId, "explorer");
+
+        var wallet = await client.GetFromJsonAsync<WalletDto>("/api/payment/wallet/me", JsonOptions);
+
+        var row = wallet!.Transactions.Items.Should().ContainSingle().Which;
+        row.Kind.Should().Be(WalletTransactionKind.SubscriptionEarnings);
+        row.Amount.Should().Be(payout.Shares.Single().AmountInEc);
+        row.ProductName.Should().Be(EpicEarningsSeed.EpicWalk.Name);
+        (row.PeriodStartsAt, row.PeriodEndsAt).Should().Be((payout.PeriodStartsAt, payout.PeriodEndsAt));
+        (row.PaidInEc, row.PayoutTourCount).Should().Be((payout.PaidInEc, 1));
+    }
+
+    [Fact]
     public async Task Explorer_without_a_wallet_sees_zero_balance_and_empty_history()
     {
         var demoExplorerWithoutWalletId = Guid.Parse("20000000-0000-0000-0000-000000000002");

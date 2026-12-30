@@ -20,13 +20,29 @@ internal sealed class SubscriptionRepository : ISubscriptionRepository
             .SingleOrDefaultAsync(subscription => subscription.BuyerId == buyerId);
     }
 
-    public Task<List<Subscription>> GetDueAsync(DateTime moment)
+    public Task<Subscription?> GetByIdAsync(Guid id)
     {
         return _dbContext.Subscriptions
             .Include(subscription => subscription.Periods)
-            .Where(subscription => subscription.Status == SubscriptionStatus.Active
-                && subscription.Periods.Max(period => period.Term.EndsAt) <= moment)
+            .SingleOrDefaultAsync(subscription => subscription.Id == id);
+    }
+
+    public Task<List<Guid>> GetIdsToSettleAsync(DateTime moment)
+    {
+        return _dbContext.Subscriptions
+            .Where(subscription =>
+                (subscription.Status == SubscriptionStatus.Active
+                    && subscription.Periods.Max(period => period.Term.EndsAt) <= moment)
+                || subscription.Periods.Any(period => period.Tier == SubscriptionTier.Epic
+                    && period.Term.EndsAt <= moment
+                    && period.PaidOutAt == null))
+            .Select(subscription => subscription.Id)
             .ToListAsync();
+    }
+
+    public Task<List<Subscription>> GetAllAsync()
+    {
+        return _dbContext.Subscriptions.Include(subscription => subscription.Periods).ToListAsync();
     }
 
     public void Add(Subscription subscription)

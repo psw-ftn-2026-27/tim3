@@ -177,6 +177,36 @@ public class ExplorationApiTests : BaseIntegrationTest
         completed.Should().Equal(new CompletedTour(tour.Id, tour.Name, tour.Difficulty.ToString()));
     }
 
+    // The run reached three key points of one tour, so the tour comes once.
+    [Fact]
+    public async Task Another_module_gets_each_tour_once_in_which_the_user_reached_a_key_point_in_the_period()
+    {
+        var run = TourExecutionSeed.SixthExplorerCompletedTheOldTown;
+        var reachedAt = run.Completions.Select(completion => completion.ReachedAt).ToList();
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var tourIds = await explorationApi.GetToursWithReachedKeyPointsAsync(
+            run.TouristId, reachedAt.Min().AddMinutes(-1), reachedAt.Max().AddMinutes(1));
+
+        tourIds.Should().Equal(run.TourId);
+    }
+
+    // The period ends before the run, and the end of a period is not part of it.
+    [Fact]
+    public async Task Another_module_gets_no_tours_for_a_period_that_ends_before_the_key_points_were_reached()
+    {
+        var run = TourExecutionSeed.SixthExplorerCompletedTheOldTown;
+        var firstReachedAt = run.Completions.Min(completion => completion.ReachedAt);
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var tourIds = await explorationApi.GetToursWithReachedKeyPointsAsync(
+            run.TouristId, firstReachedAt.AddDays(-30), firstReachedAt.AddSeconds(-1));
+
+        tourIds.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Another_module_gets_no_completed_tours_for_a_user_whose_runs_are_active_or_abandoned()
     {

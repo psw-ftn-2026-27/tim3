@@ -7,7 +7,8 @@ export type WalletTransactionKind =
   | 'GiftCardPurchase'
   | 'PartnerCommission'
   | 'SaleEarnings'
-  | 'SubscriptionPayment';
+  | 'SubscriptionPayment'
+  | 'SubscriptionEarnings';
 
 export interface WalletTransactionDto {
   id: string;
@@ -25,6 +26,10 @@ export interface WalletTransactionDto {
   partnerCommissionInEc: number | null;
   subscriptionTier: SubscriptionTier | null;
   subscriptionDiscountInEc: number;
+  // Only for Epic earnings: the month that was shared out and how many tours shared it.
+  periodStartsAt: string | null;
+  periodEndsAt: string | null;
+  payoutTourCount: number | null;
 }
 
 export interface WalletDto {
@@ -310,6 +315,38 @@ export interface TourTrialAnalyticsDto {
 export interface TrialAnalyticsDto {
   overall: TrialConversionDto;
   tours: TourTrialAnalyticsDto[];
+}
+
+// tourId is set for a tour and bundleId for a bundle.
+export interface ProductEarningsDto {
+  productId: string;
+  tourId: string | null;
+  bundleId: string | null;
+  name: string;
+  tourSalesInEc: number;
+  bundleSalesInEc: number;
+  epicSubscriptionsInEc: number;
+  totalInEc: number;
+}
+
+// averageSaleInEc is null without sales.
+export interface EarningsDto {
+  totalInEc: number;
+  tourSalesInEc: number;
+  bundleSalesInEc: number;
+  epicSubscriptionsInEc: number;
+  saleCount: number;
+  averageSaleInEc: number | null;
+  products: ProductEarningsDto[];
+  trials: TrialAnalyticsDto;
+}
+
+export interface PlatformEarningsDto {
+  totalInEc: number;
+  purchaseCommissionInEc: number;
+  rareSubscriptionsInEc: number;
+  epicCommissionInEc: number;
+  epicWithoutPayoutInEc: number;
 }
 
 export type PartnerCampaignStatus = 'Scheduled' | 'Active' | 'Ended';

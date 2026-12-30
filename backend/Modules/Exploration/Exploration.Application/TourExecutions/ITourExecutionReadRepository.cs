@@ -22,6 +22,9 @@ public interface ITourExecutionReadRepository
     // Each tourist and tour once, with the end of the run completed first.
     Task<List<TourCompletionDto>> GetAllCompletionsAsync();
 
+    // Each tour once in which the tourist reached a key point in the period, from included, to not.
+    Task<List<Guid>> GetToursWithReachedKeyPointsAsync(Guid touristId, DateTime from, DateTime to);
+
     // Null when the execution is missing, belongs to another tourist or is not completed.
     Task<Guid?> GetCompletedTourIdAsync(Guid touristId, Guid executionId);
 }

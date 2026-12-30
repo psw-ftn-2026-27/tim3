@@ -42,4 +42,9 @@ public interface IExplorationApi
     // Every tour completed by every user, each pair once with the time of the first completed run,
     // whatever the tour's status now. For the module that builds recommendations from it.
     Task<List<TourCompletion>> GetAllTourCompletionsAsync();
+
+    // The tours in which the user reached at least one key point in the period, each once and whatever
+    // their status now. The times are UTC; from is included and to is not, so a key point reached on the
+    // border falls into one period only.
+    Task<List<Guid>> GetToursWithReachedKeyPointsAsync(Guid userId, DateTime from, DateTime to);
 }

@@ -37,7 +37,13 @@ export class WalletHistory {
         return transaction.bundleId ? 'Bundle sale' : 'Tour sale';
       case 'SubscriptionPayment':
         return `Subscription · ${transaction.subscriptionTier}`;
+      case 'SubscriptionEarnings':
+        return 'Epic earnings';
     }
+  }
+
+  protected day(iso: string): string {
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
 
   protected date(iso: string): string {

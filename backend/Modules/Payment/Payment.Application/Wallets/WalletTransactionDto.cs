@@ -18,4 +18,7 @@ public sealed record WalletTransactionDto(
     int? AuthorSharePercent = null,
     int? PartnerCommissionInEc = null,
     SubscriptionTier? SubscriptionTier = null,
-    int SubscriptionDiscountInEc = 0);
+    int SubscriptionDiscountInEc = 0,
+    DateTime? PeriodStartsAt = null,
+    DateTime? PeriodEndsAt = null,
+    int? PayoutTourCount = null);
