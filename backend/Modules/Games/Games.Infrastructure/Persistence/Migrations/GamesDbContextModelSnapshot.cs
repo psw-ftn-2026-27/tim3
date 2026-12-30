@@ -48,6 +48,28 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("Competitions", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.ExplorerClubSelections.ExplorerClubSelection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExplorerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SelectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExplorerId")
+                        .IsUnique();
+
+                    b.ToTable("ExplorerClubSelections", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.ExplorerExperiences.ExplorerExperience", b =>
                 {
                     b.Property<Guid>("Id")

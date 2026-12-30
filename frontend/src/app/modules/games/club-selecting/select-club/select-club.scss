@@ -1,0 +1,13 @@
+// An explorer can be in many clubs with long names, so the choices stand one below another
+// and not in the shared one-line bar.
+.clubs {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.clubs label {
+  border: var(--border);
+  flex: none;
+}

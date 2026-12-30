@@ -1,10 +1,12 @@
 using Games.Application;
 using Games.Application.Chains;
+using Games.Application.ClubSelecting;
 using Games.Application.CompetitionAuthoring;
 using Games.Application.CompetitionLifecycle;
 using Games.Application.Competitions;
 using Games.Application.ExperienceCount;
 using Games.Application.ExperienceProgress;
+using Games.Application.ExplorerClubSelections;
 using Games.Application.ExplorerExperiences;
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallengeParticipations;
@@ -37,6 +39,7 @@ using Games.Domain.ThematicChallengeParticipations;
 using Games.Domain.ThematicChallenges;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Competitions;
+using Games.Infrastructure.Persistence.ExplorerClubSelections;
 using Games.Infrastructure.Persistence.ExplorerExperiences;
 using Games.Infrastructure.Persistence.LocationChallengeParticipations;
 using Games.Infrastructure.Persistence.LocationChallenges;
@@ -72,6 +75,7 @@ public static class GamesModuleExtensions
         services.AddScoped<IPersonalGoalRepository, PersonalGoalRepository>();
         services.AddScoped<IThematicChallengeParticipationRepository, ThematicChallengeParticipationRepository>();
         services.AddScoped<ICompetitionRepository, CompetitionRepository>();
+        services.AddScoped<IExplorerClubSelectionRepository, ExplorerClubSelectionRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
         services.AddScoped<ISocialChallengeReadRepository, SocialChallengeReadRepository>();
@@ -126,6 +130,8 @@ public static class GamesModuleExtensions
         services.AddScoped<CompetitionAuthoringQueries>();
         services.AddScoped<CompetitionPublishing>();
         services.AddScoped<CompetitionLifecycleService>();
+        services.AddScoped<ClubSelectingService>();
+        services.AddScoped<ClubSelectingQueries>();
         services.AddScoped<IGamesApi, GamesApi>();
 
         return services;
