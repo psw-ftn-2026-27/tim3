@@ -2,9 +2,9 @@ import { httpResource } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
 import { Cart } from '../../shared/cart/cart';
 import { Auth } from '../auth/auth';
-import { ExperienceData, WalletData } from '../module-data';
+import { ExperienceData, SubscriptionData, WalletData } from '../module-data';
 
-// The XP, the wallet balance and the number of tours in the cart, shown in the header on every
+// The XP, the wallet balance, the subscription tier and the number of tours in the cart, shown in the header on every
 // page. They outlive every page, so they live here. Each one loads by itself after login and
 // disappears after logout, because its address depends on the current user; App calls reload()
 // on every page change, so a solved quiz shows on the next page at the latest, and
@@ -25,11 +25,18 @@ export class ExplorerStatus {
     this.auth.isLoggedIn() ? '/api/payment/wallet/me?page=1&pageSize=1' : undefined,
   );
 
+  private readonly subscriptionResource = httpResource<SubscriptionData>(() =>
+    this.isExplorer() ? '/api/payment/subscription' : undefined,
+  );
+
   readonly experience = computed(() =>
     this.experienceResource.hasValue() ? this.experienceResource.value() : null,
   );
   readonly balance = computed(() =>
     this.walletResource.hasValue() ? this.walletResource.value().balance : null,
+  );
+  readonly subscription = computed(() =>
+    this.subscriptionResource.hasValue() ? this.subscriptionResource.value() : null,
   );
   readonly cartCount = this.cart.count;
 
@@ -51,6 +58,7 @@ export class ExplorerStatus {
   reload(): void {
     this.experienceResource.reload();
     this.walletResource.reload();
+    this.subscriptionResource.reload();
     this.cart.reload();
   }
 }

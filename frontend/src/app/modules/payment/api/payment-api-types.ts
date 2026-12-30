@@ -1,7 +1,13 @@
 import { PageResult } from '../../../shared/api/page-result';
 
 export type WalletTransactionKind =
-  'Deposit' | 'Reversal' | 'Purchase' | 'GiftCardPurchase' | 'PartnerCommission' | 'SaleEarnings';
+  | 'Deposit'
+  | 'Reversal'
+  | 'Purchase'
+  | 'GiftCardPurchase'
+  | 'PartnerCommission'
+  | 'SaleEarnings'
+  | 'SubscriptionPayment';
 
 export interface WalletTransactionDto {
   id: string;
@@ -17,6 +23,8 @@ export interface WalletTransactionDto {
   paidInEc: number | null;
   authorSharePercent: number | null;
   partnerCommissionInEc: number | null;
+  subscriptionTier: SubscriptionTier | null;
+  subscriptionDiscountInEc: number;
 }
 
 export interface WalletDto {
@@ -52,10 +60,16 @@ export interface OrderItemDto {
   personalizedPriceInEc: number;
   giftCardInEc: number;
   tours: CartTourDto[];
+  subscriptionDiscountInEc: number;
 }
 
 export type CouponNotAppliedReason =
-  'Expired' | 'AlreadyUsed' | 'NoMatchingItem' | 'BetterCouponApplied' | 'DiscountTooSmall';
+  | 'Expired'
+  | 'AlreadyUsed'
+  | 'NoMatchingItem'
+  | 'BetterCouponApplied'
+  | 'DiscountTooSmall'
+  | 'BetterSubscriptionDiscount';
 
 export interface CartCouponDto {
   couponId: string;
@@ -88,6 +102,7 @@ export interface ShoppingCartDto {
   totalFromWalletInEc: number;
   ownershipDiscountInEc: number;
   confirmation: CartConfirmationDto;
+  subscriptionDiscountInEc: number;
 }
 
 export interface EnterCouponDto {
@@ -116,6 +131,7 @@ export interface CartConfirmationLineDto {
   ownershipDiscountInEc: number;
   couponId: string | null;
   couponDiscountInEc: number;
+  subscriptionDiscountInEc: number;
   giftCardInEc: number;
   tourIdsToAcquire: string[];
 }
@@ -408,4 +424,33 @@ export interface PartnerOfferDto {
   priceInEc: number;
   commissionPercent: number;
   estimatedCommissionInEc: number;
+}
+
+export type SubscriptionTier = 'Rare' | 'Epic';
+
+export interface SubscriptionDto {
+  tier: SubscriptionTier | null;
+  validUntil: string | null;
+  renewsAs: SubscriptionTier | null;
+  nextChargeAt: string | null;
+  nextChargeInEc: number | null;
+  failedRenewalAt: string | null;
+  rareInEc: number;
+  epicInEc: number;
+  rareCartDiscountPercent: number;
+  renewsAtIfStartedNow: string;
+}
+
+export interface SubscribeDto {
+  tier: SubscriptionTier;
+  seenPriceInEc: number;
+}
+
+export interface NextTierDto {
+  tier: SubscriptionTier;
+}
+
+export interface SubscriptionPricesDto {
+  rareInEc: number;
+  epicInEc: number;
 }

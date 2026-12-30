@@ -1,0 +1,250 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Subscription</h1>
+  </div>
+
+  @if (subscription.isLoading() && !subscription.hasValue()) {
+    <p class="loading">Loading the plans…</p>
+  } @else if (subscription.error()) {
+    @switch (errorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to subscribe</h2>
+          <p>Subscriptions are for logged-in explorers, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/payment/subscription' }"
+              >Log in</a
+            >
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Subscriptions are for explorers</h2>
+          <p>You need an explorer account to subscribe. You can still browse the tours.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/exploration">All tours</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the plans</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="subscription.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (subscription.value(); as current) {
+    <p class="meta">
+      Wallet balance: <strong>{{ balance() }} EC</strong>. A subscription renews by itself every
+      month from your wallet.
+    </p>
+
+    @if (current.tier === null && current.failedRenewalAt) {
+      <p class="error" role="alert">
+        Your renewal on {{ date(current.failedRenewalAt) }} failed: not enough EC. You are on Free.
+      </p>
+    }
+    @if (success()) {
+      <p class="success" role="status">
+        {{ success() }}
+        @if (current.tier === 'Epic') {
+          <a routerLink="/exploration">Browse tours</a>
+        }
+      </p>
+    }
+
+    <ul class="tiers">
+      <!-- Free is what a buyer has without a valid subscription; it has nothing to choose. -->
+      <li class="card stack tier-card tier-card--free" [class.tier-card--mine]="!current.tier">
+        <app-tier-illustration class="illustration" tier="Free" />
+        <div class="tier-head">
+          <h2>Free</h2>
+          @if (!current.tier) {
+            <span class="badge">Your plan</span>
+          }
+        </div>
+        <p class="price"><strong>0</strong> EC a month</p>
+        <ul class="includes">
+          @for (line of freeIncludes; track line) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </li>
+
+      @for (tier of paidTiers; track tier) {
+        @let price = priceOf(current, tier);
+        @let mine = current.tier === tier;
+        <li
+          class="card stack tier-card"
+          [class.tier-card--rare]="tier === 'Rare'"
+          [class.tier-card--epic]="tier === 'Epic'"
+          [class.tier-card--mine]="mine"
+        >
+          <app-tier-illustration class="illustration" [tier]="tier" />
+          <div class="tier-head">
+            <h2>{{ tier }}</h2>
+            @if (mine) {
+              <span class="badge">Your plan</span>
+            }
+          </div>
+          <p class="price">
+            <strong>{{ price }}</strong> EC a month
+          </p>
+          <ul class="includes">
+            @for (line of tier === 'Rare' ? rareIncludes : epicIncludes; track line) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+
+          <div class="stack actions" [id]="'question-' + tier" tabindex="-1">
+            @if (current.tier === null) {
+              <!-- A buyer on Free chooses a tier and confirms it in the card. -->
+              @if (isAsked('subscribe', tier)) {
+                @let missing = price - balance();
+                <dl class="totals">
+                  <div>
+                    <dt>Charged now</dt>
+                    <dd class="amount">{{ price }} EC</dd>
+                  </div>
+                  <div>
+                    <dt>Balance after</dt>
+                    <dd class="amount">{{ balance() - price }} EC</dd>
+                  </div>
+                  <div>
+                    <dt>Next charge</dt>
+                    <dd>{{ price }} EC on {{ date(current.renewsAtIfStartedNow) }}</dd>
+                  </div>
+                </dl>
+                <p class="meta">The subscription renews itself until you cancel it.</p>
+                @if (missing > 0) {
+                  <p class="error" role="status">You need {{ missing }} more EC.</p>
+                }
+                <div class="buttons">
+                  <button
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending() || missing > 0"
+                    (click)="subscribe(current, tier)"
+                  >
+                    {{ pending() ? 'Subscribing…' : 'Confirm subscription' }}
+                  </button>
+                  <button class="button" type="button" [disabled]="pending()" (click)="close()">
+                    Cancel
+                  </button>
+                </div>
+              } @else {
+                <button
+                  class="button button--primary"
+                  type="button"
+                  (click)="ask('subscribe', tier)"
+                >
+                  Choose {{ tier }}
+                </button>
+              }
+            } @else if (mine) {
+              <!-- The buyer's own tier: when it ends, what renews, and cancelling or resuming. -->
+              @if (current.renewsAs === null) {
+                <p>
+                  Cancelled, valid until <strong>{{ date(current.validUntil!) }}</strong
+                  >.
+                </p>
+                <div>
+                  <button class="button" type="button" [disabled]="pending()" (click)="resume()">
+                    Resume subscription
+                  </button>
+                </div>
+              } @else if (isAsked('cancel', tier)) {
+                <p>
+                  {{ tier }} stays valid until {{ date(current.validUntil!) }}. It will not renew,
+                  and the EC you paid is not returned.
+                </p>
+                <div class="buttons">
+                  <button
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="cancel()"
+                  >
+                    {{ pending() ? 'Cancelling…' : 'Confirm cancellation' }}
+                  </button>
+                  <button class="button" type="button" [disabled]="pending()" (click)="close()">
+                    Keep subscription
+                  </button>
+                </div>
+              } @else {
+                <p>
+                  Valid until <strong>{{ date(current.validUntil!) }}</strong
+                  >. Next charge: {{ current.nextChargeInEc }} EC for {{ current.renewsAs }} on
+                  {{ date(current.nextChargeAt!) }}.
+                </p>
+                <div>
+                  <button class="button" type="button" (click)="ask('cancel', tier)">
+                    Cancel subscription
+                  </button>
+                </div>
+              }
+            } @else if (current.renewsAs === tier) {
+              <!-- The other tier, already chosen for the next period. -->
+              <p>
+                Changes to {{ tier }} on <strong>{{ date(current.nextChargeAt!) }}</strong
+                >.
+              </p>
+              <div>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="chooseNextTier(current.tier)"
+                >
+                  Keep {{ current.tier }}
+                </button>
+              </div>
+            } @else if (current.renewsAs !== null) {
+              <!-- The other tier while the subscription renews: a switch at the next renewal. -->
+              @if (isAsked('switch', tier)) {
+                <p>
+                  From {{ date(current.nextChargeAt!) }} you are on {{ tier }} for {{ price }} EC a
+                  month. Until then you keep {{ current.tier }}.
+                </p>
+                <div class="buttons">
+                  <button
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="chooseNextTier(tier)"
+                  >
+                    {{ pending() ? 'Switching…' : 'Confirm switch' }}
+                  </button>
+                  <button class="button" type="button" [disabled]="pending()" (click)="close()">
+                    Cancel
+                  </button>
+                </div>
+              } @else {
+                <button class="button" type="button" (click)="ask('switch', tier)">
+                  Switch at next renewal
+                </button>
+              }
+            } @else {
+              <p class="meta">Resume your subscription to switch to {{ tier }}.</p>
+            }
+
+            @if (error() && question()?.tier === tier) {
+              <p class="error" role="alert">{{ error() }}</p>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (error() && question() === null) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  }
+</div>

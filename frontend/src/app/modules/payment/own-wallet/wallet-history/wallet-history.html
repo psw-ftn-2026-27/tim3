@@ -67,6 +67,12 @@
                     Coupon discount · {{ transaction.discountInEc.toLocaleString('en-GB') }} EC
                   </p>
                 }
+                @if (transaction.kind === 'Purchase' && transaction.subscriptionDiscountInEc > 0) {
+                  <p class="meta">
+                    Rare discount ·
+                    {{ transaction.subscriptionDiscountInEc.toLocaleString('en-GB') }} EC
+                  </p>
+                }
                 @if (transaction.kind === 'Purchase' && transaction.giftCardInEc > 0) {
                   <p class="meta">
                     Gift card · {{ transaction.giftCardInEc.toLocaleString('en-GB') }} EC

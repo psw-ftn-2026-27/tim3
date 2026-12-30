@@ -9,6 +9,7 @@ using Payment.Domain.PartnerCollections;
 using Payment.Domain.PartnerSales;
 using Payment.Domain.Products;
 using Payment.Domain.Sales;
+using Payment.Domain.Subscriptions;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
 using Payment.Domain.Trials;
@@ -20,6 +21,7 @@ using Payment.Infrastructure.Persistence.PartnerCollections;
 using Payment.Infrastructure.Persistence.PartnerSales;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.Sales;
+using Payment.Infrastructure.Persistence.Subscriptions;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
 using Payment.Infrastructure.Persistence.Trials;
@@ -34,6 +36,7 @@ namespace Payment.Infrastructure.Persistence;
 internal sealed class PaymentDbContext : DbContext, IUnitOfWork
 {
     private const string ConcurrentWalletChangeMessage = "The wallet changed while you were editing it. Refresh and try again.";
+    private const string ConcurrentSubscriptionChangeMessage = "Your subscription changed in the meantime. Refresh and try again.";
 
     public PaymentDbContext(DbContextOptions<PaymentDbContext> options) : base(options) { }
 
@@ -50,6 +53,8 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Trial> Trials => Set<Trial>();
     public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<SubscriptionPrices> SubscriptionPrices => Set<SubscriptionPrices>();
 
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -72,6 +77,16 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
             if (exception.Entries.Any(entry => entry.Entity is PartnerCollection))
             {
                 throw new DomainException("The collection changed. Refresh and try again.");
+            }
+
+            if (exception.Entries.Any(entry => entry.Entity is SubscriptionPrices))
+            {
+                throw new DomainException("The prices changed in the meantime. Refresh and try again.");
+            }
+
+            if (exception.Entries.Any(entry => entry.Entity is Subscription or SubscriptionPeriod))
+            {
+                throw new DomainException(ConcurrentSubscriptionChangeMessage);
             }
 
             throw new DomainException(exception.Entries.Any(entry => entry.Entity is ShoppingCart or OrderItem)
@@ -114,6 +129,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
             "IX_PartnerSales_PurchaseTokenId" or "IX_WalletTransactions_PartnerSaleId" => "You already own this tour.",
             "IX_Trials_BuyerId_TourId" => "You have already tried this tour.",
             "IX_PartnerCollections_PublicCode" => "The collection link could not be created. Try again.",
+            "IX_Subscriptions_BuyerId" => ConcurrentSubscriptionChangeMessage,
             _ => null
         };
     }
@@ -154,5 +170,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureCoupons();
         builder.ConfigureTrials();
         builder.ConfigureSales();
+        builder.ConfigureSubscriptions();
+        builder.ConfigureSubscriptionPrices();
     }
 }

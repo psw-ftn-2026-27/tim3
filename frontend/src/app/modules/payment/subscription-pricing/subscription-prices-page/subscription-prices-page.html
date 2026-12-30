@@ -1,0 +1,61 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Subscription prices</h1>
+  </div>
+
+  @if (prices.isLoading()) {
+    <p class="loading">Loading the prices…</p>
+  } @else if (prices.error()) {
+    @switch (errorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to change the prices</h2>
+          <p>Your session may have expired. Log in again.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/payment/subscription-prices' }"
+              >Log in</a
+            >
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators set the prices</h2>
+          <p>You can see what the subscriptions offer on the subscription page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/payment/subscription">Subscription</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the prices</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="prices.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (prices.value(); as current) {
+    <section class="card stack">
+      <p class="meta">
+        A new price applies to new subscriptions at once and to renewals from the next one.
+      </p>
+      <app-subscription-prices-form
+        [initial]="current"
+        [pending]="pending()"
+        (saved)="save($event)"
+      />
+      @if (success()) {
+        <p class="success" role="status">{{ success() }}</p>
+      }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+    </section>
+  }
+</div>

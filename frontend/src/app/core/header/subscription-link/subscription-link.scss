@@ -1,0 +1,72 @@
+:host {
+  display: inline-flex;
+}
+
+// "Go Pro" offers the subscriptions to an explorer on Free: a pill in the prism colours with a
+// light that sweeps across it now and then. A subscriber sees their tier in its place.
+.go-pro,
+.tier-badge {
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 1;
+  padding: var(--space-2) var(--space-3);
+  white-space: nowrap;
+}
+
+.go-pro {
+  background: var(--prism);
+  box-shadow: var(--shadow-button), var(--highlight);
+  color: var(--color-text);
+  overflow: hidden;
+  position: relative;
+  transition: transform 300ms var(--ease-spring);
+}
+
+.go-pro::after {
+  animation: go-pro-shine 3.2s ease-in-out infinite;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgb(var(--lens) / 0.85) 50%,
+    transparent 80%
+  );
+  content: '';
+  inset: 0;
+  position: absolute;
+  transform: translateX(-120%);
+}
+
+.go-pro:hover {
+  transform: scale(1.06);
+}
+
+@keyframes go-pro-shine {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+.tier-badge {
+  border: 1px solid var(--color-exploration-ink);
+  color: var(--color-exploration-ink);
+}
+
+.tier-badge--epic {
+  border-color: var(--color-violet);
+  color: var(--color-violet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go-pro::after {
+    animation: none;
+  }
+
+  .go-pro {
+    transition: none;
+  }
+}

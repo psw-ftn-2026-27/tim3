@@ -6,5 +6,6 @@ public enum CouponNotAppliedReason
     AlreadyUsed,
     NoMatchingItem,
     BetterCouponApplied,
-    DiscountTooSmall
+    DiscountTooSmall,
+    BetterSubscriptionDiscount
 }

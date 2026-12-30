@@ -17,7 +17,9 @@ import { MyPartnerCollections } from './partner-collection-authoring/my-partner-
 import { PublishedPartnerCollection } from './partner-collection-browsing/published-partner-collection/published-partner-collection';
 import { PartnerPerformanceAnalytics } from './partner-performance-analytics/partner-performance-analytics/partner-performance-analytics';
 import { CartPage } from './shopping-cart/cart-page/cart-page';
+import { SubscriptionPricesPage } from './subscription-pricing/subscription-prices-page/subscription-prices-page';
 import { TrialPage } from './tour-trial/trial-page/trial-page';
+import { SubscriptionPage } from './tour-subscription/subscription-page/subscription-page';
 import { TrialAnalyticsPage } from './trial-analytics/trial-analytics-page/trial-analytics-page';
 
 export const paymentRoutes: Routes = [
@@ -42,4 +44,6 @@ export const paymentRoutes: Routes = [
   { path: 'coupons', component: MyCoupons },
   { path: 'trial', component: TrialPage },
   { path: 'trial-analytics', component: TrialAnalyticsPage },
+  { path: 'subscription', component: SubscriptionPage },
+  { path: 'subscription-prices', component: SubscriptionPricesPage },
 ];

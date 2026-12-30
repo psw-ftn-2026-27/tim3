@@ -15,10 +15,13 @@ public sealed record CartPrice(
     CouponAllocationResult Coupons,
     PricedGiftCard? GiftCard,
     IReadOnlyDictionary<Guid, int> PersonalizedPrices,
-    long TotalAfterCouponsInEc,
+    IReadOnlyDictionary<Guid, int> SubscriptionDiscounts,
+    long TotalAfterDiscountsInEc,
     long TotalFromWalletInEc)
 {
     public int DiscountOn(Guid productId) => Coupons.AppliedTo(productId)?.DiscountInEc ?? 0;
+
+    public int SubscriptionDiscountOn(Guid productId) => SubscriptionDiscounts.GetValueOrDefault(productId);
 
     public int GiftCardOn(Guid productId) => GiftCard?.AppliedPerProduct.GetValueOrDefault(productId) ?? 0;
 
@@ -31,6 +34,7 @@ public sealed record CartPrice(
                 item.PriceInEc - PersonalizedPrices[item.ProductId],
                 Coupons.AppliedTo(item.ProductId)?.CouponId,
                 DiscountOn(item.ProductId),
+                SubscriptionDiscountOn(item.ProductId),
                 GiftCardOn(item.ProductId),
                 contents.UnownedToursFor(item).Select(tour => tour.TourId).ToArray()))
             .ToArray();

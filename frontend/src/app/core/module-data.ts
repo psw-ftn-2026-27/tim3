@@ -28,6 +28,11 @@ export interface WalletData {
   balance: number;
 }
 
+// Payment: GET /api/payment/subscription; tier is null on Free.
+export interface SubscriptionData {
+  tier: 'Rare' | 'Epic' | null;
+}
+
 // Exploration: GET /api/exploration/tours/published
 export interface TourData {
   id: string;

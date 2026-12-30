@@ -35,9 +35,7 @@
             >Open your tour</a
           >
         } @else {
-          <a class="button button--primary" routerLink="/exploration/purchased"
-            >Go to My trips</a
-          >
+          <a class="button button--primary" routerLink="/exploration/purchased">Go to My trips</a>
         }
         @if (order?.hasBundles) {
           <a class="button" routerLink="/payment/bundles/purchased">View purchased bundles</a>
@@ -106,7 +104,9 @@
             @if (addError()?.tourId === product.tourId) {
               <p class="error" role="alert">{{ addError()?.message }}</p>
             }
-            <p class="meta">This tour is not in your cart yet. Add it, then complete the purchase.</p>
+            <p class="meta">
+              This tour is not in your cart yet. Add it, then complete the purchase.
+            </p>
           }
           <div class="page-actions">
             @if (product) {
@@ -159,7 +159,12 @@
       } @else if (cart.hasValue()) {
         @let contents = cart.value();
         @let hasItems = contents.items.length > 0;
-        @let couponDiscount = contents.totalInEc - contents.ownershipDiscountInEc - contents.discountedTotalInEc;
+        @let couponDiscount =
+          contents.totalInEc -
+          contents.ownershipDiscountInEc -
+          contents.subscriptionDiscountInEc -
+          contents.discountedTotalInEc;
+        @let mySubscription = subscription.hasValue() ? subscription.value() : null;
         @let giftCard = contents.giftCard;
 
         @if (cart.isLoading()) {
@@ -188,7 +193,9 @@
                       <div>
                         <h3 class="tour-name">{{ item.name }}</h3>
                         @if (item.bundleId) {
-                          <p class="meta"><span class="badge">Bundle</span> · {{ item.tours.length }} tours</p>
+                          <p class="meta">
+                            <span class="badge">Bundle</span> · {{ item.tours.length }} tours
+                          </p>
                         }
                       </div>
                       <div class="item-price amount">
@@ -200,7 +207,9 @@
                       <button
                         class="button"
                         type="button"
-                        [attr.aria-label]="'Remove ' + (item.bundleId ? 'bundle ' : 'tour ') + item.name"
+                        [attr.aria-label]="
+                          'Remove ' + (item.bundleId ? 'bundle ' : 'tour ') + item.name
+                        "
                         [disabled]="pending() || cart.isLoading()"
                         (click)="remove(item)"
                       >
@@ -223,10 +232,20 @@
                           <dt>Your bundle price</dt>
                           <dd class="amount">{{ item.personalizedPriceInEc }} EC</dd>
                         </div>
-                        @if (item.discountedPriceInEc < item.personalizedPriceInEc) {
+                        @let itemCouponDiscount =
+                          item.personalizedPriceInEc -
+                          item.subscriptionDiscountInEc -
+                          item.discountedPriceInEc;
+                        @if (itemCouponDiscount > 0) {
                           <div>
                             <dt>Coupon discount</dt>
-                            <dd class="amount">−{{ item.personalizedPriceInEc - item.discountedPriceInEc }} EC</dd>
+                            <dd class="amount">−{{ itemCouponDiscount }} EC</dd>
+                          </div>
+                        }
+                        @if (item.subscriptionDiscountInEc > 0) {
+                          <div>
+                            <dt>Rare discount</dt>
+                            <dd class="amount">−{{ item.subscriptionDiscountInEc }} EC</dd>
                           </div>
                         }
                         @if (item.giftCardInEc > 0) {
@@ -238,17 +257,28 @@
                       </dl>
                       @if (ownsAllBundleTours(item)) {
                         <p class="meta">
-                          You already own every tour in this bundle. Buying it for 0 EC adds no new tours.
+                          You already own every tour in this bundle. Buying it for 0 EC adds no new
+                          tours.
                         </p>
                       }
                       <ul class="bundle-tours" aria-label="Tours in this bundle">
                         @for (tour of item.tours; track tour.tourId) {
                           <li>
                             {{ tour.name }}
-                            <span class="badge">{{ tour.isOwned ? 'Already owned' : 'Included in purchase' }}</span>
+                            <span class="badge">{{
+                              tour.isOwned ? 'Already owned' : 'Included in purchase'
+                            }}</span>
                           </li>
                         }
                       </ul>
+                    }
+                    @if (mySubscription?.tier === 'Epic') {
+                      <p class="meta">
+                        Included in your Epic subscription.
+                        @if (item.tourId) {
+                          <a [routerLink]="['/exploration/tours', item.tourId]">Open the tour</a>
+                        }
+                      </p>
                     }
                     @if (removeError()?.productId === item.productId) {
                       <p class="error" role="alert">{{ removeError()?.message }}</p>
@@ -278,6 +308,12 @@
                       <dd class="amount">−{{ couponDiscount }} EC</dd>
                     </div>
                   }
+                  @if (contents.subscriptionDiscountInEc > 0) {
+                    <div>
+                      <dt>Rare discount</dt>
+                      <dd class="amount">−{{ contents.subscriptionDiscountInEc }} EC</dd>
+                    </div>
+                  }
                   @if (giftCard?.isApplied) {
                     <div>
                       <dt>Gift card</dt>
@@ -286,9 +322,7 @@
                   }
                   <div class="total">
                     <dt>Total to pay</dt>
-                    <dd class="amount" aria-live="polite">
-                      {{ contents.totalFromWalletInEc }} EC
-                    </dd>
+                    <dd class="amount" aria-live="polite">{{ contents.totalFromWalletInEc }} EC</dd>
                   </div>
                   @if (wallet.hasValue() && !wallet.isLoading()) {
                     @let balance = wallet.value().balance;
@@ -304,10 +338,16 @@
                     }
                   }
                 </dl>
+                @if (mySubscription && mySubscription.tier === null) {
+                  <p class="meta">
+                    Epic opens every tour for {{ mySubscription.epicInEc }} EC a month.
+                    <a routerLink="/payment/subscription">See subscriptions</a>
+                  </p>
+                }
                 @if (giftCard?.isApplied && giftCard.unusedInEc > 0) {
                   <p class="checkout-warning">
-                    <strong>{{ giftCard.unusedInEc }} EC</strong> of this gift card will be lost
-                    if you complete the purchase.
+                    <strong>{{ giftCard.unusedInEc }} EC</strong> of this gift card will be lost if
+                    you complete the purchase.
                   </p>
                 }
                 @if (missingEc() > 0) {

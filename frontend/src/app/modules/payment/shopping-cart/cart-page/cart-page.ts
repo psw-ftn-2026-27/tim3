@@ -13,6 +13,7 @@ import {
   OrderItemDto,
   ProductForCartDto,
   ShoppingCartDto,
+  SubscriptionDto,
   WalletDto,
 } from '../../api/payment-api-types';
 import { CART_URL, ShoppingCart } from '../shopping-cart';
@@ -40,6 +41,10 @@ export class CartPage {
   );
   protected readonly wallet = httpResource<WalletDto>(() =>
     this.canViewCart() ? '/api/payment/wallet/me?pageSize=1' : undefined,
+  );
+  // The tier decides the Epic note and the offer; the Rare discount itself comes with the cart.
+  protected readonly subscription = httpResource<SubscriptionDto>(() =>
+    this.canViewCart() ? '/api/payment/subscription' : undefined,
   );
   protected readonly giftCards = httpResource<GiftCardForCartDto[]>(() =>
     this.canViewCart() ? `${CART_URL}/gift-cards` : undefined,
@@ -263,6 +268,8 @@ export class CartPage {
         return 'A better coupon is already applied to this item.';
       case 'DiscountTooSmall':
         return 'The discount is less than 1 EC.';
+      case 'BetterSubscriptionDiscount':
+        return 'Your Rare discount is bigger here, so this coupon stays unused.';
     }
   }
 
@@ -374,7 +381,8 @@ export class CartPage {
           0,
         ),
         total_in_ec: seenTotalInEc,
-        discount_in_ec: contents.totalInEc - contents.ownershipDiscountInEc - contents.discountedTotalInEc,
+        discount_in_ec:
+          contents.totalInEc - contents.ownershipDiscountInEc - contents.discountedTotalInEc,
       });
       this.receipt.set({
         paidFromWallet: seenTotalInEc,

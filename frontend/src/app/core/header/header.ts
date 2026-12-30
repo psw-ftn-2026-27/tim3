@@ -5,6 +5,7 @@ import { UnreadNotifications } from '../notifications/unread-notifications';
 import { Theme } from '../theme/theme';
 import { ExplorerStatus } from './explorer-status';
 import { StatusChips } from './status-chips/status-chips';
+import { SubscriptionLink } from './subscription-link/subscription-link';
 import { UserMenu } from './user-menu/user-menu';
 
 // Nobody wants to return to these after logging in, so they pass on the address they were given.
@@ -14,7 +15,7 @@ const ACCOUNT_PAGES = ['login', 'register', 'forgot-password', 'reset-password',
 // bell and the account menu. Under it are the pages of the open module. On a phone or a tablet
 // the main links move to a bar at the bottom of the screen (see header.scss).
 @Component({
-  imports: [RouterLink, RouterLinkActive, StatusChips, UserMenu],
+  imports: [RouterLink, RouterLinkActive, StatusChips, SubscriptionLink, UserMenu],
   selector: 'app-header',
   styleUrl: './header.scss',
   templateUrl: './header.html',
@@ -83,6 +84,13 @@ export class Header {
             label: 'My Partner Collections',
             exact: false,
             shown: explorer,
+          },
+          { path: '/payment/subscription', label: 'Subscription', exact: false, shown: explorer },
+          {
+            path: '/payment/subscription-prices',
+            label: 'Subscription prices',
+            exact: false,
+            shown: administrator,
           },
           {
             path: '/payment/trial-analytics',

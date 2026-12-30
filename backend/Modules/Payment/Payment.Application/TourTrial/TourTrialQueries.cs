@@ -1,5 +1,6 @@
 using Payment.Application.Products;
 using Payment.Application.ShoppingCart;
+using Payment.Application.Subscriptions;
 using Payment.Application.Trials;
 using Payment.Contracts;
 using Shared.Domain.Exceptions;
@@ -12,17 +13,20 @@ public sealed class TourTrialQueries
     private readonly IProductRepository _products;
     private readonly ITourPurchaseTokenRepository _purchases;
     private readonly ITrialRepository _trials;
+    private readonly ISubscriptionRepository _subscriptions;
 
     public TourTrialQueries(
         IProductReadRepository productReadRepository,
         IProductRepository products,
         ITourPurchaseTokenRepository purchases,
-        ITrialRepository trials)
+        ITrialRepository trials,
+        ISubscriptionRepository subscriptions)
     {
         _productReadRepository = productReadRepository;
         _products = products;
         _purchases = purchases;
         _trials = trials;
+        _subscriptions = subscriptions;
     }
 
     // Only the offer: whether the buyer may start the trial is decided by the command.
@@ -32,15 +36,23 @@ public sealed class TourTrialQueries
             ?? throw new NotFoundException("The tour offers no trial.");
     }
 
+    // Subscription P10, P11: Epic opens every tour while it is valid, and access ends as soon as it is not.
     public async Task<BuyerTourAccess> GetTourAccessAsync(Guid buyerId, Guid tourId)
     {
+        var now = DateTime.UtcNow;
         if (await _purchases.ExistsAsync(buyerId, tourId))
         {
             return BuyerTourAccess.Full();
         }
 
+        var subscription = await _subscriptions.GetByBuyerIdAsync(buyerId);
+        if (subscription is not null && subscription.OpensAllToursAt(now))
+        {
+            return BuyerTourAccess.Full();
+        }
+
         var trial = await _trials.GetAsync(buyerId, tourId);
-        return trial is not null && trial.IsActiveAt(DateTime.UtcNow)
+        return trial is not null && trial.IsActiveAt(now)
             ? BuyerTourAccess.Trial(trial.FreeParts)
             : BuyerTourAccess.None();
     }

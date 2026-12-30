@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Infrastructure.Persistence;
+using Payment.Infrastructure.Subscriptions;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
@@ -18,8 +19,12 @@ public sealed class PaymentApiFactory : ExplorerApiFactory
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        builder.ConfigureTestServices(services => services.AddScoped<DbContext>(provider =>
-            (DbContext)provider.GetRequiredService<ExplorationUnitOfWork>()));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddScoped<DbContext>(provider => (DbContext)provider.GetRequiredService<ExplorationUnitOfWork>());
+            // The tests call the renewal themselves, so the daily job must not run it as well.
+            services.Remove(services.Single(service => service.ImplementationType == typeof(SubscriptionSettlementJob)));
+        });
     }
 }
 

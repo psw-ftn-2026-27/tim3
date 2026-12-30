@@ -1,5 +1,6 @@
 using Payment.Domain.PartnerSales;
 using Payment.Domain.Sales;
+using Payment.Domain.Subscriptions;
 using Shared.Domain;
 
 namespace Payment.Domain.Wallets;
@@ -17,6 +18,9 @@ public sealed class WalletTransaction : Entity
     public int DiscountInEc { get; private set; }
     public int GiftCardInEc { get; private set; }
     public Guid? SaleId { get; private set; }
+    public int SubscriptionDiscountInEc { get; private set; }
+    // Only for a subscription payment. The tier, not the period, because the period belongs to another aggregate.
+    public SubscriptionTier? SubscriptionTier { get; private set; }
 
     private WalletTransaction() { }
 
@@ -41,6 +45,15 @@ public sealed class WalletTransaction : Entity
         BundleId = charge.BundleId;
         DiscountInEc = charge.DiscountInEc;
         GiftCardInEc = charge.GiftCardInEc;
+        SubscriptionDiscountInEc = charge.SubscriptionDiscountInEc;
+    }
+
+    internal WalletTransaction(SubscriptionTier tier, int amount, DateTime occurredAt) : base(Guid.NewGuid())
+    {
+        Amount = -amount;
+        OccurredAt = occurredAt;
+        Kind = WalletTransactionKind.SubscriptionPayment;
+        SubscriptionTier = tier;
     }
 
     internal WalletTransaction(PartnerSale sale) : base(Guid.NewGuid())

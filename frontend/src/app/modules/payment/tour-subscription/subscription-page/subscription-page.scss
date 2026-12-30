@@ -1,0 +1,124 @@
+// Three cards side by side; on a narrow screen they stack.
+.tiers {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tier-card {
+  transition:
+    transform 400ms var(--ease-out),
+    box-shadow 400ms var(--ease-out);
+}
+
+.tier-head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.tier-head h2 {
+  margin: 0;
+}
+
+.price {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.price strong {
+  color: var(--color-text);
+  font-size: var(--font-size-xl);
+}
+
+.includes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.actions {
+  margin-top: auto;
+}
+
+.actions p {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.totals {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.totals > div {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.totals dd {
+  margin: 0;
+}
+
+// Each tier has its own colour and its own hover: Free stays calm, Rare glows softly, Epic
+// glows stronger and starts its drawing (see tier-illustration.scss).
+.tier-card--free .illustration {
+  color: var(--color-text-muted);
+}
+
+.tier-card--rare .illustration {
+  color: var(--color-exploration-ink);
+}
+
+.tier-card--epic .illustration {
+  color: var(--color-violet);
+}
+
+.tier-card--mine {
+  border-color: var(--line-strong);
+}
+
+.tier-card--rare:hover,
+.tier-card--rare:focus-within {
+  --illustration-motion: running;
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--color-exploration-ink),
+    0 18px 40px -20px var(--color-exploration-ink);
+  transform: translateY(-2px);
+}
+
+.tier-card--epic:hover,
+.tier-card--epic:focus-within {
+  --illustration-motion: running;
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--color-violet),
+    0 24px 56px -16px var(--color-violet);
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tier-card {
+    transition: none;
+  }
+
+  .tier-card--rare:hover,
+  .tier-card--rare:focus-within,
+  .tier-card--epic:hover,
+  .tier-card--epic:focus-within {
+    transform: none;
+  }
+}

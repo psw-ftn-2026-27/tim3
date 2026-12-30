@@ -1,0 +1,11 @@
+@if (tier(); as tier) {
+  <a
+    class="tier-badge"
+    [class.tier-badge--epic]="tier === 'Epic'"
+    routerLink="/payment/subscription"
+    [attr.aria-label]="tier + ' subscription'"
+    >{{ tier }}</a
+  >
+} @else {
+  <a class="go-pro" routerLink="/payment/subscription">Go Pro</a>
+}

@@ -23,6 +23,10 @@ using Payment.Application.PartnerCollections;
 using Payment.Application.PartnerSales;
 using Payment.Application.Products;
 using Payment.Application.Sales;
+using Payment.Application.SubscriptionPricing;
+using Payment.Application.Subscriptions;
+using Payment.Application.SubscriptionSettlement;
+using Payment.Application.TourSubscription;
 using Payment.Application.CartGiftCard;
 using Payment.Application.ShoppingCart;
 using Payment.Application.TourOffering;
@@ -36,6 +40,7 @@ using Payment.Domain.PartnerCampaigns;
 using Payment.Domain.PartnerCollections;
 using Payment.Domain.PartnerSales;
 using Payment.Domain.ShoppingCarts;
+using Payment.Domain.Subscriptions;
 using Payment.Domain.Trials;
 using Payment.Infrastructure.Exploration;
 using Payment.Infrastructure.Persistence;
@@ -47,6 +52,8 @@ using Payment.Infrastructure.Persistence.PartnerCollections;
 using Payment.Infrastructure.Persistence.PartnerSales;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.Sales;
+using Payment.Infrastructure.Persistence.Subscriptions;
+using Payment.Infrastructure.Subscriptions;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
 using Payment.Infrastructure.Persistence.Trials;
@@ -128,6 +135,20 @@ public static class PaymentModuleExtensions
         services.AddScoped<TrialConversionStats>();
         services.AddScoped<TrialAnalyticsQueries>();
         services.AddScoped<ISaleRepository, SaleRepository>();
+        services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+        services.AddScoped<ISubscriptionPricesRepository, SubscriptionPricesRepository>();
+        services.AddScoped<SubscriptionPurchase>();
+        services.AddScoped<SubscriptionRenewal>();
+        services.AddScoped<TourSubscriptionService>();
+        services.AddScoped<TourSubscriptionQueries>();
+        services.AddScoped<SubscriptionPricingService>();
+        services.AddScoped<SubscriptionPricingQueries>();
+        services.AddScoped<SubscriptionSettlementService>();
+        services.AddOptions<SubscriptionSettlementOptions>()
+            .Bind(configuration.GetSection("Payment:SubscriptionSettlement"))
+            .Validate(options => options.Interval > TimeSpan.Zero, "Payment:SubscriptionSettlement:Interval must be positive.")
+            .ValidateOnStart();
+        services.AddHostedService<SubscriptionSettlementJob>();
 
         return services;
     }

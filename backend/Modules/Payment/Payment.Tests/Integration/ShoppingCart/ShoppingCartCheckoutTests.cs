@@ -93,6 +93,25 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_rare_subscriber_pays_30_percent_less_for_the_tour_in_the_cart()
+    {
+        var cart = ShoppingCartSeed.RareSubscriberCart;
+        var wallet = SubscriptionSeed.RareSubscriberWallet;
+        var tour = ProductSeed.CityWalk;
+        var discount = tour.PriceInEc * 30 / 100;
+        using var client = Factory.CreateClientFor(cart.UserId, "explorer");
+
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, tour.PriceInEc - discount));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var savedWallet = await context.Wallets.Include(row => row.Transactions).SingleAsync(row => row.Id == wallet.Id);
+        savedWallet.Balance.Should().Be(wallet.Balance - tour.PriceInEc + discount);
+        var purchase = savedWallet.Transactions.Should().ContainSingle(row => row.Kind == WalletTransactionKind.Purchase).Which;
+        purchase.SubscriptionDiscountInEc.Should().Be(discount);
+    }
+
+    [Fact]
     public async Task A_free_purchase_without_a_wallet_records_zero_and_grants_ownership()
     {
         var cart = ShoppingCartSeed.FreeCheckoutCart;

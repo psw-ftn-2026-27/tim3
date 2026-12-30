@@ -369,6 +369,89 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("ShoppingCarts", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.Subscriptions.Subscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RenewsAs")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId")
+                        .IsUnique();
+
+                    b.ToTable("Subscriptions", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.Subscriptions.SubscriptionPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PaidInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tier")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionId");
+
+                    b.ToTable("SubscriptionPeriods", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.Subscriptions.SubscriptionPrices", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("EpicInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RareInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SubscriptionPrices", "payment");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5b1c2a64-7d0e-4f3a-9c8e-1a2b3c4d5e6f"),
+                            EpicInEc = 150,
+                            RareInEc = 50,
+                            _revision = 0L
+                        });
+                });
+
             modelBuilder.Entity("Payment.Domain.TourPurchases.TourPurchaseToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -489,6 +572,13 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("SaleId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("SubscriptionDiscountInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SubscriptionTier")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<Guid?>("TourId")
                         .HasColumnType("uuid");
@@ -706,6 +796,37 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("Payment.Domain.Subscriptions.SubscriptionPeriod", b =>
+                {
+                    b.HasOne("Payment.Domain.Subscriptions.Subscription", null)
+                        .WithMany("Periods")
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Payment.Domain.Subscriptions.SubscriptionTerm", "Term", b1 =>
+                        {
+                            b1.Property<Guid>("SubscriptionPeriodId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("EndsAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<DateTime>("StartsAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.HasKey("SubscriptionPeriodId");
+
+                            b1.ToTable("SubscriptionPeriods", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SubscriptionPeriodId");
+                        });
+
+                    b.Navigation("Term")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Payment.Domain.Wallets.WalletTransaction", b =>
                 {
                     b.HasOne("Payment.Domain.PartnerSales.PartnerSale", null)
@@ -717,6 +838,11 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasForeignKey("WalletId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Payment.Domain.Subscriptions.Subscription", b =>
+                {
+                    b.Navigation("Periods");
                 });
 
             modelBuilder.Entity("Payment.Domain.Wallets.Wallet", b =>

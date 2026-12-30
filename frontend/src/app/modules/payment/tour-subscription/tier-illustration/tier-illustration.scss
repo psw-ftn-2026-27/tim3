@@ -1,0 +1,112 @@
+// The drawing takes its colour from the card (currentColor), so it follows the theme.
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  fill: none;
+  height: 5rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 100%;
+}
+
+.fold,
+.ring--inner,
+.ground {
+  opacity: 0.45;
+}
+
+.route {
+  stroke-dasharray: 3 5;
+}
+
+.pin,
+.needle-north,
+.snow {
+  fill: currentColor;
+}
+
+.needle {
+  transform-box: view-box;
+  transform-origin: 60px 40px;
+}
+
+.sun {
+  fill: currentColor;
+  opacity: 0.35;
+}
+
+.mountain--back {
+  opacity: 0.55;
+}
+
+// The card starts the motion by setting --illustration-motion to running on hover; until then
+// every animation waits on its first frame, which is the drawing at rest. Free stays still.
+.needle {
+  animation: needle-turn 2.4s ease-in-out infinite;
+  animation-play-state: var(--illustration-motion, paused);
+}
+
+.spark,
+.star {
+  animation: twinkle 1.6s ease-in-out infinite;
+  animation-play-state: var(--illustration-motion, paused);
+}
+
+.star--late {
+  animation-delay: -0.5s;
+}
+
+.star--last {
+  animation-delay: -1s;
+}
+
+.sun {
+  animation: sunrise 2.8s ease-in-out infinite alternate;
+  animation-play-state: var(--illustration-motion, paused);
+}
+
+@keyframes needle-turn {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(28deg);
+  }
+  70% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes sunrise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .needle,
+  .spark,
+  .star,
+  .sun {
+    animation: none;
+  }
+}

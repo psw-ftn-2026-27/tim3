@@ -14,7 +14,8 @@ public sealed record OrderItemDto(
     int OwnershipDiscountInEc,
     int PersonalizedPriceInEc,
     int GiftCardInEc,
-    List<CartTourDto> Tours);
+    List<CartTourDto> Tours,
+    int SubscriptionDiscountInEc);
 
 public sealed record CartCouponDto(
     Guid CouponId,
@@ -34,7 +35,7 @@ public sealed record CartGiftCardDto(
     int UnusedInEc,
     GiftCardNotAppliedReason? NotAppliedReason);
 
-// DiscountedTotalInEc is the total after coupons; TotalFromWalletInEc is what is left after the gift card.
+// DiscountedTotalInEc is the total after coupons and the Rare discount; TotalFromWalletInEc is what is left after the gift card.
 public sealed record ShoppingCartDto(
     List<OrderItemDto> Items,
     List<CartCouponDto> Coupons,
@@ -43,4 +44,5 @@ public sealed record ShoppingCartDto(
     long DiscountedTotalInEc,
     long TotalFromWalletInEc,
     long OwnershipDiscountInEc,
-    CartConfirmationDto Confirmation);
+    CartConfirmationDto Confirmation,
+    long SubscriptionDiscountInEc);
