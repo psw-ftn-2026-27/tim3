@@ -1,6 +1,6 @@
 using Games.Domain.Competitions;
 
-namespace Games.Application.CompetitionAuthoring;
+namespace Games.Application.Competitions;
 
 public sealed record CompetitionDto(
     Guid Id,

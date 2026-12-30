@@ -1,4 +1,4 @@
-using Games.Application.CompetitionAuthoring;
+using Games.Application.Competitions;
 using Games.Application.ConquestChallengeAuthoring;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;

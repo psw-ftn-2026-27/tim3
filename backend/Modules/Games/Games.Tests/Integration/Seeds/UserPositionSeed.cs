@@ -14,7 +14,8 @@ internal static class UserPositionSeed
     private static readonly UserPosition[] Seeded;
 
     // Playing a quiz trusts a position for 30 seconds only, so this one is made anew on every reseed. It is at the
-    // start of the Budapest bridges and next to the Danube quiz, both in the Hungary chain.
+    // start of the Budapest bridges and next to the Danube quiz, both in the Hungary chain, and at the gathering
+    // location of the race through Budapest. FourthExplorer is there too, but with a stale position.
     public static UserPosition NinthExplorerAtTheStartOfTheBudapestBridges() => new(WellKnownUsers.NinthExplorer,
         new Coordinates(47.4979, 19.0402), DateTime.UtcNow);
 

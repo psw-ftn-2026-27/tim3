@@ -15,8 +15,13 @@ internal static class CompetitionSeed
         CompetitionType.Team, new Location(45.1206, 21.3036), new ParticipantLimits(5, 4), TimeSpan.FromMinutes(100));
     public static readonly Competition ActiveTeamRace;
     public static readonly Competition RetiredTeamRace;
+    public static readonly Competition ActiveTeamRaceWithLobby;
+    public static readonly Competition ActiveIndividualRaceWithStartableLobby;
+    // Gathers where NinthExplorer stands, see UserPositionSeed.
+    public static readonly Competition ActiveIndividualRaceWithEmptyLobby;
 
-    // The published ones are published straight on the aggregate, because their chains (in SocialChallengeSeed)
+    // The published ones are published straight on the aggregate, because their chains (in SocialChallengeSeed
+    // and LocationChallengeSeed)
     // can only be made once their ids exist; each still gets a published challenge, so the seeded state keeps P4.
     static CompetitionSeed()
     {
@@ -28,7 +33,20 @@ internal static class CompetitionSeed
             CompetitionType.Team, new Location(45.8297, 20.4653), new ParticipantLimits(6, 4), TimeSpan.FromMinutes(70));
         RetiredTeamRace.Publish();
         RetiredTeamRace.Retire();
+
+        ActiveTeamRaceWithLobby = new(new CompetitionDetails("Timska trka kroz Suboticu", "Timovi obilaze secesijske palate.", 750),
+            CompetitionType.Team, new Location(46.1003, 19.6658), new ParticipantLimits(5, 3), TimeSpan.FromMinutes(75));
+        ActiveTeamRaceWithLobby.Publish();
+
+        ActiveIndividualRaceWithStartableLobby = new(new CompetitionDetails("Trka kroz Pančevo", "Pronađi skrivene svetionike.", 500),
+            CompetitionType.Individual, new Location(44.8708, 20.6403), new ParticipantLimits(8, null), TimeSpan.FromMinutes(60));
+        ActiveIndividualRaceWithStartableLobby.Publish();
+
+        ActiveIndividualRaceWithEmptyLobby = new(new CompetitionDetails("Trka kroz Budimpeštu", "Pronađi skrivene kupole.", 850),
+            CompetitionType.Individual, new Location(47.4979, 19.0402), new ParticipantLimits(8, null), TimeSpan.FromMinutes(90));
+        ActiveIndividualRaceWithEmptyLobby.Publish();
     }
 
-    public static Competition[] All => [DraftIndividualRaceWithChain, DraftTeamRaceWithChain, DraftIndividualRaceWithPublishableChain, DraftTeamRaceWithUnpublishableChain, ActiveTeamRace, RetiredTeamRace];
+    public static Competition[] All => [DraftIndividualRaceWithChain, DraftTeamRaceWithChain, DraftIndividualRaceWithPublishableChain, DraftTeamRaceWithUnpublishableChain, ActiveTeamRace, RetiredTeamRace,
+        ActiveTeamRaceWithLobby, ActiveIndividualRaceWithStartableLobby, ActiveIndividualRaceWithEmptyLobby];
 }

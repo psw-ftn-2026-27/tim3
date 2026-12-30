@@ -1,4 +1,5 @@
 using Games.Application.CompetitionAuthoring;
+using Games.Application.Competitions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Domain;

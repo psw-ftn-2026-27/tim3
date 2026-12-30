@@ -39,6 +39,12 @@ internal static class LocationChallengeSeed
     public static readonly LocationChallenge PublishableRaceChainHiddenBridges = new("Skriveni mostovi", new Location(45.3816, 20.3897), 0,
         [new HiddenPoint("/api/media/images/suvi-most.jpg", new Location(45.3822, 20.3905))],
         new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftIndividualRaceWithPublishableChain.Id));
+    public static readonly LocationChallenge StartableLobbyRaceChainHiddenLighthouses = new("Skriveni svetionici", new Location(44.8708, 20.6403), 0,
+        [new HiddenPoint("/api/media/images/svetionik.jpg", new Location(44.8712, 20.6398))],
+        new ChainMembership(ChainKind.Competition, CompetitionSeed.ActiveIndividualRaceWithStartableLobby.Id));
+    public static readonly LocationChallenge EmptyLobbyRaceChainHiddenDomes = new("Skrivene kupole", new Location(47.4979, 19.0402), 0,
+        [new HiddenPoint("/api/media/images/kupola.jpg", new Location(47.4985, 19.0410))],
+        new ChainMembership(ChainKind.Competition, CompetitionSeed.ActiveIndividualRaceWithEmptyLobby.Id));
 
     public static readonly LocationChallenge ConquestCourtyardsInOldTown;
     public static readonly LocationChallenge ConquestMonasteriesOutsideNeighbourhoods;
@@ -57,5 +63,6 @@ internal static class LocationChallengeSeed
     public static LocationChallenge[] All => [SecretsOfTheFortress, CornersOfTheOldTown, NoviSadWeekChainHiddenSquares,
         CroatiaMonthChainOldTownOfSplit, CroatiaMonthChainZagrebUpperTown, HungaryMonthChainBudapestBridges, HungaryMonthChainLakeBalaton,
         BelgradeWeekChainKalemegdan, BelgradeWeekChainSkadarlija, IndividualRaceChainHiddenFountains, PublishableRaceChainHiddenBridges,
-        ConquestCourtyardsInOldTown, ConquestMonasteriesOutsideNeighbourhoods];
+        ConquestCourtyardsInOldTown, ConquestMonasteriesOutsideNeighbourhoods,
+        StartableLobbyRaceChainHiddenLighthouses, EmptyLobbyRaceChainHiddenDomes];
 }

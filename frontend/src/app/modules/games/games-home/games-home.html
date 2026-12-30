@@ -89,6 +89,19 @@
             >Location challenges</span
           >
         </button>
+        <button
+          class="tab"
+          type="button"
+          [class.tab--active]="tab() === 'competitions'"
+          (click)="open('competitions')"
+        >
+          @if (tab() === 'competitions') {
+            <span class="tab-pill" aria-hidden="true"></span>
+          }
+          <span class="tab-label" style="view-transition-name: games-tab-competitions"
+            >Competitions</span
+          >
+        </button>
       </div>
 
       <div class="map-bar">
@@ -105,6 +118,9 @@
             }
             @case ('location') {
               Activate a challenge near its pin, then find the places the photos were taken from.
+            }
+            @case ('competitions') {
+              Open a lobby from anywhere, then join it within 50 metres of its gathering location.
             }
           }
         </p>
@@ -404,6 +420,111 @@
                       type="button"
                       [disabled]="locationPage() >= locationPageCount()"
                       (click)="locationPage.set(locationPage() + 1)"
+                    >
+                      Next
+                    </button>
+                  </div>
+                }
+              }
+            }
+            @case ('competitions') {
+              @if (competitions.isLoading() && !competitions.hasValue()) {
+                <p class="loading">Loading competitions...</p>
+              } @else if (competitions.error()) {
+                @switch (competitionsErrorStatus()) {
+                  @case (401) {
+                    <div class="empty-state" role="alert">
+                      <h2>Log in to compete</h2>
+                      <p>
+                        Competitions are played by logged-in explorers, and your session may have
+                        expired.
+                      </p>
+                      <div class="empty-state-actions">
+                        <a class="button button--primary" routerLink="/login">Log in</a>
+                      </div>
+                    </div>
+                  }
+                  @case (403) {
+                    <div class="empty-state" role="alert">
+                      <h2>Only explorers can compete</h2>
+                      <p>Explorers gather on location to compete live.</p>
+                    </div>
+                  }
+                  @default {
+                    <div class="empty-state" role="alert">
+                      <h2>Could not load the competitions</h2>
+                      <p>Something went wrong on our side. Try again in a moment.</p>
+                      <div class="empty-state-actions">
+                        <button class="button" type="button" (click)="competitions.reload()">
+                          Try again
+                        </button>
+                      </div>
+                    </div>
+                  }
+                }
+              } @else if (competitionList().length === 0) {
+                <div class="empty-state">
+                  <h2>No active competitions yet</h2>
+                  <p>Competitions appear here when administrators publish them.</p>
+                </div>
+              } @else {
+                <div class="grid quiz-grid">
+                  @for (competition of competitionList(); track competition.id) {
+                    <article class="card stack quiz-card">
+                      <div class="quiz-card-head">
+                        <h2>{{ competition.name }}</h2>
+                        @if (competition.lobbyState === 'Playing') {
+                          <span class="badge">Game in progress</span>
+                        } @else if (competition.lobbyState !== null) {
+                          <span class="badge">Lobby open</span>
+                        }
+                      </div>
+                      <p>{{ competition.description }}</p>
+                      <p class="meta">
+                        {{ competition.type }} · {{ competition.experienceGained }} XP
+                      </p>
+                      <div class="quiz-card-actions stack">
+                        @if (lobbyError()?.competitionId === competition.id) {
+                          <p class="error" role="alert">{{ lobbyError()?.message }}</p>
+                        }
+                        @if (competition.lobbyId !== null) {
+                          <div>
+                            <a
+                              class="button button--primary"
+                              [routerLink]="['/games/lobbies', competition.lobbyId]"
+                              >View lobby</a
+                            >
+                          </div>
+                        } @else {
+                          <button
+                            class="button button--primary"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="openLobby(competition.id)"
+                          >
+                            Open lobby
+                          </button>
+                        }
+                      </div>
+                    </article>
+                  }
+                </div>
+
+                @if (competitionPageCount() > 1) {
+                  <div class="paging">
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="competitionPage() === 1"
+                      (click)="competitionPage.set(competitionPage() - 1)"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="competitionPage() >= competitionPageCount()"
+                      (click)="competitionPage.set(competitionPage() + 1)"
                     >
                       Next
                     </button>
