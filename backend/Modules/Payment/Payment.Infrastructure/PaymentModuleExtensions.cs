@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
 using Payment.Application.AdminWallet;
+using Payment.Application.AuthorPartnerSalesAnalytics;
 using Payment.Application.BundleAuthoring;
 using Payment.Application.BundleCatalog;
 using Payment.Application.BundlePurchases;
@@ -78,6 +79,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<PartnerCollectionBrowsingQueries>();
         services.AddScoped<IPartnerSaleRepository, PartnerSaleRepository>();
         services.AddScoped<PartnerSaleEligibility>();
+        services.AddScoped<PartnerSalesStatistics>();
+        services.AddScoped<AuthorPartnerSalesAnalyticsQueries>();
         services.AddScoped<TourOfferingService>();
         services.AddScoped<TourOfferingQueries>();
         services.AddScoped<IBundleRepository, BundleRepository>();

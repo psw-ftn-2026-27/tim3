@@ -1,10 +1,15 @@
 <div class="stack">
   <header class="page-head">
     <h1>Partner Campaigns</h1>
-    @if (campaigns.hasValue() && campaigns.value().totalCount > 0) {
-      <a class="button button--primary" routerLink="/payment/partner-campaigns/create">
-        Create Campaign
-      </a>
+    @if (campaigns.hasValue()) {
+      <div class="page-actions">
+        <a class="button" routerLink="/payment/partner-campaigns/analytics">Sales analytics</a>
+        @if (campaigns.value().totalCount > 0) {
+          <a class="button button--primary" routerLink="/payment/partner-campaigns/create">
+            Create Campaign
+          </a>
+        }
+      </div>
     }
   </header>
 

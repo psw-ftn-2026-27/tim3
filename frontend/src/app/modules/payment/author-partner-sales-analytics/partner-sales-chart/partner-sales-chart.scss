@@ -1,0 +1,32 @@
+table {
+  table-layout: fixed;
+  min-width: 30rem;
+}
+
+thead th:first-child {
+  width: 25%;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+.track {
+  height: var(--space-2);
+  margin-top: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.bar {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.sales {
+  background: var(--color-accent);
+}
+
+.commission {
+  background: var(--color-success);
+}

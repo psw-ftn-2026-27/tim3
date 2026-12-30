@@ -298,6 +298,22 @@ export interface TrialAnalyticsDto {
 
 export type PartnerCampaignStatus = 'Scheduled' | 'Active' | 'Ended';
 
+export interface AuthorPartnerSalesAnalyticsDto {
+  soldTourCount: number;
+  distinctBuyerCount: number;
+  salesInEc: number;
+  averageSaleInEc: number;
+  commissionInEc: number;
+  salesAfterCommissionInEc: number;
+  daily: PartnerSalesDayDto[];
+}
+
+export interface PartnerSalesDayDto {
+  date: string;
+  salesInEc: number;
+  commissionInEc: number;
+}
+
 export interface CreatePartnerCampaignDto {
   name: string;
   startsOn: string;

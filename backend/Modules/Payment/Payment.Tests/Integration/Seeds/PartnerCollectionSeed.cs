@@ -13,6 +13,7 @@ internal static class PartnerCollectionSeed
     public static readonly PartnerCollection UpdatedPublication;
     public static readonly PartnerCollection Withdrawn;
     public static readonly PartnerCollection PublishedSummit;
+    public static readonly PartnerCollection HistoricalRecommendations;
 
     static PartnerCollectionSeed()
     {
@@ -50,6 +51,13 @@ internal static class PartnerCollectionSeed
         PublishedSummit = new PartnerCollection(WellKnownUsers.Explorer, "Summit walks", "A walk to the summit.");
         selection.AddRecommendation(PublishedSummit, ProductSeed.SummitWalk, PartnerCampaignSeed.ActiveSummit, true, now);
         PublishedSummit.Publish();
+
+        var historicalDate = PartnerCampaignSeed.AnalyticsMuseum.CreatedAt;
+        HistoricalRecommendations = new PartnerCollection(WellKnownUsers.Explorer, "Historic walks", "Museum, city and river walks.");
+        selection.AddRecommendation(HistoricalRecommendations, ProductSeed.MuseumWalk, PartnerCampaignSeed.AnalyticsMuseum, true, historicalDate);
+        selection.AddRecommendation(HistoricalRecommendations, ProductSeed.CityWalk, PartnerCampaignSeed.AnalyticsCity, true, historicalDate);
+        selection.AddRecommendation(HistoricalRecommendations, ProductSeed.OtherAuthorRiverWalk, PartnerCampaignSeed.AnalyticsRiver, true, historicalDate);
+        HistoricalRecommendations.Publish();
     }
 
     public static PartnerCollection[] All =>

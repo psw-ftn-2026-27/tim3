@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AuthorPartnerSalesAnalytics } from './author-partner-sales-analytics/author-partner-sales-analytics/author-partner-sales-analytics';
 import { BundleList } from './bundle-catalog/bundle-list/bundle-list';
 import { BundlePreview } from './bundle-catalog/bundle-preview/bundle-preview';
 import { BundleBuilder } from './bundle-authoring/bundle-builder/bundle-builder';
@@ -28,6 +29,7 @@ export const paymentRoutes: Routes = [
   { path: 'bundles/:bundleId', component: BundlePreview },
   { path: 'bundles', component: BundleList },
   { path: 'partner-campaigns/create', component: CreatePartnerCampaign },
+  { path: 'partner-campaigns/analytics', component: AuthorPartnerSalesAnalytics },
   { path: 'partner-campaigns', component: PartnerCampaigns },
   { path: 'partner-collections/:collectionId', component: EditPartnerCollection },
   { path: 'partner-collections', component: MyPartnerCollections },

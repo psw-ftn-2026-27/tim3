@@ -15,6 +15,9 @@ internal static class PartnerCampaignSeed
     public static readonly PartnerCampaign ActiveSummit;
     public static readonly PartnerCampaign ExpiredSummit;
     public static readonly PartnerCampaign ReplacementSummit;
+    public static readonly PartnerCampaign AnalyticsMuseum;
+    public static readonly PartnerCampaign AnalyticsCity;
+    public static readonly PartnerCampaign AnalyticsRiver;
 
     static PartnerCampaignSeed()
     {
@@ -43,10 +46,21 @@ internal static class PartnerCampaignSeed
             new CampaignPeriod(today.AddDays(-3), today.AddDays(-1)), new CommissionRate(15), [ProductSeed.SummitWalk.Id], now.AddDays(-3));
         ReplacementSummit = new PartnerCampaign(ProductSeed.SummitWalk.AuthorId, "Replacement summit campaign",
             new CampaignPeriod(today, today.AddDays(1)), new CommissionRate(20), [ProductSeed.SummitWalk.Id], now);
+
+        var historicalStart = new DateOnly(2026, 8, 31);
+        var historicalEnd = new DateOnly(2026, 9, 4);
+        var historicalCreatedAt = historicalStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        AnalyticsMuseum = new PartnerCampaign(ProductSeed.MuseumWalk.AuthorId, "Historical museum campaign",
+            new CampaignPeriod(historicalStart, historicalEnd), new CommissionRate(30), [ProductSeed.MuseumWalk.Id], historicalCreatedAt);
+        AnalyticsCity = new PartnerCampaign(ProductSeed.CityWalk.AuthorId, "Historical city campaign",
+            new CampaignPeriod(historicalStart, historicalEnd), new CommissionRate(20), [ProductSeed.CityWalk.Id], historicalCreatedAt);
+        AnalyticsRiver = new PartnerCampaign(ProductSeed.OtherAuthorRiverWalk.AuthorId, "Historical river campaign",
+            new CampaignPeriod(historicalStart, historicalEnd), new CommissionRate(15), [ProductSeed.OtherAuthorRiverWalk.Id], historicalCreatedAt);
     }
 
     public static PartnerCampaign[] All => [ActiveCity, ScheduledMuseum, EndedMuseum, OtherAuthorsCampaign];
     public static PartnerCampaign[] CollectionOffers => [.. All, ActiveLake, ArchivedOffer];
     public static PartnerCampaign[] ReplacementOffers =>
         [ReplacedCity, ReplacementCity, ScheduledMuseum, EndedMuseum, OtherAuthorsCampaign, ActiveLake, ArchivedOffer];
+    public static PartnerCampaign[] ForPartnerSalesAnalytics => [AnalyticsMuseum, AnalyticsCity, AnalyticsRiver];
 }
