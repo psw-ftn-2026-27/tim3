@@ -9,6 +9,8 @@ import { PurchasedBundles } from './bundle-purchasing/purchased-bundles/purchase
 import { MyCoupons } from './coupon-authoring/my-coupons/my-coupons';
 import { GiftCards } from './gift-card-purchasing/gift-cards/gift-cards';
 import { PaymentHome } from './own-wallet/payment-home/payment-home';
+import { CreatePartnerCampaign } from './partner-campaign-authoring/create-partner-campaign/create-partner-campaign';
+import { PartnerCampaigns } from './partner-campaign-authoring/partner-campaigns/partner-campaigns';
 import { CartPage } from './shopping-cart/cart-page/cart-page';
 import { TrialPage } from './tour-trial/trial-page/trial-page';
 import { TrialAnalyticsPage } from './trial-analytics/trial-analytics-page/trial-analytics-page';
@@ -22,6 +24,8 @@ export const paymentRoutes: Routes = [
   { path: 'bundles/purchased', component: PurchasedBundles },
   { path: 'bundles/:bundleId', component: BundlePreview },
   { path: 'bundles', component: BundleList },
+  { path: 'partner-campaigns/create', component: CreatePartnerCampaign },
+  { path: 'partner-campaigns', component: PartnerCampaigns },
   { path: 'cart', component: CartPage },
   { path: '', component: PaymentHome },
   { path: 'gift-cards', component: GiftCards },

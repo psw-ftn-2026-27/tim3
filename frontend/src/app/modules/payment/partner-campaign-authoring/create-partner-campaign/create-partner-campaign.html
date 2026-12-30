@@ -1,0 +1,132 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/payment/partner-campaigns">
+      <span aria-hidden="true">← </span>Back to Partner Campaigns
+    </a>
+  </div>
+  <h1>Create Campaign</h1>
+
+  @if (products.isLoading()) {
+    <p class="loading">Loading your eligible tours...</p>
+  } @else if (products.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to create a campaign</h2>
+          <p>Sign in as an explorer to choose your tours.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/payment/partner-campaigns/create' }"
+            >
+              Log in
+            </a>
+          </div>
+        }
+        @case (403) {
+          <h2>Only explorers can create partner campaigns</h2>
+          <div class="empty-state-actions">
+            <a class="button" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @default {
+          <h2>Could not load your eligible tours</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="products.reload()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (products.value(); as tours) {
+    @if (tours.length === 0) {
+      <div class="empty-state">
+        <h2>No eligible tours</h2>
+        <p>Your published, paid tours appear here when they are available for purchase.</p>
+      </div>
+    } @else {
+      <form class="card stack" novalidate (submit)="create($event)">
+        <div class="field">
+          <label for="campaign-name">Campaign name</label>
+          <input id="campaign-name" type="text" [formField]="campaignForm.name" />
+          @if (campaignForm.name().touched()) {
+            @for (issue of campaignForm.name().errors(); track $index) {
+              <p class="error">{{ issue.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="campaign-dates">
+          <div class="field">
+            <label for="campaign-start">Start date</label>
+            <input id="campaign-start" type="date" [formField]="campaignForm.startsOn" />
+            @if (campaignForm.startsOn().touched()) {
+              @for (issue of campaignForm.startsOn().errors(); track $index) {
+                <p class="error">{{ issue.message }}</p>
+              }
+            }
+          </div>
+          <div class="field">
+            <label for="campaign-end">End date</label>
+            <input id="campaign-end" type="date" [formField]="campaignForm.endsOn" />
+            @if (campaignForm.endsOn().touched()) {
+              @for (issue of campaignForm.endsOn().errors(); track $index) {
+                <p class="error">{{ issue.message }}</p>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="campaign-commission">Commission (%)</label>
+          <input
+            id="campaign-commission"
+            type="number"
+            step="1"
+            [formField]="campaignForm.commissionPercent"
+          />
+          @if (campaignForm.commissionPercent().touched()) {
+            @for (issue of campaignForm.commissionPercent().errors(); track $index) {
+              <p class="error">{{ issue.message }}</p>
+            }
+          }
+        </div>
+
+        <section class="stack" aria-labelledby="campaign-tours-title">
+          <h2 id="campaign-tours-title">Your eligible tours</h2>
+          <p>Choose one or more tours for this campaign.</p>
+          <ul class="tour-options">
+            @for (tour of tours; track tour.id) {
+              @let selected = selectedIds().includes(tour.id);
+              <li>
+                <div>
+                  <strong>{{ tour.name }}</strong>
+                  <p class="meta">{{ tour.priceInEc | number }} EC</p>
+                </div>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  [attr.aria-label]="(selected ? 'Remove ' : 'Select ') + tour.name"
+                  (click)="toggleTour(tour.id)"
+                >
+                  {{ selected ? 'Remove' : 'Select' }}
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (saveError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+        <div class="page-actions">
+          <button class="button button--primary" type="submit" [disabled]="!canSave()">
+            {{ pending() ? 'Creating campaign...' : 'Create Campaign' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>

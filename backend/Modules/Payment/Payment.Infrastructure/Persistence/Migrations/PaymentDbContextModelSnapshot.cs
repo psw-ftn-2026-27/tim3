@@ -154,6 +154,38 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("GiftCards", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.PartnerCampaigns.PartnerCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<Guid>>("_productIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("ProductIds")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("PartnerCampaigns", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Products.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -177,6 +209,11 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TourId")
                         .HasColumnType("uuid");
+
+                    b.Property<long>("_partnerCampaignRevision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("PartnerCampaignRevision");
 
                     b.HasKey("Id");
 
@@ -372,6 +409,50 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Code")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Payment.Domain.PartnerCampaigns.PartnerCampaign", b =>
+                {
+                    b.OwnsOne("Payment.Domain.PartnerCampaigns.CampaignPeriod", "Period", b1 =>
+                        {
+                            b1.Property<Guid>("PartnerCampaignId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("EndsOn")
+                                .HasColumnType("date");
+
+                            b1.Property<DateOnly>("StartsOn")
+                                .HasColumnType("date");
+
+                            b1.HasKey("PartnerCampaignId");
+
+                            b1.ToTable("PartnerCampaigns", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PartnerCampaignId");
+                        });
+
+                    b.OwnsOne("Payment.Domain.PartnerCampaigns.CommissionRate", "CommissionRate", b1 =>
+                        {
+                            b1.Property<Guid>("PartnerCampaignId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Percent")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("PartnerCampaignId");
+
+                            b1.ToTable("PartnerCampaigns", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PartnerCampaignId");
+                        });
+
+                    b.Navigation("CommissionRate")
+                        .IsRequired();
+
+                    b.Navigation("Period")
                         .IsRequired();
                 });
 

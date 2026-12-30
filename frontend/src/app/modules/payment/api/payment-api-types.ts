@@ -285,3 +285,30 @@ export interface TrialAnalyticsDto {
   overall: TrialConversionDto;
   tours: TourTrialAnalyticsDto[];
 }
+
+export type PartnerCampaignStatus = 'Scheduled' | 'Active' | 'Ended';
+
+export interface CreatePartnerCampaignDto {
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  commissionPercent: number;
+  productIds: string[];
+}
+
+export interface PartnerCampaignDto {
+  id: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  commissionPercent: number;
+  status: PartnerCampaignStatus;
+  products: PartnerCampaignProductDto[];
+}
+
+export interface PartnerCampaignProductDto {
+  id: string;
+  tourId: string;
+  name: string;
+  priceInEc: number;
+}
