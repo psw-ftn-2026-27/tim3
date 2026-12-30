@@ -17,7 +17,7 @@ public sealed class PartnerRecommendationSelection
         if (campaign is null || campaign.AuthorId != product.AuthorId
             || !campaign.ProductIds.Contains(product.Id) || campaign.StatusAt(now) != PartnerCampaignStatus.Active)
         {
-            throw new DomainException("Partnerska ponuda je istekla.");
+            throw new DomainException("The partner offer has expired.");
         }
 
         if (!isTourAvailable)

@@ -16,6 +16,11 @@ public sealed class PartnerSalesStatistics
             throw new DomainException("The start date cannot be after the end date.");
         }
 
+        if (lastDay.DayNumber - firstDay.DayNumber + 1 > 366)
+        {
+            throw new DomainException("The reporting period cannot exceed 366 calendar days.");
+        }
+
         var start = firstDay.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var endExclusive = lastDay == DateOnly.MaxValue
             ? lastDay.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc)

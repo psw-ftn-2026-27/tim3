@@ -5,6 +5,7 @@ using Payment.Domain.PartnerSales;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
+using Shared.Domain.Exceptions;
 using Xunit;
 
 namespace Payment.Tests.Unit.PartnerSales;
@@ -15,6 +16,29 @@ public sealed class PartnerSalesStatisticsTests
     private static readonly DateOnly LastDay = FirstDay.AddDays(2);
 
     private readonly PartnerSalesStatistics _statistics = new();
+
+    [Fact]
+    public void A_period_of_366_calendar_days_is_allowed()
+    {
+        var firstDay = new DateOnly(2024, 1, 1);
+        var lastDay = new DateOnly(2024, 12, 31);
+
+        var (start, endExclusive) = PartnerSalesStatistics.GetUtcBounds(firstDay, lastDay);
+
+        start.Should().Be(new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        endExclusive.Should().Be(new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public void A_period_of_367_calendar_days_is_rejected()
+    {
+        var firstDay = new DateOnly(2024, 1, 1);
+        var lastDay = new DateOnly(2025, 1, 1);
+
+        Action query = () => PartnerSalesStatistics.GetUtcBounds(firstDay, lastDay);
+
+        query.Should().Throw<DomainException>();
+    }
 
     [Fact]
     public void Report_counts_repeat_buyers_once_and_fills_a_day_without_sales()
