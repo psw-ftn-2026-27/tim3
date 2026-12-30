@@ -482,3 +482,24 @@ export interface ThematicChallengePlayDto {
   experienceEarned: number;
   chain: ChainChallengeToSolveDto[];
 }
+
+export interface SelectableClubDto {
+  id: string;
+  name: string;
+}
+
+export interface SelectedClubDto {
+  id: string;
+  name: string | null;
+  lockedUntil: string;
+  isValid: boolean;
+}
+
+export interface ClubSelectionDto {
+  selected: SelectedClubDto | null;
+  selectableClubs: SelectableClubDto[];
+}
+
+export interface SelectClubDto {
+  clubId: string;
+}

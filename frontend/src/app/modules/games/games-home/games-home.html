@@ -1,7 +1,15 @@
 <!-- An administrator is sent on to the quizzes (games-home.ts), so this page is only for playing. -->
 @if (!isAdministrator()) {
   <div class="stack">
-    <h1>Games</h1>
+    <div class="page-head">
+      <h1>Games</h1>
+
+      @if (isExplorer()) {
+        <div class="page-actions">
+          <a class="button" routerLink="/games/club-selection">Your club</a>
+        </div>
+      }
+    </div>
 
     @if (isExplorer()) {
       @if (currentThematicChallenges.isLoading()) {

@@ -3,12 +3,28 @@ using System.Text.Json.Serialization;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
 using Maps.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Tests;
+using Social.Contracts;
 using Xunit;
 
 namespace Games.Tests.Integration;
 
-public sealed class GamesApiFactory : ExplorerApiFactory;
+public sealed class GamesApiFactory : ExplorerApiFactory
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ISocialApi>();
+            services.AddSingleton<ISocialApi, FakeSocialApi>();
+        });
+    }
+}
 
 [CollectionDefinition("Integration")]
 public sealed class IntegrationCollection : ICollectionFixture<GamesApiFactory>;
