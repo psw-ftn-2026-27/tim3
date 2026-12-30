@@ -164,6 +164,104 @@ public class RecommendationsApiTests : BaseIntegrationTest
             .Equal(WellKnownUsers.SixthExplorer, WellKnownUsers.FifthExplorer);
     }
 
+    [Neo4jFact]
+    public async Task Connection_through_a_single_followed_person_is_found_without_the_number()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.FifthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.SharedFollows(null));
+    }
+
+    [Neo4jFact]
+    public async Task Connection_through_two_of_three_followed_people_is_found_with_their_number()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.SixthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.SharedFollows(2));
+    }
+
+    [Neo4jFact]
+    public async Task Direct_follow_is_not_a_connection()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer);
+
+        connection.Should().Be(UserConnectionLookup.None());
+    }
+
+    [Neo4jFact]
+    public async Task Connection_through_three_people_is_found()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.NinthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.Distant());
+    }
+
+    [Neo4jFact]
+    public async Task Connection_through_four_people_is_not_found()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, LinkStubSeed.PersonBehindNinthExplorerId);
+
+        connection.Should().Be(UserConnectionLookup.None());
+    }
+
+    [Neo4jFact]
+    public async Task Shared_club_and_follows_in_the_opposite_direction_are_not_a_connection()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.SixthExplorer, WellKnownUsers.Explorer);
+
+        connection.Should().Be(UserConnectionLookup.None());
+    }
+
+    [Neo4jFact]
+    public async Task Connection_does_not_go_through_a_person_who_opted_out()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+        await recommendationsApi.OptOutAsync(WellKnownUsers.FourthExplorer);
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.FifthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.None());
+    }
+
+    [Neo4jFact]
+    public async Task Connection_does_not_lead_to_a_person_who_opted_out()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+        await scope.ServiceProvider.GetRequiredService<GraphBuildingService>().RebuildAsync();
+        await recommendationsApi.OptOutAsync(WellKnownUsers.FifthExplorer);
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.FifthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.None());
+    }
+
     [Fact]
     public async Task User_who_never_chose_has_not_opted_out()
     {
@@ -188,6 +286,21 @@ public class RecommendationsApiTests : BaseIntegrationTest
         var lookup = await recommendationsApi.GetUserCandidatesAsync(WellKnownUsers.Explorer);
 
         lookup.Status.Should().Be(UserCandidateLookupStatus.Unavailable);
+    }
+
+    [Fact]
+    public async Task Connection_is_unavailable_when_the_graph_cannot_be_reached()
+    {
+        // Nothing listens on port 1, so the connection is refused before any password is sent.
+        using var factory = Factory.WithWebHostBuilder(builder => builder
+            .UseSetting("Neo4j:Uri", "bolt://localhost:1")
+            .UseSetting("Neo4j:Password", "not-used"));
+        using var scope = factory.Services.CreateScope();
+        var recommendationsApi = scope.ServiceProvider.GetRequiredService<IRecommendationsApi>();
+
+        var connection = await recommendationsApi.GetUserConnectionAsync(WellKnownUsers.Explorer, WellKnownUsers.SixthExplorer);
+
+        connection.Should().Be(UserConnectionLookup.Unavailable());
     }
 
     [Fact]

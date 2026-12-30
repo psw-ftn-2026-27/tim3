@@ -199,6 +199,14 @@ export interface ViewedProfileDto {
   followingCount: number;
   completedTours: CompletedTourDto[] | null;
   achievements: AchievementsDto | null;
+  relation: RelationDto;
+}
+
+export type ConnectionKind = 'None' | 'SharedFollows' | 'Distant';
+
+export interface ConnectionDto {
+  kind: ConnectionKind;
+  sharedFollowCount: number | null;
 }
 
 export type MembershipState = 'None' | 'Pending' | 'Member';
