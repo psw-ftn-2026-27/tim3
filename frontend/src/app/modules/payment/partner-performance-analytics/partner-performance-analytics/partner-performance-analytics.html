@@ -1,0 +1,160 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/payment/partner-collections">
+      <span aria-hidden="true">← </span>Back to My Partner Collections
+    </a>
+  </div>
+  <h1>Partner performance</h1>
+
+  @if (errorStatus() !== 401 && errorStatus() !== 403) {
+    <form class="card stack" novalidate (submit)="apply($event)">
+      <div class="filter-dates">
+        <div class="field">
+          <label for="performance-from">Start date</label>
+          <input id="performance-from" type="date" [formField]="filters.from" />
+          @for (issue of filters.from().errors(); track issue.kind) {
+            <p class="error">{{ issue.message }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="performance-to">End date</label>
+          <input id="performance-to" type="date" [formField]="filters.to" />
+          @for (issue of filters.to().errors(); track issue.kind) {
+            <p class="error">{{ issue.message }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="performance-collection">Collection</label>
+        <select id="performance-collection" [formField]="filters.collectionId">
+          <option value="">All collections</option>
+          @for (collection of collectionOptions(); track collection.id) {
+            <option [value]="collection.id">{{ collection.name }} ({{ collection.status }})</option>
+          }
+        </select>
+      </div>
+      @if (collections.isLoading()) {
+        <p class="loading">Loading collections...</p>
+      } @else if (collections.error()) {
+        <div class="empty-state" role="alert">
+          <h2>Could not load collection choices</h2>
+          <p>You can still view results for all collections.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="collections.reload()">Try again</button>
+          </div>
+        </div>
+      } @else if (collections.value(); as choices) {
+        <app-wallet-pagination
+          label="Collection filter pages"
+          [page]="collectionPage()"
+          [pageSize]="pageSize"
+          [totalCount]="choices.totalCount"
+          (pageChange)="changeCollectionPage($event)"
+        />
+      }
+      <div class="page-actions">
+        <button class="button button--primary" type="submit" [disabled]="filters().invalid()">
+          Apply
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (report.isLoading()) {
+    <p class="loading">Loading partner performance...</p>
+  } @else if (report.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to see your partner performance</h2>
+          <p>Sign in as an explorer to see your partner sales.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/payment/partner-collections/analytics' }"
+            >
+              Log in
+            </a>
+          </div>
+        }
+        @case (403) {
+          <h2>Only explorers can view partner performance</h2>
+          <div class="empty-state-actions">
+            <a class="button" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @case (404) {
+          <h2>Collection unavailable</h2>
+          <p>Choose one of your collections or all collections, then select Apply.</p>
+        }
+        @default {
+          <h2>Could not load your partner performance</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="report.reload()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (report.value(); as result) {
+    <section class="stack" aria-labelledby="partner-performance-results">
+      <div>
+        <h2 id="partner-performance-results">Sales summary</h2>
+        <p class="meta">{{ applied().from }} – {{ applied().to }} (UTC)</p>
+      </div>
+      <dl class="grid">
+        <div class="card">
+          <dt>Tours sold</dt>
+          <dd>{{ result.soldTourCount | number }}</dd>
+        </div>
+        <div class="card">
+          <dt>Commissions paid</dt>
+          <dd>{{ result.commissionInEc | number }} EC</dd>
+        </div>
+      </dl>
+      @if (result.collections.totalCount === 0) {
+        <p class="empty">No partner sales for the selected period and collection filter.</p>
+      } @else if (result.collections.items.length === 0) {
+        <div class="empty-state">
+          <h3>No collections on this page</h3>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="changeReportPage(1)">First page</button>
+          </div>
+        </div>
+      } @else {
+        <div class="card stack">
+          <h3 id="collection-sales">Sales by collection</h3>
+          <div class="table-wrapper">
+            <table class="table" aria-labelledby="collection-sales">
+              <thead>
+                <tr>
+                  <th scope="col">Collection</th>
+                  <th scope="col">Tours sold</th>
+                  <th scope="col">Commissions paid (EC)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (collection of result.collections.items; track collection.collectionId) {
+                  <tr>
+                    <th scope="row">{{ collection.name }}</th>
+                    <td>{{ collection.soldTourCount | number }}</td>
+                    <td>{{ collection.commissionInEc | number }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-wallet-pagination
+            label="Collection report pages"
+            [page]="applied().page"
+            [pageSize]="pageSize"
+            [totalCount]="result.collections.totalCount"
+            (pageChange)="changeReportPage($event)"
+          />
+        </div>
+      }
+    </section>
+  }
+</div>

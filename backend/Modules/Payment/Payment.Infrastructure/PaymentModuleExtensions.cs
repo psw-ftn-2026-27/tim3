@@ -17,6 +17,7 @@ using Payment.Application.OwnWallet;
 using Payment.Application.PartnerCampaignAuthoring;
 using Payment.Application.PartnerCampaigns;
 using Payment.Application.PartnerCollectionAuthoring;
+using Payment.Application.PartnerPerformanceAnalytics;
 using Payment.Application.PartnerCollectionBrowsing;
 using Payment.Application.PartnerCollections;
 using Payment.Application.PartnerSales;
@@ -80,6 +81,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IPartnerSaleRepository, PartnerSaleRepository>();
         services.AddScoped<PartnerSaleEligibility>();
         services.AddScoped<PartnerSalesStatistics>();
+        services.AddScoped<PartnerPerformanceAnalyticsQueries>();
         services.AddScoped<AuthorPartnerSalesAnalyticsQueries>();
         services.AddScoped<TourOfferingService>();
         services.AddScoped<TourOfferingQueries>();

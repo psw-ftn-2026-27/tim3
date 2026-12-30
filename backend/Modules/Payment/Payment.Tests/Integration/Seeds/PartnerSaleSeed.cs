@@ -11,6 +11,7 @@ internal static class PartnerSaleSeed
     public static readonly PartnerSale CityInPeriod;
     public static readonly PartnerSale CityAfterPeriod;
     public static readonly PartnerSale OtherAuthorsRiverInPeriod;
+    public static readonly PartnerSale OtherPartnersRiverInPeriod;
 
     static PartnerSaleSeed()
     {
@@ -38,6 +39,10 @@ internal static class PartnerSaleSeed
             TourPurchaseTokenSeed.CityOneDayAfterAnalyticsPeriod, city.Id, city.AuthorId, cityReferral, 25), collection, cityCampaign)!;
         OtherAuthorsRiverInPeriod = eligibility.Record(new ReferredTourPurchase(
             TourPurchaseTokenSeed.OtherAuthorsRiverInAnalyticsPeriod, river.Id, river.AuthorId, riverReferral, 20), collection, riverCampaign)!;
+        var otherCollection = PartnerCollectionSeed.OtherPartnersHistoricalRiver;
+        var otherReferral = new PartnerReferral(otherCollection.PartnerId, otherCollection.Id, riverCampaign.Id);
+        OtherPartnersRiverInPeriod = eligibility.Record(new ReferredTourPurchase(
+            TourPurchaseTokenSeed.OtherAuthorsRiverInAnalyticsPeriod, river.Id, river.AuthorId, otherReferral, 20), otherCollection, riverCampaign)!;
     }
 
     public static PartnerSale[] All =>

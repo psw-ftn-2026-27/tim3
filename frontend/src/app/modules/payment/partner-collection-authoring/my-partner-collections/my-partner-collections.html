@@ -1,10 +1,15 @@
 <div class="stack">
   <header class="page-head">
     <h1>My Partner Collections</h1>
-    @if (collections.hasValue() && collections.value().totalCount > 0 && !creating()) {
-      <button class="button button--primary" type="button" [disabled]="pending()" (click)="openDraftForm()">
-        Create Collection
-      </button>
+    @if (collections.hasValue()) {
+      <div class="page-actions">
+        <a class="button" routerLink="/payment/partner-collections/analytics">Partner performance</a>
+        @if (collections.value().totalCount > 0 && !creating()) {
+          <button class="button button--primary" type="button" [disabled]="pending()" (click)="openDraftForm()">
+            Create Collection
+          </button>
+        }
+      </div>
     }
   </header>
 

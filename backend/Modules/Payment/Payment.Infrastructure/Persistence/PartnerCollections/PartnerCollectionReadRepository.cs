@@ -32,6 +32,14 @@ internal sealed class PartnerCollectionReadRepository : IPartnerCollectionReadRe
         return new PageResult<PartnerCollectionSummaryDto>(items, totalCount);
     }
 
+    public Task<Dictionary<Guid, string>> GetNamesAsync(Guid partnerId, IReadOnlyCollection<Guid> collectionIds)
+    {
+        return _dbContext.PartnerCollections
+            .Where(collection => collection.PartnerId == partnerId && collectionIds.Contains(collection.Id))
+            .Select(collection => new { collection.Id, collection.Name })
+            .ToDictionaryAsync(collection => collection.Id, collection => collection.Name);
+    }
+
     public Task<PartnerCollectionDto?> GetDetailsAsync(Guid collectionId, Guid partnerId)
     {
         return ReadCollectionAsync(_dbContext.PartnerCollections

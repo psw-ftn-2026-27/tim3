@@ -1,4 +1,6 @@
 using Payment.Domain.PartnerCollections;
+using Payment.Domain.PartnerSales;
+using Payment.Domain.ShoppingCarts;
 using Shared.Tests;
 
 namespace Payment.Tests.Integration.Seeds;
@@ -14,6 +16,8 @@ internal static class PartnerCollectionSeed
     public static readonly PartnerCollection Withdrawn;
     public static readonly PartnerCollection PublishedSummit;
     public static readonly PartnerCollection HistoricalRecommendations;
+    public static readonly (PartnerCollection Collection, PartnerSale PriorSale) WithdrawnHistoricCity;
+    public static readonly PartnerCollection OtherPartnersHistoricalRiver;
 
     static PartnerCollectionSeed()
     {
@@ -58,6 +62,23 @@ internal static class PartnerCollectionSeed
         selection.AddRecommendation(HistoricalRecommendations, ProductSeed.CityWalk, PartnerCampaignSeed.AnalyticsCity, true, historicalDate);
         selection.AddRecommendation(HistoricalRecommendations, ProductSeed.OtherAuthorRiverWalk, PartnerCampaignSeed.AnalyticsRiver, true, historicalDate);
         HistoricalRecommendations.Publish();
+
+        var city = ProductSeed.CityWalk;
+        var cityCampaign = PartnerCampaignSeed.AnalyticsCity;
+        var formerCity = new PartnerCollection(WellKnownUsers.Explorer, "Former historic city walks", "An older city collection.");
+        selection.AddRecommendation(formerCity, city, cityCampaign, true, historicalDate);
+        formerCity.Publish();
+        var referral = new PartnerReferral(formerCity.PartnerId, formerCity.Id, cityCampaign.Id);
+        var purchase = new ReferredTourPurchase(
+            TourPurchaseTokenSeed.CityInAnalyticsPeriod, city.Id, city.AuthorId, referral, 20);
+        var sale = new PartnerSaleEligibility().Record(purchase, formerCity, cityCampaign)!;
+        formerCity.Withdraw();
+        WithdrawnHistoricCity = (formerCity, sale);
+
+        OtherPartnersHistoricalRiver = new PartnerCollection(WellKnownUsers.SecondExplorer, "River history", "Walks by another partner.");
+        selection.AddRecommendation(OtherPartnersHistoricalRiver, ProductSeed.OtherAuthorRiverWalk,
+            PartnerCampaignSeed.AnalyticsRiver, true, historicalDate);
+        OtherPartnersHistoricalRiver.Publish();
     }
 
     public static PartnerCollection[] All =>

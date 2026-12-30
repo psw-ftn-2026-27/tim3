@@ -25,6 +25,18 @@ internal sealed class PartnerSaleRepository : IPartnerSaleRepository
         return sales.ToListAsync();
     }
 
+    public Task<List<PartnerSale>> GetByPartnerAsync(Guid partnerId, DateTime start, DateTime endExclusive, Guid? collectionId)
+    {
+        var sales = _dbContext.PartnerSales.AsNoTracking()
+            .Where(sale => sale.PartnerId == partnerId && sale.PurchasedAt >= start && sale.PurchasedAt < endExclusive);
+        if (collectionId is Guid selectedCollection)
+        {
+            sales = sales.Where(sale => sale.CollectionId == selectedCollection);
+        }
+
+        return sales.ToListAsync();
+    }
+
     public void Add(PartnerSale sale)
     {
         _dbContext.PartnerSales.Add(sale);

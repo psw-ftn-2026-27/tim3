@@ -341,6 +341,19 @@ export interface PartnerCampaignProductDto {
 
 export type PartnerCollectionStatus = 'Draft' | 'Published' | 'Withdrawn';
 
+export interface PartnerPerformanceDto {
+  soldTourCount: number;
+  commissionInEc: number;
+  collections: PageResult<PartnerCollectionPerformanceDto>;
+}
+
+export interface PartnerCollectionPerformanceDto {
+  collectionId: string;
+  name: string;
+  soldTourCount: number;
+  commissionInEc: number;
+}
+
 export interface SavePartnerCollectionDto {
   name: string;
   description: string;
