@@ -22,6 +22,7 @@ using Payment.Application.PartnerCollectionBrowsing;
 using Payment.Application.PartnerCollections;
 using Payment.Application.PartnerSales;
 using Payment.Application.Products;
+using Payment.Application.Sales;
 using Payment.Application.CartGiftCard;
 using Payment.Application.ShoppingCart;
 using Payment.Application.TourOffering;
@@ -45,6 +46,7 @@ using Payment.Infrastructure.Persistence.PartnerCampaigns;
 using Payment.Infrastructure.Persistence.PartnerCollections;
 using Payment.Infrastructure.Persistence.PartnerSales;
 using Payment.Infrastructure.Persistence.Products;
+using Payment.Infrastructure.Persistence.Sales;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
 using Payment.Infrastructure.Persistence.Trials;
@@ -125,6 +127,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<TourTrialQueries>();
         services.AddScoped<TrialConversionStats>();
         services.AddScoped<TrialAnalyticsQueries>();
+        services.AddScoped<ISaleRepository, SaleRepository>();
 
         return services;
     }

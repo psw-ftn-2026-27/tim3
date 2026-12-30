@@ -49,6 +49,50 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Buying_a_tour_of_an_author_without_a_wallet_stores_the_sale_and_a_new_wallet_with_the_earnings()
+    {
+        var cart = ShoppingCartSeed.FundedCheckoutCart;
+        var sold = ProductSeed.CityWalk;
+        using var client = Factory.CreateClientFor(cart.UserId, "explorer");
+
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var sale = await context.Sales.SingleAsync(row => row.BuyerId == cart.UserId);
+        sale.ProductId.Should().Be(sold.Id);
+        sale.AuthorId.Should().Be(sold.AuthorId);
+        sale.Split.PaidInEc.Should().Be(sold.PriceInEc);
+        var authorWallet = await context.Wallets.Include(row => row.Transactions).SingleAsync(row => row.UserId == sold.AuthorId);
+        authorWallet.Balance.Should().Be(sale.Split.AuthorShareInEc);
+        var earnings = authorWallet.Transactions.Should().ContainSingle().Which;
+        earnings.Kind.Should().Be(WalletTransactionKind.SaleEarnings);
+        earnings.Amount.Should().Be(sale.Split.AuthorShareInEc);
+        earnings.SaleId.Should().Be(sale.Id);
+    }
+
+    [Fact]
+    public async Task Buying_a_tour_of_an_author_with_a_wallet_adds_the_earnings_and_keeps_the_earlier_history()
+    {
+        var cart = ShoppingCartSeed.CartWithTriedRiverWalk;
+        var sold = ProductSeed.OtherAuthorRiverWalk;
+        var authorWallet = WalletSeed.ExplorerWalletWithDeposit;
+        using var client = Factory.CreateClientFor(cart.UserId, "explorer");
+
+        var response = await client.PostAsJsonAsync(CheckoutUrl, await SeenCheckoutAsync(client, cart.TotalInEc));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var context = Factory.CreateContext<PaymentDbContext>();
+        var sale = await context.Sales.SingleAsync(row => row.BuyerId == cart.UserId);
+        sale.ProductId.Should().Be(sold.Id);
+        var savedWallet = await context.Wallets.Include(row => row.Transactions).SingleAsync(row => row.Id == authorWallet.Id);
+        savedWallet.Balance.Should().Be(authorWallet.Balance + sale.Split.AuthorShareInEc);
+        savedWallet.Transactions.Should().Contain(authorWallet.Transactions);
+        savedWallet.Transactions.Should().ContainSingle(row => row.Kind == WalletTransactionKind.SaleEarnings)
+            .Which.SaleId.Should().Be(sale.Id);
+    }
+
+    [Fact]
     public async Task A_free_purchase_without_a_wallet_records_zero_and_grants_ownership()
     {
         var cart = ShoppingCartSeed.FreeCheckoutCart;
@@ -318,6 +362,7 @@ public sealed class ShoppingCartCheckoutTests : BaseIntegrationTest
 
         var tokens = await context.TourPurchaseTokens.Where(row => row.BuyerId == cart.UserId).ToListAsync();
         tokens.Should().BeEquivalentTo(TourPurchaseTokenSeed.All.Where(row => row.BuyerId == cart.UserId));
+        (await context.Sales.AnyAsync(row => row.BuyerId == cart.UserId)).Should().BeFalse();
     }
 
     private async Task AssertGiftCardNotRedeemedAsync(GiftCard giftCard)

@@ -1,7 +1,9 @@
 using Payment.Domain.BundlePurchases;
 using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
+using Payment.Domain.PartnerSales;
 using Payment.Domain.Products;
+using Payment.Domain.Sales;
 using Payment.Domain.TourPurchases;
 using Payment.Domain.Trials;
 using Payment.Domain.Wallets;
@@ -83,13 +85,16 @@ public sealed class CartPurchasing
         var bundles = new List<BundlePurchase>();
         var referredTours = new List<ReferredTourPurchase>();
         var charges = new List<PurchaseCharge>();
+        var paidItems = new List<(OrderItem Item, int PaidInEc)>();
         foreach (var item in cart.Items)
         {
             var allocation = price.Coupons.AppliedTo(item.ProductId);
             var discount = allocation?.DiscountInEc ?? 0;
             var personalized = price.PersonalizedPrices[item.ProductId];
-            charges.Add(new PurchaseCharge(
-                item.TourId, item.BundleId, personalized, discount, price.GiftCardOn(item.ProductId)));
+            var charge = new PurchaseCharge(
+                item.TourId, item.BundleId, personalized, discount, price.GiftCardOn(item.ProductId));
+            charges.Add(charge);
+            paidItems.Add((item, charge.PaidInEc));
             if (item.BundleId is Guid bundleId)
             {
                 bundles.Add(new BundlePurchase(cart.UserId, bundleId, personalized - discount, purchasedAt, allocation?.CouponId));
@@ -114,9 +119,35 @@ public sealed class CartPurchasing
             giftCard!.Redeem(cart.UserId, purchasedAt);
         }
 
+        var sales = paidItems.Where(paid => paid.PaidInEc > 0)
+            .Select(paid => new Sale(paid.Item.ProductId, paid.Item.AuthorId, cart.UserId, paid.PaidInEc, purchasedAt))
+            .ToList();
         ConvertActiveTrials(cart.UserId, tokens, trials, purchasedAt);
         cart.ClearAfterPurchase();
-        return new CartPurchase(tokens, bundles, referredTours);
+        return new CartPurchase(tokens, bundles, referredTours, sales);
+    }
+
+    // Sale P1: a partner's commission comes out of the author's share, so the buyer's payment is
+    // shared among the author, the partner and the platform. The buyer was charged at checkout,
+    // before the earnings are added, so an author buying their own tour cannot pay with the
+    // earnings from the same purchase. A product paid 0 EC has no sale.
+    public void PayEarnings(
+        CartPurchase purchase, IReadOnlyCollection<PartnerSale> partnerSales, Wallet buyerWallet,
+        IReadOnlyCollection<Wallet> authorWallets)
+    {
+        foreach (var sale in purchase.Sales)
+        {
+            if (partnerSales.SingleOrDefault(partnerSale => partnerSale.ProductId == sale.ProductId) is { } partnerSale)
+            {
+                sale.PayPartnerCommission(partnerSale);
+            }
+
+            var authorWallet = sale.AuthorId == buyerWallet.UserId
+                ? buyerWallet
+                : authorWallets.SingleOrDefault(candidate => candidate.UserId == sale.AuthorId)
+                    ?? throw new DomainException("The author's wallet is missing.");
+            authorWallet.ReceiveSaleEarnings(sale);
+        }
     }
 
     // P1: the buyer's trial of a bought tour that is still active becomes converted.

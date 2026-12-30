@@ -1,4 +1,5 @@
 using Payment.Domain.PartnerSales;
+using Payment.Domain.Sales;
 using Shared.Domain;
 
 namespace Payment.Domain.Wallets;
@@ -15,6 +16,7 @@ public sealed class WalletTransaction : Entity
     public Guid? PartnerSaleId { get; private set; }
     public int DiscountInEc { get; private set; }
     public int GiftCardInEc { get; private set; }
+    public Guid? SaleId { get; private set; }
 
     private WalletTransaction() { }
 
@@ -48,5 +50,14 @@ public sealed class WalletTransaction : Entity
         OccurredAt = sale.PurchasedAt;
         PartnerSaleId = sale.Id;
         TourId = sale.TourId;
+    }
+
+    // The product's name and the paid amount are read from the sale, not copied here.
+    internal WalletTransaction(Sale sale) : base(Guid.NewGuid())
+    {
+        Amount = sale.Split.AuthorShareInEc;
+        OccurredAt = sale.SoldAt;
+        Kind = WalletTransactionKind.SaleEarnings;
+        SaleId = sale.Id;
     }
 }

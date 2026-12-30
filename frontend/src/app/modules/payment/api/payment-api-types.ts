@@ -1,11 +1,7 @@
 import { PageResult } from '../../../shared/api/page-result';
 
 export type WalletTransactionKind =
-  | 'Deposit'
-  | 'Reversal'
-  | 'Purchase'
-  | 'GiftCardPurchase'
-  | 'PartnerCommission';
+  'Deposit' | 'Reversal' | 'Purchase' | 'GiftCardPurchase' | 'PartnerCommission' | 'SaleEarnings';
 
 export interface WalletTransactionDto {
   id: string;
@@ -17,6 +13,10 @@ export interface WalletTransactionDto {
   giftCardInEc: number;
   bundleId: string | null;
   isReversed: boolean;
+  productName: string | null;
+  paidInEc: number | null;
+  authorSharePercent: number | null;
+  partnerCommissionInEc: number | null;
 }
 
 export interface WalletDto {

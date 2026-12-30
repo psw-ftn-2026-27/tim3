@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.Wallets;
+using Payment.Domain.Sales;
 using Payment.Domain.Wallets;
 using Shared.Domain;
 
@@ -22,21 +23,25 @@ internal sealed class WalletReadRepository : IWalletReadRepository
             .ToDictionaryAsync(wallet => wallet.UserId, wallet => wallet.Balance);
     }
 
-    public Task<WalletDto?> GetByUserIdAsync(Guid userId, int page, int pageSize)
+    public async Task<WalletDto?> GetByUserIdAsync(Guid userId, int page, int pageSize)
     {
         var offset = (int)Math.Min((page - 1L) * pageSize, int.MaxValue);
 
-        return _dbContext.Wallets
+        var wallet = await _dbContext.Wallets
             .Where(wallet => wallet.UserId == userId)
-            .Select(wallet => new WalletDto(
+            .Select(wallet => new
+            {
                 wallet.Balance,
-                new PageResult<WalletTransactionDto>(
-                    wallet.Transactions
-                        .OrderByDescending(transaction => transaction.OccurredAt)
-                        .ThenBy(transaction => transaction.Id)
-                        .Skip(offset)
-                        .Take(pageSize)
-                        .Select(transaction => new WalletTransactionDto(
+                Count = wallet.Transactions.Count,
+                Transactions = wallet.Transactions
+                    .OrderByDescending(transaction => transaction.OccurredAt)
+                    .ThenBy(transaction => transaction.Id)
+                    .Skip(offset)
+                    .Take(pageSize)
+                    .Select(transaction => new
+                    {
+                        transaction.SaleId,
+                        Row = new WalletTransactionDto(
                             transaction.Id,
                             transaction.Amount,
                             transaction.OccurredAt,
@@ -48,11 +53,52 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                             transaction.Kind == WalletTransactionKind.Deposit &&
                             wallet.Transactions.Any(reversal =>
                                 reversal.Kind == WalletTransactionKind.Reversal &&
-                                reversal.OriginalDepositId == transaction.Id)))
-                        .ToList(),
-                    wallet.Transactions.Count)))
+                                reversal.OriginalDepositId == transaction.Id),
+                            null,
+                            null,
+                            null)
+                    })
+                    .ToList()
+            })
             .SingleOrDefaultAsync();
+        if (wallet is null)
+        {
+            return null;
+        }
+
+        var sales = await GetSoldProductsAsync(
+            wallet.Transactions.Where(row => row.SaleId != null).Select(row => row.SaleId!.Value).ToList());
+        var rows = wallet.Transactions
+            .Select(row => row.SaleId is Guid saleId && sales.TryGetValue(saleId, out var sale) ? WithSale(row.Row, sale) : row.Row)
+            .ToList();
+        return new WalletDto(wallet.Balance, new PageResult<WalletTransactionDto>(rows, wallet.Count));
     }
+
+    // The product of a bundle has an empty TourId, so its BundleId decides what was sold.
+    private static WalletTransactionDto WithSale(WalletTransactionDto row, SoldProduct sale)
+    {
+        return row with
+        {
+            TourId = sale.BundleId is null ? sale.TourId : null,
+            BundleId = sale.BundleId,
+            ProductName = sale.Name,
+            PaidInEc = sale.PaidInEc,
+            AuthorSharePercent = RevenueSplit.AuthorSharePercent,
+            PartnerCommissionInEc = sale.PartnerCommissionInEc
+        };
+    }
+
+    private Task<Dictionary<Guid, SoldProduct>> GetSoldProductsAsync(List<Guid> saleIds)
+    {
+        return _dbContext.Sales
+            .Where(sale => saleIds.Contains(sale.Id))
+            .Join(_dbContext.Products, sale => sale.ProductId, product => product.Id, (sale, product) =>
+                new SoldProduct(sale.Id, product.Name, product.TourId, product.BundleId, sale.Split.PaidInEc,
+                    sale.Split.PartnerCommissionInEc))
+            .ToDictionaryAsync(sale => sale.SaleId);
+    }
+
+    private sealed record SoldProduct(Guid SaleId, string Name, Guid TourId, Guid? BundleId, int PaidInEc, int PartnerCommissionInEc);
 
     // A purchase takes a negative amount from the wallet, and the gift card covers the rest of the discounted price.
     public Task<Dictionary<DateOnly, int>> GetRevenueByDayAsync(DateOnly from, DateOnly to)

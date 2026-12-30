@@ -204,7 +204,12 @@ public sealed class PartnerCheckoutTests : BaseIntegrationTest
         credit.Amount.Should().Be(12);
         credit.PartnerSaleId.Should().Be(sale.Id);
         credit.OccurredAt.Should().Be(sale.PurchasedAt);
-        (await db.Wallets.AnyAsync(row => row.UserId == product.AuthorId)).Should().BeFalse();
+        var authorSale = await db.Sales.SingleAsync(row => row.ProductId == product.Id);
+        authorSale.Split.PartnerCommissionInEc.Should().Be(12);
+        authorSale.Split.AuthorShareInEc.Should().Be(56);
+        (authorSale.Split.AuthorShareInEc + sale.CommissionInEc + authorSale.Split.PlatformShareInEc)
+            .Should().Be(sale.FinalPriceInEc);
+        (await db.Wallets.SingleAsync(row => row.UserId == product.AuthorId)).Balance.Should().Be(56);
     }
 
     private static async Task AssertCheckoutUnchangedAsync(PaymentDbContext db, Cart cart, Wallet wallet, GiftCard? giftCard = null)
