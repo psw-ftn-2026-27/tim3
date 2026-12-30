@@ -1,0 +1,45 @@
+<section class="stack">
+  <h2>Conquest</h2>
+
+  @if (conquest(); as current) {
+    <p>
+      <span class="badge">
+        {{ current.isForConquest ? 'Used for conquest' : 'Not used for conquest' }}
+      </span>
+    </p>
+
+    @if (!hasLocation()) {
+      <p>The quiz has no saved location. Add one first to use the quiz for conquest.</p>
+    } @else if (current.neighbourhoodName) {
+      <p>Neighbourhood of the saved location: {{ current.neighbourhoodName }}</p>
+    } @else {
+      <p>The saved location is not in any neighbourhood.</p>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    @if (inChain()) {
+      <p class="meta">A challenge in a chain cannot be used for conquest.</p>
+    } @else if (current.isForConquest) {
+      <button class="button" type="button" [disabled]="pending()" (click)="remove.emit()">
+        Remove from conquest
+      </button>
+    } @else {
+      <button class="button" type="button" [disabled]="pending()" (click)="use.emit()">
+        Use for conquest
+      </button>
+    }
+  } @else if (loading()) {
+    <p class="loading">Loading conquest data...</p>
+  } @else {
+    <div class="empty-state" role="alert">
+      <h3>Could not load the conquest data</h3>
+      <p>Something went wrong on our side. Try again in a moment.</p>
+      <div class="empty-state-actions">
+        <button class="button" type="button" (click)="retry.emit()">Try again</button>
+      </div>
+    </div>
+  }
+</section>

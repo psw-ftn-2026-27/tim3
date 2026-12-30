@@ -1,5 +1,6 @@
 using Games.Application.Chains;
 using Games.Application.CompetitionAuthoring;
+using Games.Application.ConquestChallengeAuthoring;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;
 using Games.Application.Quizzes;
@@ -96,6 +97,32 @@ internal sealed class QuizReadRepository : IQuizReadRepository
                 quiz.Location == null ? null : quiz.Location.Latitude,
                 quiz.Location == null ? null : quiz.Location.Longitude))
             .ToListAsync();
+    }
+
+    public Task<LocatedQuizDto?> GetLocatedAsync(Guid id)
+    {
+        return ProjectToLocated(_dbContext.Quizzes.Where(quiz => quiz.Id == id)).FirstOrDefaultAsync();
+    }
+
+    public Task<List<LocatedQuizDto>> GetForConquestAsync()
+    {
+        var quizzes = _dbContext.Quizzes
+            .Where(quiz => quiz.IsForConquest)
+            .OrderBy(quiz => quiz.Details.Title)
+            .ThenBy(quiz => quiz.Id);
+
+        return ProjectToLocated(quizzes).ToListAsync();
+    }
+
+    private static IQueryable<LocatedQuizDto> ProjectToLocated(IQueryable<Quiz> quizzes)
+    {
+        return quizzes
+            .Select(quiz => new LocatedQuizDto(
+                quiz.Id,
+                quiz.Details.Title,
+                quiz.Status,
+                quiz.IsForConquest,
+                quiz.Location == null ? null : new LocationDto(quiz.Location.Latitude, quiz.Location.Longitude)));
     }
 
     private static IQueryable<QuizDto> ProjectToDtos(IQueryable<Quiz> quizzes)

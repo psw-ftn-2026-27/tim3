@@ -389,6 +389,89 @@ public class QuizTests
     }
 
     [Fact]
+    public void Quiz_in_a_chain_cannot_be_used_for_conquest()
+    {
+        var details = new QuizDetails("Petrovaradinska tvrđava", "Pitanja o tvrđavi.", 50);
+        var quiz = new Quiz(WellKnownUsers.Administrator, details, new ChainMembership(ChainKind.ThematicChallenge, Guid.NewGuid()));
+        quiz.UpdateDetails(details, new Location(45.2517, 19.8616));
+
+        var use = () => quiz.UseForConquest();
+
+        use.Should().Throw<DomainException>();
+        quiz.IsForConquest.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Quiz_without_a_location_cannot_be_used_for_conquest()
+    {
+        var quiz = CreateQuiz();
+
+        var use = () => quiz.UseForConquest();
+
+        use.Should().Throw<DomainException>();
+        quiz.IsForConquest.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Archived_quiz_cannot_be_used_for_conquest()
+    {
+        var quiz = CreateArchivedQuiz();
+
+        var use = () => quiz.UseForConquest();
+
+        use.Should().Throw<DomainException>();
+        quiz.IsForConquest.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(QuizStatus.Draft)]
+    [InlineData(QuizStatus.Published)]
+    [InlineData(QuizStatus.Retired)]
+    public void Draft_published_or_retired_quiz_with_a_location_can_be_used_for_conquest(QuizStatus status)
+    {
+        var quiz = CreateQuizIn(status);
+
+        quiz.UseForConquest();
+
+        quiz.IsForConquest.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Location_of_a_quiz_used_for_conquest_cannot_be_removed()
+    {
+        var quiz = CreateQuizIn(QuizStatus.Draft);
+        quiz.UseForConquest();
+
+        var update = () => quiz.UpdateDetails(new QuizDetails("Sahat kula", "Pitanja o kuli.", 50), null);
+
+        update.Should().Throw<DomainException>();
+        quiz.Location.Should().NotBeNull();
+        quiz.Details.Title.Should().Be("Petrovaradinska tvrđava");
+    }
+
+    [Fact]
+    public void Archiving_a_quiz_removes_it_from_conquest()
+    {
+        var quiz = CreateRetiredQuiz();
+        quiz.UseForConquest();
+
+        quiz.Archive();
+
+        quiz.IsForConquest.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Published_quiz_can_be_removed_from_conquest()
+    {
+        var quiz = CreatePublishedQuiz();
+        quiz.UseForConquest();
+
+        quiz.RemoveFromConquest();
+
+        quiz.IsForConquest.Should().BeFalse();
+    }
+
+    [Fact]
     public void Quiz_in_a_competition_cannot_award_experience_of_its_own()
     {
         var competition = new ChainMembership(ChainKind.Competition, Guid.NewGuid());

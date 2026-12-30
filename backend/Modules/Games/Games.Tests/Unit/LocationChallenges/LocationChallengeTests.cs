@@ -65,6 +65,18 @@ public class LocationChallengeTests
     }
 
     [Fact]
+    public void Challenge_in_a_chain_cannot_be_used_for_conquest()
+    {
+        var thematicChallenge = new ChainMembership(ChainKind.ThematicChallenge, Guid.NewGuid());
+        var challenge = new LocationChallenge("Tajne tvrđave", FortressGate, 300, CreateHiddenPoints(), thematicChallenge);
+
+        var use = () => challenge.UseForConquest();
+
+        use.Should().Throw<DomainException>();
+        challenge.IsForConquest.Should().BeFalse();
+    }
+
+    [Fact]
     public void Challenge_in_a_competition_cannot_award_experience_of_its_own()
     {
         var competition = new ChainMembership(ChainKind.Competition, Guid.NewGuid());

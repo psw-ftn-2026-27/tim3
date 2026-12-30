@@ -1,10 +1,13 @@
 using Games.Application.Chains;
 using Games.Application.CompetitionAuthoring;
+using Games.Application.ConquestChallengeAuthoring;
 using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallenges;
+using Games.Application.Quizzes;
 using Games.Application.ThematicChallengeAuthoring;
 using Games.Application.ThematicChallenges;
 using Games.Domain.Chains;
+using Games.Domain.LocationChallenges;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 
@@ -85,5 +88,31 @@ internal sealed class LocationChallengeReadRepository : ILocationChallengeReadRe
                 locationChallenge.StartLocation.Latitude,
                 locationChallenge.StartLocation.Longitude))
             .ToListAsync();
+    }
+
+    public Task<LocatedLocationChallengeDto?> GetLocatedAsync(Guid id)
+    {
+        return ProjectToLocated(_dbContext.LocationChallenges.Where(locationChallenge => locationChallenge.Id == id))
+            .FirstOrDefaultAsync();
+    }
+
+    public Task<List<LocatedLocationChallengeDto>> GetForConquestAsync()
+    {
+        var locationChallenges = _dbContext.LocationChallenges
+            .Where(locationChallenge => locationChallenge.IsForConquest)
+            .OrderBy(locationChallenge => locationChallenge.Name)
+            .ThenBy(locationChallenge => locationChallenge.Id);
+
+        return ProjectToLocated(locationChallenges).ToListAsync();
+    }
+
+    private static IQueryable<LocatedLocationChallengeDto> ProjectToLocated(IQueryable<LocationChallenge> locationChallenges)
+    {
+        return locationChallenges
+            .Select(locationChallenge => new LocatedLocationChallengeDto(
+                locationChallenge.Id,
+                locationChallenge.Name,
+                locationChallenge.IsForConquest,
+                new LocationDto(locationChallenge.StartLocation.Latitude, locationChallenge.StartLocation.Longitude)));
     }
 }

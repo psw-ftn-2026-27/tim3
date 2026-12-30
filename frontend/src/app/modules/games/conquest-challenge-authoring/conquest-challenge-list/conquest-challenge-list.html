@@ -1,0 +1,21 @@
+@if (quizzes().length === 0 && locationChallenges().length === 0) {
+  <p class="empty">No challenges for conquest here.</p>
+} @else {
+  <ul class="challenges">
+    @for (quiz of quizzes(); track quiz.id) {
+      <li>
+        <a [routerLink]="['/games/quizzes', quiz.id]">{{ quiz.title }}</a>
+        <span class="meta">Quiz</span>
+        <span class="badge">{{ quiz.status }}</span>
+      </li>
+    }
+    @for (challenge of locationChallenges(); track challenge.id) {
+      <li>
+        <a [routerLink]="['/games/location-challenges', challenge.id, 'edit']">
+          {{ challenge.name }}
+        </a>
+        <span class="meta">Location challenge</span>
+      </li>
+    }
+  </ul>
+}

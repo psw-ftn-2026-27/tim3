@@ -3,6 +3,7 @@ import { SelectClub } from './club-selecting/select-club/select-club';
 import { CompetitionList } from './competition-authoring/competition-list/competition-list';
 import { CreateCompetition } from './competition-authoring/create-competition/create-competition';
 import { EditCompetition } from './competition-authoring/edit-competition/edit-competition';
+import { ConquestOverview } from './conquest-challenge-authoring/conquest-overview/conquest-overview';
 import { MyProgress } from './experience-progress/my-progress/my-progress';
 import { GamesHome } from './games-home/games-home';
 import { CreateLocationChallenge } from './location-challenge-authoring/create-location-challenge/create-location-challenge';
@@ -26,6 +27,7 @@ export const gamesRoutes: Routes = [
   { path: '', component: GamesHome, data: { startTab: 'quizzes' } },
   { path: 'progress', component: MyProgress },
   { path: 'club-selection', component: SelectClub },
+  { path: 'conquest', component: ConquestOverview },
   { path: 'quizzes', component: AllQuizzes },
   { path: 'quizzes/create', component: CreateQuiz },
   { path: 'quizzes/:id', component: EditQuiz },
