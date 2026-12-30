@@ -1,0 +1,150 @@
+diff --git a/backend/Modules/Payment/Payment.Application/SubscriptionSettlement/SubscriptionSettlementService.cs b/backend/Modules/Payment/Payment.Application/SubscriptionSettlement/SubscriptionSettlementService.cs
+index 8b00542d..65e4c132 100644
+--- a/backend/Modules/Payment/Payment.Application/SubscriptionSettlement/SubscriptionSettlementService.cs
++++ b/backend/Modules/Payment/Payment.Application/SubscriptionSettlement/SubscriptionSettlementService.cs
+@@ -57,10 +57,9 @@ public sealed class SubscriptionSettlementService
+     }
+ 
+     // The ended Epic periods are paid out first, then the subscription is renewed if it is due, and
+-    // both are saved together.
+-    public async Task SettleAsync(Guid subscriptionId)
++    // both are saved together. The job passes the current moment; a test can pass a later one.
++    public async Task SettleAsync(Guid subscriptionId, DateTime now)
+     {
+-        var now = DateTime.UtcNow;
+         var subscription = await _subscriptions.GetByIdAsync(subscriptionId)
+             ?? throw new NotFoundException("The subscription does not exist.");
+         var periods = subscription.EndedEpicPeriodsToPayOutAt(now);
+diff --git a/backend/Modules/Payment/Payment.Infrastructure/Subscriptions/SubscriptionSettlementJob.cs b/backend/Modules/Payment/Payment.Infrastructure/Subscriptions/SubscriptionSettlementJob.cs
+index ca617cfe..1985df23 100644
+--- a/backend/Modules/Payment/Payment.Infrastructure/Subscriptions/SubscriptionSettlementJob.cs
++++ b/backend/Modules/Payment/Payment.Infrastructure/Subscriptions/SubscriptionSettlementJob.cs
+@@ -56,7 +56,7 @@ internal sealed class SubscriptionSettlementJob : BackgroundService
+             try
+             {
+                 using var scope = _scopeFactory.CreateScope();
+-                await scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>().SettleAsync(subscriptionId);
++                await scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>().SettleAsync(subscriptionId, DateTime.UtcNow);
+             }
+             catch (Exception exception)
+             {
+diff --git a/backend/Modules/Payment/Payment.Tests/Integration/Seeds/EpicPayoutSeed.cs b/backend/Modules/Payment/Payment.Tests/Integration/Seeds/EpicPayoutSeed.cs
+index b071db27..841f4751 100644
+--- a/backend/Modules/Payment/Payment.Tests/Integration/Seeds/EpicPayoutSeed.cs
++++ b/backend/Modules/Payment/Payment.Tests/Integration/Seeds/EpicPayoutSeed.cs
+@@ -13,11 +13,18 @@ namespace Payment.Tests.Integration.Seeds;
+ internal static class EpicPayoutSeed
+ {
+     public static readonly Guid SubscriberId = Guid.Parse("40000000-0000-0000-0000-000000000008");
++    public static readonly Guid SubscriberInTheMonthId = Guid.Parse("40000000-0000-0000-0000-000000000010");
+ 
+     public static readonly Wallet SubscriberWallet;
+     public static readonly Subscription Epic;
+     public static readonly TourExecution CityWalkAfterTheMonth;
+ 
++    // A second subscriber whose month began yesterday walks City walk now, so in the month. The test
++    // settles it after the month by passing a later moment.
++    public static readonly Wallet SubscriberInTheMonthWallet;
++    public static readonly Subscription EpicWalkedInTheMonth;
++    public static readonly TourExecution CityWalkInTheMonth;
++
+     static EpicPayoutSeed()
+     {
+         var prices = SubscriptionPricesSeed.Current;
+@@ -33,9 +40,19 @@ internal static class EpicPayoutSeed
+ 
+         CityWalkAfterTheMonth = new TourExecution(SubscriberId, CheckoutTourSeed.CityWalk.Id, new GeoLocation(45.24, 19.85));
+         CityWalkAfterTheMonth.ReachKeyPoint(CheckoutTourSeed.CityWalk.KeyPoints[0].Id, false);
++
++        var yesterday = now.AddDays(-1);
++        SubscriberInTheMonthWallet = new Wallet(SubscriberInTheMonthId);
++        SubscriberInTheMonthWallet.Deposit(2 * prices.EpicInEc, WellKnownUsers.Administrator, yesterday.AddDays(-1));
++        EpicWalkedInTheMonth = new Subscription(SubscriberInTheMonthId);
++        new SubscriptionPurchase().Subscribe(
++            EpicWalkedInTheMonth, SubscriberInTheMonthWallet, prices, SubscriptionTier.Epic, prices.EpicInEc, yesterday);
++
++        CityWalkInTheMonth = new TourExecution(SubscriberInTheMonthId, CheckoutTourSeed.CityWalk.Id, new GeoLocation(45.24, 19.85));
++        CityWalkInTheMonth.ReachKeyPoint(CheckoutTourSeed.CityWalk.KeyPoints[0].Id, false);
+     }
+ 
+-    public static object[] All => [SubscriberWallet, Epic];
++    public static object[] All => [SubscriberWallet, Epic, SubscriberInTheMonthWallet, EpicWalkedInTheMonth];
+ 
+-    public static object[] Runs => [CityWalkAfterTheMonth];
++    public static object[] Runs => [CityWalkAfterTheMonth, CityWalkInTheMonth];
+ }
+diff --git a/backend/Modules/Payment/Payment.Tests/Integration/SubscriptionSettlement/SubscriptionSettlementTests.cs b/backend/Modules/Payment/Payment.Tests/Integration/SubscriptionSettlement/SubscriptionSettlementTests.cs
+index 1e9aa244..99b00a24 100644
+--- a/backend/Modules/Payment/Payment.Tests/Integration/SubscriptionSettlement/SubscriptionSettlementTests.cs
++++ b/backend/Modules/Payment/Payment.Tests/Integration/SubscriptionSettlement/SubscriptionSettlementTests.cs
+@@ -2,6 +2,7 @@ using FluentAssertions;
+ using Microsoft.EntityFrameworkCore;
+ using Microsoft.Extensions.DependencyInjection;
+ using Payment.Application.SubscriptionSettlement;
++using Payment.Domain.SubscriptionPayouts;
+ using Payment.Domain.Subscriptions;
+ using Payment.Infrastructure.Persistence;
+ using Payment.Tests.Integration.Seeds;
+@@ -33,7 +34,7 @@ public sealed class SubscriptionSettlementTests : BaseIntegrationTest
+         using var scope = Factory.Services.CreateScope();
+         var settlement = scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>();
+ 
+-        await settlement.SettleAsync(SubscriptionSeed.DueRare.Id);
++        await settlement.SettleAsync(SubscriptionSeed.DueRare.Id, DateTime.UtcNow);
+ 
+         using var context = Factory.CreateContext<PaymentDbContext>();
+         var renewed = await context.Subscriptions.Include(row => row.Periods).SingleAsync(row => row.Id == SubscriptionSeed.DueRare.Id);
+@@ -49,7 +50,7 @@ public sealed class SubscriptionSettlementTests : BaseIntegrationTest
+         using var scope = Factory.Services.CreateScope();
+         var settlement = scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>();
+ 
+-        await settlement.SettleAsync(SubscriptionSeed.DueCancelled.Id);
++        await settlement.SettleAsync(SubscriptionSeed.DueCancelled.Id, DateTime.UtcNow);
+ 
+         using var context = Factory.CreateContext<PaymentDbContext>();
+         var subscription = await context.Subscriptions.Include(row => row.Periods).SingleAsync(row => row.Id == SubscriptionSeed.DueCancelled.Id);
+@@ -63,7 +64,7 @@ public sealed class SubscriptionSettlementTests : BaseIntegrationTest
+         using var scope = Factory.Services.CreateScope();
+         var settlement = scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>();
+ 
+-        await settlement.SettleAsync(SubscriptionSeed.DueWithoutEc.Id);
++        await settlement.SettleAsync(SubscriptionSeed.DueWithoutEc.Id, DateTime.UtcNow);
+ 
+         using var context = Factory.CreateContext<PaymentDbContext>();
+         var subscription = await context.Subscriptions.SingleAsync(row => row.Id == SubscriptionSeed.DueWithoutEc.Id);
+@@ -79,7 +80,7 @@ public sealed class SubscriptionSettlementTests : BaseIntegrationTest
+         using var scope = Factory.Services.CreateScope();
+         var settlement = scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>();
+ 
+-        await settlement.SettleAsync(EpicPayoutSeed.Epic.Id);
++        await settlement.SettleAsync(EpicPayoutSeed.Epic.Id, DateTime.UtcNow);
+ 
+         using var context = Factory.CreateContext<PaymentDbContext>();
+         var payout = await context.SubscriptionPayouts.SingleAsync(row => row.SubscriptionId == EpicPayoutSeed.Epic.Id);
+@@ -91,4 +92,26 @@ public sealed class SubscriptionSettlementTests : BaseIntegrationTest
+         subscription.Periods.Single(period => period.Id == month.Id).PaidOutAt.Should().NotBeNull();
+         (await context.Wallets.AnyAsync(row => row.UserId == ProductSeed.CityWalk.AuthorId)).Should().BeFalse();
+     }
++
++    // The month began yesterday and the walk is now, so it is in the month; settling a day after the month
++    // ended pays the author half of it into a new wallet and leaves the rest to the platform.
++    [Fact]
++    public async Task Settling_pays_the_author_of_a_tour_walked_in_an_ended_epic_month()
++    {
++        Factory.Reseed<DbContext>([.. CheckoutTourSeed.All, .. EpicPayoutSeed.Runs]);
++        Factory.Reseed<PaymentDbContext>([.. PaymentSeed.All, .. EpicPayoutSeed.All]);
++        var month = EpicPayoutSeed.EpicWalkedInTheMonth.Periods.Single();
++        using var scope = Factory.Services.CreateScope();
++        var settlement = scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>();
++
++        await settlement.SettleAsync(EpicPayoutSeed.EpicWalkedInTheMonth.Id, month.Term.EndsAt.AddDays(1));
++
++        using var context = Factory.CreateContext<PaymentDbContext>();
++        var payout = await context.SubscriptionPayouts.SingleAsync(row => row.SubscriptionId == EpicPayoutSeed.EpicWalkedInTheMonth.Id);
++        var authorsPart = month.PaidInEc * EpicPayoutCalculation.AuthorsSharePercent / 100;
++        payout.Shares.Should().ContainSingle(share => share.TourId == ProductSeed.CityWalk.TourId && share.AmountInEc == authorsPart);
++        payout.PlatformShareInEc.Should().Be(month.PaidInEc - authorsPart);
++        var authorWallet = await context.Wallets.SingleAsync(row => row.UserId == ProductSeed.CityWalk.AuthorId);
++        authorWallet.Balance.Should().Be(authorsPart);
++    }
+ }
