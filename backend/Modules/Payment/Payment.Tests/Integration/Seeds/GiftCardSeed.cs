@@ -20,6 +20,8 @@ internal static class GiftCardSeed
     public static readonly GiftCard ExpiredCardOfGiftCardBuyer;
     public static readonly GiftCard CardExpiredAfterEnteringIntoCart;
     public static readonly GiftCard CardInUnfundedGiftCardBuyerCart;
+    public static readonly GiftCard SummitBuyerCard;
+    public static readonly GiftCard SecondSummitBuyerCard;
 
     public static readonly GiftCard[] All;
 
@@ -38,6 +40,9 @@ internal static class GiftCardSeed
         ExpiredCardOfGiftCardBuyer = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.SeventhExplorer, 15, null, longAgo);
         CardExpiredAfterEnteringIntoCart = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.EighthExplorer, 10, null, longAgo);
         CardInUnfundedGiftCardBuyerCart = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.NinthExplorer, 10, null, purchasedAt);
+
+        SummitBuyerCard = new GiftCard(WellKnownUsers.FourthExplorer, WellKnownUsers.SeventhExplorer, 30, null, DateTime.UtcNow.AddDays(-1));
+        SecondSummitBuyerCard = new GiftCard(WellKnownUsers.FourthExplorer, WellKnownUsers.NinthExplorer, 30, null, DateTime.UtcNow.AddDays(-1));
 
         All =
         [

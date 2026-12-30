@@ -12,6 +12,7 @@ internal static class PartnerCollectionSeed
     public static readonly PartnerCollection Published;
     public static readonly PartnerCollection UpdatedPublication;
     public static readonly PartnerCollection Withdrawn;
+    public static readonly PartnerCollection PublishedSummit;
 
     static PartnerCollectionSeed()
     {
@@ -45,6 +46,10 @@ internal static class PartnerCollectionSeed
         selection.AddRecommendation(Withdrawn, ProductSeed.CityWalk, PartnerCampaignSeed.ActiveCity, true, now);
         Withdrawn.Publish();
         Withdrawn.Withdraw();
+
+        PublishedSummit = new PartnerCollection(WellKnownUsers.Explorer, "Summit walks", "A walk to the summit.");
+        selection.AddRecommendation(PublishedSummit, ProductSeed.SummitWalk, PartnerCampaignSeed.ActiveSummit, true, now);
+        PublishedSummit.Publish();
     }
 
     public static PartnerCollection[] All =>

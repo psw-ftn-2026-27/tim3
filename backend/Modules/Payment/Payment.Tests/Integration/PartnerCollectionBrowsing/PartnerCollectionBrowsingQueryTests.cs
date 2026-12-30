@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Payment.Application.PartnerCollectionBrowsing;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
@@ -15,6 +16,22 @@ public class PartnerCollectionBrowsingQueryTests : BaseIntegrationTest
     public PartnerCollectionBrowsingQueryTests(PaymentApiFactory factory) : base(factory)
     {
         Factory.Reseed<PaymentDbContext>([.. PaymentSeed.All, .. PartnerCollectionSeed.All]);
+        Factory.Reseed<DbContext>(CheckoutTourSeed.All);
+    }
+
+    [Fact]
+    public async Task A_guest_sees_only_tours_that_are_still_available_for_purchase()
+    {
+        var collection = PartnerCollectionSeed.Published;
+        var unavailable = ProductSeed.CityWalk;
+        Factory.Reseed<DbContext>(CheckoutTourSeed.All.Where(tour => tour.Id != unavailable.TourId));
+        using var guest = Factory.CreateClient();
+
+        var result = await guest.GetFromJsonAsync<PublishedPartnerCollectionDto>(
+            $"{PublishedCollectionsUrl}/{collection.PublicCode}", JsonOptions);
+
+        result!.Recommendations.Select(recommendation => recommendation.ProductId)
+            .Should().Equal(collection.ProductIds.Where(productId => productId != unavailable.Id));
     }
 
     [Theory]

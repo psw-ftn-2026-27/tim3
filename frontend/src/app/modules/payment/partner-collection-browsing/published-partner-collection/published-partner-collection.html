@@ -1,21 +1,44 @@
-@if (collection.isLoading()) {
-  <p class="loading">Loading this collection…</p>
-} @else if (collection.error()) {
-  <div class="empty-state" role="alert">
-    @if (missing()) {
-      <h1>This collection is unavailable</h1>
-      <p>The link may be incorrect, or the creator may have withdrawn the collection.</p>
-      <div class="empty-state-actions">
-        <a class="button button--primary" routerLink="/exploration">Browse tours</a>
-      </div>
-    } @else {
-      <h1>Could not load this collection</h1>
-      <p>Something went wrong on our side. Try again in a moment.</p>
-      <div class="empty-state-actions">
-        <button class="button" type="button" (click)="collection.reload()">Try again</button>
-      </div>
+<div class="stack">
+  @if (addNotice(); as notice) {
+    @if (notice.collectionCode === code()) {
+      @if (notice.inCart) {
+        <p class="success" role="status">{{ notice.message }}</p>
+      } @else {
+        <p class="error" role="alert">{{ notice.message }}</p>
+      }
     }
-  </div>
-} @else if (collection.value(); as item) {
-  <app-partner-collection-preview [collection]="item" />
-}
+  }
+  @if (collection.error()) {
+    <div class="empty-state" role="alert">
+      @if (missing()) {
+        <h1>This collection is unavailable</h1>
+        <p>The link may be incorrect, or the creator may have withdrawn the collection.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/exploration">Browse tours</a>
+        </div>
+      } @else {
+        <h1>Could not load this collection</h1>
+        <p>Something went wrong on our side. Try again in a moment.</p>
+        <div class="empty-state-actions">
+          <button class="button" type="button" (click)="collection.reload()">Try again</button>
+        </div>
+      }
+    </div>
+  } @else if (collection.value(); as item) {
+    <app-partner-collection-preview
+      [collection]="item"
+      [loginReturnUrl]="auth.isLoggedIn() ? null : returnUrl"
+      [canAddToCart]="canBuy()"
+      [pendingProductId]="pendingProductId()"
+      (addToCart)="addToCart($event)"
+    />
+  } @else if (collection.isLoading()) {
+    <p class="loading">Loading this collection…</p>
+  }
+
+  @if (canBuy()) {
+    <div class="page-actions">
+      <a class="button" routerLink="/payment/cart">View cart</a>
+    </div>
+  }
+</div>

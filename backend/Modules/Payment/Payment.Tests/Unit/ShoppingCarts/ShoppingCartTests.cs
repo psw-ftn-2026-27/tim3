@@ -55,6 +55,37 @@ public class ShoppingCartTests
         cart.TotalInEc.Should().Be(25);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_second_add_cannot_change_the_original_referral_or_its_absence(bool firstWasReferred)
+    {
+        var cart = new ShoppingCart(Guid.NewGuid());
+        var product = CreateProduct(25);
+        var original = firstWasReferred ? new PartnerReferral(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()) : null;
+        var replacement = new PartnerReferral(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        cart.AddItem(product, partnerReferral: original);
+
+        var addAgain = () => cart.AddItem(product, partnerReferral: replacement);
+
+        addAgain.Should().Throw<DomainException>();
+        cart.Items.Should().ContainSingle().Which.PartnerReferral.Should().Be(original);
+    }
+
+    [Fact]
+    public void A_tour_removed_from_the_cart_can_be_added_with_a_new_referral()
+    {
+        var cart = new ShoppingCart(Guid.NewGuid());
+        var product = CreateProduct(25);
+        cart.AddItem(product, partnerReferral: new PartnerReferral(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
+        cart.RemoveItem(product.TourId);
+        var replacement = new PartnerReferral(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        cart.AddItem(product, partnerReferral: replacement);
+
+        cart.Items.Should().ContainSingle().Which.PartnerReferral.Should().Be(replacement);
+    }
+
     [Fact]
     public void A_tour_the_buyer_already_owns_cannot_be_added()
     {

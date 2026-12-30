@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Payment.Domain.PartnerSales;
 using Payment.Domain.Wallets;
 
 namespace Payment.Infrastructure.Persistence.Wallets;
@@ -32,5 +33,7 @@ internal static class WalletConfiguration
         builder.ToTable("WalletTransactions");
         builder.Property(transaction => transaction.Id).ValueGeneratedNever();
         builder.Property(transaction => transaction.Kind).HasConversion<string>().HasMaxLength(20);
+        builder.HasIndex(transaction => transaction.PartnerSaleId).IsUnique();
+        builder.HasOne<PartnerSale>().WithOne().HasForeignKey<WalletTransaction>(transaction => transaction.PartnerSaleId);
     }
 }

@@ -1,6 +1,11 @@
 import { PageResult } from '../../../shared/api/page-result';
 
-export type WalletTransactionKind = 'Deposit' | 'Reversal' | 'Purchase' | 'GiftCardPurchase';
+export type WalletTransactionKind =
+  | 'Deposit'
+  | 'Reversal'
+  | 'Purchase'
+  | 'GiftCardPurchase'
+  | 'PartnerCommission';
 
 export interface WalletTransactionDto {
   id: string;
@@ -87,6 +92,11 @@ export interface ShoppingCartDto {
 
 export interface EnterCouponDto {
   code: string;
+}
+
+export interface AddRecommendedTourDto {
+  collectionCode: string;
+  productId: string;
 }
 
 export interface CheckoutDto {

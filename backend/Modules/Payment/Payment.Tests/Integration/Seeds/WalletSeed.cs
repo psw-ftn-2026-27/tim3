@@ -15,6 +15,8 @@ internal static class WalletSeed
     public static readonly Wallet UnfundedGiftCardBuyerWalletWithDeposit;
     public static readonly Wallet TrialBuyerWalletWithDeposit;
     public static readonly Wallet UnconfirmedBuyerWalletWithDeposit;
+    public static readonly Wallet SummitBuyerWallet;
+    public static readonly Wallet SecondSummitBuyerWallet;
 
     public static readonly Wallet[] All;
 
@@ -47,6 +49,11 @@ internal static class WalletSeed
         TrialBuyerWalletWithDeposit.Deposit(40, WellKnownUsers.Administrator, historyStart);
         UnconfirmedBuyerWalletWithDeposit = new Wallet(WellKnownUsers.UnconfirmedExplorer);
         UnconfirmedBuyerWalletWithDeposit.Deposit(100, WellKnownUsers.Administrator, historyStart);
+
+        SummitBuyerWallet = new Wallet(WellKnownUsers.SeventhExplorer);
+        SummitBuyerWallet.Deposit(100, WellKnownUsers.Administrator, DateTime.UtcNow.AddHours(-1));
+        SecondSummitBuyerWallet = new Wallet(WellKnownUsers.NinthExplorer);
+        SecondSummitBuyerWallet.Deposit(100, WellKnownUsers.Administrator, DateTime.UtcNow.AddHours(-1));
 
         All =
         [

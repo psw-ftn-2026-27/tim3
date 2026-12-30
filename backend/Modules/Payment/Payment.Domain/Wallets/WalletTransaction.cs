@@ -1,3 +1,4 @@
+using Payment.Domain.PartnerSales;
 using Shared.Domain;
 
 namespace Payment.Domain.Wallets;
@@ -11,6 +12,7 @@ public sealed class WalletTransaction : Entity
     public Guid? OriginalDepositId { get; private set; }
     public Guid? TourId { get; private set; }
     public Guid? BundleId { get; private set; }
+    public Guid? PartnerSaleId { get; private set; }
     public int DiscountInEc { get; private set; }
     public int GiftCardInEc { get; private set; }
 
@@ -37,5 +39,14 @@ public sealed class WalletTransaction : Entity
         BundleId = charge.BundleId;
         DiscountInEc = charge.DiscountInEc;
         GiftCardInEc = charge.GiftCardInEc;
+    }
+
+    internal WalletTransaction(PartnerSale sale) : base(Guid.NewGuid())
+    {
+        Kind = WalletTransactionKind.PartnerCommission;
+        Amount = sale.CommissionInEc;
+        OccurredAt = sale.PurchasedAt;
+        PartnerSaleId = sale.Id;
+        TourId = sale.TourId;
     }
 }

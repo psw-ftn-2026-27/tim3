@@ -12,6 +12,9 @@ internal static class PartnerCampaignSeed
     public static readonly PartnerCampaign ArchivedOffer;
     public static readonly PartnerCampaign ReplacedCity;
     public static readonly PartnerCampaign ReplacementCity;
+    public static readonly PartnerCampaign ActiveSummit;
+    public static readonly PartnerCampaign ExpiredSummit;
+    public static readonly PartnerCampaign ReplacementSummit;
 
     static PartnerCampaignSeed()
     {
@@ -34,6 +37,12 @@ internal static class PartnerCampaignSeed
         ReplacedCity.EndEarly(now);
         ReplacementCity = new PartnerCampaign(ProductSeed.CityWalk.AuthorId, "Replacement city campaign",
             new CampaignPeriod(today, today.AddDays(1)), new CommissionRate(20), [ProductSeed.CityWalk.Id], now);
+        ActiveSummit = new PartnerCampaign(ProductSeed.SummitWalk.AuthorId, "Summit campaign",
+            new CampaignPeriod(today.AddDays(-1), today.AddDays(1)), new CommissionRate(15), [ProductSeed.SummitWalk.Id], now.AddDays(-1));
+        ExpiredSummit = new PartnerCampaign(ProductSeed.SummitWalk.AuthorId, "Previous summit campaign",
+            new CampaignPeriod(today.AddDays(-3), today.AddDays(-1)), new CommissionRate(15), [ProductSeed.SummitWalk.Id], now.AddDays(-3));
+        ReplacementSummit = new PartnerCampaign(ProductSeed.SummitWalk.AuthorId, "Replacement summit campaign",
+            new CampaignPeriod(today, today.AddDays(1)), new CommissionRate(20), [ProductSeed.SummitWalk.Id], now);
     }
 
     public static PartnerCampaign[] All => [ActiveCity, ScheduledMuseum, EndedMuseum, OtherAuthorsCampaign];

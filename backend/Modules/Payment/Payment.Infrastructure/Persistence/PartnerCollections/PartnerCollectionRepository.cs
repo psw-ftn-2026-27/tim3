@@ -19,6 +19,11 @@ internal sealed class PartnerCollectionRepository : IPartnerCollectionRepository
             .SingleOrDefaultAsync(collection => collection.Id == collectionId && collection.PartnerId == partnerId);
     }
 
+    public Task<PartnerCollection?> GetByPublicCodeAsync(Guid code)
+    {
+        return _dbContext.PartnerCollections.SingleOrDefaultAsync(collection => collection.PublicCode == code);
+    }
+
     public void Add(PartnerCollection collection)
     {
         _dbContext.PartnerCollections.Add(collection);
