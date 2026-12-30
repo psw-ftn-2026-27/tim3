@@ -22,4 +22,10 @@ public sealed class ProfileViewingController : ControllerBase
     {
         return await _viewingQueries.GetProfileAsync(userId, User.GetUserId());
     }
+
+    [HttpGet("profiles/{userId:guid}/connection")]
+    public async Task<ActionResult<ConnectionDto>> GetConnection(Guid userId)
+    {
+        return await _viewingQueries.GetConnectionAsync(userId, User.GetUserId());
+    }
 }

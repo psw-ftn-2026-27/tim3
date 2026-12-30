@@ -32,34 +32,15 @@
       }
     }
   } @else if (profile.value(); as profile) {
-    <header class="card profile-head">
-      @if (profile.avatarUrl; as avatarUrl) {
-        <img
-          class="avatar avatar--large"
-          [src]="avatarUrl"
-          [alt]="profile.displayName + ' profile picture'"
-        />
-      } @else {
-        <span class="avatar avatar--large" aria-hidden="true">{{
-          profile.displayName.charAt(0)
-        }}</span>
-      }
-      <div class="profile-identity">
-        <h1>{{ profile.displayName }}</h1>
-        <p class="counts">
-          <strong>{{ profile.followerCount }}</strong>
-          {{ profile.followerCount === 1 ? 'follower' : 'followers' }}
-          <span aria-hidden="true">&nbsp;·&nbsp;</span>
-          <strong>{{ profile.followingCount }}</strong> following
-        </p>
-        @if (profile.bio) {
-          <p class="bio">{{ profile.bio }}</p>
-        }
-        @if (profile.readinessStatus) {
-          <p class="meta">{{ profile.readinessStatus }}</p>
-        }
-      </div>
-    </header>
+    <app-viewed-profile-card
+      [profile]="profile"
+      [connection]="connection()"
+      [pending]="pending()"
+      [error]="commandError()"
+      (follow)="follow()"
+      (cancelRequest)="cancelRequest($event)"
+      (unfollow)="unfollow()"
+    />
 
     <app-earned-identity
       [completedTours]="profile.completedTours"

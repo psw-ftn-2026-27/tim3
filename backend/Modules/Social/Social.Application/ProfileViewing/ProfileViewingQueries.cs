@@ -1,8 +1,10 @@
 using Exploration.Contracts;
 using Games.Contracts;
 using Identity.Contracts;
+using Recommendations.Contracts;
 using Shared.Domain.Exceptions;
 using Social.Application.Profiles;
+using Social.Domain.Profiles;
 
 namespace Social.Application.ProfileViewing;
 
@@ -13,19 +15,22 @@ public sealed class ProfileViewingQueries
     private readonly IIdentityApi _identityApi;
     private readonly IExplorationApi _explorationApi;
     private readonly IGamesApi _gamesApi;
+    private readonly IRecommendationsApi _recommendationsApi;
 
     public ProfileViewingQueries(
         IProfileRepository profileRepository,
         IProfileReadRepository profileReadRepository,
         IIdentityApi identityApi,
         IExplorationApi explorationApi,
-        IGamesApi gamesApi)
+        IGamesApi gamesApi,
+        IRecommendationsApi recommendationsApi)
     {
         _profileRepository = profileRepository;
         _profileReadRepository = profileReadRepository;
         _identityApi = identityApi;
         _explorationApi = explorationApi;
         _gamesApi = gamesApi;
+        _recommendationsApi = recommendationsApi;
     }
 
     public async Task<ViewedProfileDto> GetProfileAsync(Guid targetUserId, Guid viewerId)
@@ -38,6 +43,8 @@ public sealed class ProfileViewingQueries
 
         var displayName = await GetDisplayNameAsync(targetUserId);
         var summary = await _profileReadRepository.GetSummaryAsync(targetUserId);
+        var viewerProfile = await _profileRepository.GetByUserIdAsync(viewerId) ?? new Profile(viewerId);
+        var relation = RelationDto.From(viewerProfile.RelationTo(targetUserId, DateTime.UtcNow));
 
         var profile = await _profileRepository.GetByUserIdAsync(targetUserId);
         if (profile is null)
@@ -45,11 +52,10 @@ public sealed class ProfileViewingQueries
             // P5: an existing user without a profile shows the basic identity, no segments.
             return new ViewedProfileDto(
                 targetUserId, displayName, null, null, null,
-                summary.FollowerCount, summary.FollowingCount, null, null);
+                summary.FollowerCount, summary.FollowingCount, null, null, relation);
         }
 
-        var viewerProfile = await _profileRepository.GetByUserIdAsync(viewerId);
-        var isFollower = viewerProfile?.Follows(targetUserId) ?? false;
+        var isFollower = viewerProfile.Follows(targetUserId);
 
         var visible = profile.IdentityVisibleTo(viewerId, isFollower);
         var earned = profile.EarnedVisibleTo(viewerId, isFollower);
@@ -74,7 +80,33 @@ public sealed class ProfileViewingQueries
             summary.FollowerCount,
             summary.FollowingCount,
             completedTours,
-            achievements);
+            achievements,
+            relation);
+    }
+
+    // The links may be a little old, so whether the viewer already follows the person is checked here
+    // against Social's own data. An unavailable graph also means there is nothing to show (P5).
+    public async Task<ConnectionDto> GetConnectionAsync(Guid targetUserId, Guid viewerId)
+    {
+        var viewerProfile = await _profileRepository.GetByUserIdAsync(viewerId) ?? new Profile(viewerId);
+        var relation = viewerProfile.RelationTo(targetUserId, DateTime.UtcNow);
+        if (relation.Kind is RelationKind.Self or RelationKind.Following)
+        {
+            return new ConnectionDto(ConnectionKind.None, null);
+        }
+
+        var lookup = await _recommendationsApi.GetUserConnectionAsync(viewerId, targetUserId);
+        return new ConnectionDto(ToKind(lookup.Status), lookup.SharedFollowCount);
+    }
+
+    private static ConnectionKind ToKind(UserConnectionLookupStatus status)
+    {
+        return status switch
+        {
+            UserConnectionLookupStatus.SharedFollows => ConnectionKind.SharedFollows,
+            UserConnectionLookupStatus.Distant => ConnectionKind.Distant,
+            _ => ConnectionKind.None
+        };
     }
 
     private async Task<IReadOnlyList<CompletedTourDto>> GetCompletedToursAsync(Guid userId)

@@ -16,20 +16,23 @@ Praćenja i članstva pripadaju modulu Social, završene ture modulu Exploration
 - Kandidati su poređani po ukupnom broju zajedničkih veza, od najvećeg. Jedno zajedničko praćenje i jedan zajednički klub vrede isto, a kod istog broja veza redosled određuje identifikator.
 - Vraća se najviše 50 kandidata, jer modul koji pita neke od njih uklanja po svojim pravilima.
 - Broj zajedničkih praćenja se ne otkriva kada je veza samo jedna ili kada osobu prate svi koje korisnik prati. Tada kontrakt kaže samo da zajednička praćenja postoje.
+- Povezanost sa korisnikom je najkraći put preko praćenja, od korisnika ka drugoj osobi, sa najviše 3 osobe između njih. Klubovi i praćenja u suprotnom smeru se ne računaju, a direktno praćenje se zanemaruje, jer o njemu odlučuje Social na osnovu trenutnih podataka.
+- Kada je između njih jedna osoba, drugu osobu prate ljudi koje korisnik prati, pa za broj važi pravilo o zajedničkim praćenjima. Za put preko 2 ili 3 osobe kontrakt kaže samo da dalja veza postoji. Preko koga put ide ne vraća se nikada.
 - Sledeća tura je prva tura koju je isti korisnik završio posle date, bez obzira na to koliko je vremena prošlo. Tura koju je korisnik završio više puta računa se samo prvi put, pa se korisnik u jednom prelazu broji jednom i tura nikada ne sledi samu sebe.
 - Prelaz sa ture na turu vraća se samo ako ga je napravilo najmanje 3 korisnika. Isto važi za svaki prelaz u nizu od tri ture, a ture u nizu su međusobno različite.
 - Najpopularnija je tura sa najviše kupaca. Broj kupaca ne napušta modul. Ture koje je korisnik već kupio, završio ili odbacio ne ulaze među najpopularnije, jer bi zauzele mesto drugima.
 - Lista tura i lista nizova imaju najviše po 50 članova, od najčešćih.
 - Odbačena tura ostaje zapamćena i posle nove izgradnje grafa.
 - Odbačena osoba se tom korisniku više ne preporučuje, ni posle ponovne izgradnje grafa. Korisnik ne može da odbaci samog sebe.
-- Korisnik može da isključi upotrebu svojih podataka za tuđe preporuke. Isključen korisnik nije kandidat nikome, a njegova praćenja, završene ture i kupovine se ne broje u tuđim preporukama. Broj zajedničkih praćenja i broj ljudi koje korisnik prati računaju se bez isključenih, a prelaz mora da napravi najmanje 3 korisnika koji nisu isključeni. Isključen korisnik i dalje dobija svoje preporuke.
+- Korisnik može da isključi upotrebu svojih podataka za tuđe preporuke. Isključen korisnik nije kandidat nikome i nijedna povezanost ne vodi do njega ni preko njega, a njegova praćenja, završene ture i kupovine se ne broje u tuđim preporukama. Broj zajedničkih praćenja i broj ljudi koje korisnik prati računaju se bez isključenih, a prelaz mora da napravi najmanje 3 korisnika koji nisu isključeni. Isključen korisnik i dalje dobija svoje preporuke.
 - Isključivanje važi odmah i ostaje zapamćeno i posle nove izgradnje grafa. Korisnik koji ništa nije birao nije isključen.
 
 ## Kontrakt
 
-`Recommendations.Contracts` sadrži interfejs `IRecommendationsApi` sa devet metoda:
+`Recommendations.Contracts` sadrži interfejs `IRecommendationsApi` sa deset metoda:
 
 - `GetUserCandidatesAsync(Guid userId)` vraća `UserCandidateLookup` sa statusom `Available` i kandidatima (možda nijednim), ili `Unavailable` kada graf nije podešen ili ne odgovara. Nedostupan graf je odgovor, a ne izuzetak. `UserCandidate` nosi identifikator osobe, da li ima zajedničkih praćenja, njihov broj koji sme da se prikaže ili `null`, i identifikatore zajedničkih klubova.
+- `GetUserConnectionAsync(Guid userId, Guid otherUserId)` vraća `UserConnectionLookup` sa statusom `SharedFollows` (drugu osobu prate ljudi koje korisnik prati, uz broj koji sme da se prikaže ili `null`), `Distant` (postoji dalja veza), `None` (veze nema) ili `Unavailable`. Odbačene osobe ne utiču na odgovor.
 - `DismissUserAsync(Guid userId, Guid dismissedUserId)` pamti odbačenu osobu. Ponovno odbacivanje ne menja ništa, a odbacivanje samog sebe baca `DomainException`.
 - `GetTourCandidatesAsync(Guid userId, Guid completedTourId)` vraća `TourCandidateLookup` sa statusom `Available`, čestim sledećim turama i brojem korisnika za svaku, najpopularnijim turama i svim turama koje je korisnik odbacio, ili `Unavailable`. Odbačene ture se vraćaju zato što modul koji pita ima i svoje kandidate.
 - `GetTourPathsAsync(Guid tourId)` vraća `TourPathLookup` sa čestim nastavcima date ture od još dve ture, ili `Unavailable`. Niz je čest koliko i njegov ređi prelaz.
@@ -67,7 +70,7 @@ Kada su `Uri` ili `Password` prazni, graf nije podešen: aplikacija radi normaln
 
 Kao i Weather, modul ima jedan projekat umesto pet, poseban projekat za kontrakt i nema direktorijum `Api`, jer ga pozivaju samo drugi moduli.
 
-- `Core` sadrži agregat `RecommendationPreferences` (jedan po korisniku), vrednosni objekat `SharedFollows` sa pravilom o skrivanju broja, vrednosni objekat `TourTransition` sa pravilom o najmanje 3 korisnika, port `IUserGraph` za čitanje grafa i port `IUserGraphWriter` za njegovu izgradnju, grupu `GraphBuilding` i klasu `RecommendationsApi`, koja implementira kontrakt i svako pitanje prosleđuje klasi koja na njega odgovara: `UserCandidateQueries` za osobe, `TourCandidateQueries` za ture i `PreferencesService` za odbacivanje i isključivanje.
+- `Core` sadrži agregat `RecommendationPreferences` (jedan po korisniku), vrednosni objekat `SharedFollows` sa pravilom o skrivanju broja, vrednosni objekat `TourTransition` sa pravilom o najmanje 3 korisnika, port `IUserGraph` za čitanje grafa i port `IUserGraphWriter` za njegovu izgradnju, grupu `GraphBuilding` i klasu `RecommendationsApi`, koja implementira kontrakt i svako pitanje prosleđuje klasi koja na njega odgovara: `UserCandidateQueries` za kandidate, `UserConnectionQueries` za povezanost sa korisnikom, `TourCandidateQueries` za ture i `PreferencesService` za odbacivanje i isključivanje.
 - `Infrastructure/Graph` sadrži adaptere `Neo4jUserGraph` i `Neo4jUserGraphWriter`, njihovu zajedničku vezu `Neo4jConnection` i posao `GraphRefreshJob`, a `Infrastructure/Persistence` `RecommendationsDbContext`, repozitorijum i migracije.
 
 Migracije se dodaju komandom `dotnet ef migrations add <Ime> --project Modules/Recommendations/Recommendations --startup-project Host.Api --context RecommendationsDbContext --output-dir Infrastructure/Persistence/Migrations`.

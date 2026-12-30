@@ -11,6 +11,12 @@ public interface IRecommendationsApi
     // showing anyone.
     Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId);
 
+    // How the follows lead from the user to the other person, through at most 3 people. Clubs and follows
+    // in the opposite direction do not count, and nobody who opted out is on the way or at its end. A
+    // direct follow is ignored, because the links may be up to one rebuild old: the asking module checks
+    // whether the user already follows the person.
+    Task<UserConnectionLookup> GetUserConnectionAsync(Guid userId, Guid otherUserId);
+
     // The dismissed person is never a candidate for this user again. Dismissing twice changes nothing.
     Task DismissUserAsync(Guid userId, Guid dismissedUserId);
 

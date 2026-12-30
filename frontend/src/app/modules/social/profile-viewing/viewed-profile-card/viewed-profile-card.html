@@ -1,0 +1,84 @@
+<header class="card profile-head">
+  @if (profile().avatarUrl; as avatarUrl) {
+    <img
+      class="avatar avatar--large"
+      [src]="avatarUrl"
+      [alt]="profile().displayName + ' profile picture'"
+    />
+  } @else {
+    <span class="avatar avatar--large" aria-hidden="true">{{
+      profile().displayName.charAt(0)
+    }}</span>
+  }
+  <div class="profile-identity">
+    <h1>{{ profile().displayName }}</h1>
+    <p class="counts">
+      <strong>{{ profile().followerCount }}</strong>
+      {{ profile().followerCount === 1 ? 'follower' : 'followers' }}
+      <span aria-hidden="true">&nbsp;·&nbsp;</span>
+      <strong>{{ profile().followingCount }}</strong> following
+    </p>
+    @if (connectionText()) {
+      <p class="connection">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 19.5c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5" />
+          <path d="M15.5 4.9a3.5 3.5 0 0 1 0 6.2M18 14.4c1.9.8 3.1 2.6 3.5 5.1" />
+        </svg>
+        {{ connectionText() }}
+      </p>
+    }
+    @if (profile().bio) {
+      <p class="bio">{{ profile().bio }}</p>
+    }
+    @if (profile().readinessStatus) {
+      <p class="meta">{{ profile().readinessStatus }}</p>
+    }
+  </div>
+
+  @if (profile().relation.kind !== 'Self') {
+    <!-- The page moves the focus here after a click, because the clicked button is replaced. -->
+    <div class="relation" id="profile-relation" tabindex="-1">
+      @switch (profile().relation.kind) {
+        @case ('CanFollow') {
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending()"
+            (click)="follow.emit()"
+          >
+            Follow
+          </button>
+        }
+        @case ('Pending') {
+          <span class="badge">Request sent</span>
+          @if (profile().relation.requestId; as requestId) {
+            <button
+              class="button"
+              type="button"
+              [disabled]="pending()"
+              (click)="cancelRequest.emit(requestId)"
+            >
+              Cancel request
+            </button>
+          }
+        }
+        @case ('BlockedUntil') {
+          @if (profile().relation.availableFrom; as availableFrom) {
+            <span class="meta">
+              They declined your request. You can ask again from {{ date(availableFrom) }}.
+            </span>
+          }
+        }
+        @case ('Following') {
+          <button class="button" type="button" [disabled]="pending()" (click)="unfollow.emit()">
+            Unfollow
+          </button>
+        }
+      }
+    </div>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</header>

@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+.profile-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-5);
+}
+
+.profile-head h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.avatar--large {
+  font-size: var(--font-size-xl);
+  height: 5rem;
+  width: 5rem;
+}
+
+img.avatar--large {
+  object-fit: cover;
+}
+
+.profile-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.counts {
+  color: var(--color-text-muted);
+  margin: var(--space-1) 0 0;
+}
+
+.counts strong {
+  color: var(--color-text);
+}
+
+.bio {
+  margin: var(--space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+
+// The reason to follow this person, so it stands out from the muted lines around it.
+.connection {
+  align-items: center;
+  color: var(--color-violet);
+  display: flex;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.connection svg {
+  fill: none;
+  flex: none;
+  height: 1.125rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.75;
+  width: 1.125rem;
+}
+
+// The viewer's relation to this person: a note, a button or both, at the end of the card.
+.relation {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  max-width: 20rem;
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+// On a phone the relation gets a row of its own under the person.
+@media (max-width: 40rem) {
+  .profile-head {
+    align-items: flex-start;
+    column-gap: var(--space-4);
+  }
+
+  .avatar--large {
+    height: 3.5rem;
+    width: 3.5rem;
+  }
+
+  .relation {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

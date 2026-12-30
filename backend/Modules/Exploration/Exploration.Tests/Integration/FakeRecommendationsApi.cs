@@ -31,6 +31,9 @@ public sealed class FakeRecommendationsApi : IRecommendationsApi
     // Exploration asks nothing about people or their settings and never requests a refresh.
     public Task<UserCandidateLookup> GetUserCandidatesAsync(Guid userId) => throw new NotSupportedException();
 
+    public Task<UserConnectionLookup> GetUserConnectionAsync(Guid userId, Guid otherUserId) =>
+        throw new NotSupportedException();
+
     public Task DismissUserAsync(Guid userId, Guid dismissedUserId) => throw new NotSupportedException();
 
     public Task<UserRecommendationSettings> GetSettingsAsync(Guid userId) => throw new NotSupportedException();

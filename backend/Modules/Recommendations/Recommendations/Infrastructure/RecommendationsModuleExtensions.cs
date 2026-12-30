@@ -23,6 +23,7 @@ public static class RecommendationsModuleExtensions
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<RecommendationsDbContext>());
         services.AddScoped<IRecommendationsApi, RecommendationsApi>();
         services.AddScoped<UserCandidateQueries>();
+        services.AddScoped<UserConnectionQueries>();
         services.AddScoped<TourCandidateQueries>();
         services.AddScoped<PreferencesService>();
         services.AddScoped<GraphBuildingService>();
