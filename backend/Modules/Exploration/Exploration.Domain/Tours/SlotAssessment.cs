@@ -45,22 +45,23 @@ public sealed record SlotAssessment
             .SelectMany(hour => hour.Reasons())
             .Distinct()
             .Order()
-            .SelectMany(PeriodsOf)
+            .SelectMany(kind => PeriodsWhere(hour => hour.Reasons().Contains(kind))
+                .Select(period => new AssessmentReason(kind, period)))
             .ToList();
     }
 
-    // Consecutive hours with the same reason make one period. The hour right after them does not have
-    // the reason, so the search for the next period goes on behind it.
-    private List<AssessmentReason> PeriodsOf(AssessmentReasonKind kind)
+    // Consecutive hours that meet the condition make one period. The hour right after them does not meet
+    // it, so the search for the next period goes on behind it.
+    public List<WeatherPeriod> PeriodsWhere(Func<HourWeather, bool> condition)
     {
-        var periods = new List<AssessmentReason>();
+        var periods = new List<WeatherPeriod>();
         var index = 0;
         while (index < Hours.Count)
         {
-            var length = Hours.Skip(index).TakeWhile(hour => hour.Reasons().Contains(kind)).Count();
+            var length = Hours.Skip(index).TakeWhile(condition).Count();
             if (length > 0)
             {
-                periods.Add(new AssessmentReason(kind, Hours[index].Time, EndOfHour(index + length - 1)));
+                periods.Add(new WeatherPeriod(Hours[index].Time, EndOfHour(index + length - 1)));
             }
             index += length + 1;
         }

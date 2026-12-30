@@ -47,6 +47,23 @@ public class VisitPlanningQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Cyclist_sees_an_unfavourable_slot_because_of_heavy_rain_and_is_told_to_bring_a_raincoat()
+    {
+        _hours[24] = _hours[24] with { PrecipitationMillimetres = 5, Condition = WeatherCondition.Rain };
+        using var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var result = await client.GetFromJsonAsync<AssessmentResultDto>(
+            AssessmentUrl(TourSeed.PublishedVineyards.Id, TransportMode.Bicycle, _hours[24]), JsonOptions);
+
+        result!.Assessment!.Rating.Should().Be(SlotRating.Unfavourable);
+        var item = result.Assessment.PackingItems.Should().ContainSingle().Subject;
+        item.Kind.Should().Be(PackingItemKind.Raincoat);
+        item.Reasons.Should().Equal(
+            new PackingReasonDto(PackingReasonKind.Rain, _hours[24].Time.DateTime, _hours[25].Time.DateTime),
+            new PackingReasonDto(PackingReasonKind.BicycleTour, null, null));
+    }
+
+    [Fact]
     public async Task Buyer_sees_the_assessment_of_an_archived_tour()
     {
         var purchase = TourPurchaseTokenSeed.ArchivedFreeTourForSecondExplorer;

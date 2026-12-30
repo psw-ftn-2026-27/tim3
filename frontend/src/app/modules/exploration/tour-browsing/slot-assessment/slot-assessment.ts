@@ -3,6 +3,9 @@ import { FormField, form } from '@angular/forms/signals';
 import {
   AssessmentReasonKind,
   AssessmentResultDto,
+  PackingItemDto,
+  PackingItemKind,
+  PackingReasonKind,
   SlotRating,
   TransportMode,
   TransportTimeDto,
@@ -10,7 +13,8 @@ import {
   WeatherState,
 } from '../../api/exploration-api-types';
 
-// A tourist chooses a day, a departure and a transport mode, and sees how suitable the weather is.
+// A tourist chooses a day, a departure and a transport mode, and sees how suitable the weather is
+// and what to bring.
 // The page of a tour has this section before and after the purchase; the page asks the server.
 @Component({
   imports: [FormField],
@@ -65,6 +69,30 @@ export class SlotAssessment {
     UnknownWeather: 'Unknown weather',
   };
 
+  protected readonly packingItemLabels: Record<PackingItemKind, string> = {
+    Raincoat: 'Raincoat',
+    Umbrella: 'Umbrella',
+    WaterproofShoes: 'Waterproof shoes',
+    Water: 'Water',
+    SunProtection: 'Sun protection',
+    WarmJacket: 'Warm jacket',
+    Gloves: 'Gloves',
+  };
+
+  // Lower case, because the reasons follow the item's name in the same row.
+  protected readonly packingReasonLabels: Record<PackingReasonKind, string> = {
+    Thunderstorm: 'thunderstorm',
+    Rain: 'rain',
+    Wind: 'wind',
+    Snow: 'snow',
+    Heat: 'heat',
+    Cold: 'cold',
+    LongTour: 'long tour',
+    HardTour: 'hard tour',
+    WalkingTour: 'walking tour',
+    BicycleTour: 'bicycle tour',
+  };
+
   protected readonly stateLabels: Record<WeatherState, string> = {
     Clear: 'Clear',
     PartlyCloudy: 'Partly cloudy',
@@ -110,6 +138,18 @@ export class SlotAssessment {
   // without a conversion to the browser's zone.
   protected localHour(time: string): string {
     return time.slice(11, 16);
+  }
+
+  // "rain from 10:00 to 11:00, bicycle tour": only a reason from the weather has a period.
+  protected packingReasons(item: PackingItemDto): string {
+    return item.reasons
+      .map((reason) => {
+        const label = this.packingReasonLabels[reason.kind];
+        return reason.from === null || reason.to === null
+          ? label
+          : `${label} from ${this.localHour(reason.from)} to ${this.localHour(reason.to)}`;
+      })
+      .join(', ');
   }
 
   protected decimal(value: number): string {

@@ -30,7 +30,10 @@ public sealed class VisitPlanningQueries
         var result = slot.Assess(ForecastTranslation.ToHourWeather(forecast), DateTimeOffset.UtcNow);
         return new AssessmentResultDto(
             result.Status,
-            result.Assessment is null ? null : SlotAssessmentTranslation.ToDto(result.Assessment, forecast));
+            result.Assessment is null
+                ? null
+                : SlotAssessmentTranslation.ToDto(
+                    result.Assessment, tour.PlanPacking(dto.Transport, result.Assessment), forecast));
     }
 
     // Anyone may plan a visit to a published tour, and a buyer to any other; the author has no special

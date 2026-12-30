@@ -4,6 +4,8 @@ namespace Exploration.Domain.Tours;
 
 public sealed record TransportTime
 {
+    private const int LongTourMinutes = 180;
+
     public TransportMode Transport { get; private init; }
     public int Minutes { get; private init; }
 
@@ -19,4 +21,6 @@ public sealed record TransportTime
         Transport = transport;
         Minutes = minutes;
     }
+
+    public bool IsLong => Minutes >= LongTourMinutes;
 }

@@ -9,6 +9,7 @@ namespace Exploration.Tests.Unit.Tours;
 public class TourTests
 {
     private static readonly string LongDescription = new('o', 100);
+    private static readonly DateTimeOffset NineOClock = new(2026, 7, 1, 9, 0, 0, TimeSpan.FromHours(2));
 
     private static Tour CreateTour(string description) =>
         new(WellKnownUsers.Explorer, "Šetnja tvrđavom", description, TourDifficulty.Easy, ["istorija"], new GroupSize(2, 6));
@@ -41,6 +42,38 @@ public class TourTests
         tour.Archive();
         return tour;
     }
+
+    private static Tour CreateTourToPackFor(TourDifficulty difficulty, TransportMode transport, int minutes)
+    {
+        var tour = new Tour(WellKnownUsers.Explorer, "Šetnja tvrđavom", LongDescription, difficulty, ["istorija"], new GroupSize(2, 6));
+        tour.AddTransportTime(transport, minutes);
+        return tour;
+    }
+
+    // One hour per letter, starting at 9: good, rain, heavy rain, wind, rain and wind, storm without
+    // rain, storm with rain, snow, heat, cold.
+    private static SlotAssessment CreateAssessment(string weather) =>
+        new(weather.Select((letter, index) =>
+        {
+            var time = NineOClock.AddHours(index);
+            return letter switch
+            {
+                'G' => new HourWeather(time, 20, 0, 10, WeatherState.Clear),
+                'R' => new HourWeather(time, 20, 1, 10, WeatherState.Rain),
+                'P' => new HourWeather(time, 20, 5, 10, WeatherState.Rain),
+                'W' => new HourWeather(time, 20, 0, 35, WeatherState.Clear),
+                'B' => new HourWeather(time, 20, 1, 35, WeatherState.Rain),
+                'T' => new HourWeather(time, 20, 0, 10, WeatherState.Thunderstorm),
+                'S' => new HourWeather(time, 20, 1, 10, WeatherState.Thunderstorm),
+                'N' => new HourWeather(time, 6, 1, 10, WeatherState.Snow),
+                'H' => new HourWeather(time, 31, 0, 10, WeatherState.Clear),
+                'C' => new HourWeather(time, 4, 0, 10, WeatherState.Clear),
+                _ => throw new ArgumentOutOfRangeException(nameof(weather))
+            };
+        }).ToList());
+
+    // The period from one to another hour of the visit, counted from its start at 9.
+    private static WeatherPeriod Period(int from, int to) => new(NineOClock.AddHours(from), NineOClock.AddHours(to));
 
     [Fact]
     public void New_tour_starts_as_a_draft()
@@ -387,5 +420,105 @@ public class TourTests
         var planning = () => tour.PlanVisit(TransportMode.Car, new DateTime(2026, 7, 1, 9, 0, 0));
 
         planning.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData("R", TourDifficulty.Easy, TransportMode.Walking, 60, PackingItemKind.Umbrella)]
+    [InlineData("R", TourDifficulty.Hard, TransportMode.Walking, 60,
+        PackingItemKind.Umbrella, PackingItemKind.WaterproofShoes, PackingItemKind.Water)]
+    [InlineData("R", TourDifficulty.Hard, TransportMode.Car, 60, PackingItemKind.Umbrella)]
+    [InlineData("R", TourDifficulty.Easy, TransportMode.Bicycle, 60, PackingItemKind.Raincoat)]
+    [InlineData("B", TourDifficulty.Easy, TransportMode.Walking, 60, PackingItemKind.Raincoat)]
+    [InlineData("RW", TourDifficulty.Easy, TransportMode.Walking, 120, PackingItemKind.Umbrella)]
+    [InlineData("T", TourDifficulty.Easy, TransportMode.Walking, 60, PackingItemKind.Raincoat)]
+    [InlineData("S", TourDifficulty.Easy, TransportMode.Walking, 60, PackingItemKind.Raincoat)]
+    [InlineData("N", TourDifficulty.Easy, TransportMode.Walking, 60, PackingItemKind.WaterproofShoes)]
+    [InlineData("HHH", TourDifficulty.Easy, TransportMode.Walking, 179)]
+    [InlineData("HHH", TourDifficulty.Easy, TransportMode.Walking, 180, PackingItemKind.Water, PackingItemKind.SunProtection)]
+    [InlineData("G", TourDifficulty.Hard, TransportMode.Bicycle, 60, PackingItemKind.Water)]
+    [InlineData("C", TourDifficulty.Easy, TransportMode.Car, 60, PackingItemKind.WarmJacket)]
+    [InlineData("C", TourDifficulty.Easy, TransportMode.Bicycle, 60, PackingItemKind.WarmJacket, PackingItemKind.Gloves)]
+    [InlineData("G", TourDifficulty.Easy, TransportMode.Walking, 60)]
+    public void Packing_list_holds_what_the_weather_and_the_tour_call_for_in_a_fixed_order(
+        string weather, TourDifficulty difficulty, TransportMode transport, int minutes, params PackingItemKind[] expected)
+    {
+        var tour = CreateTourToPackFor(difficulty, transport, minutes);
+
+        var packingList = tour.PlanPacking(transport, CreateAssessment(weather));
+
+        packingList.Items.Select(item => item.Kind).Should().Equal(expected);
+    }
+
+    [Theory]
+    [InlineData(20, 4, 10, WeatherState.Rain, PackingItemKind.Umbrella)]
+    [InlineData(20, 1, 50, WeatherState.Rain, PackingItemKind.Raincoat)]
+    [InlineData(35, 0, 10, WeatherState.Clear, PackingItemKind.Water, PackingItemKind.SunProtection)]
+    [InlineData(-5, 0, 10, WeatherState.Clear, PackingItemKind.WarmJacket)]
+    public void Severe_weather_calls_for_the_same_items_as_its_milder_form(
+        double temperature, double precipitation, double wind, WeatherState state, params PackingItemKind[] expected)
+    {
+        var tour = CreateTourToPackFor(TourDifficulty.Easy, TransportMode.Walking, 180);
+        var hours = Enumerable.Range(0, 3)
+            .Select(index => new HourWeather(NineOClock.AddHours(index), temperature, precipitation, wind, state))
+            .ToList();
+
+        var packingList = tour.PlanPacking(TransportMode.Walking, new SlotAssessment(hours));
+
+        packingList.Items.Select(item => item.Kind).Should().Equal(expected);
+    }
+
+    [Fact]
+    public void Umbrella_lists_adjacent_rain_and_heavy_rain_as_one_period_and_separate_rain_as_another()
+    {
+        var tour = CreateTourToPackFor(TourDifficulty.Easy, TransportMode.Walking, 240);
+
+        var packingList = tour.PlanPacking(TransportMode.Walking, CreateAssessment("RPGR"));
+
+        var item = packingList.Items.Should().ContainSingle().Subject;
+        item.Kind.Should().Be(PackingItemKind.Umbrella);
+        item.Reasons.Should().Equal(
+            PackingReason.FromWeather(PackingReasonKind.Rain, Period(0, 2)),
+            PackingReason.FromWeather(PackingReasonKind.Rain, Period(3, 4)));
+    }
+
+    [Fact]
+    public void Water_for_a_long_and_hard_walk_in_the_heat_is_listed_once_with_every_reason()
+    {
+        var tour = CreateTourToPackFor(TourDifficulty.Hard, TransportMode.Walking, 180);
+
+        var packingList = tour.PlanPacking(TransportMode.Walking, CreateAssessment("GHH"));
+
+        var water = packingList.Items.Should().ContainSingle(item => item.Kind == PackingItemKind.Water).Subject;
+        water.Reasons.Should().Equal(
+            PackingReason.FromWeather(PackingReasonKind.Heat, Period(1, 3)),
+            PackingReason.FromTour(PackingReasonKind.LongTour),
+            PackingReason.FromTour(PackingReasonKind.HardTour),
+            PackingReason.FromTour(PackingReasonKind.WalkingTour));
+    }
+
+    [Fact]
+    public void Raincoat_lists_wind_only_for_the_hours_in_which_it_also_rains()
+    {
+        var tour = CreateTourToPackFor(TourDifficulty.Easy, TransportMode.Walking, 120);
+
+        var packingList = tour.PlanPacking(TransportMode.Walking, CreateAssessment("BW"));
+
+        var item = packingList.Items.Should().ContainSingle().Subject;
+        item.Reasons.Should().Equal(
+            PackingReason.FromWeather(PackingReasonKind.Rain, Period(0, 1)),
+            PackingReason.FromWeather(PackingReasonKind.Wind, Period(0, 1)));
+    }
+
+    [Fact]
+    public void Raincoat_lists_both_the_storm_and_the_rain_with_their_own_periods()
+    {
+        var tour = CreateTourToPackFor(TourDifficulty.Easy, TransportMode.Walking, 180);
+
+        var packingList = tour.PlanPacking(TransportMode.Walking, CreateAssessment("RST"));
+
+        var item = packingList.Items.Should().ContainSingle().Subject;
+        item.Reasons.Should().Equal(
+            PackingReason.FromWeather(PackingReasonKind.Thunderstorm, Period(1, 3)),
+            PackingReason.FromWeather(PackingReasonKind.Rain, Period(0, 2)));
     }
 }

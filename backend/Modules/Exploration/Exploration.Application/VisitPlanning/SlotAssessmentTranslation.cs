@@ -7,12 +7,13 @@ namespace Exploration.Application.VisitPlanning;
 // because the domain does not know them. Times are sent as the local time of the tour's place.
 public static class SlotAssessmentTranslation
 {
-    public static SlotAssessmentDto ToDto(SlotAssessment assessment, Forecast forecast)
+    public static SlotAssessmentDto ToDto(SlotAssessment assessment, PackingList packingList, Forecast forecast)
     {
         return new SlotAssessmentDto(
             assessment.Rating,
             assessment.Reasons().Select(ToDto).ToList(),
             ToSummaryDto(assessment),
+            packingList.Items.Select(ToDto).ToList(),
             assessment.Hours.Select(ToDto).ToList(),
             forecast.Source,
             forecast.RetrievedAt);
@@ -20,7 +21,7 @@ public static class SlotAssessmentTranslation
 
     private static AssessmentReasonDto ToDto(AssessmentReason reason)
     {
-        return new AssessmentReasonDto(reason.Kind, reason.From.DateTime, reason.To.DateTime);
+        return new AssessmentReasonDto(reason.Kind, reason.Period.From.DateTime, reason.Period.To.DateTime);
     }
 
     private static AssessmentSummaryDto ToSummaryDto(SlotAssessment assessment)
@@ -30,6 +31,16 @@ public static class SlotAssessmentTranslation
             assessment.HighestTemperatureCelsius,
             assessment.TotalPrecipitationMillimetres,
             assessment.StrongestWindKilometresPerHour);
+    }
+
+    private static PackingItemDto ToDto(PackingItem item)
+    {
+        return new PackingItemDto(item.Kind, item.Reasons.Select(ToDto).ToList());
+    }
+
+    private static PackingReasonDto ToDto(PackingReason reason)
+    {
+        return new PackingReasonDto(reason.Kind, reason.Period?.From.DateTime, reason.Period?.To.DateTime);
     }
 
     private static HourWeatherDto ToDto(HourWeather hour)

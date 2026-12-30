@@ -33,12 +33,25 @@ public sealed record HourWeather
 
     public HourQuality Quality => Reasons().Select(QualityOf).DefaultIfEmpty(HourQuality.Good).Max();
 
+    // A condition holds for every severity of its phenomenon. Snowfall is not rain.
+    public bool IsRainy => !IsSnowy && HasAnyReason(AssessmentReasonKind.Precipitation, AssessmentReasonKind.HeavyPrecipitation);
+    public bool IsStormy => State == WeatherState.Thunderstorm;
+    public bool IsSnowy => State == WeatherState.Snow;
+    public bool IsHot => HasAnyReason(AssessmentReasonKind.Heat, AssessmentReasonKind.ExtremeHeat);
+    public bool IsCold => HasAnyReason(AssessmentReasonKind.Cold, AssessmentReasonKind.ExtremeCold);
+    public bool IsWindy => HasAnyReason(AssessmentReasonKind.Wind, AssessmentReasonKind.StrongWind);
+
     // One phenomenon gives at most one reason, the more severe one; different phenomena
     // each give their own.
     public List<AssessmentReasonKind> Reasons()
     {
         AssessmentReasonKind?[] reasons = [StateReason(), PrecipitationReason(), WindReason(), TemperatureReason()];
         return reasons.OfType<AssessmentReasonKind>().ToList();
+    }
+
+    private bool HasAnyReason(params AssessmentReasonKind[] kinds)
+    {
+        return Reasons().Intersect(kinds).Any();
     }
 
     private AssessmentReasonKind? StateReason()
