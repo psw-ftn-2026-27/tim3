@@ -49,28 +49,27 @@ public sealed record SlotAssessment
             .ToList();
     }
 
-    // Consecutive hours with the same reason make one period. A period ends when the first hour
-    // without the reason starts, or when the slot ends.
+    // Consecutive hours with the same reason make one period. The hour right after them does not have
+    // the reason, so the search for the next period goes on behind it.
     private List<AssessmentReason> PeriodsOf(AssessmentReasonKind kind)
     {
         var periods = new List<AssessmentReason>();
-        DateTimeOffset? from = null;
-        foreach (var hour in Hours)
+        var index = 0;
+        while (index < Hours.Count)
         {
-            if (hour.Reasons().Contains(kind))
+            var length = Hours.Skip(index).TakeWhile(hour => hour.Reasons().Contains(kind)).Count();
+            if (length > 0)
             {
-                from ??= hour.Time;
+                periods.Add(new AssessmentReason(kind, Hours[index].Time, EndOfHour(index + length - 1)));
             }
-            else if (from is not null)
-            {
-                periods.Add(new AssessmentReason(kind, from.Value, hour.Time));
-                from = null;
-            }
-        }
-        if (from is not null)
-        {
-            periods.Add(new AssessmentReason(kind, from.Value, Hours[^1].Time.AddHours(1)));
+            index += length + 1;
         }
         return periods;
+    }
+
+    // The start of the next hour, with the offset that holds then; the last hour has no next one.
+    private DateTimeOffset EndOfHour(int index)
+    {
+        return index + 1 < Hours.Count ? Hours[index + 1].Time : Hours[index].Time.AddHours(1);
     }
 }

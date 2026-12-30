@@ -19,10 +19,23 @@ public sealed class VisitPlanningQueries
         _weatherApi = weatherApi;
     }
 
-    // Anyone gets an assessment for a published tour, and a buyer for any other; the author has no
-    // special access. Payment is asked last, only when the tour is not published. The answer never
-    // tells the name or the location of the first key point, because it may be hidden before purchase.
+    // The answer never tells the name or the location of the first key point, because it may be hidden
+    // before purchase.
     public async Task<AssessmentResultDto> GetSlotAssessmentAsync(Guid userId, Guid tourId, VisitSlotInputDto dto)
+    {
+        var tour = await GetVisibleTourAsync(userId, tourId);
+        var slot = tour.PlanVisit(dto.Transport, dto.Departure);
+        var forecast = await GetForecastAsync(tour);
+
+        var result = slot.Assess(ForecastTranslation.ToHourWeather(forecast), DateTimeOffset.UtcNow);
+        return new AssessmentResultDto(
+            result.Status,
+            result.Assessment is null ? null : SlotAssessmentTranslation.ToDto(result.Assessment, forecast));
+    }
+
+    // Anyone may plan a visit to a published tour, and a buyer to any other; the author has no special
+    // access. Payment is asked last, only when the tour is not published.
+    private async Task<Tour> GetVisibleTourAsync(Guid userId, Guid tourId)
     {
         var tour = await _tourRepository.GetByIdAsync(tourId);
         var isVisible = tour is not null
@@ -31,38 +44,14 @@ public sealed class VisitPlanningQueries
         {
             throw new NotFoundException($"Tour {tourId} does not exist.");
         }
-
-        var slot = tour!.PlanVisit(dto.Transport, dto.Departure);
-        var start = tour.StartLocation();
-        var lookup = await _weatherApi.FindForecastAsync(start.Latitude, start.Longitude);
-        if (lookup.Forecast is null)
-        {
-            throw new ServiceUnavailableException("The weather forecast is currently unavailable.");
-        }
-
-        var result = slot.Assess(ForecastTranslation.ToHourWeather(lookup.Forecast), DateTimeOffset.UtcNow);
-        return new AssessmentResultDto(
-            result.Status,
-            result.Assessment is null ? null : ToDto(result.Assessment, lookup.Forecast));
+        return tour!;
     }
 
-    private static SlotAssessmentDto ToDto(SlotAssessment assessment, Forecast forecast)
+    private async Task<Forecast> GetForecastAsync(Tour tour)
     {
-        return new SlotAssessmentDto(
-            assessment.Rating,
-            assessment.Reasons()
-                .Select(reason => new AssessmentReasonDto(reason.Kind, reason.From.DateTime, reason.To.DateTime))
-                .ToList(),
-            new AssessmentSummaryDto(
-                assessment.LowestTemperatureCelsius,
-                assessment.HighestTemperatureCelsius,
-                assessment.TotalPrecipitationMillimetres,
-                assessment.StrongestWindKilometresPerHour),
-            assessment.Hours
-                .Select(hour => new HourWeatherDto(hour.Time.DateTime, hour.TemperatureCelsius,
-                    hour.PrecipitationMillimetres, hour.WindSpeedKilometresPerHour, hour.State))
-                .ToList(),
-            forecast.Source,
-            forecast.RetrievedAt);
+        var start = tour.StartLocation();
+        var lookup = await _weatherApi.FindForecastAsync(start.Latitude, start.Longitude);
+        return lookup.Forecast
+            ?? throw new ServiceUnavailableException("The weather forecast is currently unavailable.");
     }
 }
