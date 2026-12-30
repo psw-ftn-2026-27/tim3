@@ -14,7 +14,7 @@ public sealed class EpicPayoutCalculationTests
     private static readonly DateTime AfterThePeriod = new(2027, 2, 11, 9, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public void A_payment_of_100_ec_over_3_tours_gives_each_tour_28_ec_and_the_platform_16_ec()
+    public void A_payment_of_100_ec_over_3_tours_gives_each_tour_16_ec_and_the_platform_52_ec()
     {
         var subscription = EpicFor(100);
         var tours = Enumerable.Range(0, 3).Select(_ => TourOf(Guid.NewGuid(), 40)).ToList();
@@ -22,9 +22,9 @@ public sealed class EpicPayoutCalculationTests
 
         var payout = PayOut(subscription, tours, tours, [], wallets);
 
-        payout.Shares.Select(share => share.AmountInEc).Should().Equal(28, 28, 28);
-        payout.PlatformShareInEc.Should().Be(16);
-        wallets.Select(wallet => wallet.Balance).Should().Equal(28, 28, 28);
+        payout.Shares.Select(share => share.AmountInEc).Should().Equal(16, 16, 16);
+        payout.PlatformShareInEc.Should().Be(52);
+        wallets.Select(wallet => wallet.Balance).Should().Equal(16, 16, 16);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class EpicPayoutCalculationTests
             subscription, [walked, walked, bought, own, free], [walked, bought, own, free], [bought.TourId], [wallet]);
 
         payout.Shares.Should().ContainSingle().Which.TourId.Should().Be(walked.TourId);
-        wallet.Balance.Should().Be(85);
+        wallet.Balance.Should().Be(50);
     }
 
     [Fact]

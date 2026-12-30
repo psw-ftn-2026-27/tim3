@@ -29,9 +29,9 @@ public sealed class EarningsSummaryTests
 
         var earnings = new EarningsSummary().ForAuthor(AuthorId, sales, payouts, [CityWalk, LakeWalk, LakeBundle]);
 
-        (earnings.TourSalesInEc, earnings.BundleSalesInEc, earnings.EpicSubscriptionsInEc).Should().Be((85, 34, 84));
-        earnings.TotalInEc.Should().Be(85 + 34 + 84);
-        earnings.Products.Single(row => row.ProductId == CityWalk.Id).TotalInEc.Should().Be(85 + 42);
+        (earnings.TourSalesInEc, earnings.BundleSalesInEc, earnings.EpicSubscriptionsInEc).Should().Be((85, 34, 50));
+        earnings.TotalInEc.Should().Be(85 + 34 + 50);
+        earnings.Products.Single(row => row.ProductId == CityWalk.Id).TotalInEc.Should().Be(85 + 25);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class EarningsSummaryTests
 
         earnings.SaleCount.Should().Be(0);
         earnings.AverageSaleInEc.Should().BeNull();
-        earnings.EpicSubscriptionsInEc.Should().Be(85);
+        earnings.EpicSubscriptionsInEc.Should().Be(50);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class EarningsSummaryTests
 
         var earnings = new EarningsSummary().ForAuthor(AuthorId, [], payouts, [CityWalk]);
 
-        earnings.EpicSubscriptionsInEc.Should().Be(42);
+        earnings.EpicSubscriptionsInEc.Should().Be(25);
     }
 
     [Fact]
@@ -66,8 +66,8 @@ public sealed class EarningsSummaryTests
         var earnings = new EarningsSummary().ForPlatform(sales, rare, payouts);
 
         (earnings.PurchaseCommissionInEc, earnings.RareSubscriptionsInEc, earnings.EpicCommissionInEc, earnings.EpicWithoutPayoutInEc)
-            .Should().Be((15, 50, 16, 100));
-        earnings.TotalInEc.Should().Be(15 + 50 + 16 + 100);
+            .Should().Be((15, 50, 50, 100));
+        earnings.TotalInEc.Should().Be(15 + 50 + 50 + 100);
     }
 
     [Fact]

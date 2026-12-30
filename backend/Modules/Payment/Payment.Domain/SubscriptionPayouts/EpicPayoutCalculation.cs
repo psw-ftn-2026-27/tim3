@@ -1,5 +1,4 @@
 using Payment.Domain.Products;
-using Payment.Domain.Sales;
 using Payment.Domain.Subscriptions;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
@@ -11,6 +10,9 @@ namespace Payment.Domain.SubscriptionPayouts;
 // authors' wallets, so it is a domain service.
 public sealed class EpicPayoutCalculation
 {
+    // P2: the authors share half of an Epic month, so the platform keeps more from Epic than from Rare.
+    public const int AuthorsSharePercent = 50;
+
     // passedTourIds are the tours in which the buyer reached a key point during the period; the
     // products are those of these tours, and ownedTourIds what the buyer owns now.
     public SubscriptionPayout PayOut(
@@ -33,7 +35,7 @@ public sealed class EpicPayoutCalculation
             .ToList();
 
         // P2, P3: the authors' part of the payment, split equally per tour and rounded down.
-        var authorsPart = new RevenueSplit(period.PaidInEc).AuthorShareInEc;
+        var authorsPart = (int)((long)period.PaidInEc * AuthorsSharePercent / 100);
         var shares = tours
             .Select(product => new PayoutShare(product.TourId, product.AuthorId, authorsPart / tours.Count))
             .ToList();

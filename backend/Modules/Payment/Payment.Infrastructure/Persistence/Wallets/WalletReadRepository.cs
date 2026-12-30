@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.Wallets;
 using Payment.Domain.Sales;
+using Payment.Domain.SubscriptionPayouts;
 using Payment.Domain.Wallets;
 using Shared.Domain;
 
@@ -115,7 +116,7 @@ internal sealed class WalletReadRepository : IWalletReadRepository
         {
             ProductName = row.TourId is Guid tourId ? payout.TourNames.GetValueOrDefault(tourId) : null,
             PaidInEc = payout.PaidInEc,
-            AuthorSharePercent = RevenueSplit.AuthorSharePercent,
+            AuthorSharePercent = EpicPayoutCalculation.AuthorsSharePercent,
             PeriodStartsAt = payout.StartsAt,
             PeriodEndsAt = payout.EndsAt,
             PayoutTourCount = payout.TourCount
