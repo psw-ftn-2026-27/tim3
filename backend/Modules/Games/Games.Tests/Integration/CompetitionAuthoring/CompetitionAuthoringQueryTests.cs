@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.CompetitionAuthoring;
+using Games.Application.Competitions;
 using Games.Application.ThematicChallenges;
 using Games.Tests.Integration.Seeds;
 using Shared.Domain;

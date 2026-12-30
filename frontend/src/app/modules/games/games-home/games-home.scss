@@ -14,7 +14,8 @@ h1 {
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 }
 
-// The tabs are one glass pill; the open tab is a brighter pill inside it.
+// The tabs are one glass pill; the open tab is a brighter pill inside it. On a phone, where all
+// the tabs do not fit, they scroll sideways inside the pill.
 .tabs {
   backdrop-filter: var(--glass-blur);
   background: var(--glass);
@@ -24,6 +25,8 @@ h1 {
   display: flex;
   gap: var(--space-1);
   isolation: isolate;
+  max-width: 100%;
+  overflow-x: auto;
   padding: var(--space-1);
   width: fit-content;
 }
@@ -34,6 +37,7 @@ h1 {
   border-radius: var(--radius-pill);
   color: var(--color-text-muted);
   cursor: pointer;
+  flex-shrink: 0;
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 600;

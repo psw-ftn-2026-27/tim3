@@ -20,6 +20,7 @@ internal static class SocialChallengeSeed
     public static readonly SocialChallenge DraftUnpublishableRaceChainGatheringWithoutLocation = new("Okupljanje u vinogradu", new ActivePeriod(new TimeOnly(9, 0), new TimeOnly(18, 0)), new Gathering(3, 10), new Completion(0, "Ekipa je na okupu!"), null, new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftTeamRaceWithUnpublishableChain.Id));
     public static readonly SocialChallenge PublishedActiveRaceChainGathering;
     public static readonly SocialChallenge PublishedRetiredRaceChainGathering;
+    public static readonly SocialChallenge PublishedLobbyRaceChainGathering;
 
     static SocialChallengeSeed()
     {
@@ -46,7 +47,10 @@ internal static class SocialChallengeSeed
 
         PublishedRetiredRaceChainGathering = new("Okupljanje kod Suvače", new ActivePeriod(new TimeOnly(9, 0), new TimeOnly(18, 0)), new Gathering(3, 10), new Completion(0, "Ekipa je na okupu!"), new Location(45.8297, 20.4653), new ChainMembership(ChainKind.Competition, CompetitionSeed.RetiredTeamRace.Id));
         PublishedRetiredRaceChainGathering.PublishWithChain();
+
+        PublishedLobbyRaceChainGathering = new("Okupljanje kod Plave fontane", new ActivePeriod(new TimeOnly(9, 0), new TimeOnly(18, 0)), new Gathering(2, 10), new Completion(0, "Ekipa je na okupu!"), new Location(46.1005, 19.6651), new ChainMembership(ChainKind.Competition, CompetitionSeed.ActiveTeamRaceWithLobby.Id));
+        PublishedLobbyRaceChainGathering.PublishWithChain();
     }
 
-    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation, PublishedHungaryMonthChainGatheringOnTheChainBridge, DraftTeamRaceChainGatheringOfFour, DraftUnpublishableRaceChainGatheringAtTheTower, DraftUnpublishableRaceChainGatheringWithoutLocation, PublishedActiveRaceChainGathering, PublishedRetiredRaceChainGathering];
+    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation, PublishedHungaryMonthChainGatheringOnTheChainBridge, DraftTeamRaceChainGatheringOfFour, DraftUnpublishableRaceChainGatheringAtTheTower, DraftUnpublishableRaceChainGatheringWithoutLocation, PublishedActiveRaceChainGathering, PublishedRetiredRaceChainGathering, PublishedLobbyRaceChainGathering];
 }

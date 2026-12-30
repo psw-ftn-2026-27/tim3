@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Identity.Contracts;
 using Maps.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -20,6 +21,8 @@ public sealed class GamesApiFactory : ExplorerApiFactory
         base.ConfigureWebHost(builder);
         builder.ConfigureTestServices(services =>
         {
+            services.RemoveAll<IIdentityApi>();
+            services.AddSingleton<IIdentityApi, FakeIdentityApi>();
             services.RemoveAll<ISocialApi>();
             services.AddSingleton<ISocialApi, FakeSocialApi>();
         });

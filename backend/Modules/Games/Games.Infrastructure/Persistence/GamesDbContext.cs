@@ -2,6 +2,7 @@ using Games.Application;
 using Games.Domain.Competitions;
 using Games.Domain.ExplorerClubSelections;
 using Games.Domain.ExplorerExperiences;
+using Games.Domain.Lobbies;
 using Games.Domain.LocationChallenges;
 using Games.Domain.PersonalGoals;
 using Games.Domain.QuizParticipations;
@@ -13,6 +14,7 @@ using Games.Domain.ThematicChallenges;
 using Games.Infrastructure.Persistence.Competitions;
 using Games.Infrastructure.Persistence.ExplorerClubSelections;
 using Games.Infrastructure.Persistence.ExplorerExperiences;
+using Games.Infrastructure.Persistence.Lobbies;
 using Games.Infrastructure.Persistence.LocationChallengeParticipations;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.PersonalGoals;
@@ -23,6 +25,8 @@ using Games.Infrastructure.Persistence.SocialChallenges;
 using Games.Infrastructure.Persistence.ThematicChallengeParticipations;
 using Games.Infrastructure.Persistence.ThematicChallenges;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Shared.Domain.Exceptions;
 
 namespace Games.Infrastructure.Persistence;
 
@@ -41,7 +45,45 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<PersonalGoal> PersonalGoals => Set<PersonalGoal>();
     public DbSet<ThematicChallengeParticipation> ThematicChallengeParticipations => Set<ThematicChallengeParticipation>();
     public DbSet<Competition> Competitions => Set<Competition>();
+    public DbSet<Lobby> Lobbies => Set<Lobby>();
     public DbSet<ExplorerClubSelection> ExplorerClubSelections => Set<ExplorerClubSelection>();
+
+    async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception) when (IsLobbyChange(exception))
+        {
+            // Somebody else changed the lobby after this request had read it.
+            throw new DomainException("The lobby changed at the same time. Try again.");
+        }
+        catch (DbUpdateException exception) when (IsDuplicate(exception, "IX_Lobbies_CompetitionId_Number"))
+        {
+            // Somebody else opened a lobby after this request had checked that there was none.
+            throw new DomainException("This competition already has a lobby.");
+        }
+        catch (DbUpdateException exception) when (IsDuplicate(exception, "IX_LobbyMembers_ExplorerId_JoinNumber"))
+        {
+            // The same explorer joined another lobby after this request had checked that they were in none.
+            throw new DomainException("You are already in another lobby.");
+        }
+    }
+
+    private static bool IsLobbyChange(DbUpdateConcurrencyException exception)
+    {
+        return exception.Entries.Any(entry => entry.Entity is Lobby or LobbyMember or LobbyTeam);
+    }
+
+    private static bool IsDuplicate(DbUpdateException exception, string indexName)
+    {
+        return exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            SchemaName: "games"
+        } postgres && postgres.ConstraintName == indexName;
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -57,6 +99,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigurePersonalGoals();
         builder.ConfigureThematicChallengeParticipations();
         builder.ConfigureCompetitions();
+        builder.ConfigureLobbies();
         builder.ConfigureExplorerClubSelections();
     }
 }

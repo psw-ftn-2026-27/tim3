@@ -3,6 +3,7 @@ import { SelectClub } from './club-selecting/select-club/select-club';
 import { CompetitionList } from './competition-authoring/competition-list/competition-list';
 import { CreateCompetition } from './competition-authoring/create-competition/create-competition';
 import { EditCompetition } from './competition-authoring/edit-competition/edit-competition';
+import { CompetitionLobby } from './competition-lobby-gathering/competition-lobby/competition-lobby';
 import { MyProgress } from './experience-progress/my-progress/my-progress';
 import { GamesHome } from './games-home/games-home';
 import { CreateLocationChallenge } from './location-challenge-authoring/create-location-challenge/create-location-challenge';
@@ -57,6 +58,7 @@ export const gamesRoutes: Routes = [
   { path: 'competitions', component: CompetitionList },
   { path: 'competitions/create', component: CreateCompetition },
   { path: 'competitions/:id/edit', component: EditCompetition },
+  { path: 'lobbies/:id', component: CompetitionLobby },
   // The same create pages add to a competition's chain, and then read the competition's id.
   { path: 'competitions/:competitionId/add/quiz', component: CreateQuiz },
   {

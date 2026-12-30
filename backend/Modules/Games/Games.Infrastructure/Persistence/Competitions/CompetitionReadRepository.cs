@@ -1,5 +1,7 @@
 using Games.Application.CompetitionAuthoring;
+using Games.Application.CompetitionLobbyGathering;
 using Games.Application.Competitions;
+using Games.Domain.Competitions;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 
@@ -35,7 +37,36 @@ internal sealed class CompetitionReadRepository : ICompetitionReadRepository
         return new PageResult<CompetitionSummaryDto>(items, totalCount);
     }
 
-    // The chain is left empty here; CompetitionAuthoringQueries completes it from the
+    // The lobby is left empty here; CompetitionLobbyGatheringQueries completes it, because only the lobby knows its state.
+    public async Task<PageResult<ActiveCompetitionDto>> GetActivePageAsync(IReadOnlyCollection<Guid> competitionIdsWithOpenLobby,
+        int page, int pageSize)
+    {
+        var competitions = _dbContext.Competitions
+            .Where(competition => competition.Status == CompetitionStatus.Active)
+            .OrderByDescending(competition => competitionIdsWithOpenLobby.Contains(competition.Id))
+            .ThenBy(competition => competition.Details.Name)
+            .ThenBy(competition => competition.Id);
+
+        var totalCount = await competitions.CountAsync();
+        var items = await competitions
+            .Select(competition => new ActiveCompetitionDto(
+                competition.Id,
+                competition.Details.Name,
+                competition.Details.Description,
+                competition.Type,
+                competition.Details.ExperienceGained,
+                competition.GatheringLocation.Latitude,
+                competition.GatheringLocation.Longitude,
+                null,
+                null))
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new PageResult<ActiveCompetitionDto>(items, totalCount);
+    }
+
+    // The chain is left empty here; the queries class that asks completes it from the
     // read repositories of the chained challenges.
     public Task<CompetitionDto?> GetByIdAsync(Guid id)
     {
