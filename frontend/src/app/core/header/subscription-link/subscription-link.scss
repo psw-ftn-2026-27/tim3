@@ -1,10 +1,19 @@
 :host {
   display: inline-flex;
+  // The glow behind "Go Pro" stays inside this element, below the pill and above the header.
+  isolation: isolate;
+  transition: transform 300ms var(--ease-spring);
 }
 
-// "Go Pro" offers the subscriptions to an explorer on Free: a pill in the prism colours whose edge
-// lights up faintly and slowly now and then, so it is noticed without pulling at the eye. A
-// subscriber sees their tier in its place.
+// The whole element grows, so the glow and the pill stay in their order while it does.
+:host:has(.go-pro:hover) {
+  transform: scale(1.06);
+}
+
+// "Go Pro" offers the subscriptions to an explorer on Free: a white pill, like the main buttons,
+// with a soft glow in the mint, apricot and lilac of the three modules behind it. The glow rises
+// and falls a little in slow waves while its colours drift, so it is noticed without a border.
+// A subscriber sees their tier in its place.
 .go-pro,
 .tier-badge {
   border-radius: var(--radius-pill);
@@ -15,40 +24,51 @@
   white-space: nowrap;
 }
 
+// --color-text is white in the dark theme and ink in the light one, as the main buttons are.
 .go-pro {
-  background: var(--prism);
-  box-shadow: var(--shadow-button), var(--highlight);
-  color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-accent-text);
   position: relative;
-  transition: transform 300ms var(--ease-spring);
 }
 
-// Only the edge glows, for a moment every eight seconds.
-.go-pro::after {
-  animation: go-pro-edge 8s ease-in-out infinite;
+// The glow sits behind the pill and only its blurred edge shows around it.
+.go-pro::before {
+  animation:
+    go-pro-wave 3s ease-in-out infinite alternate,
+    go-pro-drift 6s ease-in-out infinite alternate;
+  background: linear-gradient(
+    90deg,
+    var(--color-exploration-ink),
+    var(--color-games-ink),
+    var(--color-violet),
+    var(--color-exploration-ink)
+  );
+  background-size: 200% 100%;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--lens) / 0.5),
-    0 0 8px rgb(var(--lens) / 0.25);
   content: '';
-  inset: 0;
-  opacity: 0;
+  filter: blur(6px);
+  inset: -3px;
+  opacity: 0.8;
   pointer-events: none;
   position: absolute;
+  z-index: -1;
 }
 
-.go-pro:hover {
-  transform: scale(1.06);
-}
-
-@keyframes go-pro-edge {
-  0%,
-  70%,
-  100% {
-    opacity: 0;
+@keyframes go-pro-wave {
+  from {
+    transform: translateY(-2px);
   }
-  85% {
-    opacity: 1;
+  to {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes go-pro-drift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
   }
 }
 
@@ -64,11 +84,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .go-pro::after {
+  .go-pro::before {
     animation: none;
   }
 
-  .go-pro {
+  :host {
     transition: none;
   }
 }
