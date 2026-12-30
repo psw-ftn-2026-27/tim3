@@ -1,0 +1,15 @@
+.filter-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+}
+
+dl {
+  margin: 0;
+}
+
+dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 700;
+  font-size: var(--font-size-xl);
+}

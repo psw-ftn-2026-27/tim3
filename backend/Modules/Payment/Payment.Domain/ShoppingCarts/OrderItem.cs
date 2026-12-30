@@ -10,12 +10,13 @@ public sealed record OrderItem
     public string Name { get; private init; } = null!;
     public int PriceInEc { get; private init; }
     public Guid AuthorId { get; private init; }
+    public PartnerReferral? PartnerReferral { get; private init; }
     // Order of adding; decides which of two equally priced items gets a general coupon.
     public long Sequence { get; private init; }
 
     private OrderItem() { }
 
-    internal OrderItem(Product product, long sequence)
+    internal OrderItem(Product product, long sequence, PartnerReferral? partnerReferral = null)
     {
         ProductId = product.Id;
         BundleId = product.BundleId;
@@ -24,5 +25,6 @@ public sealed record OrderItem
         PriceInEc = product.PriceInEc;
         AuthorId = product.AuthorId;
         Sequence = sequence;
+        PartnerReferral = partnerReferral;
     }
 }

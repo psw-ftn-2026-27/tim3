@@ -1,3 +1,4 @@
+using Payment.Domain.PartnerSales;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -93,5 +94,26 @@ public sealed class Wallet : AggregateRoot
 
         _transactions.Add(new WalletTransaction(WalletTransactionKind.GiftCardPurchase, -amount, null, occurredAt));
         Balance -= amount;
+    }
+
+    public void CreditPartnerCommission(PartnerSale sale)
+    {
+        if (sale.PartnerId != UserId)
+        {
+            throw new DomainException("The wallet can only receive its owner's partner commission.");
+        }
+
+        if (sale.CommissionInEc == 0)
+        {
+            return;
+        }
+
+        if (sale.CommissionInEc > int.MaxValue - Balance)
+        {
+            throw new DomainException("The partner commission exceeds the maximum wallet balance.");
+        }
+
+        _transactions.Add(new WalletTransaction(sale));
+        Balance += sale.CommissionInEc;
     }
 }

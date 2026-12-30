@@ -1,0 +1,139 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/payment/partner-campaigns">
+      <span aria-hidden="true">← </span>Back to Partner Campaigns
+    </a>
+  </div>
+  <h1>Sales analytics</h1>
+
+  @if (errorStatus() !== 401 && errorStatus() !== 403) {
+    <form class="card stack" novalidate (submit)="apply($event)">
+      <div class="filter-dates">
+        <div class="field">
+          <label for="sales-from">Start date</label>
+          <input id="sales-from" type="date" [formField]="filters.from" />
+          @for (issue of filters.from().errors(); track issue.kind) {
+            <p class="error">{{ issue.message }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="sales-to">End date</label>
+          <input id="sales-to" type="date" [formField]="filters.to" />
+          @for (issue of filters.to().errors(); track issue.kind) {
+            <p class="error">{{ issue.message }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="sales-campaign">Campaign</label>
+        <select id="sales-campaign" [formField]="filters.campaignId">
+          <option value="">All campaigns</option>
+          @for (campaign of campaignOptions(); track campaign.id) {
+            <option [value]="campaign.id">{{ campaign.name }} ({{ campaign.status }})</option>
+          }
+        </select>
+      </div>
+      @if (campaigns.isLoading()) {
+        <p class="loading">Loading campaigns...</p>
+      } @else if (campaigns.error()) {
+        <div class="empty-state" role="alert">
+          <h2>Could not load campaign choices</h2>
+          <p>You can still view results for all campaigns.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="campaigns.reload()">Try again</button>
+          </div>
+        </div>
+      } @else if (campaigns.value(); as page) {
+        <app-wallet-pagination
+          label="Campaign filter pages"
+          [page]="campaignPage()"
+          [pageSize]="pageSize"
+          [totalCount]="page.totalCount"
+          (pageChange)="changeCampaignPage($event)"
+        />
+      }
+      <div class="page-actions">
+        <button class="button button--primary" type="submit" [disabled]="filters().invalid()">
+          Apply
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (report.isLoading()) {
+    <p class="loading">Loading sales analytics...</p>
+  } @else if (report.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h2>Log in to see your sales analytics</h2>
+          <p>Sign in as an explorer to see your partner sales.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/payment/partner-campaigns/analytics' }"
+            >
+              Log in
+            </a>
+          </div>
+        }
+        @case (403) {
+          <h2>Only explorers can view sales analytics</h2>
+          <div class="empty-state-actions">
+            <a class="button" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @case (404) {
+          <h2>Campaign unavailable</h2>
+          <p>Choose one of your campaigns or all campaigns, then select Apply.</p>
+        }
+        @default {
+          <h2>Could not load your sales analytics</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="report.reload()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (report.value(); as result) {
+    <section class="stack" aria-labelledby="sales-results">
+      <div>
+        <h2 id="sales-results">Sales summary</h2>
+        <p class="meta">{{ applied().from }} – {{ applied().to }} (UTC)</p>
+      </div>
+      @if (result.soldTourCount === 0) {
+        <p class="empty">No partner sales for the selected period and campaign filter.</p>
+      }
+      <dl class="grid">
+        <div class="card">
+          <dt>Tours sold</dt>
+          <dd>{{ result.soldTourCount | number }}</dd>
+        </div>
+        <div class="card">
+          <dt>Distinct buyers</dt>
+          <dd>{{ result.distinctBuyerCount | number }}</dd>
+        </div>
+        <div class="card">
+          <dt>Sales after discounts</dt>
+          <dd>{{ result.salesInEc | number }} EC</dd>
+        </div>
+        <div class="card">
+          <dt>Average sale</dt>
+          <dd>{{ result.averageSaleInEc | number: '1.0-2' }} EC</dd>
+        </div>
+        <div class="card">
+          <dt>Commissions paid</dt>
+          <dd>{{ result.commissionInEc | number }} EC</dd>
+        </div>
+        <div class="card">
+          <dt>Sales after commissions</dt>
+          <dd>{{ result.salesAfterCommissionInEc | number }} EC</dd>
+        </div>
+      </dl>
+      <app-partner-sales-chart [days]="result.daily" />
+    </section>
+  }
+</div>

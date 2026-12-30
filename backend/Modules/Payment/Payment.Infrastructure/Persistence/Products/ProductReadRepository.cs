@@ -2,10 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Payment.Application.BundleAuthoring;
 using Payment.Application.Bundles;
 using Payment.Application.CouponAuthoring;
+using Payment.Application.PartnerCampaignAuthoring;
 using Payment.Application.Products;
 using Payment.Application.ShoppingCart;
 using Payment.Application.TourTrial;
 using Payment.Domain.Trials;
+using Payment.Domain.Products;
 
 namespace Payment.Infrastructure.Persistence.Products;
 
@@ -54,11 +56,23 @@ internal sealed class ProductReadRepository : IProductReadRepository
 
     public Task<List<ProductForCouponDto>> GetPaidByAuthorAsync(Guid authorId)
     {
-        return _dbContext.Products
-            .Where(product => product.BundleId == null && product.AuthorId == authorId && product.PriceInEc > 0)
-            .OrderBy(product => product.Name)
+        return PaidToursByAuthor(authorId)
             .Select(product => new ProductForCouponDto(product.Id, product.TourId, product.Name, product.PriceInEc))
             .ToListAsync();
+    }
+
+    public Task<List<PartnerCampaignProductDto>> GetPaidToursForCampaignAsync(Guid authorId)
+    {
+        return PaidToursByAuthor(authorId)
+            .Select(product => new PartnerCampaignProductDto(product.Id, product.TourId, product.Name, product.PriceInEc))
+            .ToListAsync();
+    }
+
+    private IQueryable<Product> PaidToursByAuthor(Guid authorId)
+    {
+        return _dbContext.Products
+            .Where(product => product.BundleId == null && product.AuthorId == authorId && product.PriceInEc > 0)
+            .OrderBy(product => product.Name);
     }
 
     public Task<int?> GetTrialFreePartsAsync(Guid tourId)

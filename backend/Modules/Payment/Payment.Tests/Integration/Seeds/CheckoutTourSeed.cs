@@ -12,6 +12,7 @@ internal static class CheckoutTourSeed
     public static readonly Tour PublishableWalk;
     public static readonly Tour OtherAuthorRiverWalk;
     public static readonly Tour OtherAuthorLakeWalk;
+    public static readonly Tour SummitWalk;
 
     static CheckoutTourSeed()
     {
@@ -82,6 +83,15 @@ internal static class CheckoutTourSeed
             new KeyPoint("Finish", "End of the walk", "/api/media/images/finish.png", new GeoLocation(45.25, 19.86), null, false)
         ], new TourLength(2, false));
         OtherAuthorLakeWalk.Publish(TourPrice.Paid(30));
+
+        SummitWalk = new Tour(author, "Summit walk", description, TourDifficulty.Easy, ["walking"], new GroupSize(2, 10));
+        SummitWalk.AddTransportTime(TransportMode.Walking, 60);
+        SummitWalk.DefineKeyPoints(
+        [
+            new KeyPoint("Start", "Meeting point", "/api/media/images/start.png", new GeoLocation(45.24, 19.85), null, true),
+            new KeyPoint("Finish", "End of the walk", "/api/media/images/finish.png", new GeoLocation(45.25, 19.86), null, false)
+        ], new TourLength(2, false));
+        SummitWalk.Publish(TourPrice.Paid(100));
     }
 
     public static Tour[] All => [CityWalk, FreeWalk, MuseumWalk, ArchivedWalk, PublishableWalk, OtherAuthorRiverWalk, OtherAuthorLakeWalk];

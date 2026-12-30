@@ -20,10 +20,10 @@ public sealed class CartPurchasing
 
     public void AddToCart(
         ShoppingCart cart, Product product, CartContents contents, IReadOnlySet<Guid> availableTours,
-        IReadOnlySet<Guid> purchasedBundleIds)
+        IReadOnlySet<Guid> purchasedBundleIds, PartnerReferral? partnerReferral = null)
     {
         EnsureAvailable(new OrderItem(product, 0), contents, availableTours, purchasedBundleIds);
-        cart.AddItem(product, contents);
+        cart.AddItem(product, contents, partnerReferral);
     }
 
     // Accept a valid coupon even if it loses to another coupon on the same product.
@@ -81,6 +81,7 @@ public sealed class CartPurchasing
 
         var tokens = new List<TourPurchaseToken>();
         var bundles = new List<BundlePurchase>();
+        var referredTours = new List<ReferredTourPurchase>();
         var charges = new List<PurchaseCharge>();
         foreach (var item in cart.Items)
         {
@@ -97,7 +98,13 @@ public sealed class CartPurchasing
             }
             else if (item.TourId is Guid tourId)
             {
-                tokens.Add(new TourPurchaseToken(cart.UserId, tourId, purchasedAt, allocation?.CouponId, discount));
+                var token = new TourPurchaseToken(cart.UserId, tourId, purchasedAt, allocation?.CouponId, discount);
+                tokens.Add(token);
+                if (item.PartnerReferral is { } referral)
+                {
+                    referredTours.Add(new ReferredTourPurchase(
+                        token, item.ProductId, item.AuthorId, referral, personalized - discount));
+                }
             }
         }
 
@@ -109,7 +116,7 @@ public sealed class CartPurchasing
 
         ConvertActiveTrials(cart.UserId, tokens, trials, purchasedAt);
         cart.ClearAfterPurchase();
-        return new CartPurchase(tokens, bundles);
+        return new CartPurchase(tokens, bundles, referredTours);
     }
 
     // P1: the buyer's trial of a bought tour that is still active becomes converted.

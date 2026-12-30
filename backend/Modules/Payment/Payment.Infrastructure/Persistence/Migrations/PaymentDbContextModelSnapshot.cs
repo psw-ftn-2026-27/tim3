@@ -154,6 +154,129 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("GiftCards", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.PartnerCampaigns.PartnerCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<Guid>>("_productIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("ProductIds")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("PartnerCampaigns", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.PartnerCollections.PartnerCollection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PublicCode")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<Guid>>("_productIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("ProductIds")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId");
+
+                    b.HasIndex("PublicCode")
+                        .IsUnique();
+
+                    b.ToTable("PartnerCollections", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.PartnerSales.PartnerSale", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CommissionInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FinalPriceInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PurchaseTokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TourId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PurchaseTokenId")
+                        .IsUnique();
+
+                    b.ToTable("PartnerSales", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Products.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -177,6 +300,11 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TourId")
                         .HasColumnType("uuid");
+
+                    b.Property<long>("_partnerCampaignRevision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("PartnerCampaignRevision");
 
                     b.HasKey("Id");
 
@@ -334,6 +462,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OriginalDepositId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PartnerSaleId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TourId")
                         .HasColumnType("uuid");
 
@@ -341,6 +472,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PartnerSaleId")
+                        .IsUnique();
 
                     b.HasIndex("WalletId");
 
@@ -372,6 +506,59 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Code")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Payment.Domain.PartnerCampaigns.PartnerCampaign", b =>
+                {
+                    b.OwnsOne("Payment.Domain.PartnerCampaigns.CampaignPeriod", "Period", b1 =>
+                        {
+                            b1.Property<Guid>("PartnerCampaignId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("EndsOn")
+                                .HasColumnType("date");
+
+                            b1.Property<DateOnly>("StartsOn")
+                                .HasColumnType("date");
+
+                            b1.HasKey("PartnerCampaignId");
+
+                            b1.ToTable("PartnerCampaigns", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PartnerCampaignId");
+                        });
+
+                    b.OwnsOne("Payment.Domain.PartnerCampaigns.CommissionRate", "CommissionRate", b1 =>
+                        {
+                            b1.Property<Guid>("PartnerCampaignId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Percent")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("PartnerCampaignId");
+
+                            b1.ToTable("PartnerCampaigns", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PartnerCampaignId");
+                        });
+
+                    b.Navigation("CommissionRate")
+                        .IsRequired();
+
+                    b.Navigation("Period")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Payment.Domain.PartnerSales.PartnerSale", b =>
+                {
+                    b.HasOne("Payment.Domain.TourPurchases.TourPurchaseToken", null)
+                        .WithOne()
+                        .HasForeignKey("Payment.Domain.PartnerSales.PartnerSale", "PurchaseTokenId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -431,6 +618,33 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                             b1.WithOwner()
                                 .HasForeignKey("ShoppingCartId");
+
+                            b1.OwnsOne("Payment.Domain.ShoppingCarts.PartnerReferral", "PartnerReferral", b2 =>
+                                {
+                                    b2.Property<Guid>("OrderItemShoppingCartId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("OrderItemProductId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("CampaignId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("CollectionId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("PartnerId")
+                                        .HasColumnType("uuid");
+
+                                    b2.HasKey("OrderItemShoppingCartId", "OrderItemProductId");
+
+                                    b2.ToTable("OrderItems", "payment");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("OrderItemShoppingCartId", "OrderItemProductId");
+                                });
+
+                            b1.Navigation("PartnerReferral");
                         });
 
                     b.Navigation("Items");
@@ -438,6 +652,10 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Payment.Domain.Wallets.WalletTransaction", b =>
                 {
+                    b.HasOne("Payment.Domain.PartnerSales.PartnerSale", null)
+                        .WithOne()
+                        .HasForeignKey("Payment.Domain.Wallets.WalletTransaction", "PartnerSaleId");
+
                     b.HasOne("Payment.Domain.Wallets.Wallet", null)
                         .WithMany("Transactions")
                         .HasForeignKey("WalletId")

@@ -1,0 +1,33 @@
+<section class="card stack" aria-labelledby="daily-partner-sales">
+  <h2 id="daily-partner-sales">Daily sales and commissions</h2>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Date (UTC)</th>
+          <th scope="col">Sales after discounts (EC)</th>
+          <th scope="col">Commissions paid (EC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (day of days(); track day.date) {
+          <tr>
+            <th scope="row"><time [attr.datetime]="day.date">{{ day.date }}</time></th>
+            <td>
+              <span>{{ day.salesInEc | number }}</span>
+              <div class="track" aria-hidden="true">
+                <div class="bar sales" [style.width.%]="(100 * day.salesInEc) / scale()"></div>
+              </div>
+            </td>
+            <td>
+              <span>{{ day.commissionInEc | number }}</span>
+              <div class="track" aria-hidden="true">
+                <div class="bar commission" [style.width.%]="(100 * day.commissionInEc) / scale()"></div>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

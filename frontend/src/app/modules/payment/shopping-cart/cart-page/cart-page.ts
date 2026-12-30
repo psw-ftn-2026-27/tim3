@@ -385,11 +385,16 @@ export class CartPage {
       this.clearTourSelection(selectedTourId);
     } catch (error) {
       const message = serverMessage(error, 'Could not complete the purchase.');
-      this.checkoutError.set(
-        message === 'The cart total has changed. Review the cart and confirm the purchase again.'
-          ? 'Your order total has changed. Please review and confirm again.'
-          : message,
-      );
+      switch (message) {
+        case 'The cart total has changed. Review the cart and confirm the purchase again.':
+          this.checkoutError.set('Your order total has changed. Please review and confirm again.');
+          break;
+        case 'The wallet changed while you were editing it. Refresh and try again.':
+          this.checkoutError.set('Your purchase was not completed. Review your cart and confirm the purchase again.');
+          break;
+        default:
+          this.checkoutError.set(message);
+      }
     } finally {
       this.askedCart.set(null);
       this.cart.reload();

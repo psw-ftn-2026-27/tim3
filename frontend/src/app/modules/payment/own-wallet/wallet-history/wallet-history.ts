@@ -31,6 +31,8 @@ export class WalletHistory {
         return transaction.bundleId ? 'Bundle purchase' : 'Tour purchase';
       case 'GiftCardPurchase':
         return 'Gift card purchase';
+      case 'PartnerCommission':
+        return 'Partner commission';
     }
   }
 

@@ -1,0 +1,221 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/payment/partner-collections">
+      <span aria-hidden="true">← </span>Back to My Partner Collections
+    </a>
+  </div>
+  @if (collection.isLoading() && !collection.hasValue()) {
+    <p class="loading">Loading the collection…</p>
+  } @else if (collection.error()) {
+    <div class="empty-state" role="alert">
+      @switch (errorStatus()) {
+        @case (401) {
+          <h1>Log in to open this collection</h1>
+          <p>Sign in as an explorer to manage your partner collections.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/payment/partner-collections/' + collectionId() }"
+            >Log in</a>
+          </div>
+        }
+        @case (403) {
+          <h1>Only explorers can manage partner collections</h1>
+          <div class="empty-state-actions">
+            <a class="button" routerLink="/payment">Back to Payments</a>
+          </div>
+        }
+        @case (404) {
+          <h1>This collection is unavailable</h1>
+          <p>Open one of your own collections from My Partner Collections.</p>
+        }
+        @default {
+          <h1>Could not load the collection</h1>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="collection.reload()">Try again</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (collection.value(); as item) {
+    @let failure = commandError();
+    <header class="page-head">
+      <h1>{{ item.name }}</h1>
+      <span class="badge">{{ item.status }}</span>
+    </header>
+
+    @if (item.status === 'Withdrawn') {
+      <p>The public link is unavailable. The collection remains visible here for reference.</p>
+      <app-partner-collection-preview [collection]="item" [embedded]="true" />
+    } @else {
+      <div class="editor-columns">
+        <div class="stack">
+          <section class="card stack">
+            <div class="page-head">
+              <h2>Collection details</h2>
+              @if (!editingDetails()) {
+                <button class="button" type="button" [disabled]="disabled()" (click)="startEditingDetails(item)">
+                  Edit details
+                </button>
+              }
+            </div>
+            @if (editingDetails()) {
+              <app-partner-collection-details-form
+                [details]="detailsForm"
+                saveLabel="Save changes"
+                [pending]="disabled()"
+                [error]="failure?.action === 'details' ? failure.message : null"
+                (save)="saveDetails($event)"
+                (cancelEdit)="editingDetails.set(false)"
+              />
+            } @else {
+              <p class="details-description">{{ item.description }}</p>
+            }
+          </section>
+
+          <section class="card stack">
+            <h2>Recommendations</h2>
+            <ol class="editor-list">
+              @for (tour of item.recommendations; track tour.productId) {
+                <li class="stack">
+                  <div class="editor-row">
+                    <div>
+                      <strong>{{ tour.name }}</strong>
+                      <p class="meta">{{ tour.priceInEc | number }} EC</p>
+                    </div>
+                    <div class="page-actions">
+                      <button
+                        class="button" type="button" [disabled]="disabled() || $first"
+                        [attr.aria-label]="'Move ' + tour.name + ' up'"
+                        (click)="move(tour.productId, 'Up')"
+                      >Move up</button>
+                      <button
+                        class="button" type="button" [disabled]="disabled() || $last"
+                        [attr.aria-label]="'Move ' + tour.name + ' down'"
+                        (click)="move(tour.productId, 'Down')"
+                      >Move down</button>
+                      <button
+                        class="button" type="button" [disabled]="disabled()"
+                        [attr.aria-label]="'Remove ' + tour.name"
+                        (click)="remove(tour.productId)"
+                      >Remove</button>
+                    </div>
+                  </div>
+                  @if (failure?.action === 'recommendation' && failure?.productId === tour.productId) {
+                    <p class="error" role="alert">{{ failure.message }}</p>
+                  }
+                </li>
+              } @empty {
+                <li class="empty">Add at least one tour from the offers below before publishing.</li>
+              }
+            </ol>
+          </section>
+
+          <section class="card stack">
+            <h2>Partner offers</h2>
+            <form class="stack" (submit)="applySearch($event)">
+              <div class="field">
+                <label for="offer-search">Tour or author name</label>
+                <input id="offer-search" type="search" [formField]="searchForm.search" />
+              </div>
+              <div class="page-actions">
+                <label class="sort-choice">
+                  <input type="checkbox" [formField]="searchForm.sortByCommission" />
+                  Highest estimated commission first
+                </label>
+                <button class="button" type="submit" [disabled]="disabled()">Search</button>
+              </div>
+            </form>
+            @if (offers.isLoading()) {
+              <p class="loading">Loading offers…</p>
+            } @else if (offers.error()) {
+              <div class="empty-state" role="alert">
+                <h3>Could not load offers</h3>
+                <p>Something went wrong on our side. Try again in a moment.</p>
+                <div class="empty-state-actions">
+                  <button class="button" type="button" (click)="offers.reload()">Try again</button>
+                </div>
+              </div>
+            } @else if (offers.value(); as result) {
+              @if (result.items.length) {
+                <ul class="editor-list offer-list">
+                  @for (offer of result.items; track offer.productId) {
+                    @let added = selectedIds().includes(offer.productId);
+                    <li class="stack">
+                      <div class="editor-row">
+                        <div>
+                          <strong>{{ offer.name }}</strong>
+                          <p class="meta">{{ offer.authorName }} · {{ offer.priceInEc | number }} EC</p>
+                          <p class="meta">{{ offer.commissionPercent }}% · Estimated commission {{ offer.estimatedCommissionInEc | number }} EC</p>
+                        </div>
+                        @if (added) {
+                          <span class="badge">Added</span>
+                        } @else {
+                          <button class="button" type="button" [disabled]="disabled()" (click)="add(offer)">Add</button>
+                        }
+                      </div>
+                      @if (failure?.action === 'offer' && failure?.productId === offer.productId) {
+                        <p class="error" role="alert">{{ failure.message }}</p>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (page() > 1) {
+                <p class="empty">There are no offers on this page.</p>
+              } @else if (filters().search) {
+                <p class="empty">No offers match your search. Try a different tour or author name.</p>
+              } @else {
+                <p class="empty">Tours appear here when another author has an active partner campaign.</p>
+              }
+              <app-wallet-pagination
+                label="Partner offer pages"
+                [page]="page()"
+                [pageSize]="pageSize"
+                [totalCount]="result.totalCount"
+                [disabled]="disabled()"
+                (pageChange)="changePage($event)"
+              />
+              @if (!result.items.length && page() > 1) {
+                <div class="page-actions">
+                  <button class="button" type="button" (click)="changePage(page() - 1)">Previous page</button>
+                </div>
+              }
+            }
+          </section>
+        </div>
+
+        <aside class="stack">
+          <section class="stack" aria-label="Public preview">
+            <h2>Public preview</h2>
+            <app-partner-collection-preview [collection]="item" [embedded]="true" />
+          </section>
+          @if (item.publicCode; as code) {
+            <section class="card stack">
+              <div class="field">
+                <label for="public-collection-link">Public link</label>
+                <input id="public-collection-link" readonly [value]="origin + '/payment/collections/' + code" />
+              </div>
+              <p class="meta">Select and copy this address to share the collection.</p>
+              <p><a [routerLink]="['/payment/collections', code]">Open the public collection</a></p>
+            </section>
+          } @else {
+            <div class="stack">
+              @if (failure?.action === 'publish') {
+                <p class="error" role="alert">{{ failure.message }}</p>
+              }
+              <div class="page-actions">
+                <button
+                  class="button button--primary" type="button"
+                  [disabled]="disabled() || !item.recommendations.length"
+                  (click)="publish()"
+                >Publish</button>
+              </div>
+            </div>
+          }
+        </aside>
+      </div>
+    }
+  }
+</div>

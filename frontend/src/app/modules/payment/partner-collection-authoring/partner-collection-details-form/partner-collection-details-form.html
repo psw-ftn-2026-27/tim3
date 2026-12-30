@@ -1,0 +1,30 @@
+@let fields = details();
+<form class="stack" novalidate (submit)="submit($event)">
+  <div class="field">
+    <label for="collection-name">Name</label>
+    <input id="collection-name" type="text" [formField]="fields.name" />
+    @if (fields.name().touched()) {
+      @for (issue of fields.name().errors(); track $index) {
+        <p class="error">{{ issue.message }}</p>
+      }
+    }
+  </div>
+  <div class="field">
+    <label for="collection-description">Description</label>
+    <textarea id="collection-description" [formField]="fields.description"></textarea>
+    @if (fields.description().touched()) {
+      @for (issue of fields.description().errors(); track $index) {
+        <p class="error">{{ issue.message }}</p>
+      }
+    }
+  </div>
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  <div class="page-actions">
+    <button class="button button--primary" type="submit" [disabled]="!fields().valid() || pending()">
+      {{ pending() ? 'Saving…' : saveLabel() }}
+    </button>
+    <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit.emit()">Cancel</button>
+  </div>
+</form>

@@ -1,0 +1,68 @@
+@let item = campaign();
+<article class="card stack">
+  <header class="campaign-heading">
+    <h2>{{ item.name }}</h2>
+    <span class="badge">{{ item.status }}</span>
+  </header>
+
+  <dl class="campaign-facts">
+    <div>
+      <dt class="meta">Planned period</dt>
+      <dd>
+        <time [attr.datetime]="item.startsOn">{{ item.startsOn | date: 'mediumDate' }}</time>
+        to
+        <time [attr.datetime]="item.endsOn">{{ item.endsOn | date: 'mediumDate' }}</time>
+      </dd>
+    </div>
+    <div>
+      <dt class="meta">Commission</dt>
+      <dd>{{ item.commissionPercent }}%</dd>
+    </div>
+  </dl>
+
+  <div>
+    <h3>Included tours</h3>
+    <ul>
+      @for (product of item.products; track product.id) {
+        <li>{{ product.name }}</li>
+      }
+    </ul>
+  </div>
+
+  @if (confirming()) {
+    <div class="stack">
+      <p [id]="'end-campaign-confirmation-' + item.id" tabindex="-1">
+        End this campaign now? Its tours will no longer earn commission through this campaign.
+      </p>
+      <div class="page-actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="disabled()"
+          (click)="confirmEnd.emit()"
+        >
+          {{ disabled() ? 'Ending campaign...' : 'Confirm ending' }}
+        </button>
+        <button class="button" type="button" [disabled]="disabled()" (click)="cancelEnd.emit()">
+          Cancel
+        </button>
+      </div>
+    </div>
+  } @else if (item.status === 'Active') {
+    <div class="page-actions">
+      <button
+        class="button"
+        type="button"
+        [id]="'end-campaign-action-' + item.id"
+        [disabled]="disabled()"
+        (click)="askToEnd.emit()"
+      >
+        End Campaign
+      </button>
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</article>
