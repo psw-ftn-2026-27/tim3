@@ -1,0 +1,106 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/games"><span aria-hidden="true">← </span>Back to Games</a>
+  </div>
+
+  <h1>Your club</h1>
+
+  <!-- Outside the states below, so the message stays when the data is loaded again. -->
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (selection.isLoading()) {
+    <p class="loading">Loading your club...</p>
+  } @else if (selection.error()) {
+    @switch (selectionErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to choose your club</h2>
+          <p>Clubs are chosen by logged-in explorers, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a
+              class="button button--primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/games/club-selection' }"
+              >Log in</a
+            >
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only explorers play for a club</h2>
+          <p>Explorers choose one of their clubs to play for.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load your club</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="selection.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (selection.value(); as state) {
+    @if (state.selected; as selected) {
+      <section class="card stack">
+        @if (selected.isValid) {
+          <h2>You play for {{ selected.name }}</h2>
+          @if (state.selectableClubs.length > 0) {
+            <p>The lock has ended. You play for this club until you choose another one.</p>
+          } @else if (isLocked(selected.lockedUntil)) {
+            <p>Your choice is locked until {{ formatDate(selected.lockedUntil) }}.</p>
+          } @else {
+            <p>
+              The lock has ended, but you are not a member of any other club.
+              <a routerLink="/social/clubs">Join another club</a> if you want to change yours.
+            </p>
+          }
+        } @else {
+          <h2>You no longer play for the club you chose</h2>
+          <p>You are no longer a member of that club, or it was deleted.</p>
+        }
+      </section>
+    }
+
+    @if (state.selectableClubs.length > 0) {
+      <form class="card stack" (submit)="submit($event)">
+        <fieldset class="choices">
+          <legend>Choose the club you want to play for</legend>
+          <div class="clubs">
+            @for (club of state.selectableClubs; track club.id) {
+              <label>
+                <input type="radio" [value]="club.id" [formField]="form.clubId" />
+                {{ club.name }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <p>Once you confirm, your choice is locked for 30 days.</p>
+
+        <button
+          class="button button--primary"
+          type="submit"
+          [disabled]="!form().valid() || pending()"
+        >
+          Confirm
+        </button>
+      </form>
+    } @else if (!state.selected?.isValid) {
+      <div class="empty-state">
+        <h2>You are not in any club</h2>
+        <p>Join a club first, then choose it here to play for it.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/social/clubs">Clubs</a>
+        </div>
+      </div>
+    }
+  }
+</div>

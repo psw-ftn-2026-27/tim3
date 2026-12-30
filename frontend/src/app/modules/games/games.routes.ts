@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { SelectClub } from './club-selecting/select-club/select-club';
 import { CompetitionList } from './competition-authoring/competition-list/competition-list';
 import { CreateCompetition } from './competition-authoring/create-competition/create-competition';
 import { EditCompetition } from './competition-authoring/edit-competition/edit-competition';
@@ -25,6 +26,7 @@ import { ThematicChallengePlay } from './thematic-challenge-solving/thematic-cha
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome, data: { startTab: 'quizzes' } },
   { path: 'progress', component: MyProgress },
+  { path: 'club-selection', component: SelectClub },
   { path: 'quizzes', component: AllQuizzes },
   { path: 'quizzes/create', component: CreateQuiz },
   { path: 'quizzes/:id', component: EditQuiz },

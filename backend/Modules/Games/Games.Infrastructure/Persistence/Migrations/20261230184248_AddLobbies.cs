@@ -18,6 +18,7 @@ namespace Games.Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     CompetitionId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Number = table.Column<int>(type: "integer", nullable: false),
                     OpenedBy = table.Column<Guid>(type: "uuid", nullable: false),
                     OpenedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     HostId = table.Column<Guid>(type: "uuid", nullable: false),
@@ -26,7 +27,8 @@ namespace Games.Infrastructure.Persistence.Migrations
                     MaxParticipants = table.Column<int>(type: "integer", nullable: false),
                     MaxTeamSize = table.Column<int>(type: "integer", nullable: true),
                     MinTeamSize = table.Column<int>(type: "integer", nullable: true),
-                    MaxDuration = table.Column<TimeSpan>(type: "interval", nullable: false)
+                    MaxDuration = table.Column<TimeSpan>(type: "interval", nullable: false),
+                    Revision = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -41,6 +43,7 @@ namespace Games.Infrastructure.Persistence.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ExplorerId = table.Column<Guid>(type: "uuid", nullable: false),
                     JoinedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    JoinNumber = table.Column<int>(type: "integer", nullable: false),
                     TeamId = table.Column<Guid>(type: "uuid", nullable: true),
                     LobbyId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
@@ -62,7 +65,7 @@ namespace Games.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Name = table.Column<string>(type: "text", nullable: false),
+                    Name = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
                     LobbyId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
@@ -79,10 +82,11 @@ namespace Games.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Lobbies_CompetitionId_OpenedAt",
+                name: "IX_Lobbies_CompetitionId_Number",
                 schema: "games",
                 table: "Lobbies",
-                columns: new[] { "CompetitionId", "OpenedAt" });
+                columns: new[] { "CompetitionId", "Number" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Lobbies_OpenedBy_OpenedAt",
@@ -91,10 +95,11 @@ namespace Games.Infrastructure.Persistence.Migrations
                 columns: new[] { "OpenedBy", "OpenedAt" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_LobbyMembers_ExplorerId",
+                name: "IX_LobbyMembers_ExplorerId_JoinNumber",
                 schema: "games",
                 table: "LobbyMembers",
-                column: "ExplorerId");
+                columns: new[] { "ExplorerId", "JoinNumber" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_LobbyMembers_LobbyId",

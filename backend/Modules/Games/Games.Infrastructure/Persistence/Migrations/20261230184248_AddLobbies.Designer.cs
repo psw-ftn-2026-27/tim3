@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Games.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(GamesDbContext))]
-    [Migration("20261230182616_LimitLobbyTeamNameLength")]
-    partial class LimitLobbyTeamNameLength
+    [Migration("20261230184248_AddLobbies")]
+    partial class AddLobbies
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -49,6 +49,28 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Competitions", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.ExplorerClubSelections.ExplorerClubSelection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExplorerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SelectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExplorerId")
+                        .IsUnique();
+
+                    b.ToTable("ExplorerClubSelections", "games");
                 });
 
             modelBuilder.Entity("Games.Domain.ExplorerExperiences.ExplorerExperience", b =>

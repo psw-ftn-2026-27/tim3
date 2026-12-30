@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Tests;
+using Social.Contracts;
 using Xunit;
 
 namespace Games.Tests.Integration;
@@ -22,6 +23,8 @@ public sealed class GamesApiFactory : ExplorerApiFactory
         {
             services.RemoveAll<IIdentityApi>();
             services.AddSingleton<IIdentityApi, FakeIdentityApi>();
+            services.RemoveAll<ISocialApi>();
+            services.AddSingleton<ISocialApi, FakeSocialApi>();
         });
     }
 }

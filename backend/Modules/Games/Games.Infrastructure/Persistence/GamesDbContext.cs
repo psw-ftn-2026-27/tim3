@@ -1,5 +1,6 @@
 using Games.Application;
 using Games.Domain.Competitions;
+using Games.Domain.ExplorerClubSelections;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Lobbies;
 using Games.Domain.LocationChallenges;
@@ -11,6 +12,7 @@ using Games.Domain.SocialChallenges;
 using Games.Domain.ThematicChallengeParticipations;
 using Games.Domain.ThematicChallenges;
 using Games.Infrastructure.Persistence.Competitions;
+using Games.Infrastructure.Persistence.ExplorerClubSelections;
 using Games.Infrastructure.Persistence.ExplorerExperiences;
 using Games.Infrastructure.Persistence.Lobbies;
 using Games.Infrastructure.Persistence.LocationChallengeParticipations;
@@ -44,6 +46,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<ThematicChallengeParticipation> ThematicChallengeParticipations => Set<ThematicChallengeParticipation>();
     public DbSet<Competition> Competitions => Set<Competition>();
     public DbSet<Lobby> Lobbies => Set<Lobby>();
+    public DbSet<ExplorerClubSelection> ExplorerClubSelections => Set<ExplorerClubSelection>();
 
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -97,5 +100,6 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigureThematicChallengeParticipations();
         builder.ConfigureCompetitions();
         builder.ConfigureLobbies();
+        builder.ConfigureExplorerClubSelections();
     }
 }
