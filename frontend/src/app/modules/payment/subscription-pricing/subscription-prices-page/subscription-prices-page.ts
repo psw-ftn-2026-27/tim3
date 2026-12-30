@@ -10,6 +10,7 @@ import { SUBSCRIPTION_PRICES_URL, SubscriptionPricing } from '../subscription-pr
   selector: 'app-subscription-prices-page',
   imports: [RouterLink, SubscriptionPricesForm],
   templateUrl: './subscription-prices-page.html',
+  styleUrl: './subscription-prices-page.scss',
 })
 export class SubscriptionPricesPage {
   private readonly subscriptionPricing = inject(SubscriptionPricing);

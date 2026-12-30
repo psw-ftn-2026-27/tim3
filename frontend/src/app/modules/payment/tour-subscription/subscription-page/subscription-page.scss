@@ -1,3 +1,24 @@
+// The page and the cards space their parts with gaps, so no margin of a global class (.meta has
+// none) squeezes two lines together.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.page > *,
+.title > *,
+.tier-card > *,
+.actions > * {
+  margin: 0;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 // Three cards side by side; on a narrow screen they stack.
 .tiers {
   display: grid;
@@ -9,16 +30,22 @@
 }
 
 .tier-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   transition:
     transform 400ms var(--ease-out),
     box-shadow 400ms var(--ease-out);
 }
 
+// Every head is as tall as the "Your plan" badge, so the badge does not push its card's price
+// and list below those of the other cards.
 .tier-head {
   align-items: center;
   display: flex;
   gap: var(--space-2);
   justify-content: space-between;
+  min-height: 2rem;
 }
 
 .tier-head h2 {
@@ -27,7 +54,6 @@
 
 .price {
   color: var(--color-text-muted);
-  margin: 0;
 }
 
 .price strong {
@@ -37,17 +63,19 @@
 
 .includes {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
+  gap: var(--space-3);
+  line-height: 1.5;
   padding-left: var(--space-5);
 }
 
-.actions {
+// The actions sit at the bottom of the card, a little apart from what the tier includes.
+.tier-card > .actions {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   margin-top: auto;
-}
-
-.actions p {
-  margin: 0;
+  padding-top: var(--space-3);
 }
 
 .buttons {
@@ -57,6 +85,7 @@
 }
 
 .totals {
+  align-self: stretch;
   display: grid;
   gap: var(--space-2);
   margin: 0;
@@ -72,14 +101,15 @@
   margin: 0;
 }
 
-// Each tier has its own colour and its own hover: Free stays calm, Rare glows softly, Epic
-// glows stronger and starts its drawing (see tier-illustration.scss).
+// Each tier has its own colour and its own hover: Free stays calm, Rare glows softly in orange
+// (the only orange of the theme), Epic glows stronger and starts its drawing (see
+// tier-illustration.scss).
 .tier-card--free .illustration {
   color: var(--color-text-muted);
 }
 
 .tier-card--rare .illustration {
-  color: var(--color-exploration-ink);
+  color: var(--color-games-ink);
 }
 
 .tier-card--epic .illustration {
@@ -95,8 +125,8 @@
   --illustration-motion: running;
   box-shadow:
     var(--shadow),
-    0 0 0 1px var(--color-exploration-ink),
-    0 18px 40px -20px var(--color-exploration-ink);
+    0 0 0 1px var(--color-games-ink),
+    0 18px 40px -20px var(--color-games-ink);
   transform: translateY(-2px);
 }
 

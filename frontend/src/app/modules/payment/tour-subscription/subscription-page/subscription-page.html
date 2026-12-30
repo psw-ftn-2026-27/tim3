@@ -1,6 +1,14 @@
-<div class="stack">
+<div class="page">
   <div class="page-head">
-    <h1>Subscription</h1>
+    <div class="title">
+      <h1>Subscription</h1>
+      @if (subscription.hasValue()) {
+        <p class="meta">
+          Wallet balance: <strong>{{ balance() }} EC</strong>. A subscription renews by itself every
+          month from your wallet.
+        </p>
+      }
+    </div>
   </div>
 
   @if (subscription.isLoading() && !subscription.hasValue()) {
@@ -41,11 +49,6 @@
       }
     }
   } @else if (subscription.value(); as current) {
-    <p class="meta">
-      Wallet balance: <strong>{{ balance() }} EC</strong>. A subscription renews by itself every
-      month from your wallet.
-    </p>
-
     @if (current.tier === null && current.failedRenewalAt) {
       <p class="error" role="alert">
         Your renewal on {{ date(current.failedRenewalAt) }} failed: not enough EC. You are on Free.
@@ -62,7 +65,7 @@
 
     <ul class="tiers">
       <!-- Free is what a buyer has without a valid subscription; it has nothing to choose. -->
-      <li class="card stack tier-card tier-card--free" [class.tier-card--mine]="!current.tier">
+      <li class="card tier-card tier-card--free" [class.tier-card--mine]="!current.tier">
         <app-tier-illustration class="illustration" tier="Free" />
         <div class="tier-head">
           <h2>Free</h2>
@@ -82,7 +85,7 @@
         @let price = priceOf(current, tier);
         @let mine = current.tier === tier;
         <li
-          class="card stack tier-card"
+          class="card tier-card"
           [class.tier-card--rare]="tier === 'Rare'"
           [class.tier-card--epic]="tier === 'Epic'"
           [class.tier-card--mine]="mine"
@@ -103,7 +106,7 @@
             }
           </ul>
 
-          <div class="stack actions" [id]="'question-' + tier" tabindex="-1">
+          <div class="actions" [id]="'question-' + tier" tabindex="-1">
             @if (current.tier === null) {
               <!-- A buyer on Free chooses a tier and confirms it in the card. -->
               @if (isAsked('subscribe', tier)) {
