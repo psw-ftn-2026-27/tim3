@@ -64,48 +64,13 @@
     }
 
     @if (shown(); as shown) {
-      <div class="card stack">
-        <h2>Question {{ shown.question.position }} of {{ state.questionCount }}</h2>
-        <p>{{ shown.question.text }}</p>
-        <ul class="answers">
-          @for (answerText of shown.question.answers; track $index) {
-            <li>
-              @if (shown.kind === 'open') {
-                <button
-                  class="button"
-                  type="button"
-                  [disabled]="pending() || play.isLoading()"
-                  (click)="answer(shown.question, $index)"
-                >
-                  {{ answerText }}
-                </button>
-              } @else {
-                <button
-                  class="button"
-                  type="button"
-                  disabled
-                  [class.answer--correct]="
-                    shown.chosenAnswerIndex === $index && (shown.kind === 'locked' || shown.correct)
-                  "
-                  [class.answer--incorrect]="
-                    shown.chosenAnswerIndex === $index &&
-                    shown.kind === 'answered' &&
-                    !shown.correct
-                  "
-                >
-                  {{ answerText }}
-                </button>
-              }
-            </li>
-          }
-        </ul>
-
-        @if (shown.kind !== 'open') {
-          <div>
-            <button class="button button--primary" type="button" (click)="next()">Next</button>
-          </div>
-        }
-      </div>
+      <app-quiz-question
+        [shown]="shown"
+        [questionCount]="state.questionCount"
+        [pending]="pending() || play.isLoading()"
+        (answer)="answer(shown.question, $event)"
+        (next)="next()"
+      />
     } @else if (finished()) {
       <div class="card stack">
         <h2>Quiz finished</h2>

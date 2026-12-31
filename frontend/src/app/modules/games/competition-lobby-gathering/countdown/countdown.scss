@@ -1,0 +1,4 @@
+// Digits of the same width, so the text does not move while the time counts down.
+:host {
+  font-variant-numeric: tabular-nums;
+}

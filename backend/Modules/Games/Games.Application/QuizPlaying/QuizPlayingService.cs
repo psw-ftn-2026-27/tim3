@@ -1,6 +1,7 @@
 using Games.Application.ExplorerExperiences;
 using Games.Application.QuizParticipations;
 using Games.Application.Quizzes;
+using Games.Application.Races;
 using Games.Application.ThematicChallengeParticipations;
 using Games.Domain.Locations;
 using Games.Domain.QuizParticipations;
@@ -18,6 +19,8 @@ public sealed class QuizPlayingService
     private readonly QuizPlay _quizPlay;
     private readonly ExplorerExperienceLoader _explorerExperienceLoader;
     private readonly ThematicChallengeChainLoader _chainLoader;
+    private readonly RaceLoader _raceLoader;
+    private readonly RaceEndNotifier _raceEndNotifier;
     private readonly IUnitOfWork _unitOfWork;
 
     public QuizPlayingService(
@@ -27,6 +30,8 @@ public sealed class QuizPlayingService
         QuizPlay quizPlay,
         ExplorerExperienceLoader explorerExperienceLoader,
         ThematicChallengeChainLoader chainLoader,
+        RaceLoader raceLoader,
+        RaceEndNotifier raceEndNotifier,
         IUnitOfWork unitOfWork)
     {
         _quizRepository = quizRepository;
@@ -35,20 +40,24 @@ public sealed class QuizPlayingService
         _quizPlay = quizPlay;
         _explorerExperienceLoader = explorerExperienceLoader;
         _chainLoader = chainLoader;
+        _raceLoader = raceLoader;
+        _raceEndNotifier = raceEndNotifier;
         _unitOfWork = unitOfWork;
     }
 
-    public async Task ActivateAsync(Guid quizId, Guid explorerId)
+    public async Task ActivateAsync(Guid quizId, Guid explorerId, Guid? lobbyId)
     {
+        var now = DateTime.UtcNow;
         var quiz = await GetQuizAsync(quizId);
         var position = await _mapsApi.GetCurrentPositionAsync(explorerId)
             ?? throw new DomainException("Unable to access your location.");
-        var existingParticipation = await _participationRepository.GetAsync(quizId, explorerId);
-        var participation = existingParticipation ?? new QuizParticipation(quizId, explorerId);
+        var existingParticipation = await _participationRepository.GetAsync(quizId, explorerId, lobbyId);
+        var participation = existingParticipation ?? new QuizParticipation(quizId, explorerId, lobbyId);
         var chain = await _chainLoader.LoadAsync(explorerId, quiz.ChainMembership?.ThematicChallengeId);
+        var race = await _raceLoader.LoadForActivationAsync(explorerId, lobbyId, now);
 
-        _quizPlay.Activate(quiz, participation, chain,
-            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
+        _quizPlay.Activate(quiz, participation, chain, race,
+            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now);
         if (existingParticipation is null)
         {
             _participationRepository.Add(participation);
@@ -58,16 +67,20 @@ public sealed class QuizPlayingService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    public async Task SubmitAnswerAsync(Guid quizId, Guid explorerId, SubmitAnswerDto dto)
+    public async Task SubmitAnswerAsync(Guid quizId, Guid explorerId, SubmitAnswerDto dto, Guid? lobbyId)
     {
+        var now = DateTime.UtcNow;
         var quiz = await GetQuizAsync(quizId);
-        var participation = await _participationRepository.GetAsync(quizId, explorerId)
+        var participation = await _participationRepository.GetAsync(quizId, explorerId, lobbyId)
             ?? throw new NotFoundException($"You have not started quiz {quizId}.");
         var explorerExperience = await _explorerExperienceLoader.LoadAsync(explorerId);
         var chain = await _chainLoader.LoadAsync(explorerId, quiz.ChainMembership?.ThematicChallengeId);
+        var run = await _raceLoader.LoadRunAsync(explorerId, lobbyId, now);
 
-        _quizPlay.Answer(quiz, participation, explorerExperience, chain, dto.QuestionId, dto.AnswerIndex, DateTime.UtcNow);
+        _quizPlay.Answer(quiz, participation, explorerExperience, chain, run, dto.QuestionId, dto.AnswerIndex, now);
         await _unitOfWork.SaveChangesAsync();
+
+        await _raceEndNotifier.NotifyOthersIfClosedAsync(run?.Race, explorerId);
     }
 
     private async Task<Quiz> GetQuizAsync(Guid quizId)

@@ -1,0 +1,289 @@
+<div class="stack">
+  <div>
+    <a class="button" routerLink="/games"><span aria-hidden="true">← </span>Back to Games</a>
+  </div>
+
+  @if (race.isLoading() && lastRace() === null) {
+    <p class="loading">Loading the competition...</p>
+  } @else if (loadFailed()) {
+    @switch (raceErrorStatus()) {
+      @case (400) {
+        <div class="empty-state" role="alert">
+          <h2>The game has not begun</h2>
+          <p>You can enter it from the lobby when the countdown runs out.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" [routerLink]="['/games/lobbies', id()]">View lobby</a>
+          </div>
+        </div>
+      }
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see the competition</h2>
+          <p>Competitions are for logged-in explorers, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only explorers can compete</h2>
+          <p>Explorers gather on location and race through the challenges.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @case (404) {
+        <div class="empty-state" role="alert">
+          <h2>This game does not exist</h2>
+          <p>Find the competitions on the Competitions tab of the Games page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the competition</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="race.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (lastRace(); as value) {
+    <div class="page-head">
+      <h1>{{ value.competitionName }}</h1>
+
+      @if (value.isCompeting) {
+        <div class="page-actions">
+          @if (confirmingLeave()) {
+            <p id="leave-warning" class="leave-warning" tabindex="-1">
+              If you leave, you get no XP from this competition.
+            </p>
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="pending()"
+              (click)="leave()"
+            >
+              Confirm leaving
+            </button>
+            <button class="button" type="button" [disabled]="pending()" (click)="cancelLeave()">
+              Cancel
+            </button>
+          } @else {
+            <button
+              id="leave"
+              class="button"
+              type="button"
+              [disabled]="pending()"
+              (click)="askToLeave()"
+            >
+              Leave the competition
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (leaveError()) {
+      <p class="error" role="alert">{{ leaveError() }}</p>
+    }
+
+    @if (value.state === 'Playing' && secondsLeft() !== null) {
+      <p>
+        <!-- Only the start of the timer is read out; the time itself changes every second. -->
+        <span role="status">{{
+          timerStarted() ? 'The first place is taken. Time left to finish: ' : 'Time left: '
+        }}</span>
+        <strong><app-countdown [seconds]="secondsLeft()!" /></strong>
+      </p>
+    }
+
+    @if (connectionLost()) {
+      <p class="error" role="alert">
+        The connection was lost, so the standings may have changed. Trying again every 5 seconds.
+      </p>
+    }
+
+    @if (!value.isCompeting) {
+      <section class="card stack">
+        @if (value.state === 'Closed') {
+          <h2>The competition is over</h2>
+        }
+        @if (mine(); as mine) {
+          @if (value.experienceGained !== null) {
+            <p class="success" role="status">
+              {{ value.competitionType === 'Team' ? 'Your team' : 'You' }} finished in place
+              {{ mine.place }}. You gained {{ value.experienceGained }} XP.
+            </p>
+          } @else if (mine.place !== null) {
+            <p>
+              Your team finished in place {{ mine.place }}. You left the competition, so you gained
+              no XP.
+            </p>
+          } @else if (value.state === 'Closed') {
+            <p>You did not finish the competition, so you gained no XP.</p>
+          } @else {
+            <p>You left the competition, so you get no XP from it.</p>
+          }
+        } @else {
+          <p>You did not take part in this game.</p>
+        }
+        @if (value.state === 'Playing') {
+          <p class="meta">
+            The final standings appear here when everybody finishes or the time runs out.
+          </p>
+        }
+      </section>
+    } @else if (opened(); as opened) {
+      <section class="stack">
+        <div>
+          <button class="button" type="button" (click)="backToList(opened.id)">
+            <span aria-hidden="true">← </span>Back to the challenges
+          </button>
+        </div>
+
+        <h2 id="opened-challenge" tabindex="-1">{{ openedInRace()?.name }}</h2>
+
+        @if (openedInRace()?.isSolved && opened.type !== 'SocialChallenge') {
+          <p class="success" role="status">
+            Challenge solved! Go back to the challenges to see what is left.
+          </p>
+        } @else if (challengeLoadFailed()) {
+          <div class="empty-state" role="alert">
+            <h2>Could not load the challenge</h2>
+            <p>Something went wrong on our side. Try again in a moment.</p>
+            <div class="empty-state-actions">
+              <button class="button" type="button" (click)="reloadChallenge()">Try again</button>
+            </div>
+          </div>
+        } @else if (quizPlay.hasValue()) {
+          @let quiz = quizPlay.value();
+          @if (quiz.pass > 1) {
+            <p class="meta">
+              Pass {{ quiz.pass }}: answer the questions you have not answered correctly yet.
+            </p>
+          }
+          @if (challengeError()) {
+            <p class="error" role="alert">{{ challengeError() }}</p>
+          }
+          @if (shown(); as shown) {
+            <app-quiz-question
+              [shown]="shown"
+              [questionCount]="quiz.questionCount"
+              [pending]="pending() || quizPlay.isLoading()"
+              (answer)="answer(opened.id, shown.question, $event)"
+              (next)="next(shown.question.position)"
+            />
+          } @else if (quiz.correctAnswerCount < quiz.questionCount) {
+            <div class="card stack">
+              <h2>Not every answer is correct</h2>
+              <p>
+                You answered {{ quiz.correctAnswerCount }} of {{ quiz.questionCount }} questions
+                correctly. The quiz is solved when every answer is correct.
+              </p>
+              @if (startError()?.challengeId === opened.id) {
+                <p class="error" role="alert">{{ startError()?.message }}</p>
+              }
+              <div>
+                <button
+                  class="button button--primary"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="open(opened)"
+                >
+                  Repeat the incorrect questions
+                </button>
+              </div>
+            </div>
+          }
+        } @else if (hunt.hasValue()) {
+          <app-hunt-board
+            [hunt]="hunt.value()"
+            [position]="position()"
+            [positionMissing]="positionMissing()"
+            [positionError]="positionError()"
+            [pending]="pending()"
+            [error]="challengeError()"
+            [success]="challengeSuccess()"
+            [inRace]="true"
+            (positionSet)="setPosition($event)"
+            (check)="checkLocation(opened.id)"
+          />
+        } @else if (lastExecution(); as execution) {
+          @if (execution.status === 'Active' && challengeError()) {
+            <p class="error" role="alert">{{ challengeError() }}</p>
+          }
+          <app-social-gathering
+            [execution]="execution"
+            [position]="position()"
+            [positionMissing]="positionMissing()"
+            [positionError]="positionError()"
+            [inRace]="true"
+            (positionSet)="setPosition($event)"
+          />
+        } @else {
+          <p class="loading">Loading the challenge...</p>
+        }
+      </section>
+    } @else {
+      <p class="meta">Click the map to set your position, then start a challenge.</p>
+      <app-location-map
+        [locations]="locations()"
+        [positionSettable]="true"
+        [settingPosition]="true"
+        [position]="position()"
+        [positionMissing]="positionMissing()"
+        (positionSet)="setPosition($event)"
+      />
+      @if (positionError()) {
+        <p class="error" role="alert">{{ positionError() }}</p>
+      }
+
+      <section class="card stack">
+        <h2>Challenges</h2>
+        <ol class="challenges">
+          @for (challenge of value.challenges; track challenge.id) {
+            <li [id]="'challenge-' + challenge.id" class="stack" tabindex="-1">
+              <div class="challenge">
+                <div>
+                  {{ challenge.name }}
+                  <p class="meta">{{ typeLabel(challenge.type) }}</p>
+                </div>
+                @if (challenge.isSolved) {
+                  <span class="badge">Solved</span>
+                } @else {
+                  <button
+                    class="button button--primary"
+                    type="button"
+                    [disabled]="pending()"
+                    [attr.aria-label]="'Solve ' + challenge.name"
+                    (click)="open(challenge)"
+                  >
+                    Solve
+                  </button>
+                }
+              </div>
+              @if (startError()?.challengeId === challenge.id) {
+                <p class="error" role="alert">{{ startError()?.message }}</p>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
+    <section class="stack">
+      <h2>{{ value.state === 'Closed' ? 'Final standings' : 'Standings' }}</h2>
+      <app-race-standings
+        [participants]="value.participants"
+        [competitionType]="value.competitionType"
+        [challengeCount]="value.challenges.length"
+      />
+    </section>
+  }
+</div>

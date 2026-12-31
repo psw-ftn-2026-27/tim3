@@ -28,11 +28,15 @@ public sealed class Lobby : AggregateRoot
     public DateTime? CountdownStartedAt { get; private set; }
     // Set only when an action closes the lobby. One closed by the passing of time is recognised by StateAt.
     public DateTime? ClosedAt { get; private set; }
+    // The end of the game, null until the race decides it. Before that, the longest duration applies.
+    public DateTime? GameEndsAt { get; private set; }
     public ParticipantLimits Limits { get; private set; }
     public int? MinTeamSize { get; private set; }
     public TimeSpan MaxDuration { get; private set; }
     public IReadOnlyList<LobbyMember> Members => _members;
     public IReadOnlyList<LobbyTeam> Teams => _teams;
+
+    public DateTime? GameStartsAt => CountdownStartedAt + CountdownDuration;
 
     private bool IsForTeams => Limits.MaxTeamSize is not null;
 
@@ -58,25 +62,28 @@ public sealed class Lobby : AggregateRoot
     }
 
     // P10, P11: nobody writes the end of a deadline to the database, so the state is derived from the time.
-    // A game counts as over at the latest when its longest duration passes, so it never blocks a new lobby for good.
+    // A game whose end the race has not decided counts as over when its longest duration passes, so it never
+    // blocks a new lobby for good.
     public LobbyState StateAt(DateTime now)
     {
         if (ClosedAt is not null)
         {
             return LobbyState.Closed;
         }
-        if (CountdownStartedAt is null)
+        if (GameStartsAt is null)
         {
             return now < OpenedAt + StartDeadline ? LobbyState.Waiting : LobbyState.Closed;
         }
 
-        var gameStartsAt = CountdownStartedAt.Value + CountdownDuration;
-        if (now < gameStartsAt)
+        if (now < GameStartsAt)
         {
             return LobbyState.Countdown;
         }
-        return now < gameStartsAt + MaxDuration ? LobbyState.Playing : LobbyState.Closed;
+        return now < (GameEndsAt ?? GameStartsAt + MaxDuration) ? LobbyState.Playing : LobbyState.Closed;
     }
+
+    // Whether the countdown ran out in this lobby, also after its game is over.
+    public bool HasGameBegunAt(DateTime now) => ClosedAt is null && now >= GameStartsAt;
 
     // The time left to start a waiting lobby, or to the beginning of the game during the countdown; null afterwards.
     public TimeSpan? TimeLeftAt(DateTime now)
@@ -84,7 +91,7 @@ public sealed class Lobby : AggregateRoot
         return StateAt(now) switch
         {
             LobbyState.Waiting => OpenedAt + StartDeadline - now,
-            LobbyState.Countdown => CountdownStartedAt + CountdownDuration - now,
+            LobbyState.Countdown => GameStartsAt - now,
             _ => null
         };
     }
@@ -266,6 +273,19 @@ public sealed class Lobby : AggregateRoot
             ClosedAt = now;
             _revision++;
         }
+    }
+
+    // The end comes from the race, set by CompetitionRace: the timer once the first participant finishes, and
+    // the moment nobody competes any more.
+    public void EndGameAt(DateTime endsAt)
+    {
+        if (GameStartsAt is null || ClosedAt is not null || endsAt < GameStartsAt)
+        {
+            throw new DomainException("Only a game that has begun can end.");
+        }
+
+        GameEndsAt = endsAt;
+        _revision++;
     }
 
     // P9, P11: called after every change of members or teams. Conditions that no longer hold stop the countdown;

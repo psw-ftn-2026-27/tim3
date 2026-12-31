@@ -31,7 +31,7 @@ public class CompetitionLobbyGatheringQueryTests : BaseIntegrationTest
         competitions!.Items.Select(competition => competition.Id).Should().BeEquivalentTo(activeIds);
         competitions.Items.Should().ContainEquivalentOf(new ActiveCompetitionDto(teamRace.Id, teamRace.Details.Name, teamRace.Details.Description,
             teamRace.Type, teamRace.Details.ExperienceGained, teamRace.GatheringLocation.Latitude, teamRace.GatheringLocation.Longitude,
-            LobbySeed.WaitingTeamLobbyOpenedByExplorer.Id, LobbyState.Waiting));
+            LobbySeed.WaitingTeamLobbyOpenedByExplorer.Id, LobbyState.Waiting, null));
     }
 
     [Fact]
@@ -45,6 +45,19 @@ public class CompetitionLobbyGatheringQueryTests : BaseIntegrationTest
         last.Id.Should().Be(CompetitionSeed.ActiveTeamRace.Id);
         last.LobbyId.Should().BeNull();
         last.LobbyState.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Competition_in_play_is_listed_with_the_lobby_of_its_last_finished_game()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var competitions = await client.GetFromJsonAsync<PageResult<ActiveCompetitionDto>>("/api/games/competitions/active", JsonOptions);
+
+        var becejRace = competitions!.Items.Single(competition => competition.Id == CompetitionSeed.ActiveBecejRace.Id);
+        becejRace.LobbyId.Should().Be(LobbySeed.BecejLobbyInPlayWithoutStoredRace.Id);
+        becejRace.LobbyState.Should().Be(LobbyState.Playing);
+        becejRace.LastFinishedLobbyId.Should().Be(LobbySeed.FinishedBecejLobby.Id);
     }
 
     [Fact]

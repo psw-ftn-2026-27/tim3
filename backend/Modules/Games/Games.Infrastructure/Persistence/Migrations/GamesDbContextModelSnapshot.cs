@@ -103,6 +103,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CountdownStartedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("GameEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("HostId")
                         .HasColumnType("uuid");
 
@@ -243,6 +246,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ExplorerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("LobbyId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("LocationChallengeId")
                         .HasColumnType("uuid");
 
@@ -257,7 +263,12 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExplorerId", "LocationChallengeId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"LobbyId\" IS NULL");
+
+                    b.HasIndex("ExplorerId", "LocationChallengeId", "LobbyId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_LocationChallengeParticipations_ExplorerId_LocationChallen~1");
 
                     b.ToTable("LocationChallengeParticipations", "games");
                 });
@@ -312,6 +323,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ExplorerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("LobbyId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("QuizId")
                         .HasColumnType("uuid");
 
@@ -328,6 +342,10 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("QuizId", "ExplorerId")
+                        .IsUnique()
+                        .HasFilter("\"LobbyId\" IS NULL");
+
+                    b.HasIndex("QuizId", "ExplorerId", "LobbyId")
                         .IsUnique();
 
                     b.ToTable("QuizParticipations", "games");
@@ -371,6 +389,94 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("Quizzes", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.Races.Race", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("ChallengeIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LobbyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeSpan>("MaxDuration")
+                        .HasColumnType("interval");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LobbyId")
+                        .IsUnique();
+
+                    b.ToTable("Races", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.Races.RaceMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AbandonedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ExperienceGained")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ExplorerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RaceParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExplorerId");
+
+                    b.HasIndex("RaceParticipantId");
+
+                    b.ToTable("RaceMembers", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.Races.RaceParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Place")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("SolvedChallengeIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<Guid?>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RaceId");
+
+                    b.ToTable("RaceParticipants", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.SocialChallengeExecutions.SocialChallengeExecution", b =>
                 {
                     b.Property<Guid>("Id")
@@ -392,6 +498,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("TeamId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -924,6 +1033,24 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Navigation("Location");
                 });
 
+            modelBuilder.Entity("Games.Domain.Races.RaceMember", b =>
+                {
+                    b.HasOne("Games.Domain.Races.RaceParticipant", null)
+                        .WithMany("Members")
+                        .HasForeignKey("RaceParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.Races.RaceParticipant", b =>
+                {
+                    b.HasOne("Games.Domain.Races.Race", null)
+                        .WithMany("Participants")
+                        .HasForeignKey("RaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Games.Domain.SocialChallengeExecutions.SocialChallengeParticipant", b =>
                 {
                     b.HasOne("Games.Domain.SocialChallengeExecutions.SocialChallengeExecution", null)
@@ -1095,6 +1222,16 @@ namespace Games.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Games.Domain.Quizzes.Quiz", b =>
                 {
                     b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("Games.Domain.Races.Race", b =>
+                {
+                    b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("Games.Domain.Races.RaceParticipant", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("Games.Domain.SocialChallengeExecutions.SocialChallengeExecution", b =>

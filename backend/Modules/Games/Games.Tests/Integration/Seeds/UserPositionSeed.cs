@@ -19,7 +19,17 @@ internal static class UserPositionSeed
     public static UserPosition NinthExplorerAtTheStartOfTheBudapestBridges() => new(WellKnownUsers.NinthExplorer,
         new Coordinates(47.4979, 19.0402), DateTime.UtcNow);
 
-    public static UserPosition[] All => [.. Seeded, NinthExplorerAtTheStartOfTheBudapestBridges()];
+    // Racing explorers play quizzes and social challenges too, so their positions are made anew as well.
+    private static UserPosition[] RacingExplorerPositions() =>
+    [
+        new(RacingExplorers.AlmostFinished, new Coordinates(45.6720, 18.9850), DateTime.UtcNow),
+        new(RacingExplorers.AtTheStart, new Coordinates(45.6711, 18.9847), DateTime.UtcNow),
+        new(RacingExplorers.YesterdaysWinner, new Coordinates(45.6163, 20.0335), DateTime.UtcNow),
+        new(RacingExplorers.YesterdaysLoser, new Coordinates(45.6170, 20.0340), DateTime.UtcNow),
+        new(RacingExplorers.SecondFox, new Coordinates(45.6109, 19.5274), DateTime.UtcNow)
+    ];
+
+    public static UserPosition[] All => [.. Seeded, NinthExplorerAtTheStartOfTheBudapestBridges(), .. RacingExplorerPositions()];
 
     static UserPositionSeed()
     {

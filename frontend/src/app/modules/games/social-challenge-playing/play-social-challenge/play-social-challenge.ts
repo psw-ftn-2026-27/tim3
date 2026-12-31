@@ -2,15 +2,16 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserPositionDto } from '../../../../shared/api/maps';
-import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
+import { MapLocation } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { SocialChallengeExecutionDto } from '../../api/games-api-types';
 import { SocialChallengePlaying } from '../social-challenge-playing';
+import { SocialGathering } from '../social-gathering/social-gathering';
 
 const REPORT_INTERVAL_MS = 10_000;
 
 @Component({
-  imports: [LocationMap, RouterLink],
+  imports: [RouterLink, SocialGathering],
   selector: 'app-play-social-challenge',
   styleUrl: './play-social-challenge.scss',
   templateUrl: './play-social-challenge.html',

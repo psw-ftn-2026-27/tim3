@@ -33,11 +33,11 @@ public sealed class QuizPlayingQueries
 
     // The next question and the locked ones are derived by the participation, so the quiz and the
     // participation are loaded as aggregates instead of repeating that derivation in SQL.
-    public async Task<QuizPlayDto> GetPlayAsync(Guid quizId, Guid explorerId)
+    public async Task<QuizPlayDto> GetPlayAsync(Guid quizId, Guid explorerId, Guid? lobbyId)
     {
         var quiz = await _quizRepository.GetByIdAsync(quizId)
             ?? throw new NotFoundException($"Quiz {quizId} does not exist.");
-        var participation = await _participationRepository.GetAsync(quizId, explorerId)
+        var participation = await _participationRepository.GetAsync(quizId, explorerId, lobbyId)
             ?? throw new NotFoundException($"You have not started quiz {quizId}.");
 
         var nextQuestionId = participation.NextQuestionId();

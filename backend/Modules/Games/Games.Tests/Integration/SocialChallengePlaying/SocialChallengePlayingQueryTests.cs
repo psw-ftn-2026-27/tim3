@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.SocialChallengePlaying;
+using Games.Domain.Chains;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.SocialChallenges;
 using Games.Tests.Integration.Seeds;
@@ -22,7 +23,8 @@ public class SocialChallengePlayingQueryTests : BaseIntegrationTest
         var publishedIds = SocialChallengeSeed.All
             .Where(socialChallenge => socialChallenge.Status == SocialChallengeStatus.Published
                 && (socialChallenge.ChainMembership is null
-                    || SocialChallengeExecutionSeed.All.Any(execution => execution.ChallengeId == socialChallenge.Id
+                    || socialChallenge.ChainMembership.Kind == ChainKind.ThematicChallenge
+                        && SocialChallengeExecutionSeed.All.Any(execution => execution.ChallengeId == socialChallenge.Id
                         && execution.Status == SocialChallengeExecutionStatus.Active && !execution.IsExpired(now))))
             .Select(socialChallenge => socialChallenge.Id);
         var noonOnTheSquare = SocialChallengeSeed.PublishedNoonOnTheSquare;

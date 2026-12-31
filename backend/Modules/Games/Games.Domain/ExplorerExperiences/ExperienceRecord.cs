@@ -1,11 +1,12 @@
 using Games.Domain.LocationChallenges;
 using Games.Domain.QuizParticipations;
+using Games.Domain.Races;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.ThematicChallengeParticipations;
 
 namespace Games.Domain.ExplorerExperiences;
 
-// The explorer's XP history and title history are both derived from the solved participations of four
+// The explorer's XP history and title history are both derived from the solved participations of five
 // kinds of aggregates, so the rules that span them live here.
 public sealed class ExperienceRecord
 {
@@ -15,13 +16,15 @@ public sealed class ExperienceRecord
         IEnumerable<QuizParticipation> quizParticipations,
         IEnumerable<LocationChallengeParticipation> locationChallengeParticipations,
         IEnumerable<SocialChallengeExecution> socialChallengeExecutions,
-        IEnumerable<ThematicChallengeParticipation> thematicChallengeParticipations)
+        IEnumerable<ThematicChallengeParticipation> thematicChallengeParticipations,
+        IEnumerable<Race> races)
     {
         var gains = new List<ExperienceGain>();
         AddQuizGains(gains, explorerId, quizParticipations);
         AddLocationChallengeGains(gains, explorerId, locationChallengeParticipations);
         AddSocialChallengeGains(gains, explorerId, socialChallengeExecutions);
         AddThematicChallengeGains(gains, explorerId, thematicChallengeParticipations);
+        AddCompetitionGains(gains, explorerId, races);
 
         return gains.OrderBy(gain => gain.GainedAt).ToList();
     }
@@ -107,6 +110,20 @@ public sealed class ExperienceRecord
                 && participation.ExperienceGained is { } experience)
             {
                 gains.Add(new ExperienceGain(ExperienceSource.ThematicChallenge, experience, solvedAt));
+            }
+        }
+    }
+
+    // P14 of racing: a competition brings its XP at the moment the explorer, or their team, finished the chain.
+    private static void AddCompetitionGains(List<ExperienceGain> gains, Guid explorerId, IEnumerable<Race> races)
+    {
+        foreach (var race in races)
+        {
+            var participant = race.ParticipantOf(explorerId);
+            var member = participant?.Members.Single(member => member.ExplorerId == explorerId);
+            if (participant?.FinishedAt is { } finishedAt && member?.ExperienceGained is { } experience)
+            {
+                gains.Add(new ExperienceGain(ExperienceSource.Competition, experience, finishedAt, race.LobbyId));
             }
         }
     }

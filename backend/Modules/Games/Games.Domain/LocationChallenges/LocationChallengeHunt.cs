@@ -1,6 +1,6 @@
-using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
+using Games.Domain.Races;
 using Games.Domain.ThematicChallengeParticipations;
 using Shared.Domain.Exceptions;
 
@@ -13,25 +13,25 @@ public sealed class LocationChallengeHunt
     public const double MaximumExtraMetres = 100;
 
     private readonly ThematicChallengePlay _thematicChallengePlay;
+    private readonly CompetitionRace _competitionRace;
 
-    public LocationChallengeHunt(ThematicChallengePlay thematicChallengePlay)
+    public LocationChallengeHunt(ThematicChallengePlay thematicChallengePlay, CompetitionRace competitionRace)
     {
         _thematicChallengePlay = thematicChallengePlay;
+        _competitionRace = competitionRace;
     }
 
-    // The explorer's participations are those in location challenges of the same thematic challenge, or outside
-    // chains for a challenge outside a chain, so at most one location challenge is active in each of them (P3).
-    // The chain is null for a challenge outside a chain.
+    // The explorer's participations are those in location challenges of the same thematic challenge, in the
+    // same race for one played in it, or outside chains for a challenge outside a chain, so at most one location
+    // challenge is active in each of them (P3).
+    // The chain is null for a challenge outside a chain, and the lobby for one outside a race; the race is then the one
+    // the explorer is in now.
     // Returns the explorer's participation: a new one, or the active one of this challenge when it is resumed.
     public LocationChallengeParticipation Activate(Guid explorerId, LocationChallenge challenge,
         IReadOnlyList<LocationChallengeParticipation> explorerParticipations, ThematicChallengeChain? chain,
-        Location position, double extraMetres, DateTime now)
+        Guid? lobbyId, Race? race, Location position, double extraMetres, DateTime now)
     {
-        // A location challenge has no status, so one from a competition is refused here until a competition can be played.
-        if (challenge.ChainMembership?.Kind == ChainKind.Competition)
-        {
-            throw new DomainException("A location challenge from a competition can be solved only in that competition.");
-        }
+        _competitionRace.EnsureCanActivate(challenge.ChainMembership, challenge.Id, lobbyId, race, explorerId, now);
         // P8: entering the challenge that is already active resumes it with the same circle and discovered points.
         var activeParticipation = explorerParticipations.FirstOrDefault(participation =>
             participation.LocationChallengeId == challenge.Id
@@ -43,17 +43,19 @@ public sealed class LocationChallengeHunt
         _thematicChallengePlay.ActivateChainChallenge(challenge.ChainMembership?.ThematicChallengeId, challenge.Id, chain, now);
 
         return activeParticipation ?? new LocationChallengeParticipation(explorerId, challenge.Id,
-            SearchCircleOf(challenge, extraMetres));
+            SearchCircleOf(challenge, extraMetres), lobbyId);
     }
 
+    // The run is null for a challenge solved outside a race.
     public void CheckLocation(LocationChallenge challenge, LocationChallengeParticipation participation,
-        ExplorerExperience explorerExperience, ThematicChallengeChain? chain, Location position, DateTime time)
+        ExplorerExperience explorerExperience, ThematicChallengeChain? chain, CompetitionRun? run, Location position, DateTime time)
     {
         if (participation.LocationChallengeId != challenge.Id)
         {
             throw new DomainException("The participation does not belong to this location challenge.");
         }
         participation.EnsureCanContinue();
+        _competitionRace.EnsureCanSolve(challenge.ChainMembership, challenge.Id, run, participation.ExplorerId, time);
         _thematicChallengePlay.EnsureNotExpired(challenge.ChainMembership?.ThematicChallengeId, chain, time);
 
         var discoveredPoint = challenge.HiddenPoints.FirstOrDefault(hiddenPoint =>
@@ -72,6 +74,7 @@ public sealed class LocationChallengeHunt
         {
             explorerExperience.AddExperience(challenge.ExperienceGained);
             _thematicChallengePlay.RecordSolved(challenge.ChainMembership?.ThematicChallengeId, challenge.Id, explorerExperience, chain, time);
+            _competitionRace.RecordSolved(challenge.Id, run, participation.ExplorerId, time);
         }
     }
 
@@ -91,7 +94,7 @@ public sealed class LocationChallengeHunt
         }
         if (explorerParticipations.Any(participation => participation.Status == LocationChallengeParticipationStatus.Active))
         {
-            throw new DomainException("Only one location challenge can be active at a time in a thematic challenge, and one outside them.");
+            throw new DomainException("Only one location challenge can be active at a time in a thematic challenge or competition, and one outside them.");
         }
         if (extraMetres < 0 || extraMetres > MaximumExtraMetres)
         {

@@ -14,6 +14,9 @@ internal static class LocationChallengeParticipationSeed
     public static readonly LocationChallengeParticipation EighthExplorerSolvedLakeBalaton;
     public static readonly LocationChallengeParticipation SixthExplorerSolvedTheFortress;
     public static readonly LocationChallengeParticipation SixthExplorerSolvedTheOldTown;
+    public static readonly LocationChallengeParticipation AlmostFinishedStartedTheBoatsInTheApatinRace;
+    public static readonly LocationChallengeParticipation YesterdaysWinnerSolvedTheLocks;
+    public static readonly LocationChallengeParticipation YesterdaysLoserStartedTheLocks;
 
     static LocationChallengeParticipationSeed()
     {
@@ -43,9 +46,18 @@ internal static class LocationChallengeParticipationSeed
 
         SixthExplorerSolvedTheOldTown = new(WellKnownUsers.SixthExplorer, oldTown.Id, new SearchCircle(new Location(oldTown.StartLocation.Latitude, oldTown.StartLocation.Longitude), 90));
         SixthExplorerSolvedTheOldTown.Discover(oldTown.HiddenPoints[0].Id, oldTown.HiddenPoints.Count, oldTown.ExperienceGained, new DateTime(2026, 11, 11, 10, 0, 0, DateTimeKind.Utc));
+
+        var boats = LocationChallengeSeed.ApatinRaceChainHiddenBoats;
+        AlmostFinishedStartedTheBoatsInTheApatinRace = new(RacingExplorers.AlmostFinished, boats.Id, new SearchCircle(new Location(boats.StartLocation.Latitude, boats.StartLocation.Longitude), 120), LobbySeed.ApatinLobbyInPlay.Id);
+
+        var locks = LocationChallengeSeed.BecejRaceChainHiddenLocks;
+        YesterdaysWinnerSolvedTheLocks = new(RacingExplorers.YesterdaysWinner, locks.Id, new SearchCircle(new Location(locks.StartLocation.Latitude, locks.StartLocation.Longitude), 100), LobbySeed.FinishedBecejLobby.Id);
+        YesterdaysWinnerSolvedTheLocks.Discover(locks.HiddenPoints[0].Id, locks.HiddenPoints.Count, locks.ExperienceGained, LobbySeed.FinishedBecejLobby.GameStartsAt!.Value.AddMinutes(10));
+
+        YesterdaysLoserStartedTheLocks = new(RacingExplorers.YesterdaysLoser, locks.Id, new SearchCircle(new Location(locks.StartLocation.Latitude, locks.StartLocation.Longitude), 100), LobbySeed.FinishedBecejLobby.Id);
     }
 
     public static LocationChallengeParticipation[] All => [ExplorerHalfwayThroughTheFortress, ExplorerSolvedTheOldTown, FourthExplorerStartedTheFortress,
         SixthExplorerSolvedTheFortress, SixthExplorerSolvedTheOldTown, SixthExplorerStartedLakeBalaton, EighthExplorerSolvedBudapestBridges,
-        EighthExplorerSolvedLakeBalaton];
+        EighthExplorerSolvedLakeBalaton, AlmostFinishedStartedTheBoatsInTheApatinRace, YesterdaysWinnerSolvedTheLocks, YesterdaysLoserStartedTheLocks];
 }

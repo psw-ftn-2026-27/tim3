@@ -12,6 +12,8 @@ internal static class QuizParticipationSeed
     public static readonly QuizParticipation SynagogueSolvedBySecondExplorer;
     public static readonly QuizParticipation DanubeParkBeforeLastAnswerBySecondExplorer;
     public static readonly QuizParticipation EighthExplorerSolvedTheDanubeQuiz;
+    public static readonly QuizParticipation ApatinRaceQuizSolvedByTheAlmostFinished;
+    public static readonly QuizParticipation ApatinRaceQuizBeforeLastAnswer;
 
     static QuizParticipationSeed()
     {
@@ -46,7 +48,22 @@ internal static class QuizParticipationSeed
         EighthExplorerSolvedTheDanubeQuiz.Record(danubeQuiz.Questions[1].Id, 0, true, AnsweredAt);
         EighthExplorerSolvedTheDanubeQuiz.Record(danubeQuiz.Questions[2].Id, 0, true, AnsweredAt);
         EighthExplorerSolvedTheDanubeQuiz.Solve(AnsweredAt, danubeQuiz.Details.ExperiencePoints);
+
+        var apatinQuiz = QuizSeed.PublishedApatinRaceChainQuiz;
+        var apatinLobby = LobbySeed.ApatinLobbyInPlay;
+        var answeredInRaceAt = apatinLobby.GameStartsAt!.Value.AddMinutes(1);
+        ApatinRaceQuizSolvedByTheAlmostFinished = new(apatinQuiz.Id, RacingExplorers.AlmostFinished, apatinLobby.Id);
+        ApatinRaceQuizSolvedByTheAlmostFinished.StartPass(apatinQuiz.Questions.Select(question => question.Id).ToList());
+        ApatinRaceQuizSolvedByTheAlmostFinished.Record(apatinQuiz.Questions[0].Id, 0, true, answeredInRaceAt);
+        ApatinRaceQuizSolvedByTheAlmostFinished.Record(apatinQuiz.Questions[1].Id, 0, true, answeredInRaceAt);
+        ApatinRaceQuizSolvedByTheAlmostFinished.Record(apatinQuiz.Questions[2].Id, 0, true, answeredInRaceAt);
+        ApatinRaceQuizSolvedByTheAlmostFinished.Solve(answeredInRaceAt, 0);
+
+        ApatinRaceQuizBeforeLastAnswer = new(apatinQuiz.Id, RacingExplorers.BeforeLastQuizAnswer, apatinLobby.Id);
+        ApatinRaceQuizBeforeLastAnswer.StartPass(apatinQuiz.Questions.Select(question => question.Id).ToList());
+        ApatinRaceQuizBeforeLastAnswer.Record(apatinQuiz.Questions[0].Id, 0, true, answeredInRaceAt);
+        ApatinRaceQuizBeforeLastAnswer.Record(apatinQuiz.Questions[1].Id, 0, true, answeredInRaceAt);
     }
 
-    public static QuizParticipation[] All => [SynagogueBeforeLastAnswerOfFirstPass, SolvedDanubeParkWithTwoCorrect, SynagogueSolvedBySecondExplorer, DanubeParkBeforeLastAnswerBySecondExplorer, EighthExplorerSolvedTheDanubeQuiz];
+    public static QuizParticipation[] All => [SynagogueBeforeLastAnswerOfFirstPass, SolvedDanubeParkWithTwoCorrect, SynagogueSolvedBySecondExplorer, DanubeParkBeforeLastAnswerBySecondExplorer, EighthExplorerSolvedTheDanubeQuiz, ApatinRaceQuizSolvedByTheAlmostFinished, ApatinRaceQuizBeforeLastAnswer];
 }

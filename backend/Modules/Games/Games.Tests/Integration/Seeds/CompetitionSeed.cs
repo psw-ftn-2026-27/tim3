@@ -19,6 +19,10 @@ internal static class CompetitionSeed
     public static readonly Competition ActiveIndividualRaceWithStartableLobby;
     // Gathers where NinthExplorer stands, see UserPositionSeed.
     public static readonly Competition ActiveIndividualRaceWithEmptyLobby;
+    // Their games are played, see RaceSeed.
+    public static readonly Competition ActiveApatinRace;
+    public static readonly Competition ActiveBecejRace;
+    public static readonly Competition ActiveKulaTeamRace;
 
     // The published ones are published straight on the aggregate, because their chains (in SocialChallengeSeed
     // and LocationChallengeSeed)
@@ -45,8 +49,21 @@ internal static class CompetitionSeed
         ActiveIndividualRaceWithEmptyLobby = new(new CompetitionDetails("Trka kroz Budimpeštu", "Pronađi skrivene kupole.", 850),
             CompetitionType.Individual, new Location(47.4979, 19.0402), new ParticipantLimits(8, null), TimeSpan.FromMinutes(90));
         ActiveIndividualRaceWithEmptyLobby.Publish();
+
+        ActiveApatinRace = new(new CompetitionDetails("Apatinska trka", "Reši kviz i pronađi skrivene čamce.", 400),
+            CompetitionType.Individual, new Location(45.6711, 18.9847), new ParticipantLimits(8, null), TimeSpan.FromMinutes(60));
+        ActiveApatinRace.Publish();
+
+        ActiveBecejRace = new(new CompetitionDetails("Bečejska trka", "Pronađi skrivene ustave.", 300),
+            CompetitionType.Individual, new Location(45.6163, 20.0335), new ParticipantLimits(8, null), TimeSpan.FromMinutes(60));
+        ActiveBecejRace.Publish();
+
+        ActiveKulaTeamRace = new(new CompetitionDetails("Kulska timska trka", "Timovi se okupljaju kod mlina.", 900),
+            CompetitionType.Team, new Location(45.6109, 19.5274), new ParticipantLimits(4, 3), TimeSpan.FromMinutes(60));
+        ActiveKulaTeamRace.Publish();
     }
 
     public static Competition[] All => [DraftIndividualRaceWithChain, DraftTeamRaceWithChain, DraftIndividualRaceWithPublishableChain, DraftTeamRaceWithUnpublishableChain, ActiveTeamRace, RetiredTeamRace,
-        ActiveTeamRaceWithLobby, ActiveIndividualRaceWithStartableLobby, ActiveIndividualRaceWithEmptyLobby];
+        ActiveTeamRaceWithLobby, ActiveIndividualRaceWithStartableLobby, ActiveIndividualRaceWithEmptyLobby,
+        ActiveApatinRace, ActiveBecejRace, ActiveKulaTeamRace];
 }

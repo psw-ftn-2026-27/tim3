@@ -9,6 +9,8 @@ public sealed class LocationChallengeParticipation : AggregateRoot
 
     public Guid ExplorerId { get; private set; }
     public Guid LocationChallengeId { get; private set; }
+    // The game of a competition the challenge is solved in, null outside a race. Every game starts it anew.
+    public Guid? LobbyId { get; private set; }
     public SearchCircle SearchCircle { get; private set; }
     public IReadOnlyList<Guid> DiscoveredPointIds => _discoveredPointIds;
     public LocationChallengeParticipationStatus Status { get; private set; }
@@ -20,12 +22,14 @@ public sealed class LocationChallengeParticipation : AggregateRoot
         SearchCircle = null!;
     }
 
-    public LocationChallengeParticipation(Guid explorerId, Guid locationChallengeId, SearchCircle searchCircle)
+    public LocationChallengeParticipation(Guid explorerId, Guid locationChallengeId, SearchCircle searchCircle,
+        Guid? lobbyId = null)
         : base(Guid.NewGuid())
     {
         ExplorerId = explorerId;
         LocationChallengeId = locationChallengeId;
         SearchCircle = searchCircle;
+        LobbyId = lobbyId;
         Status = LocationChallengeParticipationStatus.Active;
     }
 

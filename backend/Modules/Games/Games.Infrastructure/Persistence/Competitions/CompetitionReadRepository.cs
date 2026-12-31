@@ -37,7 +37,7 @@ internal sealed class CompetitionReadRepository : ICompetitionReadRepository
         return new PageResult<CompetitionSummaryDto>(items, totalCount);
     }
 
-    // The lobby is left empty here; CompetitionLobbyGatheringQueries completes it, because only the lobby knows its state.
+    // The lobbies are left empty here; CompetitionLobbyGatheringQueries completes them, because only a lobby knows its state.
     public async Task<PageResult<ActiveCompetitionDto>> GetActivePageAsync(IReadOnlyCollection<Guid> competitionIdsWithOpenLobby,
         int page, int pageSize)
     {
@@ -57,6 +57,7 @@ internal sealed class CompetitionReadRepository : ICompetitionReadRepository
                 competition.Details.ExperienceGained,
                 competition.GatheringLocation.Latitude,
                 competition.GatheringLocation.Longitude,
+                null,
                 null,
                 null))
             .Skip((page - 1) * pageSize)

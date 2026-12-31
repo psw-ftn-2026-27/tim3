@@ -13,6 +13,18 @@ internal static class SocialChallengeExecutionSeed
     public static readonly SocialChallengeExecution HungaryChainGatheringSolvedByEighthAndNinthExplorer;
     public static readonly SocialChallengeExecution NoonOnTheSquareSolvedBySixthAndSeventhExplorer;
 
+    // An explorer is active for 30 seconds after a report only, so this one is made anew on every reseed. Both Foxes
+    // have joined it, and one more report from the circle gathers them.
+    public static SocialChallengeExecution KulaRaceGatheringJoinedByBothFoxes()
+    {
+        var now = DateTime.UtcNow;
+        var foxes = RaceSeed.KulaRaceWithOnlyFoxesCompeting.ParticipantOf(RacingExplorers.FirstFox)!;
+        var execution = new SocialChallengeExecution(SocialChallengeSeed.PublishedKulaRaceChainGathering.Id, RacingExplorers.FirstFox, now, foxes.TeamId);
+        execution.Join(RacingExplorers.FirstFox, now);
+        execution.Join(RacingExplorers.SecondFox, now);
+        return execution;
+    }
+
     static SocialChallengeExecutionSeed()
     {
         NoonOnTheSquareSolvedByExplorerAndSecondExplorer = new(SocialChallengeSeed.PublishedNoonOnTheSquare.Id, WellKnownUsers.Explorer, StartedAt);
@@ -42,5 +54,6 @@ internal static class SocialChallengeExecutionSeed
     }
 
     public static SocialChallengeExecution[] All => [NoonOnTheSquareSolvedByExplorerAndSecondExplorer, NoonOnTheSquareSolvedBySecondAndThirdExplorer,
-        NoonOnTheSquareSolvedBySixthAndSeventhExplorer, HungaryChainGatheringStartedBySeventhExplorer, HungaryChainGatheringSolvedByEighthAndNinthExplorer];
+        NoonOnTheSquareSolvedBySixthAndSeventhExplorer, HungaryChainGatheringStartedBySeventhExplorer, HungaryChainGatheringSolvedByEighthAndNinthExplorer,
+        KulaRaceGatheringJoinedByBothFoxes()];
 }

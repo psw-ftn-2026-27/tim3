@@ -51,7 +51,7 @@ public sealed class ExperienceProgressQueries
             .OrderByDescending(gain => gain.GainedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(gain => new ExperienceGainDto(gain.Source, gain.Experience, gain.GainedAt))
+            .Select(gain => new ExperienceGainDto(gain.Source, gain.Experience, gain.GainedAt, gain.LobbyId))
             .ToList();
 
         return new PageResult<ExperienceGainDto>(items, experienceHistory.Count);

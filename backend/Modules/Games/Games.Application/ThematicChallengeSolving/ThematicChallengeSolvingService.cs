@@ -37,7 +37,7 @@ public sealed class ThematicChallengeSolvingService
         var participation = await _participationRepository.GetAsync(explorerId, thematicChallengeId)
             ?? throw new NotFoundException($"You have not started thematic challenge {thematicChallengeId}.");
         var socialChallenge = await GetActiveSocialChallengeAsync(participation);
-        var execution = await _executionRepository.GetActiveAsync(socialChallenge.Id);
+        var execution = await _executionRepository.GetActiveAsync(socialChallenge.Id, null);
 
         _deactivation.Deactivate(socialChallenge, execution, participation, explorerId, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();

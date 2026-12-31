@@ -4,6 +4,7 @@ using Games.Domain.Competitions;
 using Games.Domain.Lobbies;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
+using Games.Domain.Races;
 using Shared.Domain.Exceptions;
 using Shared.Tests;
 using Xunit;
@@ -134,7 +135,7 @@ public class CompetitionGatheringTests
         var competition = CreateActiveCompetition();
         var lobby = OpenLobby(competition, WellKnownUsers.Explorer);
 
-        _gathering.Join(competition, lobby, null, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(49.9, Now), Now);
+        _gathering.Join(competition, lobby, null, null, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(49.9, Now), Now);
 
         lobby.Members.Should().ContainSingle(member => member.ExplorerId == WellKnownUsers.SecondExplorer);
     }
@@ -145,7 +146,7 @@ public class CompetitionGatheringTests
         var competition = CreateActiveCompetition();
         var lobby = OpenLobby(competition, WellKnownUsers.Explorer);
 
-        var joining = () => _gathering.Join(competition, lobby, null, WellKnownUsers.Explorer, PositionNorthOfSquare(50.1, Now), Now);
+        var joining = () => _gathering.Join(competition, lobby, null, null, WellKnownUsers.Explorer, PositionNorthOfSquare(50.1, Now), Now);
 
         joining.Should().Throw<DomainException>();
         lobby.Members.Should().BeEmpty();
@@ -158,7 +159,7 @@ public class CompetitionGatheringTests
         var lobby = OpenLobby(competition, WellKnownUsers.Explorer);
         var stalePosition = PositionNorthOfSquare(0, Now - Position.MaxAge - TimeSpan.FromSeconds(1));
 
-        var joining = () => _gathering.Join(competition, lobby, null, WellKnownUsers.Explorer, stalePosition, Now);
+        var joining = () => _gathering.Join(competition, lobby, null, null, WellKnownUsers.Explorer, stalePosition, Now);
 
         joining.Should().Throw<DomainException>();
     }
@@ -171,7 +172,7 @@ public class CompetitionGatheringTests
         var competition = CreateActiveCompetition();
         var lobby = OpenLobby(competition, WellKnownUsers.ThirdExplorer);
 
-        var joining = () => _gathering.Join(competition, lobby, current, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(0, Now), Now);
+        var joining = () => _gathering.Join(competition, lobby, current, null, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(0, Now), Now);
 
         joining.Should().Throw<DomainException>();
         lobby.Members.Should().BeEmpty();
@@ -186,7 +187,7 @@ public class CompetitionGatheringTests
         var competition = CreateActiveCompetition();
         var lobby = _gathering.Open(competition, [], null, null, WellKnownUsers.ThirdExplorer, later);
 
-        _gathering.Join(competition, lobby, expired, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(0, later), later);
+        _gathering.Join(competition, lobby, expired, null, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(0, later), later);
 
         lobby.JoinNumberOf(WellKnownUsers.SecondExplorer).Should().Be(2);
     }
@@ -214,5 +215,21 @@ public class CompetitionGatheringTests
 
         competition.Status.Should().Be(CompetitionStatus.Retired);
         lobby.StateAt(Now.AddMinutes(6)).Should().Be(LobbyState.Playing);
+    }
+
+    [Fact]
+    public void Explorer_who_abandoned_their_race_joins_another_lobby_while_it_is_still_played()
+    {
+        var current = OpenLobby(CreateActiveCompetition(), WellKnownUsers.Explorer);
+        StartGame(current, Now.AddMinutes(5));
+        var later = Now.AddMinutes(10);
+        var race = new Race(current, [Guid.NewGuid()], later);
+        race.Abandon(WellKnownUsers.SecondExplorer, later);
+        var competition = CreateActiveCompetition();
+        var lobby = _gathering.Open(competition, [], null, null, WellKnownUsers.ThirdExplorer, later);
+
+        _gathering.Join(competition, lobby, current, race, WellKnownUsers.SecondExplorer, PositionNorthOfSquare(0, later), later);
+
+        lobby.Members.Should().ContainSingle(member => member.ExplorerId == WellKnownUsers.SecondExplorer);
     }
 }

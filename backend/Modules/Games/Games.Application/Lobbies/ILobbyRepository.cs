@@ -9,5 +9,6 @@ public interface ILobbyRepository
     Task<Lobby?> GetLatestOpenedByAsync(Guid explorerId);
     Task<Lobby?> GetLatestJoinedByAsync(Guid explorerId);
     Task<List<Lobby>> GetLatestOfActiveCompetitionsAsync();
+    Task<List<Lobby>> GetLatestTwoStartedOfActiveCompetitionsAsync();
     void Add(Lobby lobby);
 }

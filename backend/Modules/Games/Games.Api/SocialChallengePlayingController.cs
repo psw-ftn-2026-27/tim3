@@ -29,22 +29,22 @@ public sealed class SocialChallengePlayingController : ControllerBase
     }
 
     [HttpPost("{id:guid}/activate")]
-    public async Task<ActionResult> Activate(Guid id)
+    public async Task<ActionResult> Activate(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        await _playingService.ActivateAsync(id, User.GetUserId());
+        await _playingService.ActivateAsync(id, User.GetUserId(), lobbyId);
         return NoContent();
     }
 
     [HttpPost("{id:guid}/position-reports")]
-    public async Task<ActionResult> ReportPosition(Guid id)
+    public async Task<ActionResult> ReportPosition(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        await _playingService.ReportPositionAsync(id, User.GetUserId());
+        await _playingService.ReportPositionAsync(id, User.GetUserId(), lobbyId);
         return NoContent();
     }
 
     [HttpGet("{id:guid}/execution")]
-    public async Task<ActionResult<SocialChallengeExecutionDto>> GetExecution(Guid id)
+    public async Task<ActionResult<SocialChallengeExecutionDto>> GetExecution(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        return await _playingQueries.GetExecutionAsync(id, User.GetUserId());
+        return await _playingQueries.GetExecutionAsync(id, User.GetUserId(), lobbyId);
     }
 }
