@@ -1,0 +1,162 @@
+diff --git a/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.html b/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.html
+index a23c48ce..bf7f2591 100644
+--- a/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.html
++++ b/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.html
+@@ -92,20 +92,49 @@
+           </p>
+         }
+ 
++        @if (openClubTeams().length > 0) {
++          <p>
++            @if (canJoin()) {
++              Your club has a team here. If you join without it, you may be placed in another team.
++            } @else if (value.state === 'Waiting') {
++              You are not in the team of your club. When the countdown starts, you may be placed in
++              another team.
++            } @else {
++              You are not in the team of your club. You do not play unless you enter a team before
++              the game starts.
++            }
++          </p>
++        }
++        @for (item of fullClubTeams(); track item.team.id) {
++          <p>The team of your club is full: {{ item.team.name }}</p>
++        }
++
+         <div class="actions">
++          @for (item of openClubTeams(); track item.team.id) {
++            <button
++              class="button button--primary"
++              type="button"
++              [disabled]="pending()"
++              (click)="joinClubTeam(item.team.id)"
++            >
++              Join {{ item.team.name }}
++            </button>
++          }
+           @if (canEnter()) {
+             <a class="button button--primary" [routerLink]="['/games/lobbies', value.id, 'play']"
+               >Enter the game</a
+             >
+           }
+           @if (canJoin()) {
++            <!-- Until the clubs load, the page does not know whether to offer the team of a club. -->
+             <button
+-              class="button button--primary"
++              class="button"
+               type="button"
+-              [disabled]="pending()"
++              [class.button--primary]="openClubTeams().length === 0"
++              [disabled]="pending() || clubs.isLoading()"
+               (click)="join()"
+             >
+-              Join
++              {{ openClubTeams().length === 0 ? 'Join' : 'Join without my club' }}
+             </button>
+           }
+           @if (canStart()) {
+diff --git a/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.ts b/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.ts
+index 2f22223e..f4db1793 100644
+--- a/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.ts
++++ b/frontend/src/app/modules/games/competition-lobby-gathering/competition-lobby/competition-lobby.ts
+@@ -105,6 +105,21 @@ export class CompetitionLobby {
+   protected readonly clubs = httpResource<MyClubDto[]>(() => '/api/games/clubs/mine');
+   protected readonly clubList = computed(() => (this.clubs.hasValue() ? this.clubs.value() : []));
+ 
++  // The teams of the explorer's clubs, offered at the top of the page while the explorer has no team.
++  // The server places whoever has no team in any team except those of clubs, so without this offer
++  // a member of a club easily ends up playing against it.
++  private readonly myClubTeams = computed(() =>
++    this.gameNotStarted() && (this.me()?.teamId ?? null) === null
++      ? this.teams().filter((item) => this.isTeamOfMyClub(item.team))
++      : [],
++  );
++  protected readonly openClubTeams = computed(() =>
++    this.myClubTeams().filter((item) => this.hasRoom(item.members.length)),
++  );
++  protected readonly fullClubTeams = computed(() =>
++    this.myClubTeams().filter((item) => !this.hasRoom(item.members.length)),
++  );
++
+   // In a game of teams, whoever has no team when it begins does not take part.
+   protected readonly leftOut = computed(
+     () =>
+@@ -311,17 +326,32 @@ export class CompetitionLobby {
+     );
+   }
+ 
+-  // The team of a club is only for its members, who enter it from outside the lobby too. Any other
+-  // team is entered only from the lobby.
++  private isTeamOfMyClub(team: LobbyTeamDto): boolean {
++    return team.clubId !== null && this.clubList().some((club) => club.id === team.clubId);
++  }
++
++  private hasRoom(memberCount: number): boolean {
++    const maxTeamSize = this.lastLobby()?.competition.maxTeamSize ?? null;
++    return maxTeamSize === null || memberCount < maxTeamSize;
++  }
++
++  // Whether the card of a team offers to enter it, which is possible only from the lobby. The team of
++  // a club is only for its members, and its card offers nothing while the top of the page does.
+   protected canJoinTeam(team: LobbyTeamDto): boolean {
++    if (!this.canLeave()) {
++      return false;
++    }
+     if (team.clubId === null) {
+-      return this.canLeave();
++      return true;
+     }
+-    return this.gameNotStarted() && this.clubList().some((club) => club.id === team.clubId);
++    return (
++      this.isTeamOfMyClub(team) && !this.openClubTeams().some((item) => item.team.id === team.id)
++    );
+   }
+ 
+-  // Whoever is not in the lobby yet joins it and the team of their club with this one click.
+-  protected async joinTeam(teamId: string): Promise<void> {
++  // From the top of the page, so a refusal is shown there. Whoever is not in the lobby yet joins it
++  // and the team of their club with this one click.
++  protected async joinClubTeam(teamId: string): Promise<void> {
+     await this.run(
+       async () => {
+         if (this.canJoin()) {
+@@ -331,6 +361,13 @@ export class CompetitionLobby {
+           await this.gathering.joinTeam(this.id(), teamId);
+         }
+       },
++      (failure) => this.lobbyError.set(serverMessage(failure, 'Could not join the team.')),
++    );
++  }
++
++  protected async joinTeam(teamId: string): Promise<void> {
++    await this.run(
++      () => this.gathering.joinTeam(this.id(), teamId),
+       (failure) => this.showTeamError(teamId, failure, 'Could not join the team.'),
+     );
+   }
+diff --git a/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.html b/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.html
+index 0f99f61e..151162a3 100644
+--- a/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.html
++++ b/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.html
+@@ -56,7 +56,7 @@
+         [disabled]="pending()"
+         (click)="join.emit()"
+       >
+-        {{ canChooseTeam() ? 'Join team' : 'Join' }}
++        Join team
+       </button>
+     }
+     @if (canRename() && !renaming()) {
+diff --git a/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.ts b/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.ts
+index bea019d6..8170bcbd 100644
+--- a/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.ts
++++ b/frontend/src/app/modules/games/competition-lobby-gathering/lobby-team-card/lobby-team-card.ts
+@@ -19,7 +19,7 @@ export class LobbyTeamCard {
+   readonly explorerId = input.required<string | null>();
+   // Whether the explorer may leave and rename their team: only from the lobby and before the game begins.
+   readonly canChooseTeam = input(false);
+-  // Whether the explorer may enter this team. The team of their club is entered from outside the lobby too.
++  // Whether the card offers the explorer to enter this team.
+   readonly canJoin = input(false);
+   // Whether the form for the name replaces it.
+   readonly renaming = input(false);
