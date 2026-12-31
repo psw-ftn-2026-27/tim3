@@ -10,6 +10,9 @@ public sealed class Quiz : AggregateRoot
     public const int MinQuestionsToPublish = 3;
 
     private readonly List<Question> _questions = [];
+    // Grows with every change of the details, the location, the status or the conquest mark, so of two such
+    // changes made at the same time the later one is refused.
+    private long _revision;
 
     public Guid AuthorId { get; private set; }
     public QuizDetails Details { get; private set; }
@@ -46,6 +49,7 @@ public sealed class Quiz : AggregateRoot
 
         Details = details;
         Location = location;
+        _revision++;
     }
 
     public void AddQuestion(string text, List<Answer> answers)
@@ -118,11 +122,13 @@ public sealed class Quiz : AggregateRoot
         }
 
         IsForConquest = true;
+        _revision++;
     }
 
     public void RemoveFromConquest()
     {
         IsForConquest = false;
+        _revision++;
     }
 
     public void EnsureCanBeDeleted()
@@ -168,6 +174,7 @@ public sealed class Quiz : AggregateRoot
         }
 
         Status = target;
+        _revision++;
     }
 
     private Question GetQuestion(Guid questionId)

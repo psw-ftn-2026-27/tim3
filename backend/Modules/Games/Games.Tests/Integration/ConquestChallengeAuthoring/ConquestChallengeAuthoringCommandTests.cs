@@ -1,7 +1,13 @@
 using System.Net;
+using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application;
+using Games.Application.QuizAuthoring;
+using Games.Application.Quizzes;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Microsoft.Extensions.DependencyInjection;
+using Shared.Domain.Exceptions;
 using Shared.Tests;
 using Xunit;
 
@@ -35,6 +41,51 @@ public class ConquestChallengeAuthoringCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.Quizzes.Single(quiz => quiz.Id == QuizSeed.DraftNoviSadWeekChainQuiz.Id);
         stored.IsForConquest.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Removal_of_the_location_is_refused_when_the_quiz_is_marked_for_conquest_at_the_same_time()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        using var scope = Factory.Services.CreateScope();
+        var quizRepository = scope.ServiceProvider.GetRequiredService<IQuizRepository>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var quiz = await quizRepository.GetByIdAsync(QuizSeed.ReadyToPublishCathedralQuiz.Id);
+        quiz!.UpdateDetails(quiz.Details, null);
+
+        // The other administrator marks the quiz after it was read here and before the removal is saved.
+        var response = await client.PutAsync($"/api/games/conquest/quizzes/{quiz.Id}", null);
+        var save = () => unitOfWork.SaveChangesAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await save.Should().ThrowAsync<DomainException>();
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.Quizzes.Single(stored => stored.Id == quiz.Id);
+        stored.IsForConquest.Should().BeTrue();
+        stored.Location.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Mark_for_conquest_is_refused_when_the_location_of_the_quiz_is_removed_at_the_same_time()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        using var scope = Factory.Services.CreateScope();
+        var quizRepository = scope.ServiceProvider.GetRequiredService<IQuizRepository>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var quiz = await quizRepository.GetByIdAsync(QuizSeed.ReadyToPublishCathedralQuiz.Id);
+        quiz!.UseForConquest();
+
+        // The other administrator removes the location after the quiz was read here and before the mark is saved.
+        var response = await client.PutAsJsonAsync($"/api/games/quizzes/{quiz.Id}",
+            new UpdateQuizDetailsDto(quiz.Details.Title, quiz.Details.Description, quiz.Details.ExperiencePoints, null));
+        var save = () => unitOfWork.SaveChangesAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await save.Should().ThrowAsync<DomainException>();
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.Quizzes.Single(stored => stored.Id == quiz.Id);
+        stored.IsForConquest.Should().BeFalse();
+        stored.Location.Should().BeNull();
     }
 
     [Fact]

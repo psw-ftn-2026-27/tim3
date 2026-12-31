@@ -59,6 +59,11 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
             // Somebody else changed the lobby after this request had read it.
             throw new DomainException("The lobby changed at the same time. Try again.");
         }
+        catch (DbUpdateConcurrencyException exception) when (exception.Entries.Any(entry => entry.Entity is Quiz))
+        {
+            // Somebody else changed the quiz after this request had read it.
+            throw new DomainException("The quiz changed at the same time. Try again.");
+        }
         catch (DbUpdateException exception) when (IsDuplicate(exception, "IX_Lobbies_CompetitionId_Number"))
         {
             // Somebody else opened a lobby after this request had checked that there was none.

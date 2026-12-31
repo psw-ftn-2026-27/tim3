@@ -372,6 +372,11 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
+
                     b.HasKey("Id");
 
                     b.ToTable("Quizzes", "games");
