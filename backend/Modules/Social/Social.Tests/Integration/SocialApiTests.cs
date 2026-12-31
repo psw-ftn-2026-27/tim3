@@ -70,6 +70,35 @@ public class SocialApiTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Requested_clubs_come_with_their_names_and_a_club_that_does_not_exist_is_omitted()
+    {
+        var hikers = ClubSeed.Hikers;
+        var rowers = ClubSeed.RowersWithAMember;
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var names = await socialApi.GetClubNamesAsync([hikers.Id, Guid.NewGuid(), rowers.Id]);
+
+        names.Should().BeEquivalentTo(new[]
+        {
+            new ClubName(hikers.Id, hikers.Name),
+            new ClubName(rowers.Id, rowers.Name)
+        });
+    }
+
+    [Fact]
+    public async Task A_club_requested_twice_is_returned_once()
+    {
+        var hikers = ClubSeed.Hikers;
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var names = await socialApi.GetClubNamesAsync([hikers.Id, hikers.Id]);
+
+        names.Should().Equal(new ClubName(hikers.Id, hikers.Name));
+    }
+
+    [Fact]
     public async Task All_follows_contain_every_following_and_no_unanswered_request()
     {
         var expected = ProfileSeed.All.SelectMany(profile =>

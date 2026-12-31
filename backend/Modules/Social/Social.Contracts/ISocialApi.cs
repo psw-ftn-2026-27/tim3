@@ -12,6 +12,10 @@ public interface ISocialApi
     // ID, name, and the IDs of all its members, the owner included. Empty when the user is in no club.
     Task<List<UserClub>> GetClubsOfUserAsync(Guid userId);
 
+    // Names of the clubs with these IDs, whoever their members are. Clubs that do not exist are omitted
+    // and the order is not guaranteed, so match the names by ClubId.
+    Task<List<ClubName>> GetClubNamesAsync(List<Guid> clubIds);
+
     // Every following between two users. The whole list is returned at once, so it is meant for a
     // background job that copies the links, never for answering a user's request.
     Task<List<UserFollow>> GetAllFollowsAsync();

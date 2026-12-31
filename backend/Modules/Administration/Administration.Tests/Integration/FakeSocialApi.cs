@@ -32,6 +32,12 @@ public sealed class FakeSocialApi : ISocialApi
         return Task.FromResult(new List<UserClubMembership>());
     }
 
+    // Administration does not read club names.
+    public Task<List<ClubName>> GetClubNamesAsync(List<Guid> clubIds)
+    {
+        return Task.FromResult(new List<ClubName>());
+    }
+
     private static int CountActiveClubs(DateRange range)
     {
         return ClubOutingStubSeed.All
