@@ -382,6 +382,7 @@ export interface ActiveCompetitionDto {
   gatheringLongitude: number;
   lobbyId: string | null;
   lobbyState: LobbyState | null;
+  lastFinishedLobbyId: string | null;
 }
 
 export interface LobbyPlayerDto {
@@ -412,13 +413,45 @@ export interface TeamNameDto {
   name: string;
 }
 
+export type RaceState = 'Playing' | 'Closed';
+
+export interface RaceChallengeDto {
+  id: string;
+  type: ChainChallengeType;
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
+  isSolved: boolean;
+}
+
+export interface RaceParticipantDto {
+  id: string;
+  name: string;
+  isMine: boolean;
+  place: number | null;
+  solvedCount: number;
+  finishedAt: string | null;
+}
+
+export interface RaceDto {
+  lobbyId: string;
+  competitionName: string;
+  competitionType: CompetitionType;
+  state: RaceState;
+  secondsLeft: number | null;
+  isCompeting: boolean;
+  experienceGained: number | null;
+  challenges: RaceChallengeDto[];
+  participants: RaceParticipantDto[];
+}
+
 export interface TotalExperienceDto {
   totalExperience: number;
   currentTitle: string;
 }
 
 export type ExperienceSource =
-  'Quiz' | 'LocationChallenge' | 'SocialChallenge' | 'ThematicChallenge';
+  'Quiz' | 'LocationChallenge' | 'SocialChallenge' | 'ThematicChallenge' | 'Competition';
 
 export interface TitleDto {
   name: string;
@@ -443,6 +476,7 @@ export interface ExperienceGainDto {
   source: ExperienceSource;
   experience: number;
   gainedAt: string;
+  lobbyId: string | null;
 }
 
 export type PersonalGoalType = 'CollectExperience' | 'SolveChallenges';

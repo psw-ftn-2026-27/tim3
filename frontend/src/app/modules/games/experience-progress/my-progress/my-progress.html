@@ -235,6 +235,12 @@
                         @case ('ThematicChallenge') {
                           Thematic challenge
                         }
+                        @case ('Competition') {
+                          Competition
+                          <a class="button" [routerLink]="['/games/lobbies', gain.lobbyId, 'play']"
+                            >View result</a
+                          >
+                        }
                       }
                     </td>
                     <td>{{ gain.experience }}</td>

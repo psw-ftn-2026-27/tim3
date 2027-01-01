@@ -21,6 +21,7 @@ internal static class SocialChallengeSeed
     public static readonly SocialChallenge PublishedActiveRaceChainGathering;
     public static readonly SocialChallenge PublishedRetiredRaceChainGathering;
     public static readonly SocialChallenge PublishedLobbyRaceChainGathering;
+    public static readonly SocialChallenge PublishedKulaRaceChainGathering;
 
     static SocialChallengeSeed()
     {
@@ -50,7 +51,11 @@ internal static class SocialChallengeSeed
 
         PublishedLobbyRaceChainGathering = new("Okupljanje kod Plave fontane", new ActivePeriod(new TimeOnly(9, 0), new TimeOnly(18, 0)), new Gathering(2, 10), new Completion(0, "Ekipa je na okupu!"), new Location(46.1005, 19.6651), new ChainMembership(ChainKind.Competition, CompetitionSeed.ActiveTeamRaceWithLobby.Id));
         PublishedLobbyRaceChainGathering.PublishWithChain();
+
+        // Active the whole day, because the tests of a race solve it at the time they run.
+        PublishedKulaRaceChainGathering = new("Okupljanje kod mlina", new ActivePeriod(new TimeOnly(0, 0), new TimeOnly(23, 59, 59)), new Gathering(2, 10), new Completion(0, "Ekipa je na okupu!"), new Location(45.6109, 19.5274), new ChainMembership(ChainKind.Competition, CompetitionSeed.ActiveKulaTeamRace.Id));
+        PublishedKulaRaceChainGathering.PublishWithChain();
     }
 
-    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation, PublishedHungaryMonthChainGatheringOnTheChainBridge, DraftTeamRaceChainGatheringOfFour, DraftUnpublishableRaceChainGatheringAtTheTower, DraftUnpublishableRaceChainGatheringWithoutLocation, PublishedActiveRaceChainGathering, PublishedRetiredRaceChainGathering, PublishedLobbyRaceChainGathering];
+    public static SocialChallenge[] All => [SunsetOnTheFortress, MidnightOnTheBridge, DawnOnTheBeachWithoutLocation, PublishedNoonOnTheSquare, RetiredMorningOnTheQuay, ArchivedPicnicInThePark, DraftNoviSadWeekChainGatheringOnTheQuay, DraftSuboticaWeekChainGatheringWithoutLocation, PublishedHungaryMonthChainGatheringOnTheChainBridge, DraftTeamRaceChainGatheringOfFour, DraftUnpublishableRaceChainGatheringAtTheTower, DraftUnpublishableRaceChainGatheringWithoutLocation, PublishedActiveRaceChainGathering, PublishedRetiredRaceChainGathering, PublishedLobbyRaceChainGathering, PublishedKulaRaceChainGathering];
 }

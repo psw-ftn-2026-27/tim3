@@ -1,5 +1,6 @@
 using Games.Application.Competitions;
 using Games.Application.Lobbies;
+using Games.Application.Races;
 using Games.Application.SocialChallenges;
 using Games.Domain.Competitions;
 using Games.Domain.Lobbies;
@@ -14,6 +15,7 @@ public sealed class CompetitionLobbyGatheringService
     private readonly ILobbyRepository _lobbyRepository;
     private readonly ICompetitionRepository _competitionRepository;
     private readonly ISocialChallengeRepository _socialChallengeRepository;
+    private readonly IRaceRepository _raceRepository;
     private readonly IMapsApi _mapsApi;
     private readonly CompetitionGathering _competitionGathering;
     private readonly IUnitOfWork _unitOfWork;
@@ -22,6 +24,7 @@ public sealed class CompetitionLobbyGatheringService
         ILobbyRepository lobbyRepository,
         ICompetitionRepository competitionRepository,
         ISocialChallengeRepository socialChallengeRepository,
+        IRaceRepository raceRepository,
         IMapsApi mapsApi,
         CompetitionGathering competitionGathering,
         IUnitOfWork unitOfWork)
@@ -29,6 +32,7 @@ public sealed class CompetitionLobbyGatheringService
         _lobbyRepository = lobbyRepository;
         _competitionRepository = competitionRepository;
         _socialChallengeRepository = socialChallengeRepository;
+        _raceRepository = raceRepository;
         _mapsApi = mapsApi;
         _competitionGathering = competitionGathering;
         _unitOfWork = unitOfWork;
@@ -54,13 +58,16 @@ public sealed class CompetitionLobbyGatheringService
         var lobby = await GetLobbyAsync(lobbyId);
         var competition = await GetCompetitionAsync(lobby.CompetitionId);
         var latestJoinedByExplorer = await _lobbyRepository.GetLatestJoinedByAsync(explorerId);
+        var latestRace = latestJoinedByExplorer is null
+            ? null
+            : await _raceRepository.GetByLobbyAsync(latestJoinedByExplorer.Id);
         var position = await _mapsApi.GetCurrentPositionAsync(explorerId);
         if (position is null)
         {
             throw new DomainException("Set your position on the map first.");
         }
 
-        _competitionGathering.Join(competition, lobby, latestJoinedByExplorer, explorerId,
+        _competitionGathering.Join(competition, lobby, latestJoinedByExplorer, latestRace, explorerId,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }

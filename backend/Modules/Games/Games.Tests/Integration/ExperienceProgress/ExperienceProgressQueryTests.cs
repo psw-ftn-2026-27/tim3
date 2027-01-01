@@ -22,12 +22,12 @@ public class ExperienceProgressQueryTests : BaseIntegrationTest
         return
         [
             new(ExperienceSource.LocationChallenge, LocationChallengeParticipationSeed.SixthExplorerSolvedTheFortress.ExperienceGained!.Value,
-                LocationChallengeParticipationSeed.SixthExplorerSolvedTheFortress.SolvedAt!.Value),
+                LocationChallengeParticipationSeed.SixthExplorerSolvedTheFortress.SolvedAt!.Value, null),
             new(ExperienceSource.LocationChallenge, LocationChallengeParticipationSeed.SixthExplorerSolvedTheOldTown.ExperienceGained!.Value,
-                LocationChallengeParticipationSeed.SixthExplorerSolvedTheOldTown.SolvedAt!.Value),
+                LocationChallengeParticipationSeed.SixthExplorerSolvedTheOldTown.SolvedAt!.Value, null),
             new(ExperienceSource.SocialChallenge, execution.Participants
                 .Single(participant => participant.ExplorerId == WellKnownUsers.SixthExplorer).ExperienceGained!.Value,
-                execution.SolvedAt!.Value)
+                execution.SolvedAt!.Value, null)
         ];
     }
 
@@ -44,6 +44,21 @@ public class ExperienceProgressQueryTests : BaseIntegrationTest
         progress.TitleHistory.Select(reached => (reached.Name, reached.ReachedAt)).Should().Equal(
             ("Rookie", gains[0].GainedAt),
             ("Wanderer", gains[2].GainedAt));
+    }
+
+    [Fact]
+    public async Task Experience_history_shows_a_competition_as_a_source_with_the_lobby_of_its_game()
+    {
+        var client = Factory.CreateClientFor(RacingExplorers.YesterdaysWinner, "explorer");
+        var finishedAt = RaceSeed.FinishedBecejRace.ParticipantOf(RacingExplorers.YesterdaysWinner)!.FinishedAt!.Value;
+
+        var history = await client.GetFromJsonAsync<PageResult<ExperienceGainDto>>("/api/games/experience/history", JsonOptions);
+
+        var gain = history!.Items.Should().ContainSingle().Subject;
+        gain.Source.Should().Be(ExperienceSource.Competition);
+        gain.Experience.Should().Be(CompetitionSeed.ActiveBecejRace.Details.ExperienceGained);
+        gain.GainedAt.Should().BeCloseTo(finishedAt, TimeSpan.FromMilliseconds(1));
+        gain.LobbyId.Should().Be(LobbySeed.FinishedBecejLobby.Id);
     }
 
     [Fact]

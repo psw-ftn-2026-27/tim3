@@ -5,6 +5,8 @@ using Games.Domain.Locations;
 using Games.Domain.QuizParticipations;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.ThematicChallengeParticipations;
+using Games.Domain.Races;
+using Games.Tests.Unit.Races;
 using Shared.Tests;
 using Xunit;
 
@@ -66,7 +68,7 @@ public class ExperienceRecordTests
         var thematicChallengeParticipation = CreateSolvedThematicChallengeParticipation(WellKnownUsers.Explorer, 300);
 
         var gains = record.Gains(WellKnownUsers.Explorer, [quizParticipation], [locationChallengeParticipation], [socialChallengeExecution],
-            [thematicChallengeParticipation]);
+            [thematicChallengeParticipation], []);
 
         gains.Should().Equal(
             new ExperienceGain(ExperienceSource.Quiz, 40, QuizSolvedAt),
@@ -81,7 +83,7 @@ public class ExperienceRecordTests
         var record = new ExperienceRecord();
         var locationChallengeParticipation = CreateSolvedLocationChallengeParticipation(WellKnownUsers.Explorer, 150);
         var alreadyRewardedToday = CreateSolvedSocialChallengeExecution(200, [WellKnownUsers.Explorer], WellKnownUsers.Explorer);
-        var gains = record.Gains(WellKnownUsers.Explorer, [], [locationChallengeParticipation], [alreadyRewardedToday], []);
+        var gains = record.Gains(WellKnownUsers.Explorer, [], [locationChallengeParticipation], [alreadyRewardedToday], [], []);
 
         var experienceHistory = record.ExperienceHistory(gains);
 
@@ -105,5 +107,21 @@ public class ExperienceRecordTests
             ("Rookie", QuizSolvedAt),
             ("Wanderer", LocationChallengeSolvedAt),
             ("Explorer", LocationChallengeSolvedAt));
+    }
+
+    [Fact]
+    public void Finished_competition_is_a_source_of_experience_with_the_lobby_of_its_game()
+    {
+        var record = new ExperienceRecord();
+        var startedAt = new DateTime(2026, 11, 5, 10, 0, 0, DateTimeKind.Utc);
+        var challengeId = Guid.NewGuid();
+        var lobby = RaceExamples.IndividualLobby(startedAt, WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer);
+        var race = new Race(lobby, [challengeId], startedAt);
+        race.RecordSolved(WellKnownUsers.Explorer, challengeId, startedAt.AddMinutes(20));
+        race.Award(WellKnownUsers.Explorer, 500);
+
+        var gains = record.Gains(WellKnownUsers.Explorer, [], [], [], [], [race]);
+
+        gains.Should().Equal(new ExperienceGain(ExperienceSource.Competition, 500, startedAt.AddMinutes(20), lobby.Id));
     }
 }

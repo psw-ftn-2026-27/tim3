@@ -26,6 +26,8 @@ internal static class QuizSeed
     public static readonly Quiz PublishedConquestGalleryQuizInOldTown;
     public static readonly Quiz DraftConquestLighthouseQuizOutsideNeighbourhoods;
 
+    public static readonly Quiz PublishedApatinRaceChainQuiz;
+
     static QuizSeed()
     {
         FortressQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Petrovaradinska tvrđava", "Pitanja o istoriji tvrđave.", 50));
@@ -102,6 +104,13 @@ internal static class QuizSeed
         DraftPublishableRaceChainTheatreQuiz.AddQuestion("Šta se u njemu izvodi?", [new Answer("Predstave", true), new Answer("Utakmice", false)]);
         DraftPublishableRaceChainTheatreQuiz.UpdateDetails(new QuizDetails("Pozorište u Zrenjaninu", "Odgovori na tri pitanja o pozorištu.", 0), new Location(45.3809, 20.3889));
 
+        PublishedApatinRaceChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Apatinska marina", "Odgovori na tri pitanja o marini.", 0), new ChainMembership(ChainKind.Competition, CompetitionSeed.ActiveApatinRace.Id));
+        PublishedApatinRaceChainQuiz.AddQuestion("Na kojoj reci je marina?", [new Answer("Dunavu", true), new Answer("Tisi", false)]);
+        PublishedApatinRaceChainQuiz.AddQuestion("Koja zemlja je preko reke?", [new Answer("Hrvatska", true), new Answer("Rumunija", false)]);
+        PublishedApatinRaceChainQuiz.AddQuestion("Po čemu je grad poznat?", [new Answer("Po pivu", true), new Answer("Po vinu", false)]);
+        PublishedApatinRaceChainQuiz.UpdateDetails(new QuizDetails("Apatinska marina", "Odgovori na tri pitanja o marini.", 0), new Location(45.6711, 18.9847));
+        PublishedApatinRaceChainQuiz.PublishWithChain();
+
         PublishedConquestGalleryQuizInOldTown = new(WellKnownUsers.Administrator, new QuizDetails("Galerija Matice srpske", "Odgovori na tri pitanja o galeriji.", 35));
         PublishedConquestGalleryQuizInOldTown.AddQuestion("Na kom trgu je galerija?", [new Answer("Trgu galerija", true), new Answer("Trgu slobode", false)]);
         PublishedConquestGalleryQuizInOldTown.AddQuestion("U kom gradu je osnovana?", [new Answer("Pešti", true), new Answer("Beču", false)]);
@@ -115,5 +124,5 @@ internal static class QuizSeed
         DraftConquestLighthouseQuizOutsideNeighbourhoods.UseForConquest();
     }
 
-    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz, PublishedHungaryMonthChainDanubeQuiz, DraftIndividualRaceChainQuiz, DraftPublishableRaceChainTownHallQuiz, DraftPublishableRaceChainTheatreQuiz, PublishedConquestGalleryQuizInOldTown, DraftConquestLighthouseQuizOutsideNeighbourhoods];
+    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz, PublishedHungaryMonthChainDanubeQuiz, DraftIndividualRaceChainQuiz, DraftPublishableRaceChainTownHallQuiz, DraftPublishableRaceChainTheatreQuiz, PublishedApatinRaceChainQuiz, PublishedConquestGalleryQuizInOldTown, DraftConquestLighthouseQuizOutsideNeighbourhoods];
 }

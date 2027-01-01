@@ -1,5 +1,6 @@
 using Games.Domain.Competitions;
 using Games.Domain.Locations;
+using Games.Domain.Races;
 using Games.Domain.SocialChallenges;
 using Shared.Domain.Exceptions;
 
@@ -35,9 +36,10 @@ public sealed class CompetitionGathering
     }
 
     // P3: the explorer joins only from the gathering location, with a fresh position, and is in one lobby at a time.
-    // The latest joined lobby is the last one the explorer is still a member of, null when there is none.
-    public void Join(Competition competition, Lobby lobby, Lobby? latestJoinedByExplorer, Guid explorerId,
-        Position position, DateTime now)
+    // The latest joined lobby is the last one the explorer is still a member of, null when there is none. Its race
+    // no longer holds an explorer who has finished or abandoned it; it is null until somebody acts in the game.
+    public void Join(Competition competition, Lobby lobby, Lobby? latestJoinedByExplorer, Race? latestRace,
+        Guid explorerId, Position position, DateTime now)
     {
         if (lobby.CompetitionId != competition.Id)
         {
@@ -49,7 +51,8 @@ public sealed class CompetitionGathering
             throw new DomainException("You are too far from the gathering location.");
         }
         if (latestJoinedByExplorer is not null && latestJoinedByExplorer.Id != lobby.Id
-            && latestJoinedByExplorer.Occupies(explorerId, now))
+            && latestJoinedByExplorer.Occupies(explorerId, now)
+            && (latestRace is null || latestRace.IsCompeting(explorerId, now)))
         {
             throw new DomainException("You are already in another lobby.");
         }

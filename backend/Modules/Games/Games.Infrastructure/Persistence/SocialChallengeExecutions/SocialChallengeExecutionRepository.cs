@@ -14,10 +14,12 @@ internal sealed class SocialChallengeExecutionRepository : ISocialChallengeExecu
         _dbContext = dbContext;
     }
 
-    public Task<SocialChallengeExecution?> GetActiveAsync(Guid challengeId)
+    // The active execution of one team in a race, or, for null, the one outside races.
+    public Task<SocialChallengeExecution?> GetActiveAsync(Guid challengeId, Guid? teamId)
     {
         return _dbContext.SocialChallengeExecutions
             .Where(execution => execution.ChallengeId == challengeId
+                && execution.TeamId == teamId
                 && execution.Status == SocialChallengeExecutionStatus.Active)
             .OrderByDescending(execution => execution.StartedAt)
             .FirstOrDefaultAsync();
@@ -38,6 +40,14 @@ internal sealed class SocialChallengeExecutionRepository : ISocialChallengeExecu
         return _dbContext.SocialChallengeExecutions
             .Where(execution => execution.ChallengeId == challengeId
                 && execution.Participants.Any(participant => participant.ExplorerId == explorerId))
+            .OrderByDescending(execution => execution.StartedAt)
+            .FirstOrDefaultAsync();
+    }
+
+    public Task<SocialChallengeExecution?> GetLatestOfTeamAsync(Guid challengeId, Guid? teamId)
+    {
+        return _dbContext.SocialChallengeExecutions
+            .Where(execution => execution.ChallengeId == challengeId && execution.TeamId == teamId)
             .OrderByDescending(execution => execution.StartedAt)
             .FirstOrDefaultAsync();
     }

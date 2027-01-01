@@ -14,7 +14,10 @@ internal static class QuizParticipationConfiguration
     private static void ConfigureQuizParticipation(EntityTypeBuilder<QuizParticipation> builder)
     {
         builder.Property(participation => participation.Id).ValueGeneratedNever();
-        builder.HasIndex(participation => new { participation.QuizId, participation.ExplorerId }).IsUnique();
+        // One participation outside races, and one in every race; a unique index alone treats empty lobbies as different.
+        builder.HasIndex(participation => new { participation.QuizId, participation.ExplorerId }).IsUnique()
+            .HasFilter("\"LobbyId\" IS NULL");
+        builder.HasIndex(participation => new { participation.QuizId, participation.ExplorerId, participation.LobbyId }).IsUnique();
 
         builder.Ignore(participation => participation.PassQuestionIds);
         builder.PrimitiveCollection<List<Guid>>("_passQuestionIds")

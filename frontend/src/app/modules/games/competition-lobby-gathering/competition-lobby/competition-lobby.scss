@@ -2,11 +2,6 @@ h2 {
   margin: 0;
 }
 
-// Digits of the same width, so the text does not move while the time counts down.
-.time {
-  font-variant-numeric: tabular-nums;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;

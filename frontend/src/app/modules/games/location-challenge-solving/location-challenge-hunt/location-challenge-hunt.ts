@@ -2,17 +2,14 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserPositionDto } from '../../../../shared/api/maps';
-import {
-  LocationMap,
-  MapCircle,
-  MapLocation,
-} from '../../../../shared/map/location-map/location-map';
+import { MapLocation } from '../../../../shared/map/location-map/location-map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { LocationChallengeHuntDto } from '../../api/games-api-types';
+import { HuntBoard } from '../hunt-board/hunt-board';
 import { LocationChallengeSolving } from '../location-challenge-solving';
 
 @Component({
-  imports: [RouterLink, LocationMap],
+  imports: [HuntBoard, RouterLink],
   selector: 'app-location-challenge-hunt',
   styleUrl: './location-challenge-hunt.scss',
   templateUrl: './location-challenge-hunt.html',
@@ -29,28 +26,6 @@ export class LocationChallengeHunt {
   protected readonly huntErrorStatus = computed(() => {
     const failure = this.hunt.error();
     return failure instanceof HttpErrorResponse ? failure.status : null;
-  });
-
-  // Only discovered points come with a location, so only they are pins on the map.
-  protected readonly discoveredLocations = computed<MapLocation[]>(() => {
-    const locations: MapLocation[] = [];
-    for (const point of this.hunt.value()?.hiddenPoints ?? []) {
-      if (point.latitude !== null && point.longitude !== null) {
-        locations.push({ latitude: point.latitude, longitude: point.longitude });
-      }
-    }
-    return locations;
-  });
-
-  protected readonly circle = computed<MapCircle | null>(() => {
-    const searchCircle = this.hunt.value()?.searchCircle ?? null;
-    if (searchCircle === null) {
-      return null;
-    }
-    return {
-      center: { latitude: searchCircle.centerLatitude, longitude: searchCircle.centerLongitude },
-      radiusInMetres: searchCircle.radius,
-    };
   });
 
   // The explorer's saved position. While it loads or when reading fails, the map draws no pin.

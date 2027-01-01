@@ -11,6 +11,8 @@ public sealed class QuizParticipation : AggregateRoot
 
     public Guid QuizId { get; private set; }
     public Guid ExplorerId { get; private set; }
+    // The game of a competition the quiz is solved in, null outside a race. Every game starts the quiz anew.
+    public Guid? LobbyId { get; private set; }
     public int CurrentPass { get; private set; }
     public DateTime? SolvedAt { get; private set; }
     public int? ExperienceGained { get; private set; }
@@ -19,10 +21,11 @@ public sealed class QuizParticipation : AggregateRoot
 
     private QuizParticipation() { }
 
-    public QuizParticipation(Guid quizId, Guid explorerId) : base(Guid.NewGuid())
+    public QuizParticipation(Guid quizId, Guid explorerId, Guid? lobbyId = null) : base(Guid.NewGuid())
     {
         QuizId = quizId;
         ExplorerId = explorerId;
+        LobbyId = lobbyId;
     }
 
     // An interrupted pass is resumed rather than restarted, so it does not count as finished.
@@ -63,9 +66,9 @@ public sealed class QuizParticipation : AggregateRoot
         {
             throw new DomainException("The quiz is already solved.");
         }
-        if (CurrentPass != 1 || NextQuestionId() is not null)
+        if (!CanBeSolved())
         {
-            throw new DomainException("A quiz is solved only at the end of the first pass.");
+            throw new DomainException("A quiz is solved only at the end of the first pass, or in a competition once every answer is correct.");
         }
         if (experienceGained < 0)
         {
@@ -74,6 +77,17 @@ public sealed class QuizParticipation : AggregateRoot
 
         SolvedAt = solvedAt;
         ExperienceGained = experienceGained;
+    }
+
+    // P4: outside a race the end of the first pass solves the quiz. P11 of racing: in a race only a pass that leaves
+    // no incorrect question does, whichever it is.
+    public bool CanBeSolved()
+    {
+        if (SolvedAt is not null || CurrentPass == 0 || NextQuestionId() is not null)
+        {
+            return false;
+        }
+        return LobbyId is null ? CurrentPass == 1 : _passQuestionIds.All(IsAnsweredCorrectly);
     }
 
     // The next question of the current pass: not yet answered in this pass and not answered

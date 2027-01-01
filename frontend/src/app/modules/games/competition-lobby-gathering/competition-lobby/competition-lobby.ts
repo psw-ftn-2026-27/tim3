@@ -8,6 +8,7 @@ import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { CompetitionChallengeDto, LobbyDto, TeamNameDto } from '../../api/games-api-types';
 import { CompetitionLobbyGathering } from '../competition-lobby-gathering';
+import { Countdown } from '../countdown/countdown';
 import { LobbyTeamCard } from '../lobby-team-card/lobby-team-card';
 import { TeamNameForm } from '../team-name-form/team-name-form';
 
@@ -15,7 +16,7 @@ const SECOND_MS = 1000;
 const REFRESH_INTERVAL_MS = 5 * SECOND_MS;
 
 @Component({
-  imports: [LobbyTeamCard, LocationMap, RouterLink, TeamNameForm],
+  imports: [Countdown, LobbyTeamCard, LocationMap, RouterLink, TeamNameForm],
   selector: 'app-competition-lobby',
   styleUrl: './competition-lobby.scss',
   templateUrl: './competition-lobby.html',
@@ -50,23 +51,9 @@ export class CompetitionLobby {
   // this computer does not matter. The page turns them into a deadline by its own clock and counts down to it.
   private readonly deadline = signal<number | null>(null);
   private readonly now = signal(Date.now());
-  private readonly secondsLeft = computed(() => {
+  protected readonly secondsLeft = computed(() => {
     const deadline = this.deadline();
     return deadline === null ? null : Math.max(0, Math.ceil((deadline - this.now()) / SECOND_MS));
-  });
-
-  // "1:05:09", or "5:09" in the last hour.
-  protected readonly timeLeft = computed(() => {
-    const left = this.secondsLeft();
-    if (left === null) {
-      return null;
-    }
-    const hours = Math.floor(left / 3600);
-    const minutes = Math.floor((left % 3600) / 60);
-    const seconds = String(left % 60).padStart(2, '0');
-    return hours > 0
-      ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
-      : `${minutes}:${seconds}`;
   });
 
   protected readonly explorerId = computed(() => this.auth.user()?.id ?? null);
@@ -113,6 +100,10 @@ export class CompetitionLobby {
       this.lastLobby()?.state === 'Playing' &&
       this.lastLobby()?.competition.type === 'Team' &&
       this.me()?.teamId === null,
+  );
+
+  protected readonly canEnter = computed(
+    () => this.lastLobby()?.state === 'Playing' && this.me() !== null && !this.leftOut(),
   );
 
   // The map frames its pins again for every new array. The coordinates are read as plain numbers,

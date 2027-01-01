@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Notifications.Contracts;
 using Shared.Tests;
 using Social.Contracts;
 using Xunit;
@@ -16,6 +17,8 @@ namespace Games.Tests.Integration;
 
 public sealed class GamesApiFactory : ExplorerApiFactory
 {
+    public FakeNotificationsApi Notifications { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -25,6 +28,8 @@ public sealed class GamesApiFactory : ExplorerApiFactory
             services.AddSingleton<IIdentityApi, FakeIdentityApi>();
             services.RemoveAll<ISocialApi>();
             services.AddSingleton<ISocialApi, FakeSocialApi>();
+            services.RemoveAll<INotificationsApi>();
+            services.AddSingleton<INotificationsApi>(Notifications);
         });
     }
 }
@@ -47,5 +52,6 @@ public abstract class BaseIntegrationTest
         Factory = factory;
         Factory.Reseed<GamesDbContext>(GamesSeed.All);
         Factory.Reseed<MapsDbContext>([.. UserPositionSeed.All, .. NeighbourhoodSeed.All]);
+        Factory.Notifications.Clear();
     }
 }

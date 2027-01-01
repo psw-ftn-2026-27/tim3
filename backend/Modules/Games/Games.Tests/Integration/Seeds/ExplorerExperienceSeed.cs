@@ -7,6 +7,8 @@ internal static class ExplorerExperienceSeed
 {
     public static readonly ExplorerExperience SecondExplorerWithSavedTotal;
     public static readonly ExplorerExperience SixthExplorerWithSavedTotal;
+    public static readonly ExplorerExperience YesterdaysWinnerWithSavedTotal;
+    public static readonly ExplorerExperience AlmostFinishedWithSavedTotal;
 
     static ExplorerExperienceSeed()
     {
@@ -18,7 +20,9 @@ internal static class ExplorerExperienceSeed
             + LocationChallengeParticipationSeed.SixthExplorerSolvedTheOldTown.ExperienceGained!.Value
             + SocialChallengeExecutionSeed.NoonOnTheSquareSolvedBySixthAndSeventhExplorer.Participants
                 .Single(participant => participant.ExplorerId == WellKnownUsers.SixthExplorer).ExperienceGained!.Value);
+        YesterdaysWinnerWithSavedTotal = new(RacingExplorers.YesterdaysWinner, CompetitionSeed.ActiveBecejRace.Details.ExperienceGained);
+        AlmostFinishedWithSavedTotal = new(RacingExplorers.AlmostFinished, 150);
     }
 
-    public static ExplorerExperience[] All => [SecondExplorerWithSavedTotal, SixthExplorerWithSavedTotal];
+    public static ExplorerExperience[] All => [SecondExplorerWithSavedTotal, SixthExplorerWithSavedTotal, YesterdaysWinnerWithSavedTotal, AlmostFinishedWithSavedTotal];
 }

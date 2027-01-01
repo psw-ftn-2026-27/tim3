@@ -1,6 +1,6 @@
-using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
+using Games.Domain.Races;
 using Games.Domain.SocialChallenges;
 using Games.Domain.ThematicChallengeParticipations;
 using Games.Domain.ThematicChallenges;
@@ -13,26 +13,31 @@ namespace Games.Domain.SocialChallengeExecutions;
 public sealed class SocialChallengePlay
 {
     private readonly ThematicChallengePlay _thematicChallengePlay;
+    private readonly CompetitionRace _competitionRace;
 
-    public SocialChallengePlay(ThematicChallengePlay thematicChallengePlay)
+    public SocialChallengePlay(ThematicChallengePlay thematicChallengePlay, CompetitionRace competitionRace)
     {
         _thematicChallengePlay = thematicChallengePlay;
+        _competitionRace = competitionRace;
     }
 
     // P1, P2, P3, P5: returns the execution the explorer is now in, either the current one or a new
     // one when there is none or the current one has expired.
     // The thematic challenge and the explorer's participation in it are null for a challenge outside a chain.
+    // The lobby is null for a challenge outside a race, and the race is then the one the explorer is in now.
+    // P10 of racing: in a race the current execution is that of the explorer's own team.
     public SocialChallengeExecution Activate(SocialChallenge challenge, SocialChallengeExecution? currentExecution,
-        ThematicChallengeChain? chain, Guid explorerId, Position position, DateTime now)
+        ThematicChallengeChain? chain, Guid? lobbyId, Race? race, Guid explorerId, Position position, DateTime now)
     {
         if (currentExecution is not null)
         {
             EnsureSameChallenge(challenge, currentExecution);
         }
-        // A social challenge from a competition is published with it, so it is refused here until a competition can be played.
-        if (challenge.ChainMembership?.Kind == ChainKind.Competition)
+        _competitionRace.EnsureCanActivate(challenge.ChainMembership, challenge.Id, lobbyId, race, explorerId, now);
+        var teamId = lobbyId is null ? null : race?.ParticipantOf(explorerId)?.TeamId;
+        if (currentExecution is not null)
         {
-            throw new DomainException("A social challenge from a competition can be solved only in that competition.");
+            EnsureSameTeam(currentExecution, teamId);
         }
         EnsureCanActivate(challenge, position, now);
 
@@ -45,7 +50,7 @@ public sealed class SocialChallengePlay
         if (execution is null)
         {
             _thematicChallengePlay.ActivateChainChallenge(challenge.ChainMembership?.ThematicChallengeId, challenge.Id, chain, now);
-            execution = new SocialChallengeExecution(challenge.Id, explorerId, now);
+            execution = new SocialChallengeExecution(challenge.Id, explorerId, now, teamId);
         }
 
         execution.Join(explorerId, now);
@@ -56,11 +61,15 @@ public sealed class SocialChallengePlay
     // The active period is checked on activation only, so a gathering that started in time may finish after it.
     // On a solve, each participant's XP is added to that participant's total experience, one per participant.
     // For a challenge from a chain, the chain is the one of the explorer who started the execution.
+    // The run is null for a challenge solved outside a race.
     public void Report(SocialChallenge challenge, SocialChallengeExecution execution, Guid explorerId,
         Position position, DateTime now, IReadOnlyCollection<Guid> rewardedToday,
-        IReadOnlyCollection<ExplorerExperience> participantExperiences, ThematicChallengeChain? starterChain)
+        IReadOnlyCollection<ExplorerExperience> participantExperiences, ThematicChallengeChain? starterChain,
+        CompetitionRun? run)
     {
         EnsureSameChallenge(challenge, execution);
+        _competitionRace.EnsureCanSolve(challenge.ChainMembership, challenge.Id, run, explorerId, now);
+        EnsureSameTeam(execution, run?.Race.ParticipantOf(explorerId)?.TeamId);
         var location = PlayableLocationOf(challenge);
         position.EnsureFresh(now);
 
@@ -76,6 +85,7 @@ public sealed class SocialChallengePlay
                     .AddExperience(participant.ExperienceGained ?? 0);
             }
             RecordSolvedInThematicChallenge(challenge, execution, participantExperiences, starterChain, now);
+            _competitionRace.RecordSolved(challenge.Id, run, explorerId, now);
         }
     }
 
@@ -118,6 +128,14 @@ public sealed class SocialChallengePlay
             throw new DomainException("This social challenge is not available.");
         }
         return challenge.Location;
+    }
+
+    private static void EnsureSameTeam(SocialChallengeExecution execution, Guid? teamId)
+    {
+        if (execution.TeamId != teamId)
+        {
+            throw new DomainException("The execution belongs to another team.");
+        }
     }
 
     private static void EnsureSameChallenge(SocialChallenge challenge, SocialChallengeExecution execution)

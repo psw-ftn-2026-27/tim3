@@ -10,6 +10,8 @@ internal static class DisplayNameStubSeed
     public static readonly UserDisplayName SecondExplorer = new(WellKnownUsers.SecondExplorer, "second.explorer");
     public static readonly UserDisplayName ThirdExplorer = new(WellKnownUsers.ThirdExplorer, "third.explorer");
     public static readonly UserDisplayName FifthExplorer = new(WellKnownUsers.FifthExplorer, "fifth.explorer");
+    public static readonly UserDisplayName YesterdaysWinner = new(RacingExplorers.YesterdaysWinner, "yesterdays.winner");
+    public static readonly UserDisplayName YesterdaysLoser = new(RacingExplorers.YesterdaysLoser, "yesterdays.loser");
 
-    public static UserDisplayName[] All => [Explorer, SecondExplorer, ThirdExplorer, FifthExplorer];
+    public static UserDisplayName[] All => [Explorer, SecondExplorer, ThirdExplorer, FifthExplorer, YesterdaysWinner, YesterdaysLoser];
 }

@@ -78,10 +78,10 @@
           <a class="button button--primary" routerLink="/games">Back to Games</a>
         </div>
       } @else {
-        @if (timeLeft(); as time) {
+        @if (secondsLeft() !== null) {
           <p>
             {{ value.state === 'Countdown' ? 'Starts in' : 'Time left to start' }}
-            <strong class="time">{{ time }}</strong>
+            <strong><app-countdown [seconds]="secondsLeft()!" /></strong>
           </p>
         }
         <p class="meta">Hosted by {{ value.hostName }}</p>
@@ -93,6 +93,11 @@
         }
 
         <div class="actions">
+          @if (canEnter()) {
+            <a class="button button--primary" [routerLink]="['/games/lobbies', value.id, 'play']"
+              >Enter the game</a
+            >
+          }
           @if (canJoin()) {
             <button
               class="button button--primary"
@@ -247,8 +252,8 @@
         <h2>Challenges</h2>
         <p>{{ value.competition.description }}</p>
         <p class="meta">
-          {{ value.competition.experienceGained }} XP for the first place · at most
-          {{ value.competition.maxDurationInMinutes }} minutes
+          {{ value.competition.experienceGained }} XP for the first place · ends after
+          {{ value.competition.maxDurationInMinutes }} minutes unless somebody finishes before that
         </p>
         <ul class="list">
           @for (challenge of value.competition.chain; track challenge.id) {

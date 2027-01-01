@@ -1,7 +1,7 @@
-using Games.Domain.Chains;
 using Games.Domain.ExplorerExperiences;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
+using Games.Domain.Races;
 using Games.Domain.ThematicChallengeParticipations;
 using Shared.Domain.Exceptions;
 
@@ -14,22 +14,21 @@ public sealed class QuizPlay
     public const double MaxActivationDistanceInMetres = 20;
 
     private readonly ThematicChallengePlay _thematicChallengePlay;
+    private readonly CompetitionRace _competitionRace;
 
-    public QuizPlay(ThematicChallengePlay thematicChallengePlay)
+    public QuizPlay(ThematicChallengePlay thematicChallengePlay, CompetitionRace competitionRace)
     {
         _thematicChallengePlay = thematicChallengePlay;
+        _competitionRace = competitionRace;
     }
 
     // The thematic challenge and the explorer's participation in it are null for a quiz outside a chain.
-    public void Activate(Quiz quiz, QuizParticipation participation, ThematicChallengeChain? chain, Position position,
-        DateTime now)
+    // The race is the one the quiz is played in, or, for a participation outside a race, the one the explorer is in now.
+    public void Activate(Quiz quiz, QuizParticipation participation, ThematicChallengeChain? chain, Race? race,
+        Position position, DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
-        // A quiz from a competition is published with it, so it is refused here until a competition can be played.
-        if (quiz.ChainMembership?.Kind == ChainKind.Competition)
-        {
-            throw new DomainException("A quiz from a competition can be solved only in that competition.");
-        }
+        _competitionRace.EnsureCanActivate(quiz.ChainMembership, quiz.Id, participation.LobbyId, race, participation.ExplorerId, now);
         if (quiz.Status != QuizStatus.Published || quiz.Location is null)
         {
             throw new DomainException("This quiz is not available.");
@@ -44,10 +43,12 @@ public sealed class QuizPlay
         participation.StartPass(quiz.Questions.Select(question => question.Id).ToList());
     }
 
+    // The run is null for a quiz solved outside a race.
     public void Answer(Quiz quiz, QuizParticipation participation, ExplorerExperience explorerExperience,
-        ThematicChallengeChain? chain, Guid questionId, int answerIndex, DateTime now)
+        ThematicChallengeChain? chain, CompetitionRun? run, Guid questionId, int answerIndex, DateTime now)
     {
         EnsureSameQuiz(quiz, participation);
+        _competitionRace.EnsureCanSolve(quiz.ChainMembership, quiz.Id, run, participation.ExplorerId, now);
         _thematicChallengePlay.EnsureNotExpired(quiz.ChainMembership?.ThematicChallengeId, chain, now);
         var question = quiz.Questions.FirstOrDefault(question => question.Id == questionId)
             ?? throw new NotFoundException($"Question {questionId} does not exist.");
@@ -60,13 +61,14 @@ public sealed class QuizPlay
 
         // P4, P5: the end of the first pass solves the quiz with its XP times the share of correct
         // answers, rounded down. A later pass finds the quiz already solved, so it awards nothing (P6).
-        // The same XP is added to the explorer's total experience.
-        if (participation.SolvedAt is null && participation.NextQuestionId() is null)
+        // The same XP is added to the explorer's total experience. A quiz from a competition has no XP of its own.
+        if (participation.CanBeSolved())
         {
             var experienceGained = quiz.Details.ExperiencePoints * participation.CorrectAnswerCount() / quiz.Questions.Count;
             participation.Solve(now, experienceGained);
             explorerExperience.AddExperience(experienceGained);
             _thematicChallengePlay.RecordSolved(quiz.ChainMembership?.ThematicChallengeId, quiz.Id, explorerExperience, chain, now);
+            _competitionRace.RecordSolved(quiz.Id, run, participation.ExplorerId, now);
         }
     }
 

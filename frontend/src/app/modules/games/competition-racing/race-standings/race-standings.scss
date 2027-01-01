@@ -1,0 +1,8 @@
+:host {
+  display: block;
+}
+
+// Whoever has not finished the chain is dimmed.
+.unfinished {
+  opacity: 0.6;
+}

@@ -505,6 +505,19 @@
                             Open lobby
                           </button>
                         }
+                        @if (competition.lastFinishedLobbyId !== null) {
+                          <div>
+                            <a
+                              class="button"
+                              [routerLink]="[
+                                '/games/lobbies',
+                                competition.lastFinishedLobbyId,
+                                'play',
+                              ]"
+                              >Last result</a
+                            >
+                          </div>
+                        }
                       </div>
                     </article>
                   }

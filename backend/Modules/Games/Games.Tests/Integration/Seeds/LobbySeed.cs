@@ -16,6 +16,10 @@ internal static class LobbySeed
     public static readonly Lobby StartableLobbyOpenedBySixthExplorer;
     public static readonly Lobby EmptyLobbyOpenedByEighthExplorer;
     public static readonly Lobby ExpiredLobbyOpenedByEighthExplorer;
+    public static readonly Lobby ApatinLobbyInPlay;
+    public static readonly Lobby FinishedBecejLobby;
+    public static readonly Lobby BecejLobbyInPlayWithoutStoredRace;
+    public static readonly Lobby KulaLobbyInPlay;
 
     static LobbySeed()
     {
@@ -39,7 +43,40 @@ internal static class LobbySeed
 
         var raceWithoutLobby = CompetitionSeed.ActiveTeamRace;
         ExpiredLobbyOpenedByEighthExplorer = new(raceWithoutLobby.Id, 1, WellKnownUsers.EighthExplorer, raceWithoutLobby.Limits, 3, raceWithoutLobby.MaxDuration, OpenedAt.AddDays(-1));
+
+        var apatinRace = CompetitionSeed.ActiveApatinRace;
+        ApatinLobbyInPlay = new(apatinRace.Id, 1, RacingExplorers.AlmostFinished, apatinRace.Limits, null, apatinRace.MaxDuration, OpenedAt);
+        ApatinLobbyInPlay.Join(RacingExplorers.AlmostFinished, 1, OpenedAt.AddMinutes(1));
+        ApatinLobbyInPlay.Join(RacingExplorers.AtTheStart, 1, OpenedAt.AddMinutes(2));
+        ApatinLobbyInPlay.Join(RacingExplorers.BeforeLastQuizAnswer, 1, OpenedAt.AddMinutes(3));
+        ApatinLobbyInPlay.Start(RacingExplorers.AlmostFinished, OpenedAt.AddMinutes(4));
+
+        var becejRace = CompetitionSeed.ActiveBecejRace;
+        FinishedBecejLobby = new(becejRace.Id, 1, RacingExplorers.YesterdaysWinner, becejRace.Limits, null, becejRace.MaxDuration, OpenedAt.AddDays(-1));
+        FinishedBecejLobby.Join(RacingExplorers.YesterdaysWinner, 1, OpenedAt.AddDays(-1).AddMinutes(1));
+        FinishedBecejLobby.Join(RacingExplorers.YesterdaysLoser, 1, OpenedAt.AddDays(-1).AddMinutes(2));
+        FinishedBecejLobby.Start(RacingExplorers.YesterdaysWinner, OpenedAt.AddDays(-1).AddMinutes(3));
+        // The winner needed 10 minutes, see RaceSeed, so the timer ran out after 15.
+        FinishedBecejLobby.EndGameAt(FinishedBecejLobby.GameStartsAt!.Value.AddMinutes(15));
+
+        BecejLobbyInPlayWithoutStoredRace = new(becejRace.Id, 2, RacingExplorers.YesterdaysWinner, becejRace.Limits, null, becejRace.MaxDuration, OpenedAt);
+        BecejLobbyInPlayWithoutStoredRace.Join(RacingExplorers.YesterdaysWinner, 2, OpenedAt.AddMinutes(1));
+        BecejLobbyInPlayWithoutStoredRace.Join(RacingExplorers.YesterdaysLoser, 2, OpenedAt.AddMinutes(2));
+        BecejLobbyInPlayWithoutStoredRace.Start(RacingExplorers.YesterdaysWinner, OpenedAt.AddMinutes(3));
+
+        var kulaRace = CompetitionSeed.ActiveKulaTeamRace;
+        KulaLobbyInPlay = new(kulaRace.Id, 1, RacingExplorers.FirstFox, kulaRace.Limits, 2, kulaRace.MaxDuration, OpenedAt);
+        KulaLobbyInPlay.Join(RacingExplorers.FirstFox, 1, OpenedAt.AddMinutes(1));
+        KulaLobbyInPlay.Join(RacingExplorers.SecondFox, 1, OpenedAt.AddMinutes(1));
+        KulaLobbyInPlay.Join(RacingExplorers.FirstOwl, 1, OpenedAt.AddMinutes(1));
+        KulaLobbyInPlay.Join(RacingExplorers.SecondOwl, 1, OpenedAt.AddMinutes(1));
+        var foxes = KulaLobbyInPlay.CreateTeam(RacingExplorers.FirstFox, "Lisice", OpenedAt.AddMinutes(2));
+        KulaLobbyInPlay.JoinTeam(RacingExplorers.SecondFox, foxes.Id, OpenedAt.AddMinutes(2));
+        var owls = KulaLobbyInPlay.CreateTeam(RacingExplorers.FirstOwl, "Sove", OpenedAt.AddMinutes(2));
+        KulaLobbyInPlay.JoinTeam(RacingExplorers.SecondOwl, owls.Id, OpenedAt.AddMinutes(2));
+        KulaLobbyInPlay.Start(RacingExplorers.FirstFox, OpenedAt.AddMinutes(3));
     }
 
-    public static Lobby[] All => [WaitingTeamLobbyOpenedByExplorer, StartableLobbyOpenedBySixthExplorer, EmptyLobbyOpenedByEighthExplorer, ExpiredLobbyOpenedByEighthExplorer];
+    public static Lobby[] All => [WaitingTeamLobbyOpenedByExplorer, StartableLobbyOpenedBySixthExplorer, EmptyLobbyOpenedByEighthExplorer, ExpiredLobbyOpenedByEighthExplorer,
+        ApatinLobbyInPlay, FinishedBecejLobby, BecejLobbyInPlayWithoutStoredRace, KulaLobbyInPlay];
 }

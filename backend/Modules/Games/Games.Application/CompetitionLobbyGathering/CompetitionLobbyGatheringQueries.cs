@@ -53,9 +53,17 @@ public sealed class CompetitionLobbyGatheringQueries
         var currentLobbies = lobbies
             .Where(lobby => lobby.StateAt(now) != LobbyState.Closed)
             .ToDictionary(lobby => lobby.CompetitionId);
+        // Of the latest two games that began, only the later one can still be played.
+        var lastFinishedLobbyIds = (await _lobbyRepository.GetLatestTwoStartedOfActiveCompetitionsAsync())
+            .Where(lobby => lobby.HasGameBegunAt(now) && lobby.StateAt(now) == LobbyState.Closed)
+            .GroupBy(lobby => lobby.CompetitionId)
+            .ToDictionary(finished => finished.Key, finished => finished.MaxBy(lobby => lobby.Number)!.Id);
         var items = competitions.Items
             .Select(competition => currentLobbies.TryGetValue(competition.Id, out var lobby)
                 ? competition with { LobbyId = lobby.Id, LobbyState = lobby.StateAt(now) }
+                : competition)
+            .Select(competition => lastFinishedLobbyIds.TryGetValue(competition.Id, out var lobbyId)
+                ? competition with { LastFinishedLobbyId = lobbyId }
                 : competition)
             .ToList();
         return new PageResult<ActiveCompetitionDto>(items, competitions.TotalCount);

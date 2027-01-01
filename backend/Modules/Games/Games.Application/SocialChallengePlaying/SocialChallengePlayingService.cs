@@ -1,4 +1,5 @@
 using Games.Application.ExplorerExperiences;
+using Games.Application.Races;
 using Games.Application.SocialChallengeExecutions;
 using Games.Application.SocialChallenges;
 using Games.Application.ThematicChallengeParticipations;
@@ -19,6 +20,8 @@ public sealed class SocialChallengePlayingService
     private readonly SocialChallengePlay _socialChallengePlay;
     private readonly ExplorerExperienceLoader _explorerExperienceLoader;
     private readonly ThematicChallengeChainLoader _chainLoader;
+    private readonly RaceLoader _raceLoader;
+    private readonly RaceEndNotifier _raceEndNotifier;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocialChallengePlayingService(
@@ -28,6 +31,8 @@ public sealed class SocialChallengePlayingService
         SocialChallengePlay socialChallengePlay,
         ExplorerExperienceLoader explorerExperienceLoader,
         ThematicChallengeChainLoader chainLoader,
+        RaceLoader raceLoader,
+        RaceEndNotifier raceEndNotifier,
         IUnitOfWork unitOfWork)
     {
         _socialChallengeRepository = socialChallengeRepository;
@@ -36,18 +41,23 @@ public sealed class SocialChallengePlayingService
         _socialChallengePlay = socialChallengePlay;
         _explorerExperienceLoader = explorerExperienceLoader;
         _chainLoader = chainLoader;
+        _raceLoader = raceLoader;
+        _raceEndNotifier = raceEndNotifier;
         _unitOfWork = unitOfWork;
     }
 
-    public async Task ActivateAsync(Guid socialChallengeId, Guid explorerId)
+    public async Task ActivateAsync(Guid socialChallengeId, Guid explorerId, Guid? lobbyId)
     {
+        var now = DateTime.UtcNow;
         var socialChallenge = await GetSocialChallengeAsync(socialChallengeId);
         var position = await GetPositionAsync(explorerId);
-        var currentExecution = await _executionRepository.GetActiveAsync(socialChallengeId);
+        var race = await _raceLoader.LoadForActivationAsync(explorerId, lobbyId, now);
+        var teamId = lobbyId is null ? null : race?.ParticipantOf(explorerId)?.TeamId;
+        var currentExecution = await _executionRepository.GetActiveAsync(socialChallengeId, teamId);
         var chain = await _chainLoader.LoadAsync(explorerId, socialChallenge.ChainMembership?.ThematicChallengeId);
 
-        var execution = _socialChallengePlay.Activate(socialChallenge, currentExecution, chain, explorerId,
-            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), DateTime.UtcNow);
+        var execution = _socialChallengePlay.Activate(socialChallenge, currentExecution, chain, lobbyId, race, explorerId,
+            new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now);
         if (execution != currentExecution)
         {
             _executionRepository.Add(execution);
@@ -57,12 +67,16 @@ public sealed class SocialChallengePlayingService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    public async Task ReportPositionAsync(Guid socialChallengeId, Guid explorerId)
+    public async Task ReportPositionAsync(Guid socialChallengeId, Guid explorerId, Guid? lobbyId)
     {
         var now = DateTime.UtcNow;
         var socialChallenge = await GetSocialChallengeAsync(socialChallengeId);
         var position = await GetPositionAsync(explorerId);
-        var execution = await _executionRepository.GetLatestForExplorerAsync(socialChallengeId, explorerId);
+        var run = await _raceLoader.LoadRunAsync(explorerId, lobbyId, now);
+        // P10 of racing: a team in a race has its own execution.
+        var execution = run is null
+            ? await _executionRepository.GetLatestForExplorerAsync(socialChallengeId, explorerId)
+            : await _executionRepository.GetLatestOfTeamAsync(socialChallengeId, run.Race.ParticipantOf(explorerId)?.TeamId);
         if (execution is null)
         {
             throw new NotFoundException($"You have not activated social challenge {socialChallengeId}.");
@@ -79,8 +93,10 @@ public sealed class SocialChallengePlayingService
 
         _socialChallengePlay.Report(socialChallenge, execution, explorerId,
             new Position(new Location(position.Latitude, position.Longitude), position.SetAt), now, rewardedToday,
-            participantExperiences, starterChain);
+            participantExperiences, starterChain, run);
         await _unitOfWork.SaveChangesAsync();
+
+        await _raceEndNotifier.NotifyOthersIfClosedAsync(run?.Race, explorerId);
     }
 
     private async Task<CurrentPosition> GetPositionAsync(Guid explorerId)

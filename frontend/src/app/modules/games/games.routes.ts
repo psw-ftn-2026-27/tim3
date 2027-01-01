@@ -4,6 +4,7 @@ import { CompetitionList } from './competition-authoring/competition-list/compet
 import { CreateCompetition } from './competition-authoring/create-competition/create-competition';
 import { EditCompetition } from './competition-authoring/edit-competition/edit-competition';
 import { CompetitionLobby } from './competition-lobby-gathering/competition-lobby/competition-lobby';
+import { CompetitionRace } from './competition-racing/competition-race/competition-race';
 import { ConquestOverview } from './conquest-challenge-authoring/conquest-overview/conquest-overview';
 import { MyProgress } from './experience-progress/my-progress/my-progress';
 import { GamesHome } from './games-home/games-home';
@@ -61,6 +62,7 @@ export const gamesRoutes: Routes = [
   { path: 'competitions/create', component: CreateCompetition },
   { path: 'competitions/:id/edit', component: EditCompetition },
   { path: 'lobbies/:id', component: CompetitionLobby },
+  { path: 'lobbies/:id/play', component: CompetitionRace },
   // The same create pages add to a competition's chain, and then read the competition's id.
   { path: 'competitions/:competitionId/add/quiz', component: CreateQuiz },
   {

@@ -1,0 +1,27 @@
+<div class="table-wrapper">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">{{ competitionType() === 'Team' ? 'Team' : 'Player' }}</th>
+        <th scope="col">Place</th>
+        <th scope="col">Solved</th>
+        <th scope="col">Finished at</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (participant of participants(); track participant.id) {
+        <tr [class.unfinished]="participant.place === null">
+          <td>
+            {{ participant.name }}
+            @if (participant.isMine) {
+              <span class="badge">{{ competitionType() === 'Team' ? 'Your team' : 'You' }}</span>
+            }
+          </td>
+          <td>{{ participant.place ?? '–' }}</td>
+          <td>{{ participant.solvedCount }} / {{ challengeCount() }}</td>
+          <td>{{ participant.finishedAt === null ? '–' : formatTime(participant.finishedAt) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

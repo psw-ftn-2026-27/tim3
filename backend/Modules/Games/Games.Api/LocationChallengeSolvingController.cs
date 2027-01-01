@@ -29,21 +29,21 @@ public sealed class LocationChallengeSolvingController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<LocationChallengeHuntDto>> GetById(Guid id)
+    public async Task<ActionResult<LocationChallengeHuntDto>> GetById(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        return await _solvingQueries.GetByIdAsync(User.GetUserId(), id);
+        return await _solvingQueries.GetByIdAsync(User.GetUserId(), id, lobbyId);
     }
 
     [HttpPost("{id:guid}/activation")]
-    public async Task<ActionResult<Guid>> Activate(Guid id)
+    public async Task<ActionResult<Guid>> Activate(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        return await _solvingService.ActivateAsync(User.GetUserId(), id);
+        return await _solvingService.ActivateAsync(User.GetUserId(), id, lobbyId);
     }
 
     [HttpPost("{id:guid}/location-check")]
-    public async Task<ActionResult> CheckLocation(Guid id)
+    public async Task<ActionResult> CheckLocation(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        await _solvingService.CheckLocationAsync(User.GetUserId(), id);
+        await _solvingService.CheckLocationAsync(User.GetUserId(), id, lobbyId);
         return NoContent();
     }
 }

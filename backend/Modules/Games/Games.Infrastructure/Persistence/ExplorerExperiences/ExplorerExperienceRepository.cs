@@ -13,10 +13,14 @@ internal sealed class ExplorerExperienceRepository : IExplorerExperienceReposito
         _dbContext = dbContext;
     }
 
-    public Task<ExplorerExperience?> GetAsync(Guid explorerId)
+    // One command may ask for the same total twice, for a challenge and for the race it is solved in, so a total
+    // that was added but is not saved yet is found as well.
+    public async Task<ExplorerExperience?> GetAsync(Guid explorerId)
     {
-        return _dbContext.ExplorerExperiences.FirstOrDefaultAsync(explorerExperience =>
-            explorerExperience.ExplorerId == explorerId);
+        return _dbContext.ExplorerExperiences.Local.FirstOrDefault(explorerExperience =>
+                explorerExperience.ExplorerId == explorerId)
+            ?? await _dbContext.ExplorerExperiences.FirstOrDefaultAsync(explorerExperience =>
+                explorerExperience.ExplorerId == explorerId);
     }
 
     public void Add(ExplorerExperience explorerExperience)

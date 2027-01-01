@@ -38,10 +38,18 @@ internal sealed class LocationChallengeParticipationRepository : ILocationChalle
             .ToListAsync();
     }
 
-    public Task<LocationChallengeParticipation?> GetAsync(Guid explorerId, Guid locationChallengeId)
+    public Task<List<LocationChallengeParticipation>> GetByExplorerInLobbyAsync(Guid explorerId, Guid lobbyId)
+    {
+        return _dbContext.LocationChallengeParticipations
+            .Where(participation => participation.ExplorerId == explorerId && participation.LobbyId == lobbyId)
+            .ToListAsync();
+    }
+
+    public Task<LocationChallengeParticipation?> GetAsync(Guid explorerId, Guid locationChallengeId, Guid? lobbyId)
     {
         return _dbContext.LocationChallengeParticipations.FirstOrDefaultAsync(participation =>
-            participation.ExplorerId == explorerId && participation.LocationChallengeId == locationChallengeId);
+            participation.ExplorerId == explorerId && participation.LocationChallengeId == locationChallengeId
+            && participation.LobbyId == lobbyId);
     }
 
     public void Add(LocationChallengeParticipation participation)

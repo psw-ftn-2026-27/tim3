@@ -15,7 +15,11 @@ internal static class LocationChallengeParticipationConfiguration
     {
         builder.Property(participation => participation.Status).HasConversion<string>().HasMaxLength(20);
 
-        builder.HasIndex(participation => new { participation.ExplorerId, participation.LocationChallengeId }).IsUnique();
+        // One participation outside races, and one in every race; a unique index alone treats empty lobbies as different.
+        builder.HasIndex(participation => new { participation.ExplorerId, participation.LocationChallengeId }).IsUnique()
+            .HasFilter("\"LobbyId\" IS NULL");
+        builder.HasIndex(participation => new { participation.ExplorerId, participation.LocationChallengeId, participation.LobbyId })
+            .IsUnique();
 
         builder.OwnsOne(participation => participation.SearchCircle, searchCircle =>
         {

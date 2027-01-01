@@ -46,11 +46,12 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
         return new PageResult<LocationChallengeToSolveDto>(items, totalCount);
     }
 
-    public async Task<LocationChallengeHuntDto?> GetByIdAsync(Guid explorerId, Guid locationChallengeId)
+    public async Task<LocationChallengeHuntDto?> GetByIdAsync(Guid explorerId, Guid locationChallengeId, Guid? lobbyId)
     {
         var participation = await _dbContext.LocationChallengeParticipations
             .Where(participation => participation.ExplorerId == explorerId
-                && participation.LocationChallengeId == locationChallengeId)
+                && participation.LocationChallengeId == locationChallengeId
+                && participation.LobbyId == lobbyId)
             .Select(participation => new
             {
                 participation.Status,
@@ -61,11 +62,16 @@ internal sealed class LocationChallengeParticipationReadRepository : ILocationCh
             .FirstOrDefaultAsync();
         var discoveredPointIds = participation?.DiscoveredPointIds.ToList() ?? [];
 
-        // A challenge from a competition is not solved on its own, so its name and photos are not revealed either.
+        // A challenge from a competition is solved only in its games, so its photos are revealed only for a lobby
+        // of that competition.
         var locationChallenge = await _dbContext.LocationChallenges
             .Where(locationChallenge => locationChallenge.Id == locationChallengeId
-                && (locationChallenge.ChainMembership == null
-                    || locationChallenge.ChainMembership.Kind != ChainKind.Competition))
+                && (lobbyId == null
+                    ? locationChallenge.ChainMembership == null
+                        || locationChallenge.ChainMembership.Kind != ChainKind.Competition
+                    : locationChallenge.ChainMembership!.Kind == ChainKind.Competition
+                        && _dbContext.Lobbies.Any(lobby => lobby.Id == lobbyId
+                            && lobby.CompetitionId == locationChallenge.ChainMembership.ChainId)))
             .Select(locationChallenge => new
             {
                 locationChallenge.Id,

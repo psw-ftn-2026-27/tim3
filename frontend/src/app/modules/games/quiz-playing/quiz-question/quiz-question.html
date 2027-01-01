@@ -1,0 +1,36 @@
+@let item = shown();
+<div class="card stack">
+  <h2>Question {{ item.question.position }} of {{ questionCount() }}</h2>
+  <p>{{ item.question.text }}</p>
+  <ul class="answers">
+    @for (answerText of item.question.answers; track $index) {
+      <li>
+        @if (item.kind === 'open') {
+          <button class="button" type="button" [disabled]="pending()" (click)="answer.emit($index)">
+            {{ answerText }}
+          </button>
+        } @else {
+          <button
+            class="button"
+            type="button"
+            disabled
+            [class.answer--correct]="
+              item.chosenAnswerIndex === $index && (item.kind === 'locked' || item.correct)
+            "
+            [class.answer--incorrect]="
+              item.chosenAnswerIndex === $index && item.kind === 'answered' && !item.correct
+            "
+          >
+            {{ answerText }}
+          </button>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (item.kind !== 'open') {
+    <div>
+      <button class="button button--primary" type="button" (click)="next.emit()">Next</button>
+    </div>
+  }
+</div>

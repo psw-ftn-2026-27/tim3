@@ -7,6 +7,7 @@ using Games.Domain.LocationChallenges;
 using Games.Domain.PersonalGoals;
 using Games.Domain.QuizParticipations;
 using Games.Domain.Quizzes;
+using Games.Domain.Races;
 using Games.Domain.SocialChallengeExecutions;
 using Games.Domain.SocialChallenges;
 using Games.Domain.ThematicChallengeParticipations;
@@ -20,6 +21,7 @@ using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.QuizParticipations;
 using Games.Infrastructure.Persistence.Quizzes;
+using Games.Infrastructure.Persistence.Races;
 using Games.Infrastructure.Persistence.SocialChallengeExecutions;
 using Games.Infrastructure.Persistence.SocialChallenges;
 using Games.Infrastructure.Persistence.ThematicChallengeParticipations;
@@ -46,6 +48,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<ThematicChallengeParticipation> ThematicChallengeParticipations => Set<ThematicChallengeParticipation>();
     public DbSet<Competition> Competitions => Set<Competition>();
     public DbSet<Lobby> Lobbies => Set<Lobby>();
+    public DbSet<Race> Races => Set<Race>();
     public DbSet<ExplorerClubSelection> ExplorerClubSelections => Set<ExplorerClubSelection>();
 
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
@@ -53,6 +56,16 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         try
         {
             return await SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception) when (IsRaceChange(exception))
+        {
+            // Somebody else changed the race after this request had read it.
+            throw new DomainException("The competition changed at the same time. Try again.");
+        }
+        catch (DbUpdateException exception) when (IsDuplicate(exception, "IX_Races_LobbyId"))
+        {
+            // Somebody else made the first move in the game after this request had seen none.
+            throw new DomainException("The competition changed at the same time. Try again.");
         }
         catch (DbUpdateConcurrencyException exception) when (IsLobbyChange(exception))
         {
@@ -74,6 +87,11 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
             // The same explorer joined another lobby after this request had checked that they were in none.
             throw new DomainException("You are already in another lobby.");
         }
+    }
+
+    private static bool IsRaceChange(DbUpdateConcurrencyException exception)
+    {
+        return exception.Entries.Any(entry => entry.Entity is Race or RaceParticipant or RaceMember);
     }
 
     private static bool IsLobbyChange(DbUpdateConcurrencyException exception)
@@ -105,6 +123,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigureThematicChallengeParticipations();
         builder.ConfigureCompetitions();
         builder.ConfigureLobbies();
+        builder.ConfigureRaces();
         builder.ConfigureExplorerClubSelections();
     }
 }

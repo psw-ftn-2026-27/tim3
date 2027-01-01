@@ -29,22 +29,22 @@ public sealed class QuizPlayingController : ControllerBase
     }
 
     [HttpPost("{id:guid}/activate")]
-    public async Task<ActionResult> Activate(Guid id)
+    public async Task<ActionResult> Activate(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        await _playingService.ActivateAsync(id, User.GetUserId());
+        await _playingService.ActivateAsync(id, User.GetUserId(), lobbyId);
         return NoContent();
     }
 
     [HttpGet("{id:guid}/play")]
-    public async Task<ActionResult<QuizPlayDto>> GetPlay(Guid id)
+    public async Task<ActionResult<QuizPlayDto>> GetPlay(Guid id, [FromQuery] Guid? lobbyId = null)
     {
-        return await _playingQueries.GetPlayAsync(id, User.GetUserId());
+        return await _playingQueries.GetPlayAsync(id, User.GetUserId(), lobbyId);
     }
 
     [HttpPost("{id:guid}/answers")]
-    public async Task<ActionResult> SubmitAnswer(Guid id, SubmitAnswerDto dto)
+    public async Task<ActionResult> SubmitAnswer(Guid id, SubmitAnswerDto dto, [FromQuery] Guid? lobbyId = null)
     {
-        await _playingService.SubmitAnswerAsync(id, User.GetUserId(), dto);
+        await _playingService.SubmitAnswerAsync(id, User.GetUserId(), dto, lobbyId);
         return NoContent();
     }
 }

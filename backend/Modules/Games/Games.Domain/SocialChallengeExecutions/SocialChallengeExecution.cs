@@ -15,6 +15,9 @@ public sealed class SocialChallengeExecution : AggregateRoot
     public Guid ChallengeId { get; private set; }
     // P8 of thematic challenge solving: only the explorer who started the execution progresses in the chain.
     public Guid StartedBy { get; private set; }
+    // The team that solves the challenge in a race, null outside a race. A team belongs to one lobby, so every
+    // team in every game has its own execution.
+    public Guid? TeamId { get; private set; }
     public DateTime StartedAt { get; private set; }
     public SocialChallengeExecutionStatus Status { get; private set; }
     public DateTime? SolvedAt { get; private set; }
@@ -22,10 +25,11 @@ public sealed class SocialChallengeExecution : AggregateRoot
 
     private SocialChallengeExecution() { }
 
-    public SocialChallengeExecution(Guid challengeId, Guid startedBy, DateTime startedAt) : base(Guid.NewGuid())
+    public SocialChallengeExecution(Guid challengeId, Guid startedBy, DateTime startedAt, Guid? teamId = null) : base(Guid.NewGuid())
     {
         ChallengeId = challengeId;
         StartedBy = startedBy;
+        TeamId = teamId;
         StartedAt = startedAt;
         Status = SocialChallengeExecutionStatus.Active;
     }

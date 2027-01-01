@@ -57,6 +57,21 @@ internal sealed class LobbyRepository : ILobbyRepository
             .ToListAsync();
     }
 
+    // Started means that the countdown began and nobody closed the lobby. Whether its game has begun, or is over, is
+    // derived by the lobby from the current time.
+    public Task<List<Lobby>> GetLatestTwoStartedOfActiveCompetitionsAsync()
+    {
+        return _dbContext.Competitions
+            .Where(competition => competition.Status == CompetitionStatus.Active)
+            .SelectMany(competition => _dbContext.Lobbies
+                .Where(lobby => lobby.CompetitionId == competition.Id
+                    && lobby.CountdownStartedAt != null
+                    && lobby.ClosedAt == null)
+                .OrderByDescending(lobby => lobby.Number)
+                .Take(2))
+            .ToListAsync();
+    }
+
     public void Add(Lobby lobby)
     {
         _dbContext.Lobbies.Add(lobby);
