@@ -1,0 +1,33 @@
+<svg viewBox="0 0 120 80" aria-hidden="true">
+  @switch (tier()) {
+    @case ('Free') {
+      <!-- A folded paper map with a dotted route. -->
+      <path class="map" d="M22 20l24-8 28 8 24-8v48l-24 8-28-8-24 8z" />
+      <path class="fold" d="M46 12v48M74 20v48" />
+      <path class="route" d="M30 50c10-4 14-18 26-16s14 14 30-4" />
+      <circle class="pin" cx="86" cy="30" r="3" />
+    }
+    @case ('Rare') {
+      <!-- A compass whose needle turns on hover. -->
+      <circle class="ring" cx="60" cy="40" r="26" />
+      <circle class="ring ring--inner" cx="60" cy="40" r="19" />
+      <g class="needle">
+        <path class="needle-north" d="M60 22l5 18H55z" />
+        <path class="needle-south" d="M60 58l-5-18h10z" />
+      </g>
+      <circle class="pin" cx="60" cy="40" r="2.5" />
+      <path class="spark" d="M96 16v8M92 20h8" />
+    }
+    @case ('Epic') {
+      <!-- Mountains under twinkling stars; the sun rises on hover. -->
+      <circle class="sun" cx="78" cy="40" r="9" />
+      <path class="mountain mountain--back" d="M44 66l22-30 22 30z" />
+      <path class="mountain" d="M14 66l28-38 30 38z" />
+      <path class="snow" d="M42 28l-7 10 7-3 7 3z" />
+      <path class="ground" d="M8 66h104" />
+      <path class="star" d="M92 12v6M89 15h6" />
+      <path class="star star--late" d="M24 14v4M22 16h4" />
+      <path class="star star--last" d="M104 30v4M102 32h4" />
+    }
+  }
+</svg>

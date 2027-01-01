@@ -1,0 +1,154 @@
+// The page and the cards space their parts with gaps, so no margin of a global class (.meta has
+// none) squeezes two lines together.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.page > *,
+.title > *,
+.tier-card > *,
+.actions > * {
+  margin: 0;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// Three cards side by side; on a narrow screen they stack.
+.tiers {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tier-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition:
+    transform 400ms var(--ease-out),
+    box-shadow 400ms var(--ease-out);
+}
+
+// Every head is as tall as the "Your plan" badge, so the badge does not push its card's price
+// and list below those of the other cards.
+.tier-head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  min-height: 2rem;
+}
+
+.tier-head h2 {
+  margin: 0;
+}
+
+.price {
+  color: var(--color-text-muted);
+}
+
+.price strong {
+  color: var(--color-text);
+  font-size: var(--font-size-xl);
+}
+
+.includes {
+  display: grid;
+  gap: var(--space-3);
+  line-height: 1.5;
+  padding-left: var(--space-5);
+}
+
+// The actions sit at the bottom of the card, a little apart from what the tier includes.
+.tier-card > .actions {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.totals {
+  align-self: stretch;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.totals > div {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.totals dd {
+  margin: 0;
+}
+
+// Each tier has its own colour and its own hover: Free stays calm, Rare glows softly in orange
+// (the only orange of the theme), Epic glows stronger and starts its drawing (see
+// tier-illustration.scss).
+.tier-card--free .illustration {
+  color: var(--color-text-muted);
+}
+
+.tier-card--rare .illustration {
+  color: var(--color-games-ink);
+}
+
+.tier-card--epic .illustration {
+  color: var(--color-violet);
+}
+
+.tier-card--mine {
+  border-color: var(--line-strong);
+}
+
+.tier-card--rare:hover,
+.tier-card--rare:focus-within {
+  --illustration-motion: running;
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--color-games-ink),
+    0 18px 40px -20px var(--color-games-ink);
+  transform: translateY(-2px);
+}
+
+.tier-card--epic:hover,
+.tier-card--epic:focus-within {
+  --illustration-motion: running;
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--color-violet),
+    0 24px 56px -16px var(--color-violet);
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tier-card {
+    transition: none;
+  }
+
+  .tier-card--rare:hover,
+  .tier-card--rare:focus-within,
+  .tier-card--epic:hover,
+  .tier-card--epic:focus-within {
+    transform: none;
+  }
+}

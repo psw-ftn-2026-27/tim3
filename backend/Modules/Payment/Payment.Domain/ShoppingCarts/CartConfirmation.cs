@@ -6,6 +6,7 @@ public sealed record CartConfirmationLine(
     int OwnershipDiscountInEc,
     Guid? CouponId,
     int CouponDiscountInEc,
+    int SubscriptionDiscountInEc,
     int GiftCardInEc,
     Guid[] TourIdsToAcquire)
 {
@@ -16,6 +17,7 @@ public sealed record CartConfirmationLine(
             && OwnershipDiscountInEc == other.OwnershipDiscountInEc
             && CouponId == other.CouponId
             && CouponDiscountInEc == other.CouponDiscountInEc
+            && SubscriptionDiscountInEc == other.SubscriptionDiscountInEc
             && GiftCardInEc == other.GiftCardInEc
             && TourIdsToAcquire.SequenceEqual(other.TourIdsToAcquire);
     }

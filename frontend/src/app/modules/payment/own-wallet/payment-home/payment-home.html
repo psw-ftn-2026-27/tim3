@@ -195,6 +195,16 @@
               <strong>{{ wallet.balance.toLocaleString('en-GB') }}</strong
               ><span>EC</span>
             </p>
+            @if (subscription.value(); as current) {
+              <p class="meta">
+                @if (current.tier && current.validUntil) {
+                  {{ current.tier }} subscription, valid until {{ date(current.validUntil) }}.
+                } @else {
+                  Epic opens every tour for {{ current.epicInEc }} EC a month.
+                }
+                <a routerLink="/payment/subscription">Subscription</a>
+              </p>
+            }
           </section>
           <section class="card stack">
             <app-wallet-history

@@ -61,6 +61,18 @@ public class PaymentApiTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task An_epic_subscriber_has_full_access_to_a_tour_they_did_not_buy()
+    {
+        Factory.Reseed<PaymentDbContext>([.. SubscriptionPricesSeed.All, .. SubscriptionSeed.All]);
+        using var scope = Factory.Services.CreateScope();
+        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+
+        var access = await paymentApi.GetTourAccessAsync(SubscriptionSeed.EpicSubscriberId, ProductSeed.CityWalk.TourId);
+
+        access.Level.Should().Be(TourAccessLevel.Full);
+    }
+
+    [Fact]
     public async Task Revenue_of_a_tour_can_be_higher_than_any_single_price()
     {
         Factory.Reseed<PaymentDbContext>(HighRevenueSeed.All);

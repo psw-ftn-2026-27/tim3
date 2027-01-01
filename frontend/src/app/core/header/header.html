@@ -41,6 +41,11 @@
 
     <div class="nav-user">
       @if (auth.user(); as user) {
+        <!-- An explorer on Free is offered the subscriptions; a subscriber sees their tier. -->
+        @if (status.subscription(); as subscription) {
+          <app-subscription-link [tier]="subscription.tier" />
+        }
+
         <app-status-chips
           [experience]="status.experience()"
           [titleProgress]="status.titleProgress()"

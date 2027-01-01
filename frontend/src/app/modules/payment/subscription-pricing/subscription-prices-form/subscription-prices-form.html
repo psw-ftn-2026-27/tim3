@@ -1,0 +1,28 @@
+<form class="stack" (submit)="submit($event)" novalidate>
+  @for (
+    price of [
+      { id: 'rare-price', label: 'Rare (EC per month)', field: form.rareInEc },
+      { id: 'epic-price', label: 'Epic (EC per month)', field: form.epicInEc },
+    ];
+    track price.id
+  ) {
+    <div class="field">
+      <label [for]="price.id">{{ price.label }}</label>
+      <input
+        [id]="price.id"
+        type="number"
+        step="1"
+        [formField]="price.field"
+        [readOnly]="pending()"
+      />
+      @if (price.field().dirty() && price.field().invalid()) {
+        <p class="error">{{ price.field().errors()[0].message }}</p>
+      }
+    </div>
+  }
+  <div>
+    <button class="button button--primary" type="submit" [disabled]="pending() || !form().valid()">
+      {{ pending() ? 'Saving…' : 'Save prices' }}
+    </button>
+  </div>
+</form>

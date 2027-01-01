@@ -1,3 +1,4 @@
+using Payment.Domain.Subscriptions;
 using Payment.Domain.Wallets;
 
 namespace Payment.Application.Wallets;
@@ -15,4 +16,6 @@ public sealed record WalletTransactionDto(
     string? ProductName = null,
     int? PaidInEc = null,
     int? AuthorSharePercent = null,
-    int? PartnerCommissionInEc = null);
+    int? PartnerCommissionInEc = null,
+    SubscriptionTier? SubscriptionTier = null,
+    int SubscriptionDiscountInEc = 0);

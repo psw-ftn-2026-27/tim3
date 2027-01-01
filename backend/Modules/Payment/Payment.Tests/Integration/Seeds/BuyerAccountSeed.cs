@@ -29,7 +29,11 @@ internal static class BuyerAccountSeed
         new() { Id = WellKnownUsers.SeventhExplorer, UserName = "seventh@test.com", NormalizedUserName = "SEVENTH@TEST.COM", EmailConfirmed = true },
         new() { Id = WellKnownUsers.EighthExplorer, UserName = "eighth@test.com", NormalizedUserName = "EIGHTH@TEST.COM", EmailConfirmed = true },
         new() { Id = WellKnownUsers.NinthExplorer, UserName = "ninth@test.com", NormalizedUserName = "NINTH@TEST.COM", EmailConfirmed = true },
-        new() { Id = WellKnownUsers.UnconfirmedExplorer, UserName = "unconfirmed@test.com", NormalizedUserName = "UNCONFIRMED@TEST.COM", EmailConfirmed = false }
+        new() { Id = WellKnownUsers.UnconfirmedExplorer, UserName = "unconfirmed@test.com", NormalizedUserName = "UNCONFIRMED@TEST.COM", EmailConfirmed = false },
+        .. SubscriptionSeed.BuyerIdsWithAccounts.Select(id => new ApplicationUser
+        {
+            Id = id, UserName = $"subscriber-{id}@test.com", NormalizedUserName = $"SUBSCRIBER-{id}@TEST.COM", EmailConfirmed = true
+        })
     ];
 
     // Everyone except the administrator is an explorer.

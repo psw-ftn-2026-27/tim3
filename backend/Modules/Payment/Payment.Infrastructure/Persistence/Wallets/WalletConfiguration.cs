@@ -35,5 +35,6 @@ internal static class WalletConfiguration
         builder.Property(transaction => transaction.Kind).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(transaction => transaction.PartnerSaleId).IsUnique();
         builder.HasOne<PartnerSale>().WithOne().HasForeignKey<WalletTransaction>(transaction => transaction.PartnerSaleId);
+        builder.Property(transaction => transaction.SubscriptionTier).HasConversion<string>().HasMaxLength(10);
     }
 }

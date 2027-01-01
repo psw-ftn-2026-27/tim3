@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Payment.Application.Wallets;
 using Payment.Domain.Sales;
+using Payment.Domain.Subscriptions;
 using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
@@ -76,6 +77,20 @@ public class OwnWalletQueryTests : BaseIntegrationTest
                 AuthorSharePercent = (int?)RevenueSplit.AuthorSharePercent
             }
         });
+    }
+
+    [Fact]
+    public async Task A_subscriber_sees_the_subscription_payment_with_its_tier()
+    {
+        var wallet = SubscriptionSeed.RareSubscriberWallet;
+        var payment = wallet.Transactions.Single(row => row.Kind == WalletTransactionKind.SubscriptionPayment);
+        var client = Factory.CreateClientFor(wallet.UserId, "explorer");
+
+        var dto = await client.GetFromJsonAsync<WalletDto>("/api/payment/wallet/me", JsonOptions);
+
+        var row = dto!.Transactions.Items.Should().ContainSingle(row => row.Id == payment.Id).Which;
+        row.Amount.Should().Be(payment.Amount);
+        row.SubscriptionTier.Should().Be(SubscriptionTier.Rare);
     }
 
     [Fact]

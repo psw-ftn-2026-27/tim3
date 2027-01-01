@@ -30,7 +30,7 @@ public class CartPricingTests
         {
             IsApplied = true, AppliedInEc = applied, UnusedInEc = unused
         });
-        price.TotalAfterCouponsInEc.Should().Be(25);
+        price.TotalAfterDiscountsInEc.Should().Be(25);
         price.TotalFromWalletInEc.Should().Be(fromWallet);
     }
 
@@ -47,7 +47,7 @@ public class CartPricingTests
 
         var price = CreatePricing().Price(cart, [coupon], new HashSet<Guid>(), giftCard, Now);
 
-        price.TotalAfterCouponsInEc.Should().Be(30);
+        price.TotalAfterDiscountsInEc.Should().Be(30);
         price.GiftCard.Should().BeEquivalentTo(new { AppliedInEc = 30, UnusedInEc = 20 });
         price.TotalFromWalletInEc.Should().Be(0);
     }

@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { UserWalletSummaryDto, WalletDto } from '../../api/payment-api-types';
+import { SubscriptionDto, UserWalletSummaryDto, WalletDto } from '../../api/payment-api-types';
 import { OwnWallet } from '../own-wallet';
 import { PaymentNavigation } from '../payment-navigation/payment-navigation';
 import { WalletHistory } from '../wallet-history/wallet-history';
@@ -74,6 +74,10 @@ export class PaymentHome {
   );
 
   // An administrator manages other users' wallets here and does not see their own.
+  // Only for the line under the balance: the tier with its end, or the offer.
+  protected readonly subscription = httpResource<SubscriptionDto>(() =>
+    this.isExplorer() ? '/api/payment/subscription' : undefined,
+  );
   protected readonly ownWallet = httpResource<WalletDto>(() =>
     this.auth.isLoggedIn() && !this.isAdministrator()
       ? `${BASE_URL}/me?page=${this.ownPage()}&pageSize=${this.pageSize}`
@@ -256,5 +260,9 @@ export class PaymentHome {
     this.ownWallet.reload();
     this.users.reload();
     this.selectedWallet.reload();
+  }
+
+  protected date(iso: string): string {
+    return new Date(iso).toLocaleDateString('en-GB', { dateStyle: 'medium' });
   }
 }

@@ -13,6 +13,7 @@ internal static class ShoppingCartSeed
     public static readonly Cart OtherExplorerCart;
     public static readonly Cart FundedCheckoutCart;
     public static readonly Cart FreeCheckoutCart;
+    public static readonly Cart RareSubscriberCart;
     public static readonly Cart AlreadyPurchasedCart;
     public static readonly Cart ArchivedCheckoutCart;
     public static readonly Cart CartWithWinningAndLosingCoupon;
@@ -111,12 +112,15 @@ internal static class ShoppingCartSeed
         UnconfirmedReferredSummitCart = new Cart(WellKnownUsers.UnconfirmedExplorer);
         UnconfirmedReferredSummitCart.AddItem(ProductSeed.SummitWalk,
             partnerReferral: new PartnerReferral(collection.PartnerId, collection.Id, active.Id));
+
+        RareSubscriberCart = new Cart(SubscriptionSeed.RareSubscriberId);
+        RareSubscriberCart.AddItem(ProductSeed.CityWalk);
     }
 
     public static Cart[] All =>
     [
         ExplorerCart, OtherExplorerCart, FundedCheckoutCart, FreeCheckoutCart, AlreadyPurchasedCart, ArchivedCheckoutCart,
         CartWithWinningAndLosingCoupon, CartOfBuyerWhoUsedGeneralCoupon, CartWithGiftCard, CartWithGiftCardThatExpired,
-        UnfundedCartWithGiftCard, CartWithTriedRiverWalk, UnconfirmedBuyerCart
+        UnfundedCartWithGiftCard, CartWithTriedRiverWalk, UnconfirmedBuyerCart, RareSubscriberCart
     ];
 }

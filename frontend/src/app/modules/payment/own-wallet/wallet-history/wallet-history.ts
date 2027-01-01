@@ -35,6 +35,8 @@ export class WalletHistory {
         return 'Partner commission';
       case 'SaleEarnings':
         return transaction.bundleId ? 'Bundle sale' : 'Tour sale';
+      case 'SubscriptionPayment':
+        return `Subscription · ${transaction.subscriptionTier}`;
     }
   }
 

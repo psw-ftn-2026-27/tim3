@@ -10,5 +10,6 @@ public sealed record CartConfirmationLineDto(
     int OwnershipDiscountInEc,
     Guid? CouponId,
     int CouponDiscountInEc,
+    int SubscriptionDiscountInEc,
     int GiftCardInEc,
     Guid[] TourIdsToAcquire);

@@ -7,6 +7,7 @@ using Payment.Application.PartnerCollections;
 using Payment.Application.PartnerSales;
 using Payment.Application.Products;
 using Payment.Application.Sales;
+using Payment.Application.Subscriptions;
 using Payment.Application.Trials;
 using Payment.Application.Wallets;
 using Payment.Domain.PartnerSales;
@@ -25,6 +26,7 @@ public sealed class ShoppingCartCheckoutService
     private readonly ITourPurchaseTokenRepository _tokens;
     private readonly IBundlePurchaseRepository _purchases;
     private readonly ISaleRepository _sales;
+    private readonly ISubscriptionRepository _subscriptions;
     private readonly ITrialRepository _trials;
     private readonly ITourAvailability _availability;
     private readonly CartContentsReader _contents;
@@ -44,6 +46,7 @@ public sealed class ShoppingCartCheckoutService
         ITourPurchaseTokenRepository tokens,
         IBundlePurchaseRepository purchases,
         ISaleRepository sales,
+        ISubscriptionRepository subscriptions,
         ITrialRepository trials,
         ITourAvailability availability,
         CartContentsReader contents,
@@ -62,6 +65,7 @@ public sealed class ShoppingCartCheckoutService
         _tokens = tokens;
         _purchases = purchases;
         _sales = sales;
+        _subscriptions = subscriptions;
         _trials = trials;
         _availability = availability;
         _contents = contents;
@@ -100,10 +104,12 @@ public sealed class ShoppingCartCheckoutService
             .ToList();
 
         List<Wallet> authorWallets = [.. existingAuthorWallets, .. newAuthorWallets];
+        var subscription = await _subscriptions.GetByBuyerIdAsync(userId);
+        var now = DateTime.UtcNow;
 
         var purchase = _purchasing.Checkout(
             cart, wallet, coupons, giftCard, history, contents, trials, available, dto.SeenTotalInEc,
-            ToConfirmation(dto.Confirmation), DateTime.UtcNow);
+            ToConfirmation(dto.Confirmation), now, subscription?.CartDiscountPercentAt(now) ?? 0);
         if (existingWallet is null)
         {
             _wallets.Add(wallet);
@@ -185,6 +191,6 @@ public sealed class ShoppingCartCheckoutService
 
         return new CartConfirmation(dto.AppliedGiftCardId, dto.UnusedGiftCardInEc, dto.Items.Select(item =>
             new CartConfirmationLine(item.ProductId, item.PriceInEc, item.OwnershipDiscountInEc, item.CouponId,
-                item.CouponDiscountInEc, item.GiftCardInEc, item.TourIdsToAcquire)).ToArray());
+                item.CouponDiscountInEc, item.SubscriptionDiscountInEc, item.GiftCardInEc, item.TourIdsToAcquire)).ToArray());
     }
 }

@@ -71,10 +71,12 @@ public sealed class CartPurchasing
         IReadOnlySet<Guid> availableTourIds,
         long seenTotalInEc,
         CartConfirmation? confirmation,
-        DateTime purchasedAt)
+        DateTime purchasedAt,
+        int subscriptionDiscountPercent = 0)
     {
         ValidateCheckout(cart, wallet, history, contents, availableTourIds);
-        var price = _pricing.Price(cart, coupons, history.UsedCouponIds, giftCard, purchasedAt, contents);
+        var price = _pricing.Price(
+            cart, coupons, history.UsedCouponIds, giftCard, purchasedAt, contents, subscriptionDiscountPercent);
         if (price.TotalFromWalletInEc != seenTotalInEc || confirmation is null
             || !price.Confirmation(cart, contents).Matches(confirmation))
         {
@@ -92,12 +94,13 @@ public sealed class CartPurchasing
             var discount = allocation?.DiscountInEc ?? 0;
             var personalized = price.PersonalizedPrices[item.ProductId];
             var charge = new PurchaseCharge(
-                item.TourId, item.BundleId, personalized, discount, price.GiftCardOn(item.ProductId));
+                item.TourId, item.BundleId, personalized, discount, price.GiftCardOn(item.ProductId),
+                price.SubscriptionDiscountOn(item.ProductId));
             charges.Add(charge);
             paidItems.Add((item, charge.PaidInEc));
             if (item.BundleId is Guid bundleId)
             {
-                bundles.Add(new BundlePurchase(cart.UserId, bundleId, personalized - discount, purchasedAt, allocation?.CouponId));
+                bundles.Add(new BundlePurchase(cart.UserId, bundleId, charge.PaidInEc, purchasedAt, allocation?.CouponId));
                 tokens.AddRange(contents.UnownedToursFor(item)
                     .Select(tour => new TourPurchaseToken(cart.UserId, tour.TourId, purchasedAt)));
             }
@@ -108,7 +111,7 @@ public sealed class CartPurchasing
                 if (item.PartnerReferral is { } referral)
                 {
                     referredTours.Add(new ReferredTourPurchase(
-                        token, item.ProductId, item.AuthorId, referral, personalized - discount));
+                        token, item.ProductId, item.AuthorId, referral, charge.PaidInEc));
                 }
             }
         }

@@ -56,7 +56,10 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                                 reversal.OriginalDepositId == transaction.Id),
                             null,
                             null,
-                            null)
+                            null,
+                            null,
+                            transaction.SubscriptionTier,
+                            transaction.SubscriptionDiscountInEc)
                     })
                     .ToList()
             })

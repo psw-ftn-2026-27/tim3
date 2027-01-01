@@ -1,5 +1,6 @@
 using Payment.Domain.PartnerSales;
 using Payment.Domain.Sales;
+using Payment.Domain.Subscriptions;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -106,6 +107,20 @@ public sealed class Wallet : AggregateRoot
 
         _transactions.Add(new WalletTransaction(sale));
         Balance += sale.Split.AuthorShareInEc;
+    }
+
+    public bool HasAtLeast(int amount) => Balance >= amount;
+
+    // Subscription P3
+    internal void PayForSubscription(SubscriptionTier tier, int amount, DateTime occurredAt)
+    {
+        if (!HasAtLeast(amount))
+        {
+            throw new DomainException($"The wallet has insufficient EC for the subscription. Available: {Balance} EC; required: {amount} EC.");
+        }
+
+        _transactions.Add(new WalletTransaction(tier, amount, occurredAt));
+        Balance -= amount;
     }
 
     public void PayForGiftCard(int amount, DateTime occurredAt)
