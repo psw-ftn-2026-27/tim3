@@ -1,5 +1,6 @@
 using Payment.Domain.PartnerSales;
 using Payment.Domain.Sales;
+using Payment.Domain.SubscriptionPayouts;
 using Payment.Domain.Subscriptions;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -107,6 +108,28 @@ public sealed class Wallet : AggregateRoot
 
         _transactions.Add(new WalletTransaction(sale));
         Balance += sale.Split.AuthorShareInEc;
+    }
+
+    // A share of 0 EC adds no row, like a sale with no earnings.
+    internal void ReceiveSubscriptionEarnings(SubscriptionPayout payout, PayoutShare share)
+    {
+        if (share.AuthorId != UserId)
+        {
+            throw new DomainException("Subscription earnings belong to the author's wallet.");
+        }
+
+        if (share.AmountInEc == 0)
+        {
+            return;
+        }
+
+        if (share.AmountInEc > int.MaxValue - Balance)
+        {
+            throw new DomainException("The earnings exceed the maximum wallet balance.");
+        }
+
+        _transactions.Add(new WalletTransaction(payout, share));
+        Balance += share.AmountInEc;
     }
 
     public bool HasAtLeast(int amount) => Balance >= amount;

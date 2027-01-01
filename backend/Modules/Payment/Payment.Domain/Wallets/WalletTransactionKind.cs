@@ -8,5 +8,6 @@ public enum WalletTransactionKind
     GiftCardPurchase,
     PartnerCommission,
     SaleEarnings,
-    SubscriptionPayment
+    SubscriptionPayment,
+    SubscriptionEarnings
 }

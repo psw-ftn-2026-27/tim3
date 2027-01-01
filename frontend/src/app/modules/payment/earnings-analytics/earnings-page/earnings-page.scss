@@ -1,0 +1,53 @@
+// The page and its cards space their parts with gaps, so no margin of a global class (.meta has
+// none) squeezes two lines together.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.page > *,
+.section > * {
+  margin: 0;
+}
+
+// The five overall figures stand in one row and wrap on a narrow screen. A figure never breaks
+// inside itself, so a column is wide enough for the longest one, "manje od 1 h".
+.figures {
+  display: grid;
+  gap: var(--space-5) var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  margin: 0;
+}
+
+.figures > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.figures dd {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+// The row of the tour the author came from.
+.current {
+  background: var(--color-fill);
+}
+
+// The global .table th is made for the head row. A row's own heading stands level with the rest
+// of its row, so it gets a data cell's spacing and the look of a row's first cell.
+.table tbody th {
+  border-bottom: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  padding-block: var(--space-3);
+}

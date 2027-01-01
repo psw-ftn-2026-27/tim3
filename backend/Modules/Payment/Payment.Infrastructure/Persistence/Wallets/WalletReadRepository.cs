@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.Wallets;
 using Payment.Domain.Sales;
+using Payment.Domain.SubscriptionPayouts;
 using Payment.Domain.Wallets;
 using Shared.Domain;
 
@@ -41,6 +42,7 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                     .Select(transaction => new
                     {
                         transaction.SaleId,
+                        transaction.PayoutId,
                         Row = new WalletTransactionDto(
                             transaction.Id,
                             transaction.Amount,
@@ -71,8 +73,14 @@ internal sealed class WalletReadRepository : IWalletReadRepository
 
         var sales = await GetSoldProductsAsync(
             wallet.Transactions.Where(row => row.SaleId != null).Select(row => row.SaleId!.Value).ToList());
+        var payouts = await GetPayoutsAsync(
+            wallet.Transactions.Where(row => row.PayoutId != null).Select(row => row.PayoutId!.Value).ToList());
         var rows = wallet.Transactions
-            .Select(row => row.SaleId is Guid saleId && sales.TryGetValue(saleId, out var sale) ? WithSale(row.Row, sale) : row.Row)
+            .Select(row => row.SaleId is Guid saleId && sales.TryGetValue(saleId, out var sale)
+                ? WithSale(row.Row, sale)
+                : row.PayoutId is Guid payoutId && payouts.TryGetValue(payoutId, out var payout)
+                    ? WithPayout(row.Row, payout)
+                    : row.Row)
             .ToList();
         return new WalletDto(wallet.Balance, new PageResult<WalletTransactionDto>(rows, wallet.Count));
     }
@@ -100,6 +108,45 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                     sale.Split.PartnerCommissionInEc))
             .ToDictionaryAsync(sale => sale.SaleId);
     }
+
+    // The tour of subscription earnings is already on the row; the payout gives the period and the base.
+    private static WalletTransactionDto WithPayout(WalletTransactionDto row, PaidOutPeriod payout)
+    {
+        return row with
+        {
+            ProductName = row.TourId is Guid tourId ? payout.TourNames.GetValueOrDefault(tourId) : null,
+            PaidInEc = payout.PaidInEc,
+            AuthorSharePercent = EpicPayoutCalculation.AuthorsSharePercent,
+            PeriodStartsAt = payout.StartsAt,
+            PeriodEndsAt = payout.EndsAt,
+            PayoutTourCount = payout.TourCount
+        };
+    }
+
+    private async Task<Dictionary<Guid, PaidOutPeriod>> GetPayoutsAsync(List<Guid> payoutIds)
+    {
+        var payouts = await _dbContext.SubscriptionPayouts
+            .Where(payout => payoutIds.Contains(payout.Id))
+            .Select(payout => new
+            {
+                payout.Id,
+                payout.PeriodStartsAt,
+                payout.PeriodEndsAt,
+                payout.PaidInEc,
+                TourIds = payout.Shares.Select(share => share.TourId).ToList()
+            })
+            .ToListAsync();
+        var tourIds = payouts.SelectMany(payout => payout.TourIds).Distinct().ToList();
+        var names = await _dbContext.Products
+            .Where(product => product.BundleId == null && tourIds.Contains(product.TourId))
+            .ToDictionaryAsync(product => product.TourId, product => product.Name);
+
+        return payouts.ToDictionary(payout => payout.Id, payout => new PaidOutPeriod(
+            payout.PeriodStartsAt, payout.PeriodEndsAt, payout.PaidInEc, payout.TourIds.Count, names));
+    }
+
+    private sealed record PaidOutPeriod(
+        DateTime StartsAt, DateTime EndsAt, int PaidInEc, int TourCount, IReadOnlyDictionary<Guid, string> TourNames);
 
     private sealed record SoldProduct(Guid SaleId, string Name, Guid TourId, Guid? BundleId, int PaidInEc, int PartnerCommissionInEc);
 

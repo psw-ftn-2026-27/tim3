@@ -96,6 +96,27 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Epic_subscriber_sees_that_their_subscription_opens_a_paid_tour_they_did_not_buy()
+    {
+        using var client = Factory.CreateClientFor(SubscriptionSeed.EpicSubscriberId, "explorer");
+
+        var preview = await client.GetFromJsonAsync<TourPreviewDto>($"/api/exploration/tours/{TourSeed.PublishedPaidLiman.Id}", JsonOptions);
+
+        preview!.OpensWithSubscription.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Buyer_who_owns_a_tour_does_not_see_it_as_opened_by_a_subscription()
+    {
+        var purchase = TourPurchaseTokenSeed.PublishedLimanForThirdExplorer;
+        using var client = Factory.CreateClientFor(purchase.BuyerId, "explorer");
+
+        var preview = await client.GetFromJsonAsync<TourPreviewDto>($"/api/exploration/tours/{purchase.TourId}", JsonOptions);
+
+        preview!.OpensWithSubscription.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Buyer_who_tried_and_then_bought_a_tour_sees_neither_the_offer_nor_their_trial_on_the_tour_page()
     {
         var purchase = TourPurchaseTokenSeed.PublishedLimanForThirdExplorer;

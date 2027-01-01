@@ -6,8 +6,9 @@ using Payment.Application.SubscriptionSettlement;
 
 namespace Payment.Infrastructure.Subscriptions;
 
-// Renews the subscriptions whose period ended, at startup and then once per interval. The job only
-// decides when; the work is SubscriptionSettlementService.SettleDueAsync.
+// Pays out the ended Epic months and renews the subscriptions whose period ended, at startup and then
+// once per interval. The job only decides when; the work is SubscriptionSettlementService.SettleAsync,
+// run for each subscription in its own scope, so one that fails does not stop the others.
 internal sealed class SubscriptionSettlementJob : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -37,14 +38,30 @@ internal sealed class SubscriptionSettlementJob : BackgroundService
     // logged and the next one tries again.
     private async Task SettleAsync()
     {
+        List<Guid> subscriptionIds;
         try
         {
             using var scope = _scopeFactory.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>().SettleDueAsync();
+            subscriptionIds = await scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>()
+                .GetSubscriptionsToSettleAsync();
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "The due subscriptions were not settled.");
+            _logger.LogError(exception, "The subscriptions to settle could not be read.");
+            return;
+        }
+
+        foreach (var subscriptionId in subscriptionIds)
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<SubscriptionSettlementService>().SettleAsync(subscriptionId);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "The subscription {SubscriptionId} was not settled.", subscriptionId);
+            }
         }
     }
 }

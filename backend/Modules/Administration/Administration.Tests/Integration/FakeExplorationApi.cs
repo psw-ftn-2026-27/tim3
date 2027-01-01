@@ -54,4 +54,7 @@ public sealed class FakeExplorationApi : IExplorationApi
     }
 
     public Task<List<TourCompletion>> GetAllTourCompletionsAsync() => throw new NotSupportedException();
+
+    public Task<List<Guid>> GetToursWithReachedKeyPointsAsync(Guid userId, DateTime from, DateTime to) =>
+        throw new NotSupportedException();
 }

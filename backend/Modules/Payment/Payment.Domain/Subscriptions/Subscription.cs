@@ -52,6 +52,24 @@ public sealed class Subscription : AggregateRoot
     // The end of the period whose renewal failed, while the buyer has not subscribed again.
     public DateTime? FailedRenewalAt() => Status == SubscriptionStatus.Unpaid ? LastPeriod?.Term.EndsAt : null;
 
+    // Payout P1: every ended Epic period waits for its payout, whatever happened to the subscription since.
+    public IReadOnlyList<SubscriptionPeriod> EndedEpicPeriodsToPayOutAt(DateTime moment) =>
+        _periods
+            .Where(period => period.Tier == SubscriptionTier.Epic && period.Term.EndsAt <= moment && period.PaidOutAt is null)
+            .OrderBy(period => period.Term.StartsAt)
+            .ToList();
+
+    // Payout P8: a period is paid out exactly once, and only after it ended.
+    internal SubscriptionPeriod MarkPaidOut(Guid periodId, DateTime moment)
+    {
+        var period = EndedEpicPeriodsToPayOutAt(moment).SingleOrDefault(period => period.Id == periodId)
+            ?? throw new DomainException("Only an ended Epic period that was not paid out can be paid out.");
+
+        period.MarkPaidOut(moment);
+        _revision++;
+        return period;
+    }
+
     // P2, P4
     internal void StartPeriod(SubscriptionTier tier, int priceInEc, DateTime moment)
     {

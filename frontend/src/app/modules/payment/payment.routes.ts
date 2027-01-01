@@ -20,7 +20,8 @@ import { CartPage } from './shopping-cart/cart-page/cart-page';
 import { SubscriptionPricesPage } from './subscription-pricing/subscription-prices-page/subscription-prices-page';
 import { TrialPage } from './tour-trial/trial-page/trial-page';
 import { SubscriptionPage } from './tour-subscription/subscription-page/subscription-page';
-import { TrialAnalyticsPage } from './trial-analytics/trial-analytics-page/trial-analytics-page';
+import { EarningsPage } from './earnings-analytics/earnings-page/earnings-page';
+import { PlatformEarningsPage } from './platform-earnings/platform-earnings-page/platform-earnings-page';
 
 export const paymentRoutes: Routes = [
   { path: 'bundles/manage/create', component: BundleBuilder },
@@ -43,7 +44,8 @@ export const paymentRoutes: Routes = [
   { path: 'gift-cards', component: GiftCards },
   { path: 'coupons', component: MyCoupons },
   { path: 'trial', component: TrialPage },
-  { path: 'trial-analytics', component: TrialAnalyticsPage },
+  { path: 'earnings', component: EarningsPage },
+  { path: 'platform-earnings', component: PlatformEarningsPage },
   { path: 'subscription', component: SubscriptionPage },
   { path: 'subscription-prices', component: SubscriptionPricesPage },
 ];

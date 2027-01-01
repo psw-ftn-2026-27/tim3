@@ -40,6 +40,11 @@ aside p {
   margin-bottom: 0;
 }
 
+// The global .meta has no margin, so the note under Start tour gets its own space.
+aside .button + .meta {
+  margin-top: var(--space-3);
+}
+
 // On a narrow screen the price comes first and the story follows it.
 @media (max-width: 60rem) {
   .layout {
@@ -118,4 +123,9 @@ aside .chat {
   height: 8rem;
   object-fit: cover;
   width: 8rem;
+}
+
+// Epic opens the tour, so its start takes the violet of the Epic badge.
+.epic {
+  --color-accent: var(--color-violet);
 }

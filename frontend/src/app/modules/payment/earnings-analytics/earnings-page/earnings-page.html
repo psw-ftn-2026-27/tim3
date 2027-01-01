@@ -1,0 +1,200 @@
+<div class="page">
+  <!-- Opened from a tour, the page leads back to it. -->
+  @if (tourId(); as tourId) {
+    <div>
+      <a class="button" [routerLink]="['/exploration/mine', tourId, 'key-points']"
+        ><span aria-hidden="true">← </span>Back to the tour</a
+      >
+    </div>
+  }
+
+  <div class="page-head">
+    <h1>Earnings</h1>
+  </div>
+
+  @if (earnings.isLoading()) {
+    <p class="loading">Loading your earnings…</p>
+  } @else if (earnings.error()) {
+    @switch (earningsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see your earnings</h2>
+          <p>Only logged-in tour authors see them, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only tour authors see earnings</h2>
+          <p>Tours and bundles belong to explorer accounts, so only they see this page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/">Home</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load your earnings</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="earnings.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (earnings.value(); as current) {
+    <section class="card section" aria-labelledby="earnings-title">
+      <h2 id="earnings-title">What you earned</h2>
+      <dl class="figures">
+        <div>
+          <dt>Total</dt>
+          <dd>{{ ec(current.totalInEc) }}</dd>
+        </div>
+        <div>
+          <dt>Tour sales</dt>
+          <dd>{{ ec(current.tourSalesInEc) }}</dd>
+        </div>
+        <div>
+          <dt>Bundle sales</dt>
+          <dd>{{ ec(current.bundleSalesInEc) }}</dd>
+        </div>
+        <div>
+          <dt>Epic subscriptions</dt>
+          <dd>{{ ec(current.epicSubscriptionsInEc) }}</dd>
+        </div>
+        <div>
+          <dt>Sales</dt>
+          <dd>{{ current.saleCount }}</dd>
+        </div>
+        <div>
+          <dt>Average sale</dt>
+          <dd>{{ ec(current.averageSaleInEc) }}</dd>
+        </div>
+      </dl>
+      <p class="meta">
+        You get 85% of what a buyer paid, and an equal part of half an Epic month for each tour
+        its subscriber walked. Epic earnings arrive the day after the month ends.
+      </p>
+    </section>
+
+    @if (current.products.length === 0) {
+      <div class="empty-state">
+        <h2>Your tours have not earned anything yet</h2>
+        <p>
+          Earnings appear here after the first sale or the first Epic month that includes a tour.
+        </p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/exploration/mine">My tours</a>
+        </div>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table" aria-label="Earnings by product">
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Tour sales</th>
+              <th scope="col">Bundle sales</th>
+              <th scope="col">Epic subscriptions</th>
+              <th scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of current.products; track product.productId) {
+              <tr [class.current]="product.tourId !== null && product.tourId === tourId()">
+                <th scope="row">
+                  @if (product.bundleId) {
+                    <a [routerLink]="['/payment/bundles/manage', product.bundleId]">{{
+                      product.name
+                    }}</a>
+                  } @else {
+                    <a [routerLink]="['/exploration/mine', product.tourId, 'key-points']">{{
+                      product.name
+                    }}</a>
+                  }
+                </th>
+                <td>{{ ec(product.tourSalesInEc) }}</td>
+                <td>{{ ec(product.bundleSalesInEc) }}</td>
+                <td>{{ ec(product.epicSubscriptionsInEc) }}</td>
+                <td>{{ ec(product.totalInEc) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <section class="section" aria-labelledby="trials-title">
+      <h2 id="trials-title">Trials</h2>
+      @if (current.trials.tours.length === 0) {
+        <div class="empty-state">
+          <h2>Nobody has tried your tours yet</h2>
+          <p>You turn a trial on from the tour's key points page.</p>
+        </div>
+      } @else {
+        <section class="card section" aria-labelledby="overall-title">
+          <h3 id="overall-title">All your tours</h3>
+          <dl class="figures">
+            <div>
+              <dt>Started</dt>
+              <dd>{{ current.trials.overall.started }}</dd>
+            </div>
+            <div>
+              <dt>Converted</dt>
+              <dd>{{ current.trials.overall.converted }}</dd>
+            </div>
+            <div>
+              <dt>Expired</dt>
+              <dd>{{ current.trials.overall.expired }}</dd>
+            </div>
+            <div>
+              <dt>Conversion rate</dt>
+              <dd>{{ percent(current.trials.overall.conversionRate) }}</dd>
+            </div>
+            <div>
+              <dt>Average time to purchase</dt>
+              <dd>{{ duration(current.trials.overall.averageHoursToPurchase) }}</dd>
+            </div>
+          </dl>
+          <p class="meta">
+            Trials still active: {{ current.trials.overall.active }}. They count towards the
+            conversion rate only once they are bought or expire.
+          </p>
+        </section>
+
+        <div class="table-wrapper">
+          <table class="table" aria-label="Trials by tour">
+            <thead>
+              <tr>
+                <th scope="col">Tour</th>
+                <th scope="col">Started</th>
+                <th scope="col">Converted</th>
+                <th scope="col">Expired</th>
+                <th scope="col">Conversion rate</th>
+                <th scope="col">Average time to purchase</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tour of current.trials.tours; track tour.tourId) {
+                <tr [class.current]="tour.tourId === tourId()">
+                  <th scope="row">
+                    <a [routerLink]="['/exploration/mine', tour.tourId, 'key-points']">{{
+                      tour.name
+                    }}</a>
+                  </th>
+                  <td>{{ tour.conversion.started }}</td>
+                  <td>{{ tour.conversion.converted }}</td>
+                  <td>{{ tour.conversion.expired }}</td>
+                  <td>{{ percent(tour.conversion.conversionRate) }}</td>
+                  <td>{{ duration(tour.conversion.averageHoursToPurchase) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -36,7 +36,11 @@
                 @if (transaction.isReversed) {
                   <span class="badge reversed-status">Reversed</span>
                 }
-                @if (transaction.kind === 'SaleEarnings' && transaction.productName) {
+                @if (
+                  (transaction.kind === 'SaleEarnings' ||
+                    transaction.kind === 'SubscriptionEarnings') &&
+                  transaction.productName
+                ) {
                   <p class="meta">
                     @if (showTourLinks() && transaction.bundleId) {
                       <a [routerLink]="['/payment/bundles/manage', transaction.bundleId]">{{
@@ -86,6 +90,23 @@
                       · {{ transaction.partnerCommissionInEc.toLocaleString('en-GB') }} EC to the
                       partner
                     }
+                  </p>
+                }
+                @if (transaction.kind === 'SubscriptionEarnings' && transaction.paidInEc !== null) {
+                  <p class="meta">
+                    {{ transaction.authorSharePercent }}% of
+                    {{ transaction.paidInEc.toLocaleString('en-GB') }} EC, shared by
+                    {{ transaction.payoutTourCount }}
+                    {{ transaction.payoutTourCount === 1 ? 'tour' : 'tours' }}
+                  </p>
+                }
+                @if (
+                  transaction.kind === 'SubscriptionEarnings' &&
+                  transaction.periodStartsAt &&
+                  transaction.periodEndsAt
+                ) {
+                  <p class="meta">
+                    for {{ day(transaction.periodStartsAt) }} – {{ day(transaction.periodEndsAt) }}
                   </p>
                 }
               </td>

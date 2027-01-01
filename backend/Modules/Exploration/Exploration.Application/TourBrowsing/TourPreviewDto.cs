@@ -15,4 +15,5 @@ public sealed record TourPreviewDto(
     bool IsOwnTour,
     List<PreviewKeyPointDto> KeyPoints,
     int? PriceInEc = null,
-    TourTrialDto? Trial = null);
+    TourTrialDto? Trial = null,
+    bool OpensWithSubscription = false);

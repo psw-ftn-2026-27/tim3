@@ -16,3 +16,8 @@
   margin-top: var(--space-1);
   display: flex;
 }
+
+// The lines under a row's kind and amount stand a little apart from it and from each other.
+td .meta {
+  margin-top: var(--space-1);
+}

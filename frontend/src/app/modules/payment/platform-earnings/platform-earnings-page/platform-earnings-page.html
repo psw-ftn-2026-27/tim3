@@ -1,0 +1,66 @@
+<div class="page">
+  <div class="page-head">
+    <h1>Platform earnings</h1>
+  </div>
+
+  @if (earnings.isLoading()) {
+    <p class="loading">Loading the platform's earnings…</p>
+  } @else if (earnings.error()) {
+    @switch (earningsErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see the platform's earnings</h2>
+          <p>Only logged-in administrators see them, and your session may have expired.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators see the platform's earnings</h2>
+          <p>Authors see their own earnings on the Earnings page.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/">Home</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the platform's earnings</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="earnings.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (earnings.value(); as current) {
+    <section class="card section" aria-labelledby="earnings-title">
+      <h2 id="earnings-title">What the platform earned</h2>
+      <dl class="figures">
+        <div>
+          <dt>Total</dt>
+          <dd>{{ ec(current.totalInEc) }}</dd>
+        </div>
+        <div>
+          <dt>Purchase commission</dt>
+          <dd>{{ ec(current.purchaseCommissionInEc) }}</dd>
+        </div>
+        <div>
+          <dt>Rare subscriptions</dt>
+          <dd>{{ ec(current.rareSubscriptionsInEc) }}</dd>
+        </div>
+        <div>
+          <dt>Epic commission</dt>
+          <dd>{{ ec(current.epicCommissionInEc) }}</dd>
+        </div>
+      </dl>
+      <p class="meta">
+        The platform keeps 15% of every sale, half of every Epic month, all of a Rare payment, and
+        all of an Epic month whose subscriber walked no tour that took part. An Epic month counts
+        once it has been paid out, the day after it ends.
+      </p>
+    </section>
+  }
+</div>

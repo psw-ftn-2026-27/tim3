@@ -74,13 +74,19 @@
           <p class="price">{{ current.priceInEc === 0 ? 'Free' : current.priceInEc + ' EC' }}</p>
         }
 
-        <!-- During a trial the main action is "Start tour". -->
-        @if (current.trial?.state === 'Active') {
+        <!-- During a trial or with Epic the main action is "Start tour"; Epic colours it violet. -->
+        @if (current.trial?.state === 'Active' || current.opensWithSubscription) {
           @if (isActiveTour()) {
-            <a class="button button--primary" routerLink="/exploration/active">Continue tour</a>
+            <a
+              class="button button--primary"
+              [class.epic]="current.opensWithSubscription"
+              routerLink="/exploration/active"
+              >Continue tour</a
+            >
           } @else {
             <button
               class="button button--primary"
+              [class.epic]="current.opensWithSubscription"
               type="button"
               [disabled]="startPending()"
               (click)="startTour()"
@@ -88,7 +94,11 @@
               {{ startPending() ? 'Starting…' : 'Start tour' }}
             </button>
           }
-          <p class="meta">Your trial lasts until {{ trialExpiresAt() }}.</p>
+          @if (current.opensWithSubscription) {
+            <p class="meta">Included in your Epic subscription.</p>
+          } @else {
+            <p class="meta">Your trial lasts until {{ trialExpiresAt() }}.</p>
+          }
           @if (startError()) {
             <p class="error" role="alert">{{ startError() }}</p>
             @if (activeTour.hasValue()) {
@@ -110,10 +120,10 @@
           <app-add-to-cart
             [tourId]="id()"
             [tourName]="current.name"
-            [primary]="current.trial?.state !== 'Active'"
+            [primary]="current.trial?.state !== 'Active' && !current.opensWithSubscription"
           />
         }
-        @if (isExplorer() && trialOffer() !== null) {
+        @if (isExplorer() && trialOffer() !== null && !current.opensWithSubscription) {
           <a class="button" routerLink="/payment/trial" [queryParams]="{ tourId: id() }">{{
             trialLinkText()
           }}</a>

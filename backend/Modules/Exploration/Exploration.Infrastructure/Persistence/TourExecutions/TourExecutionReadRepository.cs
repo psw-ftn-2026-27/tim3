@@ -177,6 +177,16 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
             .ToListAsync();
     }
 
+    public Task<List<Guid>> GetToursWithReachedKeyPointsAsync(Guid touristId, DateTime from, DateTime to)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => execution.TouristId == touristId
+                && execution.Completions.Any(completion => completion.ReachedAt >= from && completion.ReachedAt < to))
+            .Select(execution => execution.TourId)
+            .Distinct()
+            .ToListAsync();
+    }
+
     public Task<Guid?> GetCompletedTourIdAsync(Guid touristId, Guid executionId)
     {
         return _dbContext.TourExecutions

@@ -369,6 +369,40 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("ShoppingCarts", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.SubscriptionPayouts.SubscriptionPayout", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PaidInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("PaidOutAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PeriodEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PeriodStartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PlatformShareInEc")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionId", "PeriodStartsAt")
+                        .IsUnique();
+
+                    b.ToTable("SubscriptionPayouts", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -406,6 +440,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("PaidInEc")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PaidOutAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("SubscriptionId")
                         .HasColumnType("uuid");
@@ -568,6 +605,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("PartnerSaleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PayoutId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("SaleId")
@@ -794,6 +834,34 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Payment.Domain.SubscriptionPayouts.SubscriptionPayout", b =>
+                {
+                    b.OwnsMany("Payment.Domain.SubscriptionPayouts.PayoutShare", "Shares", b1 =>
+                        {
+                            b1.Property<Guid>("PayoutId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("TourId")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("AmountInEc")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("AuthorId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("PayoutId", "TourId");
+
+                            b1.ToTable("PayoutShares", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PayoutId");
+                        });
+
+                    b.Navigation("Shares");
                 });
 
             modelBuilder.Entity("Payment.Domain.Subscriptions.SubscriptionPeriod", b =>

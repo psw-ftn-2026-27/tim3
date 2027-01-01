@@ -115,6 +115,7 @@ export interface TourPreviewDto {
   keyPoints: PreviewKeyPointDto[];
   priceInEc: number | null;
   trial: TourTrialDto | null;
+  opensWithSubscription: boolean;
 }
 
 export type TourTrialState = 'None' | 'Active' | 'Expired';

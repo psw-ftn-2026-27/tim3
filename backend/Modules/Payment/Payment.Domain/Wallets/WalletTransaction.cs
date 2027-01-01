@@ -1,5 +1,6 @@
 using Payment.Domain.PartnerSales;
 using Payment.Domain.Sales;
+using Payment.Domain.SubscriptionPayouts;
 using Payment.Domain.Subscriptions;
 using Shared.Domain;
 
@@ -18,6 +19,8 @@ public sealed class WalletTransaction : Entity
     public int DiscountInEc { get; private set; }
     public int GiftCardInEc { get; private set; }
     public Guid? SaleId { get; private set; }
+    // Only for subscription earnings; TourId then names the tour that earned them.
+    public Guid? PayoutId { get; private set; }
     public int SubscriptionDiscountInEc { get; private set; }
     // Only for a subscription payment. The tier, not the period, because the period belongs to another aggregate.
     public SubscriptionTier? SubscriptionTier { get; private set; }
@@ -72,5 +75,14 @@ public sealed class WalletTransaction : Entity
         OccurredAt = sale.SoldAt;
         Kind = WalletTransactionKind.SaleEarnings;
         SaleId = sale.Id;
+    }
+
+    internal WalletTransaction(SubscriptionPayout payout, PayoutShare share) : base(Guid.NewGuid())
+    {
+        Amount = share.AmountInEc;
+        OccurredAt = payout.PaidOutAt;
+        Kind = WalletTransactionKind.SubscriptionEarnings;
+        PayoutId = payout.Id;
+        TourId = share.TourId;
     }
 }
