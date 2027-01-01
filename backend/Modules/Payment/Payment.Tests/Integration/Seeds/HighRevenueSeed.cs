@@ -8,6 +8,7 @@ namespace Payment.Tests.Integration.Seeds;
 
 // Not part of PaymentSeed.All: only the test of a very high revenue seeds it. Two buyers get the same
 // tour for 1,100,000,000 EC on the same day. Each price fits in an int, but the revenue does not.
+// The authors' earnings are not seeded: these tests read only what the buyers paid.
 internal static class HighRevenueSeed
 {
     public static readonly DateTime Day = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);

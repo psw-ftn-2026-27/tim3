@@ -6,6 +6,7 @@ using Payment.Application.PartnerCampaigns;
 using Payment.Application.PartnerCollections;
 using Payment.Application.PartnerSales;
 using Payment.Application.Products;
+using Payment.Application.Sales;
 using Payment.Application.Trials;
 using Payment.Application.Wallets;
 using Payment.Domain.PartnerSales;
@@ -23,6 +24,7 @@ public sealed class ShoppingCartCheckoutService
     private readonly IGiftCardRepository _giftCards;
     private readonly ITourPurchaseTokenRepository _tokens;
     private readonly IBundlePurchaseRepository _purchases;
+    private readonly ISaleRepository _sales;
     private readonly ITrialRepository _trials;
     private readonly ITourAvailability _availability;
     private readonly CartContentsReader _contents;
@@ -41,6 +43,7 @@ public sealed class ShoppingCartCheckoutService
         IGiftCardRepository giftCards,
         ITourPurchaseTokenRepository tokens,
         IBundlePurchaseRepository purchases,
+        ISaleRepository sales,
         ITrialRepository trials,
         ITourAvailability availability,
         CartContentsReader contents,
@@ -58,6 +61,7 @@ public sealed class ShoppingCartCheckoutService
         _giftCards = giftCards;
         _tokens = tokens;
         _purchases = purchases;
+        _sales = sales;
         _trials = trials;
         _availability = availability;
         _contents = contents;
@@ -88,6 +92,14 @@ public sealed class ShoppingCartCheckoutService
         var trials = await _trials.GetByBuyerAsync(userId, tourIds);
         var existingWallet = await _wallets.GetByUserIdAsync(userId);
         var wallet = existingWallet ?? new Wallet(userId);
+        var authorIds = cart.Items.Select(item => item.AuthorId).Where(authorId => authorId != userId).Distinct().ToList();
+        var existingAuthorWallets = await _wallets.GetByUserIdsAsync(authorIds);
+        var newAuthorWallets = authorIds
+            .Where(authorId => existingAuthorWallets.All(authorWallet => authorWallet.UserId != authorId))
+            .Select(authorId => new Wallet(authorId))
+            .ToList();
+
+        List<Wallet> authorWallets = [.. existingAuthorWallets, .. newAuthorWallets];
 
         var purchase = _purchasing.Checkout(
             cart, wallet, coupons, giftCard, history, contents, trials, available, dto.SeenTotalInEc,
@@ -95,6 +107,11 @@ public sealed class ShoppingCartCheckoutService
         if (existingWallet is null)
         {
             _wallets.Add(wallet);
+        }
+
+        foreach (var authorWallet in newAuthorWallets)
+        {
+            _wallets.Add(authorWallet);
         }
 
         foreach (var token in purchase.Tokens)
@@ -107,13 +124,22 @@ public sealed class ShoppingCartCheckoutService
             _purchases.Add(bundle);
         }
 
-        await RecordPartnerSalesAsync(purchase.ReferredTours);
+        var partnerSales = await RecordPartnerSalesAsync(purchase.ReferredTours, [wallet, .. authorWallets]);
+        _purchasing.PayEarnings(purchase, partnerSales, wallet, authorWallets);
+        foreach (var sale in purchase.Sales)
+        {
+            _sales.Add(sale);
+        }
+
         await _unitOfWork.SaveChangesAsync();
     }
 
-    private async Task RecordPartnerSalesAsync(IReadOnlyList<ReferredTourPurchase> purchases)
+    // A partner who is also the buyer or an author of the purchase uses the wallet already loaded.
+    private async Task<List<PartnerSale>> RecordPartnerSalesAsync(
+        IReadOnlyList<ReferredTourPurchase> purchases, IReadOnlyCollection<Wallet> knownWallets)
     {
-        var partnerWallets = new Dictionary<Guid, Wallet>();
+        var partnerSales = new List<PartnerSale>();
+        var partnerWallets = knownWallets.ToDictionary(wallet => wallet.UserId);
         foreach (var purchase in purchases)
         {
             var referral = purchase.Referral;
@@ -126,6 +152,7 @@ public sealed class ShoppingCartCheckoutService
             }
 
             _partnerSales.Add(sale);
+            partnerSales.Add(sale);
             if (sale.CommissionInEc == 0)
             {
                 continue;
@@ -145,6 +172,8 @@ public sealed class ShoppingCartCheckoutService
 
             wallet.CreditPartnerCommission(sale);
         }
+
+        return partnerSales;
     }
 
     private static CartConfirmation? ToConfirmation(CartConfirmationDto? dto)

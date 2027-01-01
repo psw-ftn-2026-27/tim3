@@ -8,6 +8,7 @@ using Payment.Domain.PartnerCampaigns;
 using Payment.Domain.PartnerCollections;
 using Payment.Domain.PartnerSales;
 using Payment.Domain.Products;
+using Payment.Domain.Sales;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchases;
 using Payment.Domain.Trials;
@@ -18,6 +19,7 @@ using Payment.Infrastructure.Persistence.PartnerCampaigns;
 using Payment.Infrastructure.Persistence.PartnerCollections;
 using Payment.Infrastructure.Persistence.PartnerSales;
 using Payment.Infrastructure.Persistence.Products;
+using Payment.Infrastructure.Persistence.Sales;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchases;
 using Payment.Infrastructure.Persistence.Trials;
@@ -47,6 +49,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Trial> Trials => Set<Trial>();
+    public DbSet<Sale> Sales => Set<Sale>();
 
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -150,5 +153,6 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureGiftCards();
         builder.ConfigureCoupons();
         builder.ConfigureTrials();
+        builder.ConfigureSales();
     }
 }

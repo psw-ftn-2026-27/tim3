@@ -11,4 +11,8 @@ public sealed record WalletTransactionDto(
     int DiscountInEc = 0,
     int GiftCardInEc = 0,
     Guid? BundleId = null,
-    bool IsReversed = false);
+    bool IsReversed = false,
+    string? ProductName = null,
+    int? PaidInEc = null,
+    int? AuthorSharePercent = null,
+    int? PartnerCommissionInEc = null);

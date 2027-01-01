@@ -316,6 +316,28 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("Products", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.Sales.Sale", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SoldAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Sales", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.ShoppingCarts.ShoppingCart", b =>
                 {
                     b.Property<Guid>("Id")
@@ -465,6 +487,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PartnerSaleId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("SaleId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TourId")
                         .HasColumnType("uuid");
 
@@ -581,6 +606,37 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("TrialOffer");
+                });
+
+            modelBuilder.Entity("Payment.Domain.Sales.Sale", b =>
+                {
+                    b.OwnsOne("Payment.Domain.Sales.RevenueSplit", "Split", b1 =>
+                        {
+                            b1.Property<Guid>("SaleId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("AuthorShareInEc")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("PaidInEc")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("PartnerCommissionInEc")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("PlatformShareInEc")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("SaleId");
+
+                            b1.ToTable("Sales", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SaleId");
+                        });
+
+                    b.Navigation("Split")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Payment.Domain.ShoppingCarts.ShoppingCart", b =>

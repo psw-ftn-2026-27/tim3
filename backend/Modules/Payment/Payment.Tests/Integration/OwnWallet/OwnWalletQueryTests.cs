@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Payment.Application.Wallets;
+using Payment.Domain.Sales;
 using Payment.Domain.Wallets;
+using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
@@ -40,6 +42,40 @@ public class OwnWalletQueryTests : BaseIntegrationTest
             .Which.Should().Be(new WalletTransactionDto(reversal.Id, reversal.Amount, reversal.OccurredAt, WalletTransactionKind.Reversal));
         wallet.Transactions.Items.Should().ContainSingle(transaction => transaction.IsReversed)
             .Which.Id.Should().Be(reversal.OriginalDepositId!.Value);
+    }
+
+    [Fact]
+    public async Task Author_sees_the_earnings_from_a_tour_and_a_bundle_with_the_name_and_the_paid_amount()
+    {
+        Factory.Reseed<PaymentDbContext>([.. PaymentSeed.All, .. BundleSeed.All, .. BundleSeed.Offers, .. SaleEarningsSeed.All]);
+        var author = SaleEarningsSeed.AuthorWallet;
+        var tourSale = SaleEarningsSeed.CityWalkPurchase.Sales.Single();
+        var bundleSale = SaleEarningsSeed.BundlePurchase.Sales.Single();
+        var client = Factory.CreateClientFor(author.UserId, "explorer");
+
+        var wallet = await client.GetFromJsonAsync<WalletDto>("/api/payment/wallet/me", JsonOptions);
+
+        wallet!.Balance.Should().Be(author.Balance);
+        wallet.Transactions.Items.Select(row => new
+        {
+            row.Kind, row.Amount, row.TourId, row.BundleId, row.ProductName, row.PaidInEc, row.AuthorSharePercent
+        }).Should().BeEquivalentTo(new[]
+        {
+            new
+            {
+                Kind = WalletTransactionKind.SaleEarnings, Amount = tourSale.Split.AuthorShareInEc,
+                TourId = (Guid?)ProductSeed.CityWalk.TourId, BundleId = (Guid?)null,
+                ProductName = (string?)ProductSeed.CityWalk.Name, PaidInEc = (int?)tourSale.Split.PaidInEc,
+                AuthorSharePercent = (int?)RevenueSplit.AuthorSharePercent
+            },
+            new
+            {
+                Kind = WalletTransactionKind.SaleEarnings, Amount = bundleSale.Split.AuthorShareInEc,
+                TourId = (Guid?)null, BundleId = BundleSeed.MuseumAndFreeOffer.BundleId,
+                ProductName = (string?)BundleSeed.MuseumAndFreeOffer.Name, PaidInEc = (int?)bundleSale.Split.PaidInEc,
+                AuthorSharePercent = (int?)RevenueSplit.AuthorSharePercent
+            }
+        });
     }
 
     [Fact]

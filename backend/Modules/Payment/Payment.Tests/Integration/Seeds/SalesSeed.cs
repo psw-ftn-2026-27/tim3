@@ -11,6 +11,7 @@ namespace Payment.Tests.Integration.Seeds;
 // On one day the buyer gets a deposit of 100 EC, buys a gift card of 10 EC for someone else, and buys
 // a bundle of two tours for 30 EC with a 20% coupon and a received gift card of 10 EC.
 // Someone else buys a tour at the very end of the day before.
+// The authors' earnings are not seeded: these tests read only what the buyers paid.
 internal static class SalesSeed
 {
     public static readonly DateTime Day = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);

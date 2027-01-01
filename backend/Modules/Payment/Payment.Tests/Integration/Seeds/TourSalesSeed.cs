@@ -10,6 +10,7 @@ namespace Payment.Tests.Integration.Seeds;
 // Not part of PaymentSeed.All: the test of the sales of single tours seeds it on top of SalesSeed, where
 // both tours are bought in a bundle on the same day. Here another buyer gets City walk on its own, for
 // 25 EC with a 20% coupon and a received gift card of 10 EC, and Museum walk on its own a day later.
+// The authors' earnings are not seeded: these tests read only what the buyers paid.
 internal static class TourSalesSeed
 {
     public static readonly Wallet BuyerWallet;

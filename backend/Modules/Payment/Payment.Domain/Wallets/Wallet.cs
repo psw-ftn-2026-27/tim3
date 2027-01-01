@@ -1,4 +1,5 @@
 using Payment.Domain.PartnerSales;
+using Payment.Domain.Sales;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -83,6 +84,28 @@ public sealed class Wallet : AggregateRoot
         }
 
         Balance -= (int)total;
+    }
+
+    // Earnings of 0 EC change no balance, so they leave no transaction.
+    internal void ReceiveSaleEarnings(Sale sale)
+    {
+        if (sale.AuthorId != UserId)
+        {
+            throw new DomainException("Sale earnings belong to the author's wallet.");
+        }
+
+        if (sale.Split.AuthorShareInEc == 0)
+        {
+            return;
+        }
+
+        if (sale.Split.AuthorShareInEc > int.MaxValue - Balance)
+        {
+            throw new DomainException("The earnings exceed the maximum wallet balance.");
+        }
+
+        _transactions.Add(new WalletTransaction(sale));
+        Balance += sale.Split.AuthorShareInEc;
     }
 
     public void PayForGiftCard(int amount, DateTime occurredAt)
