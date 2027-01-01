@@ -15,6 +15,7 @@ internal static class QuizConfiguration
     private static void ConfigureQuiz(EntityTypeBuilder<Quiz> builder)
     {
         builder.Property(quiz => quiz.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property<long>("_revision").HasColumnName("Revision").IsConcurrencyToken();
 
         // The details keep the columns they had before they were grouped into a value object.
         builder.OwnsOne(quiz => quiz.Details, details =>

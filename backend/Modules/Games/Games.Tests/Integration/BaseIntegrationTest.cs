@@ -46,6 +46,6 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<GamesDbContext>(GamesSeed.All);
-        Factory.Reseed<MapsDbContext>(UserPositionSeed.All);
+        Factory.Reseed<MapsDbContext>([.. UserPositionSeed.All, .. NeighbourhoodSeed.All]);
     }
 }

@@ -1,0 +1,85 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Conquest</h1>
+  </div>
+
+  @if (overview.isLoading()) {
+    <p class="loading">Loading neighbourhoods...</p>
+  } @else if (overview.error()) {
+    @switch (overviewErrorStatus()) {
+      @case (401) {
+        <div class="empty-state" role="alert">
+          <h2>Log in to see challenges for conquest</h2>
+          <p>
+            Challenges for conquest are managed by administrators, and your session may have
+            expired.
+          </p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/login">Log in</a>
+          </div>
+        </div>
+      }
+      @case (403) {
+        <div class="empty-state" role="alert">
+          <h2>Only administrators can see challenges for conquest</h2>
+          <p>Administrators decide which challenges are used for conquest.</p>
+          <div class="empty-state-actions">
+            <a class="button button--primary" routerLink="/games">Games</a>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="empty-state" role="alert">
+          <h2>Could not load the neighbourhoods</h2>
+          <p>Something went wrong on our side. Try again in a moment.</p>
+          <div class="empty-state-actions">
+            <button class="button" type="button" (click)="overview.reload()">Try again</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (overview.value(); as current) {
+    @if (current.neighbourhoods.length === 0) {
+      <div class="empty-state">
+        <h2>There are no neighbourhoods yet</h2>
+        <p>Challenges for conquest are grouped here once neighbourhoods are added to the map.</p>
+        <div class="empty-state-actions">
+          <a class="button button--primary" routerLink="/admin/map">Neighbourhoods</a>
+        </div>
+      </div>
+    } @else {
+      <section class="card stack">
+        <h2>Neighbourhoods</h2>
+
+        <ul class="neighbourhoods">
+          @for (neighbourhood of current.neighbourhoods; track neighbourhood.id) {
+            <li class="stack">
+              <button
+                class="button"
+                type="button"
+                [attr.aria-expanded]="openNeighbourhood() === neighbourhood.id"
+                (click)="toggle(neighbourhood.id)"
+              >
+                {{ neighbourhood.name }}
+              </button>
+              @if (openNeighbourhood() === neighbourhood.id) {
+                <app-conquest-challenge-list
+                  [quizzes]="neighbourhood.quizzes"
+                  [locationChallenges]="neighbourhood.locationChallenges"
+                />
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="card stack">
+      <h2>Outside every neighbourhood</h2>
+      <app-conquest-challenge-list
+        [quizzes]="current.quizzesOutsideNeighbourhoods"
+        [locationChallenges]="current.locationChallengesOutsideNeighbourhoods"
+      />
+    </section>
+  }
+</div>
