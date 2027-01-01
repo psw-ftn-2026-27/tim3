@@ -16,6 +16,7 @@ public sealed class LocationChallenge : AggregateRoot
     public Location StartLocation { get; private set; }
     public int ExperienceGained { get; private set; }
     public ChainMembership? ChainMembership { get; private set; }
+    public bool IsForConquest { get; private set; }
     public IReadOnlyList<HiddenPoint> HiddenPoints => _hiddenPoints;
 
     private LocationChallenge()
@@ -49,6 +50,21 @@ public sealed class LocationChallenge : AggregateRoot
         ExperienceGained = experienceGained;
         _hiddenPoints.Clear();
         _hiddenPoints.AddRange(hiddenPoints);
+    }
+
+    public void UseForConquest()
+    {
+        if (ChainMembership is not null)
+        {
+            throw new DomainException("A location challenge in a chain cannot be used for conquest.");
+        }
+
+        IsForConquest = true;
+    }
+
+    public void RemoveFromConquest()
+    {
+        IsForConquest = false;
     }
 
     private static void EnsureValid(string name, Location? startLocation, List<HiddenPoint> hiddenPoints)

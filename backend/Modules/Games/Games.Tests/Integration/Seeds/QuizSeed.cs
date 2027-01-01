@@ -23,6 +23,8 @@ internal static class QuizSeed
     public static readonly Quiz DraftPublishableRaceChainTownHallQuiz;
     public static readonly Quiz DraftPublishableRaceChainTheatreQuiz;
     public static readonly Quiz DraftIndividualRaceChainQuiz = new(WellKnownUsers.Administrator, new QuizDetails("Karlovačka gimnazija", "Odgovori na pitanja o gimnaziji.", 0), new ChainMembership(ChainKind.Competition, CompetitionSeed.DraftIndividualRaceWithChain.Id));
+    public static readonly Quiz PublishedConquestGalleryQuizInOldTown;
+    public static readonly Quiz DraftConquestLighthouseQuizOutsideNeighbourhoods;
 
     public static readonly Quiz PublishedApatinRaceChainQuiz;
 
@@ -108,7 +110,19 @@ internal static class QuizSeed
         PublishedApatinRaceChainQuiz.AddQuestion("Po čemu je grad poznat?", [new Answer("Po pivu", true), new Answer("Po vinu", false)]);
         PublishedApatinRaceChainQuiz.UpdateDetails(new QuizDetails("Apatinska marina", "Odgovori na tri pitanja o marini.", 0), new Location(45.6711, 18.9847));
         PublishedApatinRaceChainQuiz.PublishWithChain();
+
+        PublishedConquestGalleryQuizInOldTown = new(WellKnownUsers.Administrator, new QuizDetails("Galerija Matice srpske", "Odgovori na tri pitanja o galeriji.", 35));
+        PublishedConquestGalleryQuizInOldTown.AddQuestion("Na kom trgu je galerija?", [new Answer("Trgu galerija", true), new Answer("Trgu slobode", false)]);
+        PublishedConquestGalleryQuizInOldTown.AddQuestion("U kom gradu je osnovana?", [new Answer("Pešti", true), new Answer("Beču", false)]);
+        PublishedConquestGalleryQuizInOldTown.AddQuestion("Šta galerija izlaže?", [new Answer("Slike", true), new Answer("Automobile", false)]);
+        PublishedConquestGalleryQuizInOldTown.UpdateDetails(new QuizDetails("Galerija Matice srpske", "Odgovori na tri pitanja o galeriji.", 35), new Location(45.2540, 19.8427));
+        PublishedConquestGalleryQuizInOldTown.Publish();
+        PublishedConquestGalleryQuizInOldTown.UseForConquest();
+
+        DraftConquestLighthouseQuizOutsideNeighbourhoods = new(WellKnownUsers.Administrator, new QuizDetails("Svetionik na ušću Tise", "", 20));
+        DraftConquestLighthouseQuizOutsideNeighbourhoods.UpdateDetails(new QuizDetails("Svetionik na ušću Tise", "", 20), new Location(45.1406, 20.2797));
+        DraftConquestLighthouseQuizOutsideNeighbourhoods.UseForConquest();
     }
 
-    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz, PublishedHungaryMonthChainDanubeQuiz, DraftIndividualRaceChainQuiz, DraftPublishableRaceChainTownHallQuiz, DraftPublishableRaceChainTheatreQuiz, PublishedApatinRaceChainQuiz];
+    public static Quiz[] All => [EmptyMuseumQuiz, FortressQuiz, OtherAdministratorsQuiz, ReadyToPublishCathedralQuiz, PublishedSynagogueQuiz, PublishedDanubeParkQuiz, RetiredBridgeQuiz, ArchivedMarketQuiz, DraftNoviSadWeekChainQuiz, DraftSuboticaWeekChainQuiz, PublishedHungaryMonthChainDanubeQuiz, DraftIndividualRaceChainQuiz, DraftPublishableRaceChainTownHallQuiz, DraftPublishableRaceChainTheatreQuiz, PublishedApatinRaceChainQuiz, PublishedConquestGalleryQuizInOldTown, DraftConquestLighthouseQuizOutsideNeighbourhoods];
 }

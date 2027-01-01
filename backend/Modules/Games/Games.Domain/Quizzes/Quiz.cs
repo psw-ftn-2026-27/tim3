@@ -10,12 +10,16 @@ public sealed class Quiz : AggregateRoot
     public const int MinQuestionsToPublish = 3;
 
     private readonly List<Question> _questions = [];
+    // Grows with every change of the details, the location, the status or the conquest mark, so of two such
+    // changes made at the same time the later one is refused.
+    private long _revision;
 
     public Guid AuthorId { get; private set; }
     public QuizDetails Details { get; private set; }
     public QuizStatus Status { get; private set; }
     public Location? Location { get; private set; }
     public ChainMembership? ChainMembership { get; private set; }
+    public bool IsForConquest { get; private set; }
     public IReadOnlyList<Question> Questions => _questions;
 
     private Quiz()
@@ -38,9 +42,14 @@ public sealed class Quiz : AggregateRoot
     {
         EnsureDraft();
         EnsureValidExperience(details, ChainMembership);
+        if (IsForConquest && location is null)
+        {
+            throw new DomainException("The location of a quiz used for conquest cannot be removed.");
+        }
 
         Details = details;
         Location = location;
+        _revision++;
     }
 
     public void AddQuestion(string text, List<Answer> answers)
@@ -87,9 +96,40 @@ public sealed class Quiz : AggregateRoot
         "Only a published quiz can be retired.",
         QuizStatus.Published);
 
-    public void Archive() => TransitionTo(QuizStatus.Archived,
-        "Only a retired quiz can be archived.",
-        QuizStatus.Retired);
+    public void Archive()
+    {
+        TransitionTo(QuizStatus.Archived,
+            "Only a retired quiz can be archived.",
+            QuizStatus.Retired);
+
+        // An archived quiz is no longer solved, so it does not count in its neighbourhood.
+        IsForConquest = false;
+    }
+
+    public void UseForConquest()
+    {
+        if (ChainMembership is not null)
+        {
+            throw new DomainException("A quiz in a chain cannot be used for conquest.");
+        }
+        if (Status == QuizStatus.Archived)
+        {
+            throw new DomainException("An archived quiz cannot be used for conquest.");
+        }
+        if (Location is null)
+        {
+            throw new DomainException("A quiz requires a location to be used for conquest.");
+        }
+
+        IsForConquest = true;
+        _revision++;
+    }
+
+    public void RemoveFromConquest()
+    {
+        IsForConquest = false;
+        _revision++;
+    }
 
     public void EnsureCanBeDeleted()
     {
@@ -134,6 +174,7 @@ public sealed class Quiz : AggregateRoot
         }
 
         Status = target;
+        _revision++;
     }
 
     private Question GetQuestion(Guid questionId)

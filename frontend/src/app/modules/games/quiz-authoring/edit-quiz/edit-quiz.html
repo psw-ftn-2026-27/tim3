@@ -197,6 +197,20 @@
             }
           </div>
         }
+
+        <div class="card">
+          <app-conquest-section
+            [conquest]="conquest.hasValue() ? conquest.value() : null"
+            [loading]="conquest.isLoading()"
+            [hasLocation]="!conquest.hasValue() || conquest.value().hasLocation"
+            [inChain]="current.chainMembership !== null"
+            [pending]="pending()"
+            [error]="conquestError()"
+            (use)="useForConquest()"
+            (remove)="removeFromConquest()"
+            (retry)="conquest.reload()"
+          />
+        </div>
       </div>
 
       <div class="layout__main stack">

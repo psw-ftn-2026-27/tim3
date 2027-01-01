@@ -19,6 +19,8 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var fortress = LocationChallengeSeed.SecretsOfTheFortress;
         var oldTown = LocationChallengeSeed.CornersOfTheOldTown;
+        var courtyards = LocationChallengeSeed.ConquestCourtyardsInOldTown;
+        var monasteries = LocationChallengeSeed.ConquestMonasteriesOutsideNeighbourhoods;
 
         var challenges = await client.GetFromJsonAsync<PageResult<LocationChallengeToSolveDto>>("/api/games/location-challenges/solving", JsonOptions);
 
@@ -28,7 +30,11 @@ public class LocationChallengeSolvingQueryTests : BaseIntegrationTest
             new LocationChallengeToSolveDto(fortress.Id, fortress.Name, fortress.StartLocation.Latitude,
                 fortress.StartLocation.Longitude, fortress.ExperienceGained, LocationChallengeState.Active),
             new LocationChallengeToSolveDto(oldTown.Id, oldTown.Name, oldTown.StartLocation.Latitude,
-                oldTown.StartLocation.Longitude, oldTown.ExperienceGained, LocationChallengeState.Solved)
+                oldTown.StartLocation.Longitude, oldTown.ExperienceGained, LocationChallengeState.Solved),
+            new LocationChallengeToSolveDto(courtyards.Id, courtyards.Name, courtyards.StartLocation.Latitude,
+                courtyards.StartLocation.Longitude, courtyards.ExperienceGained, LocationChallengeState.NotStarted),
+            new LocationChallengeToSolveDto(monasteries.Id, monasteries.Name, monasteries.StartLocation.Latitude,
+                monasteries.StartLocation.Longitude, monasteries.ExperienceGained, LocationChallengeState.NotStarted)
         });
     }
 

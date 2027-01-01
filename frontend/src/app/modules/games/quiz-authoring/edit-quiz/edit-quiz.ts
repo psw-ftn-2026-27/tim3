@@ -6,12 +6,13 @@ import { Analytics } from '../../../../shared/analytics/analytics';
 import { LocationMap, MapLocation } from '../../../../shared/map/location-map/location-map';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { AnswerDto, QuizDto } from '../../api/games-api-types';
+import { AnswerDto, QuizConquestDto, QuizDto } from '../../api/games-api-types';
+import { ConquestSection } from '../../conquest-challenge-authoring/conquest-section/conquest-section';
 import { QuestionForm } from '../question-form/question-form';
 import { QuizAuthoring } from '../quiz-authoring';
 
 @Component({
-  imports: [FormField, LocationMap, QuestionForm, RouterLink],
+  imports: [ConquestSection, FormField, LocationMap, QuestionForm, RouterLink],
   selector: 'app-edit-quiz',
   styleUrl: './edit-quiz.scss',
   templateUrl: './edit-quiz.html',
@@ -29,6 +30,10 @@ export class EditQuiz {
     const failure = this.quiz.error();
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
+
+  protected readonly conquest = httpResource<QuizConquestDto>(
+    () => `/api/games/conquest/quizzes/${this.id()}`,
+  );
 
   // The chain the quiz belongs to; null for one outside a chain.
   protected readonly chainMembership = computed(() =>
@@ -75,6 +80,7 @@ export class EditQuiz {
   // A failed removal shows in the row of its question.
   protected readonly removeError = signal<{ questionId: string; message: string } | null>(null);
   protected readonly transitionError = signal<string | null>(null);
+  protected readonly conquestError = signal<string | null>(null);
   // The message for the last successful status transition; the next command clears it.
   protected readonly transitionMessage = signal<string | null>(null);
   // True while the section asking to confirm the deletion is open.
@@ -124,6 +130,8 @@ export class EditQuiz {
           : this.detailsForm.experiencePoints().value(),
       location: this.location(),
     });
+    // The saved location may now be in another neighbourhood.
+    this.conquest.reload();
   }
 
   protected openQuestionForm(questionId: string): void {
@@ -234,8 +242,36 @@ export class EditQuiz {
       await this.quizAuthoring.archive(this.id());
       this.transitionMessage.set('Quiz successfully archived.');
       this.quiz.reload();
+      // Archiving also removes the quiz from conquest.
+      this.conquest.reload();
     } catch (failure) {
       this.transitionError.set(serverMessage(failure, 'Could not archive the quiz.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async useForConquest(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.quizAuthoring.useForConquest(this.id());
+      this.conquest.reload();
+    } catch (failure) {
+      this.conquestError.set(serverMessage(failure, 'Could not use the quiz for conquest.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async removeFromConquest(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.quizAuthoring.removeFromConquest(this.id());
+      this.conquest.reload();
+    } catch (failure) {
+      this.conquestError.set(serverMessage(failure, 'Could not remove the quiz from conquest.'));
     } finally {
       this.pending.set(false);
     }
@@ -289,5 +325,6 @@ export class EditQuiz {
     this.removeError.set(null);
     this.transitionError.set(null);
     this.transitionMessage.set(null);
+    this.conquestError.set(null);
   }
 }

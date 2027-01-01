@@ -4,7 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import { ImageUploading } from '../../../../shared/images/image-uploading';
 import { focusElement } from '../../../../shared/util/focus-element';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { LocationChallengeDto, UpdateLocationChallengeDto } from '../../api/games-api-types';
+import {
+  LocationChallengeConquestDto,
+  LocationChallengeDto,
+  UpdateLocationChallengeDto,
+} from '../../api/games-api-types';
+import { ConquestSection } from '../../conquest-challenge-authoring/conquest-section/conquest-section';
 import { LocationChallengeAuthoring } from '../location-challenge-authoring';
 import {
   LocationChallengeForm,
@@ -12,7 +17,7 @@ import {
 } from '../location-challenge-form/location-challenge-form';
 
 @Component({
-  imports: [RouterLink, LocationChallengeForm],
+  imports: [RouterLink, ConquestSection, LocationChallengeForm],
   selector: 'app-edit-location-challenge',
   styleUrl: './edit-location-challenge.scss',
   templateUrl: './edit-location-challenge.html',
@@ -33,8 +38,13 @@ export class EditLocationChallenge {
     return failure instanceof HttpErrorResponse ? failure.status : null;
   });
 
+  protected readonly conquest = httpResource<LocationChallengeConquestDto>(
+    () => `/api/games/conquest/location-challenges/${this.id()}`,
+  );
+
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly conquestError = signal<string | null>(null);
 
   // The photo of the point the form is adding.
   protected readonly photoAddress = signal<string | null>(null);
@@ -89,7 +99,7 @@ export class EditLocationChallenge {
 
   protected async update(dto: UpdateLocationChallengeDto): Promise<void> {
     this.pending.set(true);
-    this.error.set(null);
+    this.clearMessages();
     try {
       await this.locationChallengeAuthoring.update(this.id(), dto);
       await this.router.navigate(this.returnPath());
@@ -103,6 +113,34 @@ export class EditLocationChallenge {
     }
   }
 
+  protected async useForConquest(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.locationChallengeAuthoring.useForConquest(this.id());
+      this.conquest.reload();
+    } catch (failure) {
+      this.conquestError.set(serverMessage(failure, 'Could not use the challenge for conquest.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async removeFromConquest(): Promise<void> {
+    this.pending.set(true);
+    this.clearMessages();
+    try {
+      await this.locationChallengeAuthoring.removeFromConquest(this.id());
+      this.conquest.reload();
+    } catch (failure) {
+      this.conquestError.set(
+        serverMessage(failure, 'Could not remove the challenge from conquest.'),
+      );
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   protected askToDelete(): void {
     this.deleteError.set(null);
     this.confirmingDelete.set(true);
@@ -111,7 +149,7 @@ export class EditLocationChallenge {
   protected async confirmDelete(): Promise<void> {
     this.confirmingDelete.set(false);
     this.pending.set(true);
-    this.deleteError.set(null);
+    this.clearMessages();
     try {
       await this.locationChallengeAuthoring.delete(this.id());
       await this.router.navigate(this.returnPath());
@@ -123,5 +161,12 @@ export class EditLocationChallenge {
     } finally {
       this.pending.set(false);
     }
+  }
+
+  // Every command starts by clearing the messages of the previous one.
+  private clearMessages(): void {
+    this.error.set(null);
+    this.deleteError.set(null);
+    this.conquestError.set(null);
   }
 }

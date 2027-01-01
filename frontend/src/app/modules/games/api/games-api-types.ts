@@ -559,6 +559,41 @@ export interface ThematicChallengePlayDto {
   chain: ChainChallengeToSolveDto[];
 }
 
+export interface QuizConquestDto {
+  isForConquest: boolean;
+  hasLocation: boolean;
+  neighbourhoodName: string | null;
+}
+
+export interface LocationChallengeConquestDto {
+  isForConquest: boolean;
+  neighbourhoodName: string | null;
+}
+
+export interface ConquestQuizDto {
+  id: string;
+  title: string;
+  status: QuizStatus;
+}
+
+export interface ConquestLocationChallengeDto {
+  id: string;
+  name: string;
+}
+
+export interface ConquestNeighbourhoodDto {
+  id: string;
+  name: string;
+  quizzes: ConquestQuizDto[];
+  locationChallenges: ConquestLocationChallengeDto[];
+}
+
+export interface ConquestOverviewDto {
+  neighbourhoods: ConquestNeighbourhoodDto[];
+  quizzesOutsideNeighbourhoods: ConquestQuizDto[];
+  locationChallengesOutsideNeighbourhoods: ConquestLocationChallengeDto[];
+}
+
 export interface SelectableClubDto {
   id: string;
   name: string;

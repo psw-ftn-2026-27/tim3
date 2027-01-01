@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { CreateLocationChallengeDto, UpdateLocationChallengeDto } from '../api/games-api-types';
 
 const BASE_URL = '/api/games/location-challenges';
+const CONQUEST_URL = '/api/games/conquest/location-challenges';
 
 @Injectable({ providedIn: 'root' })
 export class LocationChallengeAuthoring {
@@ -20,5 +21,13 @@ export class LocationChallengeAuthoring {
 
   async delete(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${id}`));
+  }
+
+  async useForConquest(id: string): Promise<void> {
+    await firstValueFrom(this.http.put<void>(`${CONQUEST_URL}/${id}`, {}));
+  }
+
+  async removeFromConquest(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${CONQUEST_URL}/${id}`));
   }
 }

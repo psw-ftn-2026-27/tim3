@@ -6,6 +6,7 @@ using Games.Application.CompetitionLifecycle;
 using Games.Application.CompetitionLobbyGathering;
 using Games.Application.CompetitionRacing;
 using Games.Application.Competitions;
+using Games.Application.ConquestChallengeAuthoring;
 using Games.Application.ExperienceCount;
 using Games.Application.ExperienceProgress;
 using Games.Application.ExplorerClubSelections;
@@ -152,6 +153,8 @@ public static class GamesModuleExtensions
         services.AddScoped<CompetitionRacingQueries>();
         services.AddScoped<ClubSelectingService>();
         services.AddScoped<ClubSelectingQueries>();
+        services.AddScoped<ConquestChallengeAuthoringService>();
+        services.AddScoped<ConquestChallengeAuthoringQueries>();
         services.AddScoped<IGamesApi, GamesApi>();
 
         return services;

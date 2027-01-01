@@ -217,6 +217,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<int>("ExperienceGained")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsForConquest")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -361,10 +364,18 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AuthorId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsForConquest")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<long>("_revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("Revision");
 
                     b.HasKey("Id");
 

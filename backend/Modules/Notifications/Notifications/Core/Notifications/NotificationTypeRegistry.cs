@@ -17,7 +17,8 @@ public static class NotificationTypeRegistry
         new("social.club-membership", "Club membership changes", "Social"),
         new("social.club-outing", "Club outings", "Social"),
         new("social.club-story", "Club stories", "Social"),
-        new("games.competition-finished", "Competition finished", "Games")
+        new("games.competition-finished", "Competition finished", "Games"),
+        new("games.competition-invitation", "Competition invitations", "Games")
     ];
 
     // Every registered type, for the user's notification settings (P1).

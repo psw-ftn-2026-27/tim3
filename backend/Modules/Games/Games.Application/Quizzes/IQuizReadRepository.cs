@@ -1,4 +1,5 @@
 using Games.Application.Competitions;
+using Games.Application.ConquestChallengeAuthoring;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizPlaying;
 using Games.Application.ThematicChallengeAuthoring;
@@ -13,4 +14,6 @@ public interface IQuizReadRepository
     Task<PageResult<PublishedQuizDto>> GetPublishedAsync(Guid explorerId, int page, int pageSize);
     Task<List<ChainChallengeDto>> GetByThematicChallengeAsync(Guid thematicChallengeId);
     Task<List<CompetitionChallengeDto>> GetByCompetitionAsync(Guid competitionId);
+    Task<LocatedQuizDto?> GetLocatedAsync(Guid id);
+    Task<List<LocatedQuizDto>> GetForConquestAsync();
 }
